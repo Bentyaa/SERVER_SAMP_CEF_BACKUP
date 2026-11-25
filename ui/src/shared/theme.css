@@ -1,4 +1,167 @@
+/* ==========================================================================
+ * Kota Impian Roleplay — Design Tokens ("3D Glass" Visual Identity)
+ * Single source of truth untuk UI CEF (ui/) dan Desktop Launcher (launcher/).
+ * Palet diekstrak langsung dari piksel nyata logo-source.png & background-source.jpg.
+ * ========================================================================== */
+
 :root {
+  /* ------------------------------------------------------------------------
+   * 1. Palet Inti (Diekstrak dari logo-source.png & background-source.jpg)
+   * ------------------------------------------------------------------------ */
+  /* Navy dasar & permukaan (logo emblem & langit malam) */
+  --ki-navy-deep: #05102d;      /* Logo emblem navy — dasar terdalam */
+  --ki-navy-base: #11162e;      /* Sky p25 — kanvas utama */
+  --ki-navy-surface: #151c37;   /* Sky median — permukaan kartu kaca */
+  --ki-navy-elevated: #1e2446;  /* Sky p85 — permukaan elevasi / modal */
+
+  /* Emas 3D (gradien terang -> tengah -> gelap) */
+  --ki-gold-bright: #e7c48b;    /* Highlight specular 3D (p95) — 11.32:1 vs navy-deep [AAA] */
+  --ki-gold-mid: #ba965f;       /* Emas utama 3D (median) — 6.81:1 vs navy-deep [AA] */
+  --ki-gold-flat: #b2893a;      /* Emas emblem logo flat — 5.84:1 vs navy-deep [AA] */
+  --ki-gold-dark: #987446;      /* Bayangan emas 3D (p12) — bevel & border bawah */
+  --ki-gold-deep: #6b4f26;      /* Sisi tebal 3D tombol primary */
+
+  /* Perak / putih kebiruan untuk tipografi */
+  --ki-silver-light: #dadfef;   /* Teks utama — 14.11:1 vs navy-deep, 12.59:1 vs surface [AAA] */
+  --ki-silver-mid: #a9aebd;     /* Teks sekunder — 7.56:1 vs surface [AAA] */
+  --ki-silver-muted: #a0a5af;   /* Label / hint — 6.78:1 vs surface [AA] */
+
+  /* Aksen sekunder atmosfer malam kota */
+  --ki-indigo-night: #3b416b;   /* Awan & kabut indigo malam */
+  --ki-purple-night: #94728f;   /* Pendar neon ungu malam (4.53:1 vs navy-deep [AA]) */
+  --ki-orange-warm: #c88254;    /* Pendar lampu jalan hangat */
+  --ki-orange-bright: #c98854;  /* Sorot hangat (5.67:1 vs surface [AA]) */
+
+  /* ------------------------------------------------------------------------
+   * 2. Permukaan Kaca 3D, Gradien & Border
+   * ------------------------------------------------------------------------ */
+  --ki-glass-bg: rgba(21, 28, 55, 0.72);
+  --ki-glass-bg-strong: rgba(17, 22, 46, 0.86);
+  --ki-glass-bg-subtle: rgba(30, 36, 70, 0.56);
+  --ki-glass-bg-fallback: rgba(17, 22, 46, 0.94); /* Fallback tanpa backdrop-filter */
+  --ki-glass-input-bg: rgba(5, 16, 45, 0.78);
+
+  --ki-glass-border-subtle: rgba(218, 223, 239, 0.14);
+  --ki-glass-border-gold: rgba(231, 196, 139, 0.36);
+  --ki-glass-border-gold-strong: rgba(231, 196, 139, 0.65);
+  --ki-glass-top-highlight: rgba(231, 196, 139, 0.28);
+
+  --ki-gold-gradient: linear-gradient(180deg, #e7c48b 0%, #ba965f 55%, #987446 100%);
+  --ki-gold-gradient-hover: linear-gradient(180deg, #f0d3a2 0%, #c8a269 55%, #a5804f 100%);
+  --ki-gold-border-gradient: linear-gradient(135deg, rgba(231, 196, 139, 0.65) 0%, rgba(186, 150, 95, 0.22) 50%, rgba(148, 114, 143, 0.32) 100%);
+  --ki-night-overlay: radial-gradient(circle at 50% 20%, rgba(59, 65, 107, 0.24), rgba(5, 16, 45, 0.78) 72%);
+
+  /* ------------------------------------------------------------------------
+   * 3. Warna Semantik & HUD Needs (Terverifikasi Kontras >= WCAG AA di atas Navy)
+   * ------------------------------------------------------------------------ */
+  --ki-status-success: #4ade80;
+  --ki-status-warning: #e7c48b;
+  --ki-status-danger: #f87171;
+  --ki-status-info: #93c5fd;
+
+  --ki-need-health: #f87171;
+  --ki-need-armour: #93c5fd;
+  --ki-need-hunger: #c98854;
+  --ki-need-thirst: #67e8f9;
+  --ki-need-stress: #c084fc;
+
+  /* ------------------------------------------------------------------------
+   * 4. Tipografi (Offline Lokal — Tanpa CDN)
+   *    Heading : Barlow Condensed (OFL, usulan lokal woff2 Latin)
+   *    Body    : Inter (OFL, sudah tersedia lokal di hud/fonts/font-6.woff2)
+   * ------------------------------------------------------------------------ */
+  --ki-font-heading: "Barlow Condensed", "Oswald", "Arial Narrow", "Segoe UI", sans-serif;
+  --ki-font-body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --ki-font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+
+  --ki-text-xs: 0.75rem;    /* 12px */
+  --ki-text-sm: 0.875rem;   /* 14px */
+  --ki-text-base: 1rem;     /* 16px */
+  --ki-text-lg: 1.125rem;   /* 18px */
+  --ki-text-xl: 1.375rem;   /* 22px */
+  --ki-text-2xl: 1.75rem;   /* 28px */
+  --ki-text-3xl: 2.25rem;   /* 36px */
+
+  --ki-leading-tight: 1.15;
+  --ki-leading-normal: 1.5;
+  --ki-tracking-heading: 0.06em;
+  --ki-tracking-badge: 0.1em;
+
+  /* ------------------------------------------------------------------------
+   * 5. Radius, Blur & Bayangan Berlapis (3D Glass Depth)
+   * ------------------------------------------------------------------------ */
+  --ki-radius-xs: 6px;
+  --ki-radius-sm: 8px;
+  --ki-radius-md: 12px;
+  --ki-radius-lg: 18px;
+  --ki-radius-xl: 24px;
+  --ki-radius-pill: 999px;
+
+  --ki-blur-sm: 8px;
+  --ki-blur-md: 14px;
+  --ki-blur-lg: 20px;
+
+  --ki-shadow-glass-sm:
+    0 8px 20px rgba(5, 16, 45, 0.45),
+    inset 0 1px 0 rgba(231, 196, 139, 0.22);
+  --ki-shadow-glass-md:
+    0 18px 42px rgba(5, 16, 45, 0.58),
+    0 4px 12px rgba(5, 16, 45, 0.4),
+    inset 0 1px 0 rgba(231, 196, 139, 0.28),
+    inset 0 -1px 0 rgba(5, 16, 45, 0.55);
+  --ki-shadow-glass-lg:
+    0 28px 68px rgba(5, 16, 45, 0.72),
+    0 8px 20px rgba(5, 16, 45, 0.48),
+    inset 0 1px 0 rgba(231, 196, 139, 0.34),
+    inset 0 -2px 0 rgba(5, 16, 45, 0.65);
+
+  --ki-shadow-gold-btn:
+    0 4px 0 #6b4f26,
+    0 10px 24px rgba(5, 16, 45, 0.52),
+    inset 0 1px 0 rgba(255, 248, 231, 0.55);
+  --ki-shadow-gold-btn-hover:
+    0 5px 0 #6b4f26,
+    0 14px 30px rgba(231, 196, 139, 0.26),
+    inset 0 1px 0 rgba(255, 248, 231, 0.7);
+  --ki-shadow-gold-btn-active:
+    0 1px 0 #6b4f26,
+    0 4px 10px rgba(5, 16, 45, 0.48),
+    inset 0 1px 2px rgba(5, 16, 45, 0.35);
+  --ki-shadow-gold-glow: 0 0 24px rgba(231, 196, 139, 0.28);
+  --ki-focus-ring: 0 0 0 3px rgba(231, 196, 139, 0.55);
+
+  /* ------------------------------------------------------------------------
+   * 6. Durasi, Easing, Perspektif 3D, Spacing & Z-Index
+   * ------------------------------------------------------------------------ */
+  --ki-dur-fast: 140ms;
+  --ki-dur-base: 220ms;
+  --ki-dur-slow: 360ms;
+  --ki-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ki-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ki-perspective: 900px;
+  --ki-tilt-max: 4deg;
+
+  --ki-space-1: 4px;
+  --ki-space-2: 8px;
+  --ki-space-3: 12px;
+  --ki-space-4: 16px;
+  --ki-space-5: 20px;
+  --ki-space-6: 24px;
+  --ki-space-8: 32px;
+  --ki-space-10: 40px;
+  --ki-space-12: 48px;
+
+  --ki-z-bg: 0;
+  --ki-z-hud: 10;
+  --ki-z-panel: 50;
+  --ki-z-modal: 100;
+  --ki-z-loading: 200;
+  --ki-z-toast: 500;
+
+  /* ------------------------------------------------------------------------
+   * 7. Legacy Aliases (dipertahankan sementara agar halaman lama belum berubah
+   *    sebelum persetujuan Langkah 2 dan penerapan pada Langkah 5)
+   * ------------------------------------------------------------------------ */
   --bg-panel: rgba(14, 18, 28, 0.86);
   --bg-card: rgba(24, 30, 44, 0.92);
   --bg-input: rgba(10, 14, 22, 0.9);
