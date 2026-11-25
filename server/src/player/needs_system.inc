@@ -18,19 +18,113 @@ stock Needs_Adjust(playerid, dHunger, dThirst, dStress)
     Hud_SyncPlayer(playerid, false);
 }
 
-stock Needs_SetKnockdown(playerid, bool:knocked)
+stock Needs_StopKnockAnimTimer(playerid)
+{
+    if (gPlayer[playerid][pKnockAnimTimer] != -1)
+    {
+        KillTimer(gPlayer[playerid][pKnockAnimTimer]);
+        gPlayer[playerid][pKnockAnimTimer] = -1;
+    }
+}
+
+stock Needs_CaptureKnockPos(playerid)
+{
+    new Float:x, Float:y, Float:z, Float:a;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    new interior = GetPlayerInterior(playerid);
+    new vw = GetPlayerVirtualWorld(playerid);
+
+    gPlayer[playerid][pKnockX] = x;
+    gPlayer[playerid][pKnockY] = y;
+    gPlayer[playerid][pKnockZ] = z;
+    gPlayer[playerid][pKnockA] = a;
+    gPlayer[playerid][pKnockInt] = interior;
+    gPlayer[playerid][pKnockVw] = vw;
+    gPlayer[playerid][pHasKnockPos] = true;
+
+    gPlayer[playerid][pPosX] = x;
+    gPlayer[playerid][pPosY] = y;
+    gPlayer[playerid][pPosZ] = z;
+    gPlayer[playerid][pPosA] = a;
+    gPlayer[playerid][pInterior] = interior;
+    gPlayer[playerid][pVirtualWorld] = vw;
+}
+
+stock Needs_ClearKnockPos(playerid)
+{
+    Needs_StopKnockAnimTimer(playerid);
+    gPlayer[playerid][pHasKnockPos] = false;
+    gPlayer[playerid][pHasKnockWeapons] = false;
+}
+
+stock Needs_CaptureKnockLoadout(playerid)
+{
+    new activeSkin = GetPlayerSkin(playerid);
+    if (activeSkin >= 0)
+    {
+        gPlayer[playerid][pSkin] = activeSkin;
+    }
+
+    for (new s = 0; s < 13; s++)
+    {
+        GetPlayerWeaponData(playerid, WEAPON_SLOT:s, gKnockWeapons[playerid][s], gKnockAmmo[playerid][s]);
+    }
+    gPlayer[playerid][pHasKnockWeapons] = true;
+}
+
+stock Needs_RestoreKnockWeapons(playerid)
+{
+    if (!gPlayer[playerid][pHasKnockWeapons])
+    {
+        return;
+    }
+
+    ResetPlayerWeapons(playerid);
+    for (new s = 0; s < 13; s++)
+    {
+        if (gKnockWeapons[playerid][s] != WEAPON_FIST && gKnockAmmo[playerid][s] > 0)
+        {
+            GivePlayerWeapon(playerid, gKnockWeapons[playerid][s], gKnockAmmo[playerid][s]);
+        }
+    }
+    gPlayer[playerid][pHasKnockWeapons] = false;
+}
+
+forward OnKnockAnimReinforce(playerid);
+public OnKnockAnimReinforce(playerid)
+{
+    gPlayer[playerid][pKnockAnimTimer] = -1;
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pKnockedDown])
+    {
+        return 1;
+    }
+    TogglePlayerControllable(playerid, false);
+    ApplyAnimation(playerid, "CRACK", "crckdeth2", 4.1, true, false, false, true, 0, SYNC_ALL);
+    return 1;
+}
+
+stock Needs_SetKnockdown(playerid, bool:knocked, bool:captureNow = true)
 {
     gPlayer[playerid][pKnockedDown] = knocked;
     if (knocked)
     {
+        if (captureNow && !gPlayer[playerid][pHasKnockPos])
+        {
+            Needs_CaptureKnockPos(playerid);
+        }
         gPlayer[playerid][pKnockdownSec] = KNOCKDOWN_RECOVERY_SEC;
+        gPlayer[playerid][pHealth] = 15.0;
         SetPlayerHealth(playerid, 15.0);
         TogglePlayerControllable(playerid, false);
         ApplyAnimation(playerid, "CRACK", "crckdeth2", 4.1, true, false, false, true, 0, SYNC_ALL);
+        Needs_StopKnockAnimTimer(playerid);
+        gPlayer[playerid][pKnockAnimTimer] = SetTimerEx("OnKnockAnimReinforce", 250, false, "i", playerid);
         SendClientMessage(playerid, COLOR_ERROR, "[KESEHATAN] Anda pingsan karena kelelahan atau kelaparan! Tunggu 60 detik lalu ketik /bangun.");
     }
     else
     {
+        Needs_ClearKnockPos(playerid);
         gPlayer[playerid][pKnockdownSec] = 0;
         TogglePlayerControllable(playerid, true);
         ClearAnimations(playerid, SYNC_ALL);

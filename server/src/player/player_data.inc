@@ -11,6 +11,7 @@ enum E_PLAYER_DATA
     pCharName[MAX_PLAYER_NAME + 1],
     bool:pAccountAuthed,
     bool:pLoggedIn,
+    bool:pSpawned,
     bool:pAuthPending,
     bool:pCharPending,
     pAdminLevel,
@@ -38,6 +39,15 @@ enum E_PLAYER_DATA
     pStress,
     bool:pKnockedDown,
     pKnockdownSec,
+    bool:pHasKnockPos,
+    Float:pKnockX,
+    Float:pKnockY,
+    Float:pKnockZ,
+    Float:pKnockA,
+    pKnockInt,
+    pKnockVw,
+    pKnockAnimTimer,
+    bool:pHasKnockWeapons,
     pLevel,
     pPlaytimeSec,
     pLastOocTick,
@@ -60,6 +70,8 @@ enum E_PLAYER_DATA
 };
 
 new gPlayer[MAX_PLAYERS][E_PLAYER_DATA];
+new WEAPON:gKnockWeapons[MAX_PLAYERS][13];
+new gKnockAmmo[MAX_PLAYERS][13];
 new gConnectedPlayers[MAX_PLAYERS];
 new gConnectedCount = 0;
 
@@ -92,9 +104,16 @@ stock Player_RemoveConnected(playerid)
 
 stock Player_ResetCharacterState(playerid)
 {
+    if (gPlayer[playerid][pKnockAnimTimer] != -1)
+    {
+        KillTimer(gPlayer[playerid][pKnockAnimTimer]);
+        gPlayer[playerid][pKnockAnimTimer] = -1;
+    }
+
     gPlayer[playerid][pCharId] = 0;
     gPlayer[playerid][pCharName][0] = '\0';
     gPlayer[playerid][pLoggedIn] = false;
+    gPlayer[playerid][pSpawned] = false;
     gPlayer[playerid][pCharPending] = false;
     gPlayer[playerid][pGender] = 1;
     format(gPlayer[playerid][pBirthdate], 16, "1998-01-01");
@@ -109,6 +128,19 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pStress] = 0;
     gPlayer[playerid][pKnockedDown] = false;
     gPlayer[playerid][pKnockdownSec] = 0;
+    gPlayer[playerid][pHasKnockPos] = false;
+    gPlayer[playerid][pKnockX] = 0.0;
+    gPlayer[playerid][pKnockY] = 0.0;
+    gPlayer[playerid][pKnockZ] = 0.0;
+    gPlayer[playerid][pKnockA] = 0.0;
+    gPlayer[playerid][pKnockInt] = 0;
+    gPlayer[playerid][pKnockVw] = 0;
+    gPlayer[playerid][pHasKnockWeapons] = false;
+    for (new ws = 0; ws < 13; ws++)
+    {
+        gKnockWeapons[playerid][ws] = WEAPON_FIST;
+        gKnockAmmo[playerid][ws] = 0;
+    }
     gPlayer[playerid][pLevel] = 1;
     gPlayer[playerid][pPlaytimeSec] = 0;
     gPlayer[playerid][pLastOocTick] = 0;
@@ -202,20 +234,42 @@ stock Player_Save(playerid)
         return 0;
     }
 
-    new Float:x, Float:y, Float:z, Float:a, Float:hp, Float:ap;
-    GetPlayerPos(playerid, x, y, z);
-    GetPlayerFacingAngle(playerid, a);
-    GetPlayerHealth(playerid, hp);
-    GetPlayerArmour(playerid, ap);
+    // Jangan menimpa posisi di DB jika pemain belum benar-benar spawn (kecuali memiliki snapshot knockdown)
+    if (!gPlayer[playerid][pSpawned] && !(gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos]))
+    {
+        return 0;
+    }
 
-    gPlayer[playerid][pPosX] = x;
-    gPlayer[playerid][pPosY] = y;
-    gPlayer[playerid][pPosZ] = z;
-    gPlayer[playerid][pPosA] = a;
-    gPlayer[playerid][pHealth] = hp;
-    gPlayer[playerid][pArmour] = ap;
-    gPlayer[playerid][pInterior] = GetPlayerInterior(playerid);
-    gPlayer[playerid][pVirtualWorld] = GetPlayerVirtualWorld(playerid);
+    if (gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos])
+    {
+        gPlayer[playerid][pPosX] = gPlayer[playerid][pKnockX];
+        gPlayer[playerid][pPosY] = gPlayer[playerid][pKnockY];
+        gPlayer[playerid][pPosZ] = gPlayer[playerid][pKnockZ];
+        gPlayer[playerid][pPosA] = gPlayer[playerid][pKnockA];
+        gPlayer[playerid][pInterior] = gPlayer[playerid][pKnockInt];
+        gPlayer[playerid][pVirtualWorld] = gPlayer[playerid][pKnockVw];
+    }
+    else
+    {
+        new PLAYER_STATE:st = GetPlayerState(playerid);
+        if (st != PLAYER_STATE_NONE && st != PLAYER_STATE_SPECTATING && st != PLAYER_STATE_WASTED)
+        {
+            new Float:x, Float:y, Float:z, Float:a, Float:hp, Float:ap;
+            GetPlayerPos(playerid, x, y, z);
+            GetPlayerFacingAngle(playerid, a);
+            GetPlayerHealth(playerid, hp);
+            GetPlayerArmour(playerid, ap);
+
+            gPlayer[playerid][pPosX] = x;
+            gPlayer[playerid][pPosY] = y;
+            gPlayer[playerid][pPosZ] = z;
+            gPlayer[playerid][pPosA] = a;
+            gPlayer[playerid][pHealth] = hp;
+            gPlayer[playerid][pArmour] = ap;
+            gPlayer[playerid][pInterior] = GetPlayerInterior(playerid);
+            gPlayer[playerid][pVirtualWorld] = GetPlayerVirtualWorld(playerid);
+        }
+    }
 
     new query[640];
     mysql_format(

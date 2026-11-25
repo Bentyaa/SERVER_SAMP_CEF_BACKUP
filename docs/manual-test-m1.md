@@ -105,15 +105,41 @@ Dokumen ini berisi checklist pengujian end-to-end **Fase M1** (Auth MySQL + `sam
 
 ---
 
-## 5. Knockdown Ringan & Pemulihan
-- [ ] **5.1 Pemicu knockdown:** *(Setelah akun uji diberi admin di langkah 6.2)* Jalankan `/setneeds [id] 0 0 80` dan `/sethp [id] 12`, lalu tunggu maksimal 1 menit hingga `OnNeedsTick` berjalan.
-  - **Hasil diharapkan:** HP turun melewati ambang `<= 10.0`, karakter masuk kondisi pingsan (animasi `CRACK/crckdeth2`, tidak bisa bergerak, pesan `[KESEHATAN] Anda pingsan...`), dan ring `stress` di HUD berkedip merah (`>= 70`).
-- [ ] **5.2 Penolakan `/bangun` terlalu cepat:** Coba ketik `/bangun` sebelum 60 detik selesai.
-  - **Hasil diharapkan:** Ditolak dengan pesan sisa waktu tunggu (`Anda masih terlalu lemas...`).
-- [ ] **5.3 Pemulihan `/bangun`:** Setelah >= 60 detik (muncul pesan kesadaran pulih), ketik `/bangun`.
-  - **Hasil diharapkan:** Animasi dibersihkan, kontrol pulih, HP menjadi `25.0`, lapar/haus minimal `20%`, `/stats` kembali `Kondisi: Sehat`.
-- [ ] **5.4 Uji `/revive` admin:** Picu knockdown lagi atau set HP rendah, lalu jalankan `/revive [id]`.
-  - **Hasil diharapkan:** Karakter langsung pulih penuh (`HP 100`, `Lapar 100`, `Haus 100`, `Stres 0`, ring stres HUD menghilang).
+## 5. Knockdown Ringan, Posisi Tetap & Pemulihan (Uji Regresi Bug Teleport)
+
+> **Query SQL verifikasi posisi & status knockdown (jalankan sebagai `sampuser`):**
+> ```sql
+> SELECT name, skin, health, hunger, thirst, stress, knocked_down,
+>        ROUND(pos_x, 2) AS x, ROUND(pos_y, 2) AS y, ROUND(pos_z, 2) AS z,
+>        ROUND(pos_a, 1) AS angle, interior, virtual_world, updated_at
+> FROM characters
+> WHERE name = 'Budi_Santoso';
+> ```
+
+- [ ] **5.1 (a) Knockdown di jalan datar (jalur HP habis):** Berjalan jauh dari titik spawn awal ke jalan datar, turunkan HP sampai mati (`OnPlayerDeath`).
+  - **Hasil diharapkan:** Setelah respawn singkat, karakter tetap berada **di lokasi jalan datar tempat jatuh** (tidak teleport ke titik spawn awal), animasi `CRACK/crckdeth2` aktif, tidak bisa bergerak, dan pesan pingsan tampil.
+- [ ] **5.2 (b) Knockdown di lereng atau tangga:** Uji knockdown di permukaan miring (lereng bukit / tangga gedung).
+  - **Hasil diharapkan:** Karakter tetap berada di lereng/tangga tempat jatuh (`z + 0.15`), tidak menembus lantai dan tidak teleport ke spawn awal.
+- [ ] **5.3 (c) Knockdown di dalam interior:** Masuk ke interior (mis. interior ID > 0 atau VW > 0), lalu picu knockdown.
+  - **Hasil diharapkan:** Setelah respawn, interior dan virtual world dipulihkan lebih dulu sebelum `SetPlayerPos` sehingga karakter tetap di dalam interior dan tidak jatuh menembus map/void.
+- [ ] **5.4 (d) Knockdown di dekat tebing:** Berdiri di dekat tepi tebing/ketinggian lalu picu knockdown.
+  - **Hasil diharapkan:** Karakter tetap di posisi jatuh dekat tebing tanpa meluncur jatuh menembus tekstur dan tanpa teleport ke spawn awal.
+- [ ] **5.5 (e) Knockdown di dalam atau dekat air *(uji keterbatasan)*:** Uji di tepi air dan di air dalam.
+  - **Hasil diharapkan:** Di tepi air dangkal posisi tetap; di air dalam catat bila animasi berenang GTA menimpa animasi `CRACK/crckdeth2` (keterbatasan mesin GTA/SA-MP yang diketahui).
+- [ ] **5.6 (f) Knockdown di dalam kendaraan *(uji keterbatasan)*:** Duduk di dalam kendaraan lalu picu kematian/knockdown.
+  - **Hasil diharapkan:** Karakter keluar dari kendaraan dan tetap berada di sekitar koordinat kendaraan (tidak teleport ke spawn awal); catat bila posisi sedikit di atas atap/berdempetan dengan bodi kendaraan.
+- [ ] **5.7 (g) Jalur needs (lapar/haus 0) vs jalur HP habis:**
+  - *Jalur needs:* `/setneeds [id] 0 0 80` dan `/sethp [id] 12`, tunggu maksimal 1 menit (`OnNeedsTick`).
+  - *Jalur HP habis:* kurangi HP hingga 0 (`OnPlayerDeath`).
+  - **Hasil diharapkan:** Kedua jalur mempertahankan posisi tempat jatuh, menampilkan ring `stress` berkedip merah (`>= 70`), dan mengunci kontrol dengan animasi `CRACK/crckdeth2`.
+- [ ] **5.8 (h) Pemulihan `/bangun` & `/revive`:**
+  - Coba `/bangun` sebelum 60 detik selesai → ditolak dengan sisa waktu tunggu.
+  - Setelah >= 60 detik, ketik `/bangun` → karakter berdiri di lokasi yang sama, tidak tersangkut, HP `25.0`, lapar/haus minimal `20%`, `/stats` menampilkan `Kondisi: Sehat`.
+  - Picu knockdown lagi lalu jalankan `/revive [id]` → karakter langsung berdiri di lokasi yang sama dengan HP `100`, Lapar `100`, Haus `100`, Stres `0`.
+- [ ] **5.9 (i) Disconnect saat knockdown lalu reconnect:** Saat sedang pingsan di lokasi jauh dari spawn awal (bukan di spawn), keluar game (`/q`), jalankan query SQL di atas, lalu login ulang dan pilih karakter yang sama.
+  - **Hasil diharapkan:** Query SQL menunjukkan `knocked_down = 1` dan koordinat `(x, y, z, angle, interior, virtual_world)` **persis sama dengan lokasi jatuh** (bukan koordinat spawn awal). Saat reconnect, karakter langsung masuk dalam kondisi pingsan di lokasi jatuh tersebut.
+- [ ] **5.10 (j) Skin dan senjata tetap setelah respawn:** Sebelum memicu knockdown lewat `OnPlayerDeath`, pastikan karakter memakai skin non-default dan memegang senjata + amunisi.
+  - **Hasil diharapkan:** Setelah respawn dalam kondisi knockdown (dan setelah `/bangun` atau `/revive`), skin dan seluruh senjata + amunisi yang dimiliki sebelum jatuh tetap utuh (tidak kembali ke skin default atau tangan kosong).
 
 ---
 

@@ -40,6 +40,12 @@ public OnGameModeInit()
     AddPlayerClass(DEFAULT_SPAWN_SKIN, DEFAULT_SPAWN_X, DEFAULT_SPAWN_Y, DEFAULT_SPAWN_Z, DEFAULT_SPAWN_A,
         WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
 
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        gPlayer[i][pLoadingTimer] = -1;
+        gPlayer[i][pKnockAnimTimer] = -1;
+    }
+
     Inv_InitCatalogDefaults();
     Db_Init();
     CefBridge_Init();
@@ -92,6 +98,7 @@ public OnPlayerDisconnect(playerid, reason)
     {
         Player_Save(playerid);
     }
+    Needs_ClearKnockPos(playerid);
     CefBridge_CloseLoading(playerid);
     CefBridge_CloseLogin(playerid);
     CefBridge_CloseCharSelect(playerid);
@@ -125,18 +132,39 @@ public OnPlayerSpawn(playerid)
         return 1;
     }
 
-    TogglePlayerSpectating(playerid, false);
-    SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
-    SetPlayerInterior(playerid, gPlayer[playerid][pInterior]);
-    SetPlayerVirtualWorld(playerid, gPlayer[playerid][pVirtualWorld]);
-    SetPlayerHealth(playerid, gPlayer[playerid][pHealth] > 5.0 ? gPlayer[playerid][pHealth] : 100.0);
-    SetPlayerArmour(playerid, gPlayer[playerid][pArmour]);
-    Player_ApplyMoney(playerid);
-    SetCameraBehindPlayer(playerid);
-
-    if (gPlayer[playerid][pKnockedDown])
+    if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING)
     {
-        Needs_SetKnockdown(playerid, true);
+        TogglePlayerSpectating(playerid, false);
+    }
+    gPlayer[playerid][pSpawned] = true;
+    SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+
+    if (gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos])
+    {
+        // Urutan pemulihan knockdown: Interior -> VirtualWorld -> Pos -> FacingAngle -> Senjata -> Animasi
+        SetPlayerInterior(playerid, gPlayer[playerid][pKnockInt]);
+        SetPlayerVirtualWorld(playerid, gPlayer[playerid][pKnockVw]);
+        SetPlayerPos(playerid, gPlayer[playerid][pKnockX], gPlayer[playerid][pKnockY], gPlayer[playerid][pKnockZ] + 0.15);
+        SetPlayerFacingAngle(playerid, gPlayer[playerid][pKnockA]);
+        Needs_RestoreKnockWeapons(playerid);
+        SetPlayerArmour(playerid, gPlayer[playerid][pArmour]);
+        Player_ApplyMoney(playerid);
+        SetCameraBehindPlayer(playerid);
+        Needs_SetKnockdown(playerid, true, false);
+    }
+    else
+    {
+        SetPlayerInterior(playerid, gPlayer[playerid][pInterior]);
+        SetPlayerVirtualWorld(playerid, gPlayer[playerid][pVirtualWorld]);
+        SetPlayerHealth(playerid, gPlayer[playerid][pHealth] > 5.0 ? gPlayer[playerid][pHealth] : 100.0);
+        SetPlayerArmour(playerid, gPlayer[playerid][pArmour]);
+        Player_ApplyMoney(playerid);
+        SetCameraBehindPlayer(playerid);
+
+        if (gPlayer[playerid][pKnockedDown])
+        {
+            Needs_SetKnockdown(playerid, true, true);
+        }
     }
 
     Hud_SyncPlayer(playerid, true);
@@ -148,13 +176,42 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     #pragma unused killerid, reason
     if (gPlayer[playerid][pLoggedIn])
     {
-        gPlayer[playerid][pHealth] = 25.0;
+        // Ambil snapshot posisi & perlengkapan SEBELUM perubahan state/respawn
+        Needs_CaptureKnockPos(playerid);
+        Needs_CaptureKnockLoadout(playerid);
+
+        new team = GetPlayerTeam(playerid);
+        new WEAPON:w1 = WEAPON_FIST, a1 = 0;
+        new WEAPON:w2 = WEAPON_FIST, a2 = 0;
+        new WEAPON:w3 = WEAPON_FIST, a3 = 0;
+        new found = 0;
+        for (new s = 0; s < 13 && found < 3; s++)
+        {
+            if (gKnockWeapons[playerid][s] != WEAPON_FIST && gKnockAmmo[playerid][s] > 0)
+            {
+                if (found == 0) { w1 = gKnockWeapons[playerid][s]; a1 = gKnockAmmo[playerid][s]; }
+                else if (found == 1) { w2 = gKnockWeapons[playerid][s]; a2 = gKnockAmmo[playerid][s]; }
+                else if (found == 2) { w3 = gKnockWeapons[playerid][s]; a3 = gKnockAmmo[playerid][s]; }
+                found++;
+            }
+        }
+
+        gPlayer[playerid][pHealth] = 15.0;
         gPlayer[playerid][pKnockedDown] = true;
         gPlayer[playerid][pKnockdownSec] = KNOCKDOWN_RECOVERY_SEC;
-        GetPlayerPos(playerid, gPlayer[playerid][pPosX], gPlayer[playerid][pPosY], gPlayer[playerid][pPosZ]);
-        GetPlayerFacingAngle(playerid, gPlayer[playerid][pPosA]);
-        gPlayer[playerid][pInterior] = GetPlayerInterior(playerid);
-        gPlayer[playerid][pVirtualWorld] = GetPlayerVirtualWorld(playerid);
+
+        SetSpawnInfo(
+            playerid,
+            team,
+            gPlayer[playerid][pSkin],
+            gPlayer[playerid][pKnockX],
+            gPlayer[playerid][pKnockY],
+            gPlayer[playerid][pKnockZ] + 0.15,
+            gPlayer[playerid][pKnockA],
+            w1, a1,
+            w2, a2,
+            w3, a3
+        );
     }
     return 1;
 }

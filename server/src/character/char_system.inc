@@ -257,6 +257,13 @@ public OnCharSelectedLoaded(playerid)
     if (gPlayer[playerid][pKnockedDown])
     {
         gPlayer[playerid][pKnockdownSec] = KNOCKDOWN_RECOVERY_SEC;
+        gPlayer[playerid][pKnockX] = gPlayer[playerid][pPosX];
+        gPlayer[playerid][pKnockY] = gPlayer[playerid][pPosY];
+        gPlayer[playerid][pKnockZ] = gPlayer[playerid][pPosZ];
+        gPlayer[playerid][pKnockA] = gPlayer[playerid][pPosA];
+        gPlayer[playerid][pKnockInt] = gPlayer[playerid][pInterior];
+        gPlayer[playerid][pKnockVw] = gPlayer[playerid][pVirtualWorld];
+        gPlayer[playerid][pHasKnockPos] = true;
     }
 
     SetPlayerName(playerid, gPlayer[playerid][pCharName]);
