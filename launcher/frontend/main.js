@@ -1,13 +1,15 @@
 /**
  * Kota Impian Roleplay — Desktop Launcher Controller (Tauri v2, Vanilla ES Module)
- * Terhubung ke command Rust Tauri v2 yang sudah teruji:
+ * Terhubung ke command & event Rust Tauri v2:
  *   load_config, save_config, detect_gta_folder, pick_gta_folder,
- *   validate_gta_folder, query_server_status, fetch_news,
- *   sync_client_files, launch_game (Metode A).
+ *   validate_gta_folder, query_server_status, query_online_players,
+ *   fetch_news, sync_client_files (+ event sync:progress), launch_game (Metode A),
+ *   open_folder, open_url.
  * Tanpa CDN, tanpa panggilan jaringan ke domain pihak ketiga, tanpa data palsu.
  */
 
 const invoke = window.__TAURI__?.core?.invoke;
+const listen = window.__TAURI__?.event?.listen;
 const getCurrentWindow = window.__TAURI__?.window?.getCurrentWindow;
 
 const DISCORD_STORAGE_KEY = "ki_launcher_discord_url";
@@ -63,6 +65,7 @@ const discordUrlInput = $("discordUrlInput");
 const settingsMsg = $("settingsMsg");
 
 let gtaIsValid = false;
+let syncRunningFromPlay = false;
 
 function shortPath(p, maxLen = 32) {
   if (!p) return "";
@@ -199,12 +202,14 @@ $("btnClose").addEventListener("click", async () => {
 // 2. Validasi Folder GTA:SA, Query Server, Berita & Auto-Updater CEF
 // ==========================================================================
 async function validatePath(pathStr) {
-  if (!invoke || !pathStr) return;
+  if (!invoke || !pathStr) return false;
   try {
     const res = await invoke("validate_gta_folder", { path: pathStr });
     setGtaHint(res.valid, res.message, pathStr);
+    return Boolean(res.valid);
   } catch (err) {
     setGtaHint(false, String(err), pathStr);
+    return false;
   }
 }
 
@@ -214,8 +219,15 @@ async function handlePickGtaFolder() {
     const picked = await invoke("pick_gta_folder");
     if (picked) {
       gtaPathInput.value = picked;
-      await validatePath(picked);
+      const valid = await validatePath(picked);
       syncSummaryReadouts();
+      if (valid) {
+        try {
+          await invoke("save_config", { config: getCurrentConfigFromForm() });
+        } catch {
+          // Pengaturan tetap bisa disimpan manual lewat tab Pengaturan
+        }
+      }
     }
   } catch (err) {
     setGtaHint(false, String(err));
@@ -228,8 +240,15 @@ async function handleDetectGtaFolder() {
     const detected = await invoke("detect_gta_folder");
     if (detected) {
       gtaPathInput.value = detected;
-      await validatePath(detected);
+      const valid = await validatePath(detected);
       syncSummaryReadouts();
+      if (valid) {
+        try {
+          await invoke("save_config", { config: getCurrentConfigFromForm() });
+        } catch {
+          // Abaikan jika gagal simpan otomatis
+        }
+      }
     } else {
       setGtaHint(false, "Folder GTA:SA tidak terdeteksi otomatis. Silakan pilih manual.");
     }
@@ -335,8 +354,8 @@ async function runSyncClientFiles() {
 
   verifyBtn.disabled = true;
   playBtn.disabled = true;
-  setProgress(25);
-  updateMessage.textContent = "Memeriksa manifest & hash SHA-256...";
+  setProgress(0);
+  updateMessage.textContent = "Memulai pemeriksaan manifest & hash SHA-256...";
   try {
     const report = await invoke("sync_client_files", {
       gtaPath: cfg.gta_path,
@@ -378,18 +397,23 @@ playBtn.addEventListener("click", async () => {
   try {
     await invoke("save_config", { config: cfg });
     if (cfg.manifest_url) {
+      syncRunningFromPlay = true;
       setStatusLine(launchMessage, "Memverifikasi integritas file runtime CEF (SHA-256)...", "");
-      setProgress(25);
-      const report = await invoke("sync_client_files", {
-        gtaPath: cfg.gta_path,
-        manifestUrl: cfg.manifest_url,
-      });
-      setProgress(100);
-      syncVerBadge.textContent = `versi ${report.version}`;
-      syncTotalVal.textContent = String(report.total_files);
-      syncDownVal.textContent = String(report.downloaded);
-      syncOkVal.textContent = String(report.verified_existing);
-      updateMessage.textContent = `Sinkronisasi selesai (v${report.version}): ${report.downloaded} diunduh, ${report.verified_existing} sudah cocok.`;
+      setProgress(0);
+      try {
+        const report = await invoke("sync_client_files", {
+          gtaPath: cfg.gta_path,
+          manifestUrl: cfg.manifest_url,
+        });
+        setProgress(100);
+        syncVerBadge.textContent = `versi ${report.version}`;
+        syncTotalVal.textContent = String(report.total_files);
+        syncDownVal.textContent = String(report.downloaded);
+        syncOkVal.textContent = String(report.verified_existing);
+        updateMessage.textContent = `Sinkronisasi selesai (v${report.version}): ${report.downloaded} diunduh, ${report.verified_existing} sudah cocok.`;
+      } finally {
+        syncRunningFromPlay = false;
+      }
     }
     const res = await invoke("launch_game", {
       gtaPath: cfg.gta_path,
@@ -434,34 +458,34 @@ $("discordCardBtn").addEventListener("click", async () => {
     discordUrlInput.focus();
     return;
   }
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(url);
-      setStatusLine(launchMessage, `Link Discord disalin: ${url} (command buka browser menyusul di Fase 3).`, "is-ok");
-      return;
-    }
-  } catch {
-    // Fallback pesan saja
+  if (!invoke) {
+    setStatusLine(launchMessage, `Mode pratinjau HTML: URL Discord tersimpan (${url}).`, "");
+    return;
   }
-  setStatusLine(launchMessage, `Link Discord tersimpan: ${url}`, "");
+  try {
+    await invoke("open_url", { url });
+    setStatusLine(launchMessage, "Membuka tautan Discord Kota Impian di browser...", "is-ok");
+  } catch (err) {
+    setStatusLine(launchMessage, `Gagal membuka URL Discord: ${err}`, "is-err");
+  }
 });
 
-$("copyFolderBtn").addEventListener("click", async () => {
+$("openFolderBtn").addEventListener("click", async () => {
   const p = gtaPathInput.value.trim();
   if (!p) {
     updateMessage.textContent = "Folder GTA:SA belum dipilih.";
     return;
   }
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(p);
-      updateMessage.textContent = `Path folder disalin ke clipboard: ${p}`;
-      return;
-    }
-  } catch {
-    // Abaikan
+  if (!invoke) {
+    updateMessage.textContent = `Mode pratinjau HTML: folder GTA:SA aktif (${p}).`;
+    return;
   }
-  updateMessage.textContent = `Folder GTA:SA aktif: ${p}`;
+  try {
+    await invoke("open_folder", { path: p });
+    updateMessage.textContent = "Membuka folder GTA:SA di Windows Explorer.";
+  } catch (err) {
+    updateMessage.textContent = `Gagal membuka folder: ${err}`;
+  }
 });
 
 btnGtaTop.addEventListener("click", handlePickGtaFolder);
@@ -487,8 +511,9 @@ let plRaw = [];
 let plFiltered = [];
 let plLoaded = false;
 let plFetching = false;
-let plUnavailable = true;
-let plErrorText = "";
+let plStatus = "idle"; // "idle" | "ok" | "limited" | "offline" | "error"
+let plMessage = "";
+let plTotalOnline = null;
 let plSortKey = "id";
 let plSortDir = 1;
 let plQuery = "";
@@ -529,14 +554,19 @@ function fmtClock(ms) {
 }
 
 function updatePlayersHeader() {
-  if (plUnavailable || !plLoaded) {
+  if (plStatus === "limited") {
+    plCount.textContent =
+      typeof plTotalOnline === "number" ? `${plTotalOnline} online (dibatasi)` : "Dibatasi server";
+  } else if (plStatus === "offline") {
+    plCount.textContent = "Offline";
+  } else if (!plLoaded || plStatus === "error" || plStatus === "idle") {
     plCount.textContent = "- pemain";
   } else if (plQuery.trim()) {
     plCount.textContent = `${plFiltered.length} / ${plRaw.length} pemain`;
   } else {
     plCount.textContent = `${plRaw.length} pemain`;
   }
-  plUpdated.textContent = plUpdatedAt ? `Diperbarui ${fmtClock(plUpdatedAt)}` : "Menunggu query Fase 3";
+  plUpdated.textContent = plUpdatedAt ? `Diperbarui ${fmtClock(plUpdatedAt)}` : "Belum diperbarui";
 }
 
 function updateSortIndicators() {
@@ -636,14 +666,6 @@ function renderPlayersVirtualRows(force) {
 }
 
 function renderPlayersState() {
-  if (plErrorText) {
-    plTable.hidden = true;
-    plSkeleton.hidden = true;
-    plEmpty.hidden = true;
-    plErrorMsg.textContent = plErrorText;
-    plError.hidden = false;
-    return;
-  }
   if (plFetching) {
     plTable.hidden = true;
     plEmpty.hidden = true;
@@ -651,13 +673,41 @@ function renderPlayersState() {
     plSkeleton.hidden = false;
     return;
   }
-  if (plUnavailable) {
+  if (plStatus === "error") {
+    plTable.hidden = true;
+    plSkeleton.hidden = true;
+    plEmpty.hidden = true;
+    plErrorMsg.textContent = plMessage || "Gagal memuat daftar pemain dari server.";
+    plError.hidden = false;
+    return;
+  }
+  if (plStatus === "offline") {
     plTable.hidden = true;
     plSkeleton.hidden = true;
     plError.hidden = true;
-    plEmptyTitle.textContent = "Daftar pemain online belum tersedia";
+    plEmptyTitle.textContent = "Server sedang offline";
     plEmptySub.textContent =
-      "Backend query daftar pemain SA-MP (opcode d) belum diaktifkan pada Fase 2. Tidak ada data pemain palsu yang ditampilkan.";
+      plMessage || "Server tidak merespons query UDP SA-MP saat ini. Tidak ada data pemain palsu yang ditampilkan.";
+    plEmpty.hidden = false;
+    return;
+  }
+  if (plStatus === "limited") {
+    plTable.hidden = true;
+    plSkeleton.hidden = true;
+    plError.hidden = true;
+    plEmptyTitle.textContent = "Daftar pemain dibatasi server";
+    plEmptySub.textContent =
+      plMessage ||
+      "Protokol SA-MP opcode 'd' dibatasi oleh server (mis. >100 pemain online). Tidak ada data pemain palsu yang ditampilkan.";
+    plEmpty.hidden = false;
+    return;
+  }
+  if (!plLoaded) {
+    plTable.hidden = true;
+    plSkeleton.hidden = true;
+    plError.hidden = true;
+    plEmptyTitle.textContent = "Daftar pemain online belum dimuat";
+    plEmptySub.textContent = "Tekan Refresh untuk memuat daftar pemain online dari server SA-MP.";
     plEmpty.hidden = false;
     return;
   }
@@ -669,7 +719,7 @@ function renderPlayersState() {
     const q = plQuery.trim();
     plEmptySub.textContent = q
       ? `Tidak ada pemain yang cocok dengan "${q}".`
-      : "Belum ada pemain yang sedang online di server.";
+      : plMessage || "Belum ada pemain yang sedang online di server.";
     plEmpty.hidden = false;
     return;
   }
@@ -716,46 +766,57 @@ async function fetchPlayersList(manual = false) {
   if (manual && Date.now() < plCooldownUntil) return;
 
   if (!invoke) {
-    plUnavailable = true;
+    plStatus = "offline";
+    plMessage = "Mode pratinjau HTML (jalankan melalui aplikasi Tauri untuk query UDP SA-MP).";
+    plTotalOnline = null;
+    plRaw = [];
     plLoaded = false;
-    plErrorText = "";
     updatePlayersHeader();
     renderPlayersState();
     return;
   }
 
   plFetching = true;
-  plErrorText = "";
   syncRefreshBtn();
   renderPlayersState();
 
   try {
     const cfg = getCurrentConfigFromForm();
-    const list = await invoke("query_online_players", {
+    const res = await invoke("query_online_players", {
       host: cfg.server_host,
       port: cfg.server_port,
     });
-    plRaw = Array.isArray(list) ? list : [];
-    plUnavailable = false;
-    plLoaded = true;
+    const status = res && typeof res.status === "string" ? res.status : "error";
+    plStatus = status;
+    plMessage = res && typeof res.message === "string" ? res.message : "";
+    plTotalOnline = typeof res?.total_online === "number" ? res.total_online : null;
     plUpdatedAt = Date.now();
-    applyPlayersFilterAndSort(false);
-  } catch (err) {
-    const msg = String(err || "");
-    if (/not found|unknown command|command .* not found/i.test(msg)) {
-      plUnavailable = true;
-      plLoaded = false;
-      plErrorText = "";
+
+    if (status === "ok") {
+      plRaw = Array.isArray(res.players) ? res.players : [];
+      plLoaded = true;
+      applyPlayersFilterAndSort(false);
     } else {
-      plUnavailable = false;
-      plErrorText = msg || "Tidak dapat menghubungi server.";
+      plRaw = [];
+      plFiltered = [];
+      plLoaded = true;
+      updatePlayersHeader();
+      renderPlayersState();
     }
+  } catch (err) {
+    plStatus = "error";
+    plMessage = String(err || "Tidak dapat menghubungi server.");
+    plTotalOnline = null;
+    plRaw = [];
+    plFiltered = [];
+    plLoaded = false;
     updatePlayersHeader();
     renderPlayersState();
   } finally {
     plFetching = false;
     if (manual) startCooldown();
     else syncRefreshBtn();
+    renderPlayersState();
   }
 }
 
@@ -763,6 +824,9 @@ function syncPlayersTab() {
   updateSortIndicators();
   updatePlayersHeader();
   renderPlayersState();
+  if (invoke && !plLoaded && !plFetching) {
+    fetchPlayersList(false);
+  }
 }
 
 plSearch.addEventListener("input", (e) => {
@@ -781,7 +845,7 @@ plWrap.addEventListener(
     if (plScrollRaf) return;
     plScrollRaf = requestAnimationFrame(() => {
       plScrollRaf = 0;
-      if (plLoaded && !plErrorText) renderPlayersVirtualRows(false);
+      if (plLoaded && plStatus === "ok") renderPlayersVirtualRows(false);
     });
   },
   { passive: true }
@@ -810,6 +874,30 @@ $("btnPlRetry").addEventListener("click", () => {
 // ==========================================================================
 // 4. Bootstrap Awal
 // ==========================================================================
+async function attachSyncProgressListener() {
+  if (!listen) return;
+  try {
+    await listen("sync:progress", (event) => {
+      const p = event?.payload;
+      if (!p || typeof p !== "object") return;
+      if (typeof p.percent === "number") {
+        setProgress(p.percent);
+      }
+      if (typeof p.total === "number" && p.total > 0) {
+        syncTotalVal.textContent = String(p.total);
+      }
+      if (typeof p.message === "string" && p.message) {
+        updateMessage.textContent = p.message;
+        if (syncRunningFromPlay) {
+          setStatusLine(launchMessage, p.message, p.phase === "done" ? "is-ok" : "");
+        }
+      }
+    });
+  } catch {
+    // Abaikan bila event listener belum tersedia di mode pratinjau
+  }
+}
+
 async function bootstrap() {
   discordUrlInput.value = loadLocalDiscordUrl();
   if (!invoke) {
@@ -821,6 +909,8 @@ async function bootstrap() {
     syncPlayersTab();
     return;
   }
+
+  await attachSyncProgressListener();
 
   const cfg = await invoke("load_config");
   gtaPathInput.value = cfg.gta_path || "";
@@ -835,7 +925,9 @@ async function bootstrap() {
     await validatePath(cfg.gta_path);
   }
   await Promise.all([refreshServerStatus(), loadNews()]);
-  syncPlayersTab();
+  updateSortIndicators();
+  updatePlayersHeader();
+  renderPlayersState();
 }
 
 bootstrap();
