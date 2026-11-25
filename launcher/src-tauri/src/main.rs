@@ -12,6 +12,7 @@ use gta::GtaValidationResult;
 use news::NewsFeed;
 use query::{OnlinePlayersResult, ServerStatus};
 use std::path::Path;
+use tauri::Emitter;
 use tauri_plugin_dialog::DialogExt;
 use updater::SyncReport;
 
@@ -67,8 +68,18 @@ fn fetch_news(news_url: String) -> NewsFeed {
 }
 
 #[tauri::command]
-fn sync_client_files(gta_path: String, manifest_url: String) -> Result<SyncReport, String> {
-    updater::sync_from_url(Path::new(&gta_path), &manifest_url)
+async fn sync_client_files(
+    app: tauri::AppHandle,
+    gta_path: String,
+    manifest_url: String,
+) -> Result<SyncReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        updater::sync_from_url_with_progress(Path::new(&gta_path), &manifest_url, |ev| {
+            let _ = app.emit("sync:progress", &ev);
+        })
+    })
+    .await
+    .map_err(|e| format!("Gagal menjalankan task sinkronisasi: {e}"))?
 }
 
 #[tauri::command]

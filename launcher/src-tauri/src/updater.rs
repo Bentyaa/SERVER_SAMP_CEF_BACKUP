@@ -36,6 +36,23 @@ pub struct SyncReport {
     pub verified_existing: usize,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct SyncProgressEvent {
+    pub phase: String,
+    pub file: String,
+    pub current: usize,
+    pub total: usize,
+    pub percent: u8,
+    pub message: String,
+}
+
+fn compute_percent(done_items: usize, total: usize) -> u8 {
+    if total == 0 {
+        return 100;
+    }
+    ((done_items.min(total) * 100) / total) as u8
+}
+
 fn is_reserved_dos_name(segment: &str) -> bool {
     let stem = segment.split('.').next().unwrap_or("").to_ascii_uppercase();
     matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
@@ -157,6 +174,17 @@ fn download_with_retry(client: &reqwest::blocking::Client, url: &str, dest: &Pat
 }
 
 pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<SyncReport, String> {
+    sync_from_manifest_with_progress(target_dir, manifest, |_| {})
+}
+
+pub fn sync_from_manifest_with_progress<F>(
+    target_dir: &Path,
+    manifest: &Manifest,
+    mut on_progress: F,
+) -> Result<SyncReport, String>
+where
+    F: FnMut(SyncProgressEvent),
+{
     validate_manifest(manifest)?;
     if !target_dir.exists() || !target_dir.is_dir() {
         return Err("Direktori target GTA:SA tidak ditemukan.".to_string());
@@ -172,11 +200,22 @@ pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<Sync
         let _ = fs::remove_dir_all(&staging_root);
     }
 
+    let total_files = manifest.files.len();
     let mut downloaded = 0usize;
     let mut verified_existing = 0usize;
     let mut staged_moves: Vec<(PathBuf, PathBuf)> = Vec::new();
 
-    for entry in &manifest.files {
+    for (idx, entry) in manifest.files.iter().enumerate() {
+        let current = idx + 1;
+        on_progress(SyncProgressEvent {
+            phase: "checking".to_string(),
+            file: entry.path.clone(),
+            current,
+            total: total_files,
+            percent: compute_percent(idx, total_files),
+            message: format!("Memeriksa ({current}/{total_files}): {}", entry.path),
+        });
+
         let rel = validate_manifest_rel_path(&entry.path)?;
         let dest_path = target_dir.join(&rel);
         let expected_hash = entry.sha256.to_ascii_lowercase();
@@ -186,12 +225,28 @@ pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<Sync
             if let Ok(local_hash) = compute_sha256(&dest_path) {
                 if local_hash == expected_hash {
                     verified_existing += 1;
+                    on_progress(SyncProgressEvent {
+                        phase: "verified".to_string(),
+                        file: entry.path.clone(),
+                        current,
+                        total: total_files,
+                        percent: compute_percent(current, total_files),
+                        message: format!("Cocok SHA-256 ({current}/{total_files}): {}", entry.path),
+                    });
                     continue;
                 }
             }
         }
 
         // Unduh ke staging terlebih dahulu
+        on_progress(SyncProgressEvent {
+            phase: "downloading".to_string(),
+            file: entry.path.clone(),
+            current,
+            total: total_files,
+            percent: compute_percent(idx, total_files),
+            message: format!("Mengunduh ({current}/{total_files}): {}", entry.path),
+        });
         let staged_path = staging_root.join(&rel);
         download_with_retry(&client, &entry.url, &staged_path)?;
 
@@ -217,9 +272,27 @@ pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<Sync
 
         staged_moves.push((staged_path, dest_path));
         downloaded += 1;
+        on_progress(SyncProgressEvent {
+            phase: "verified".to_string(),
+            file: entry.path.clone(),
+            current,
+            total: total_files,
+            percent: compute_percent(current, total_files),
+            message: format!("Terverifikasi ({current}/{total_files}): {}", entry.path),
+        });
     }
 
     // Semua file terverifikasi 100% -> pindahkan dari staging ke target
+    if !staged_moves.is_empty() {
+        on_progress(SyncProgressEvent {
+            phase: "applying".to_string(),
+            file: String::new(),
+            current: total_files,
+            total: total_files,
+            percent: 98,
+            message: "Menerapkan file runtime terverifikasi...".to_string(),
+        });
+    }
     for (staged_path, dest_path) in staged_moves {
         if let Some(parent) = dest_path.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("Gagal membuat folder tujuan: {e}"))?;
@@ -235,18 +308,49 @@ pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<Sync
         let _ = fs::remove_dir_all(&staging_root);
     }
 
+    on_progress(SyncProgressEvent {
+        phase: "done".to_string(),
+        file: String::new(),
+        current: total_files,
+        total: total_files,
+        percent: 100,
+        message: format!(
+            "Sinkronisasi selesai (v{}): {} diunduh, {} sudah cocok.",
+            manifest.version, downloaded, verified_existing
+        ),
+    });
+
     Ok(SyncReport {
         version: manifest.version.clone(),
-        total_files: manifest.files.len(),
+        total_files,
         downloaded,
         verified_existing,
     })
 }
 
 pub fn sync_from_url(target_dir: &Path, manifest_url: &str) -> Result<SyncReport, String> {
+    sync_from_url_with_progress(target_dir, manifest_url, |_| {})
+}
+
+pub fn sync_from_url_with_progress<F>(
+    target_dir: &Path,
+    manifest_url: &str,
+    mut on_progress: F,
+) -> Result<SyncReport, String>
+where
+    F: FnMut(SyncProgressEvent),
+{
     if !(manifest_url.starts_with("http://") || manifest_url.starts_with("https://")) {
         return Err("Manifest URL harus diawali http:// atau https://".to_string());
     }
+    on_progress(SyncProgressEvent {
+        phase: "manifest".to_string(),
+        file: String::new(),
+        current: 0,
+        total: 0,
+        percent: 5,
+        message: "Mengunduh dan memvalidasi manifest...".to_string(),
+    });
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(15))
         .build()
@@ -263,7 +367,7 @@ pub fn sync_from_url(target_dir: &Path, manifest_url: &str) -> Result<SyncReport
         .json()
         .map_err(|e| format!("Format JSON manifest tidak valid: {e}"))?;
 
-    sync_from_manifest(target_dir, &manifest)
+    sync_from_manifest_with_progress(target_dir, &manifest, on_progress)
 }
 
 #[cfg(test)]
@@ -403,6 +507,61 @@ mod tests {
         assert!(r4.is_err(), "harus menolak file server dengan SHA-256 tidak cocok");
         // Pastikan file lama yang valid TIDAK tertimpa
         assert_eq!(fs::read(base_tmp.join("cef/client.dll")).unwrap(), dll_bytes);
+
+        let _ = fs::remove_dir_all(&base_tmp);
+    }
+
+    #[test]
+    fn emits_per_file_progress_events() {
+        let base_tmp = std::env::temp_dir().join(format!(
+            "nrp_updater_prog_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_tmp).unwrap();
+
+        let asi_bytes = b"PROGRESS_CEF_ASI_V141".to_vec();
+        let dll_bytes = b"PROGRESS_CLIENT_DLL_V141".to_vec();
+        let base_url = spawn_test_http_server(vec![
+            ("/files/cef.asi".to_string(), asi_bytes.clone()),
+            ("/files/cef/client.dll".to_string(), dll_bytes.clone()),
+        ]);
+
+        let manifest = Manifest {
+            schema_version: 1,
+            version: "1.4.1".to_string(),
+            client_target: "0.3.DL-R1".to_string(),
+            generated_at: "2026-11-26T04:00:00Z".to_string(),
+            files: vec![
+                ManifestFile {
+                    path: "cef.asi".to_string(),
+                    url: format!("{base_url}/files/cef.asi"),
+                    size: asi_bytes.len() as u64,
+                    sha256: sha256_bytes(&asi_bytes),
+                },
+                ManifestFile {
+                    path: "cef/client.dll".to_string(),
+                    url: format!("{base_url}/files/cef/client.dll"),
+                    size: dll_bytes.len() as u64,
+                    sha256: sha256_bytes(&dll_bytes),
+                },
+            ],
+        };
+
+        let mut events: Vec<SyncProgressEvent> = Vec::new();
+        let report = sync_from_manifest_with_progress(&base_tmp, &manifest, |ev| events.push(ev))
+            .expect("sync with progress ok");
+        assert_eq!(report.total_files, 2);
+        assert_eq!(report.downloaded, 2);
+        assert!(events.iter().any(|e| e.phase == "downloading" && e.file == "cef.asi"));
+        assert!(events.iter().any(|e| e.phase == "verified" && e.file == "cef/client.dll"));
+        let last = events.last().expect("must emit final done event");
+        assert_eq!(last.phase, "done");
+        assert_eq!(last.percent, 100);
+        assert_eq!(last.current, 2);
+        assert_eq!(last.total, 2);
 
         let _ = fs::remove_dir_all(&base_tmp);
     }
