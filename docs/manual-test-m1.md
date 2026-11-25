@@ -70,7 +70,12 @@ Dokumen ini berisi checklist pengujian end-to-end **Fase M1** (Auth MySQL + `sam
   - **Hasil diharapkan:** Layar `charselect` menutup, karakter spawn di Los Santos dengan nama `Budi_Santoso`, Custom HUD tampil (`$5,000` tunai, `$25,000` bank, ring HP/Lapar/Haus), dan `/tas` berisi item awal (`2x Air Mineral`, `1x Nasi Goreng`).
 - [ ] **3.4 Ganti Karakter & Slot 2:** Ketik `/gantikarakter` → buat karakter kedua di **Slot 2** (mis. `Siti_Rahma`, Perempuan) → klik **Mainkan Karakter**.
   - **Hasil diharapkan:** Spawn sebagai `Siti_Rahma` dengan skin, posisi, dan inventory terpisah dari Slot 1.
-- [ ] **3.5 Verifikasi SQL:**
+- [ ] **3.5 Regresi Spawn & Keluar Spectate (`charselect`):**
+  - **(a) Login lalu pilih karakter pertama kali:** Setelah masuk dari Login → `charselect` → klik **Mainkan Karakter**, kamera langsung berada di belakang karakter, `server/log.txt` mencatat `[CORE] Spawn playerid=... state=... knocked=0`, dan karakter **bisa langsung berjalan/bergerak bebas** (tidak stuck di kamera spectate).
+  - **(b) `/gantikarakter` ke karakter lain:** Jalan menjauh dari spawn dengan Karakter 1 → ketik `/gantikarakter` → pilih Karakter 2 → pastikan Karakter 2 bisa bergerak bebas, dan jalankan query `SELECT` di 3.6 untuk memastikan posisi terakhir Karakter 1 tersimpan benar di DB (bukan tertimpa posisi spectate).
+  - **(c) Disconnect di layar `charselect` lalu reconnect:** Catat koordinat Karakter 1 di DB, ketik `/gantikarakter` hingga berada di layar `charselect`, lalu keluar game (`/q`) **tanpa memilih karakter**. Cek kembali DB → koordinat Karakter 1 & 2 **tidak berubah**; reconnect dan masuk kembali berjalan normal.
+  - **(d) Respawn setelah knockdown tetap benar:** Lanjutkan ke seluruh kasus Bagian **5 (5.1–5.10)** dan pastikan respawn pasca knockdown tetap di posisi jatuh (tidak teleport ke spawn awal).
+- [ ] **3.6 Verifikasi SQL:**
   ```sql
   SELECT c.id, u.username, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.hunger, c.thirst, c.stress
   FROM characters c

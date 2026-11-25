@@ -224,7 +224,14 @@ stock Player_SpawnCharacter(playerid)
         WEAPON_FIST, 0,
         WEAPON_FIST, 0
     );
-    SpawnPlayer(playerid);
+    if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING)
+    {
+        TogglePlayerSpectating(playerid, false);
+    }
+    else
+    {
+        SpawnPlayer(playerid);
+    }
 }
 
 stock Player_Save(playerid)

@@ -115,6 +115,7 @@ public OnPlayerRequestClass(playerid, classid)
     #pragma unused classid
     if (!gPlayer[playerid][pLoggedIn])
     {
+        gPlayer[playerid][pSpawned] = false;
         TogglePlayerSpectating(playerid, true);
         SetPlayerCameraPos(playerid, 1745.0, -1935.0, 28.0);
         SetPlayerCameraLookAt(playerid, 1715.2720, -1912.2260, 13.5665);
@@ -128,15 +129,13 @@ public OnPlayerSpawn(playerid)
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
+        gPlayer[playerid][pSpawned] = false;
         TogglePlayerSpectating(playerid, true);
         return 1;
     }
 
-    if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING)
-    {
-        TogglePlayerSpectating(playerid, false);
-    }
     gPlayer[playerid][pSpawned] = true;
+    printf("[CORE] Spawn playerid=%d state=%d knocked=%d", playerid, _:GetPlayerState(playerid), gPlayer[playerid][pKnockedDown] ? 1 : 0);
     SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
 
     if (gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos])
@@ -164,6 +163,10 @@ public OnPlayerSpawn(playerid)
         if (gPlayer[playerid][pKnockedDown])
         {
             Needs_SetKnockdown(playerid, true, true);
+        }
+        else
+        {
+            TogglePlayerControllable(playerid, true);
         }
     }
 
