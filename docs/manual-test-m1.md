@@ -191,7 +191,24 @@ Dokumen ini berisi checklist pengujian end-to-end **Fase M1** (Auth MySQL + `sam
 
 ---
 
+## 8. Uji Visual & Regresi Tema 3D Glass (`Kota Impian Roleplay` — CEF In-Game)
+
+> **Catatan sebelum uji:** Hapus cache klien CEF lama di `%USERPROFILE%\Documents\GTA San Andreas User Files\cef\cache\127.0.0.1_7777\` agar klien mengunduh paket `rp_ui.pak` terbaru secara bersih.
+
+- [ ] **8.1 Halaman `loading`:** Latar `bg-splash.jpg` (kota malam + emblem 3D) tampil penuh tanpa gambar pecah/hilang, kartu kredit kanan atas memakai `logo-128.png` (tanpa `person1.png`), efek kaca 3D & tilt halus bekerja saat kursor bergerak, progress bar emas terisi mulus dari `0%` → `100%`.
+- [ ] **8.2 Halaman `login`:** Latar `bg-ambient.jpg` tampil bersih, `logo-512.png` tampil tajam tanpa halo putih, tab **Masuk / Daftar Baru** berganti warna emas saat diklik, input fokus menampilkan focus ring emas, tombol 3D emas terangkat saat hover dan menekan saat diklik.
+- [ ] **8.3 Halaman `charselect`:** Latar `bg-ambient.jpg` + `logo-128.png` tampil rapi, 3 kartu slot karakter terbaca jelas, tombol **Mainkan Karakter** & **+ Buat Karakter Baru** serta formulir **Buat Karakter Baru** (input, dropdown jenis kelamin gelap terbaca, pemilih skin) berfungsi penuh.
+- [ ] **8.4 Halaman `hud` & `/hudsettings`:** HUD transparan di atas dunia game dengan `logo-128.png`, nama server & nominal uang terbaca tajam, ring kesehatan/armor/lapar/haus/stres sinkron, speedometer terbaca saat naik kendaraan, dan menu `/hudsettings` terbuka dengan tema navy-emas tanpa lag.
+- [ ] **8.5 Halaman `inventory` (`/tas`):** Panel utama kaca 3D tampil rapi dengan `logo-128.png`, seluruh 20 slot item (`Air Mineral`, `Nasi Goreng`, `Kotak P3K`, `Rompi Anti Peluru`) tampil tanpa gambar rusak, klik pilih slot menyorot emas, klik 2x / tombol **Pakai Item** & **Buang Item** serta hotbar slot 1–5 berfungsi.
+- [ ] **8.6 Halaman `credits` (`/credits`):** Kartu kaca 3D + efek tilt tampil rapi di atas `bg-ambient.jpg`, daftar atribusi (termasuk ASYRAFI STUDIOS, Asyrafi Community, yaroph, Barlow Condensed & Inter OFL, open.mp/omp-cef) terbaca jelas, dan tombol **Tutup (ESC)** / tombol `ESC` menutup halaman.
+- [ ] **8.7 Tipografi Lokal (Tanpa CDN):** Pastikan judul/tombol memakai **Barlow Condensed** (tegas/condensed) dan teks isi memakai **Inter** (bukan fallback Times/Arial) di seluruh halaman, termasuk saat koneksi internet diputus.
+- [ ] **8.8 Kinerja & FPS:** Pantau FPS saat bermain dengan **HUD aktif terus-menerus** dan saat **Inventory (`/tas`) dibuka** — tidak terjadi drop FPS signifikan, tidak ada animasi berdenyut terus-menerus pada HUD, dan tidak ada efek blur pada 20 slot inventory.
+- [ ] **8.9 Tidak Ada Gambar Rusak & Alur End-to-End Tetap Utuh:** Pastikan tidak ada ikon gambar rusak (broken image) di seluruh 6 halaman, dan alur penuh **`loading` → `login` → `charselect` → spawn + `HUD` → `/tas` (`inventory`) → `/credits`** berjalan mulus tanpa error di `server/log.txt` maupun `errors.log`.
+
+---
+
 ## Catatan Hasil Uji (Diisi Pemilik Setelah Selesai)
 - **Tanggal Uji:** `____-__-__`
 - **Status Akhir M1:** `[ ] LULUS` / `[ ] GAGAL (lampirkan server/log.txt & bagian yang gagal)`
+- **Status Uji Visual Tema CEF (Bagian 8):** `[ ] LULUS` / `[ ] PERLU PERBAIKAN`
 - **Temuan / Bug:** *(isi jika ada)*
