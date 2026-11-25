@@ -1,56 +1,73 @@
+/*
+ * Credits Styling — Kota Impian Roleplay (Tema 3D Glass)
+ * Batas kinerja: 1 lapisan backdrop-filter (.credits-card).
+ */
+
+html,
+body {
+  background-color: var(--ki-navy-deep);
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
 .credits-backdrop {
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(6, 10, 20, 0.65);
+  padding: var(--ki-space-5);
+  background-color: var(--ki-navy-deep);
+  background-image:
+    var(--ki-night-overlay),
+    url("../../assets/brand/bg-ambient.jpg");
+  background-size: cover;
+  background-position: center;
 }
 
 .credits-card {
-  width: min(520px, 92vw);
-  padding: 24px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(12px);
+  width: min(560px, 92vw);
+  padding: var(--ki-space-6);
 }
 
 .credits-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--ki-space-3);
+  margin-bottom: var(--ki-space-4);
+  padding-bottom: var(--ki-space-3);
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
 }
 
-.badge {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  background: rgba(56, 189, 248, 0.16);
-  color: var(--accent);
-  border: 1px solid rgba(56, 189, 248, 0.4);
+.credits-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-3);
+}
+
+.credits-logo-wrap {
+  width: 68px;
+  height: 40px;
+  padding: 4px 6px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(5, 16, 45, 0.8);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.credits-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .credits-header h1 {
-  margin: 8px 0 0;
-  font-size: 20px;
-}
-
-.btn-close {
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary);
-  padding: 7px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  margin: 6px 0 0;
+  font-size: var(--ki-text-xl);
 }
 
 .credits-list {
@@ -64,30 +81,37 @@
 
 .credits-list li {
   padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--ki-radius-sm);
+  background: rgba(5, 16, 45, 0.76);
+  border: 1px solid var(--ki-glass-border-subtle);
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
 .credits-list strong {
-  font-size: 13px;
-  color: var(--accent);
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-base);
+  letter-spacing: 0.04em;
+  color: var(--ki-gold-bright);
 }
 
 .credits-list span {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
   line-height: 1.45;
 }
 
 .credits-footer {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: var(--ki-space-4);
+  padding-top: var(--ki-space-3);
+  border-top: 1px solid var(--ki-glass-border-subtle);
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--ki-silver-muted);
   text-align: center;
+}
+
+.credits-footer code {
+  font-family: var(--ki-font-mono);
+  color: var(--ki-gold-bright);
 }
