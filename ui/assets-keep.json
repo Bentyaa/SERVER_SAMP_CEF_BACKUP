@@ -1,0 +1,13 @@
+{
+  "$note": "Daftar aset eksplisit yang wajib disertakan ke hasil build & rp_ui.pak (aset yang dirujuk secara dinamis di JS atau dipetakan dari seed SQL server/sql/001_init.sql).",
+  "keep": [
+    "pages/inventory/images/water.png",
+    "pages/inventory/images/burger.png",
+    "pages/inventory/images/medikit.png",
+    "pages/inventory/images/armour.png"
+  ],
+  "ignoreMissingVendorRefs": [
+    "pages/hud/fonts/fa-v4compatibility.woff2",
+    "pages/hud/fonts/fa-v4compatibility.ttf"
+  ]
+}
