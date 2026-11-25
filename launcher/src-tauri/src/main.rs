@@ -4,6 +4,7 @@ mod config;
 mod gta;
 mod news;
 mod query;
+mod safe_open;
 mod updater;
 
 use config::LauncherConfig;
@@ -63,6 +64,17 @@ fn launch_game(gta_path: String, host: String, port: u16, nickname: String) -> R
     gta::launch_game_method_a(&gta_path, &host, port, &nickname)
 }
 
+#[tauri::command]
+fn open_folder(path: String) -> Result<(), String> {
+    let cfg = config::load_config();
+    safe_open::open_folder(&path, Some(&cfg.gta_path), &config::config_dir_path())
+}
+
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    safe_open::open_url(&url)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -75,7 +87,9 @@ fn main() {
             query_server_status,
             fetch_news,
             sync_client_files,
-            launch_game
+            launch_game,
+            open_folder,
+            open_url
         ])
         .run(tauri::generate_context!())
         .expect("Gagal menjalankan Nusantara RP Launcher");

@@ -25,11 +25,15 @@ impl Default for LauncherConfig {
     }
 }
 
-fn config_file_path() -> PathBuf {
+pub fn config_dir_path() -> PathBuf {
     let base = std::env::var("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("NusantaraRP-Launcher").join("config.json")
+    base.join("NusantaraRP-Launcher")
+}
+
+fn config_file_path() -> PathBuf {
+    config_dir_path().join("config.json")
 }
 
 pub fn load_config() -> LauncherConfig {
