@@ -1,11 +1,13 @@
 /*
  * Inventory Styling — Kota Impian Roleplay (Tema 3D Glass)
+ * Halaman in-game: html, body, dan .inv-backdrop transparan penuh (tanpa latar gambar/overlay)
+ * agar dunia game GTA:SA tetap terlihat di belakang panel kaca.
  * Batas kinerja: 1 lapisan backdrop-filter (.inv-panel); 20 slot & 5 hotbar 0 blur.
  */
 
 html,
 body {
-  background-color: var(--ki-navy-deep);
+  background: transparent !important;
   color: var(--ki-silver-light);
   font-family: var(--ki-font-body);
 }
@@ -17,12 +19,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: var(--ki-space-4);
-  background-color: var(--ki-navy-deep);
-  background-image:
-    var(--ki-night-overlay),
-    url("../../assets/brand/bg-ambient.jpg");
-  background-size: cover;
-  background-position: center;
+  background: transparent;
 }
 
 .inv-shell {
