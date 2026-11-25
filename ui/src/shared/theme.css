@@ -4,6 +4,31 @@
  * Palet diekstrak langsung dari piksel nyata logo-source.png & background-source.jpg.
  * ========================================================================== */
 
+/* Font Lokal Offline (SIL OFL 1.1, subset Latin, tanpa CDN) */
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-condensed-700-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-condensed-800-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin-variable.woff2") format("woff2");
+}
+
 :root {
   /* ------------------------------------------------------------------------
    * 1. Palet Inti (Diekstrak dari logo-source.png & background-source.jpg)
@@ -28,7 +53,7 @@
 
   /* Aksen sekunder atmosfer malam kota */
   --ki-indigo-night: #3b416b;   /* Awan & kabut indigo malam */
-  --ki-purple-night: #94728f;   /* Pendar neon ungu malam (4.53:1 vs navy-deep [AA]) */
+  --ki-purple-night: #94728f;   /* HANYA dekorasi/glow/teks besar; JANGAN untuk teks kecil di atas navy-surface (< AA) */
   --ki-orange-warm: #c88254;    /* Pendar lampu jalan hangat */
   --ki-orange-bright: #c98854;  /* Sorot hangat (5.67:1 vs surface [AA]) */
 

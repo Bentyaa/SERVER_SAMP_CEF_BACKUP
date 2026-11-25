@@ -91,3 +91,17 @@ Salinan referensi dari `GM-HOPE-3.0` (`database/`, `gamemodes/` tanpa `.git`/`pa
 - **Status file Althaf Abraham (`althafstore.online` — gratis, boleh dimodifikasi, kredit tidak wajib; bukti izin tersedia pada pemilik proyek):**
   - Nomor 11 (`utils_textdraws.inc`) hanya referensi; nomor 4, 5, 9 ditunda; nomor 12 dikecualikan.
   - **Belum ada file Althaf yang diadaptasi pada Fase M1** (menunggu isian daftar nomor pasti dari pemilik sebelum adaptasi pada fase lanjutan; seluruh kode Fase M1 ditulis ulang bersih untuk `open.mp` + `omp-cef`).
+
+---
+
+## 6. Font Lokal Offline Tema `Kota Impian Roleplay` (`ui/src/assets/fonts/`)
+
+Seluruh font dibundel lokal dalam format `.woff2` (subset Latin, header `wOF2` terverifikasi, tanpa CDN). Lisensi disimpan di `ui/src/assets/fonts/OFL-Barlow-Condensed.txt` dan `ui/src/assets/fonts/OFL-Inter.txt`.
+
+| File Lokal | Font & Bobot | Versi Terkunci | URL Sumber Resmi | Lisensi | Ukuran | SHA-256 (Dihitung Lokal) |
+| :--- | :--- | :--- | :--- | :--- | ---: | :--- |
+| `barlow-condensed-700-latin.woff2` | **Barlow Condensed** Bold (700) | `@fontsource/barlow-condensed@5.3.0` | https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.3.0/files/barlow-condensed-latin-700-normal.woff2 | SIL OFL 1.1 | 21,9 KB | `3787A5A419171630E6890CFA47C4DA067474D005CD0FF8DC11EC090FDC3EE2B8` |
+| `barlow-condensed-800-latin.woff2` | **Barlow Condensed** ExtraBold (800) | `@fontsource/barlow-condensed@5.3.0` | https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.3.0/files/barlow-condensed-latin-800-normal.woff2 | SIL OFL 1.1 | 21,9 KB | `2515494E8CC2CA07C86EA78766CFA104B796AA6ED5D66821C01D51DBB0B52BCE` |
+| `inter-latin-variable.woff2` | **Inter** Variable (400–800, Latin) | Dipindahkan dari `ui/src/pages/hud/fonts/font-6.woff2` | https://github.com/rsms/inter (lisensi: https://raw.githubusercontent.com/rsms/inter/master/LICENSE.txt) | SIL OFL 1.1 | 47,1 KB | `3100E775E8616CD2611BEECFA23A4263D7037586789B43F035236A2E6FBD4C62` |
+
+> **Verifikasi Dukungan Browser Runtime:** Catatan rilis resmi `aurora-mp/omp-cef v1.4.1` (commit `87fc74e`, 2026-11-23) menggunakan **CEF `158.0.3` (Chromium `158.0.8127.18`)**, dan Launcher Tauri v2 berjalan pada **WebView2 `158.x`**. Keduanya mendukung penuh **WOFF2**, **WebP**, dan **`backdrop-filter`** secara native; fallback PNG dan fallback tanpa blur (`@supports not (backdrop-filter: blur(1px))`) tetap disediakan di CSS.
