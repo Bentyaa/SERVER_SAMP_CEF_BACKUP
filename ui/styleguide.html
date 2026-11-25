@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kota Impian Roleplay — 3D Glass Styleguide</title>
+  <link rel="stylesheet" href="./src/shared/theme.css" />
+  <link rel="stylesheet" href="./src/shared/components.css" />
+  <style>
+    /* Override khusus styleguide (theme.css memakai overflow:hidden untuk CEF in-game) */
+    html,
+    body {
+      height: auto;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: var(--ki-navy-deep);
+      color: var(--ki-silver-light);
+      font-family: var(--ki-font-body);
+      user-select: text;
+    }
+
+    .sg-bg {
+      position: fixed;
+      inset: 0;
+      z-index: var(--ki-z-bg);
+      background-color: var(--ki-navy-deep);
+      background-image:
+        var(--ki-night-overlay),
+        url("./src/assets/brand/bg-ambient.webp");
+      background-size: cover;
+      background-position: center;
+      pointer-events: none;
+    }
+
+    /* Mode simulasi fallback tanpa backdrop-filter khusus uji visual di browser modern */
+    body.demo-no-blur .glass-card,
+    body.demo-no-blur .glass-card--strong {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      background: var(--ki-glass-bg-fallback) !important;
+      border: 1px solid var(--ki-glass-border-gold) !important;
+    }
+
+    .sg-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: var(--ki-space-8) var(--ki-space-5) var(--ki-space-12);
+      display: flex;
+      flex-direction: column;
+      gap: var(--ki-space-6);
+    }
+
+    .sg-hero {
+      padding: var(--ki-space-8);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--ki-space-6);
+      align-items: center;
+    }
+
+    .sg-hero__brand {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ki-space-3);
+    }
+
+    .sg-hero__logo img {
+      display: block;
+      max-width: 280px;
+      height: auto;
+      filter: drop-shadow(0 8px 24px rgba(5, 16, 45, 0.72));
+    }
+
+    .sg-hero__side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--ki-space-3);
+    }
+
+    .sg-logo-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: var(--ki-radius-md);
+      background: rgba(5, 16, 45, 0.78);
+      border: 1px solid var(--ki-glass-border-gold);
+    }
+
+    .sg-logo-chip img {
+      width: 64px;
+      height: auto;
+      display: block;
+    }
+
+    .sg-section {
+      padding: var(--ki-space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--ki-space-5);
+    }
+
+    .sg-section__head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--ki-space-2);
+      padding-bottom: var(--ki-space-3);
+      border-bottom: 1px solid var(--ki-glass-border-subtle);
+    }
+
+    .sg-section__head h2 {
+      margin: 0;
+      font-size: var(--ki-text-xl);
+    }
+
+    .sg-section__sub {
+      margin: 0;
+      font-size: var(--ki-text-xs);
+      color: var(--ki-silver-muted);
+    }
+
+    .sg-swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: var(--ki-space-3);
+    }
+
+    .sg-swatch {
+      border-radius: var(--ki-radius-sm);
+      border: 1px solid var(--ki-glass-border-subtle);
+      background: rgba(5, 16, 45, 0.76);
+      overflow: hidden;
+    }
+
+    .sg-swatch__color {
+      height: 44px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sg-swatch__info {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11px;
+    }
+
+    .sg-swatch__name {
+      font-family: var(--ki-font-mono);
+      color: var(--ki-silver-light);
+      font-weight: 600;
+    }
+
+    .sg-swatch__meta {
+      color: var(--ki-silver-muted);
+    }
+
+    .sg-type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--ki-space-4);
+    }
+
+    .sg-type-box {
+      padding: var(--ki-space-4);
+      border-radius: var(--ki-radius-md);
+      background: rgba(5, 16, 45, 0.72);
+      border: 1px solid var(--ki-glass-border-subtle);
+    }
+
+    .sg-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--ki-space-5);
+      align-items: stretch;
+    }
+
+    .sg-demo-card {
+      padding: var(--ki-space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--ki-space-3);
+    }
+
+    .sg-matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 10px;
+    }
+
+    .sg-matrix th {
+      text-align: left;
+      font-family: var(--ki-font-heading);
+      font-size: var(--ki-text-xs);
+      letter-spacing: var(--ki-tracking-badge);
+      text-transform: uppercase;
+      color: var(--ki-silver-muted);
+      padding: 0 8px 6px;
+    }
+
+    .sg-matrix td {
+      padding: 4px 8px;
+      vertical-align: middle;
+    }
+
+    .sg-matrix__label {
+      font-family: var(--ki-font-mono);
+      font-size: var(--ki-text-xs);
+      color: var(--ki-silver-mid);
+      white-space: nowrap;
+    }
+
+    .sg-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--ki-space-4);
+    }
+
+    .sg-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ki-space-4);
+    }
+
+    .sg-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--ki-space-5);
+    }
+
+    .sg-tab-panel {
+      margin-top: var(--ki-space-3);
+      padding: var(--ki-space-4);
+      border-radius: var(--ki-radius-sm);
+      background: rgba(5, 16, 45, 0.68);
+      border: 1px solid var(--ki-glass-border-subtle);
+      font-size: var(--ki-text-sm);
+      color: var(--ki-silver-mid);
+    }
+
+    .sg-tooltip-stage {
+      padding-top: 38px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ki-space-5);
+      align-items: center;
+    }
+
+    .sg-note {
+      padding: 10px 14px;
+      border-radius: var(--ki-radius-sm);
+      border-left: 3px solid var(--ki-gold-mid);
+      background: rgba(5, 16, 45, 0.72);
+      font-size: var(--ki-text-xs);
+      color: var(--ki-silver-mid);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 780px) {
+      .sg-hero {
+        grid-template-columns: 1fr;
+      }
+      .sg-hero__side {
+        align-items: flex-start;
+      }
+      .ki-slot-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sg-bg" aria-hidden="true"></div>
+
+  <main class="sg-wrap">
+    <!-- ====================================================================
+         1. HERO BRAND CARD (Backdrop-Filter Layer #1)
+         ==================================================================== -->
+    <header class="glass-card glass-card--strong sg-hero">
+      <div class="sg-hero__brand">
+        <div class="sg-row" style="gap: 8px;">
+          <span class="ki-badge ki-badge--gold">3D Glass Design System</span>
+          <span class="ki-badge ki-badge--purple">Offline Local Fonts</span>
+          <span class="ki-badge ki-badge--success" id="blurCountBadge">Backdrop-Filter: 2 Aktif (Maks 3)</span>
+        </div>
+
+        <div class="sg-hero__logo">
+          <picture>
+            <source srcset="./src/assets/brand/logo-512.webp" type="image/webp" />
+            <img src="./src/assets/brand/logo-512.png" alt="Kota Impian Roleplay" width="280" height="125" />
+          </picture>
+        </div>
+
+        <h1 class="ki-heading ki-heading--gold" style="margin: 0; font-size: var(--ki-text-2xl);">
+          Halaman Referensi Komponen UI &amp; Launcher
+        </h1>
+        <p style="margin: 0; max-width: 60ch; font-size: var(--ki-text-sm); color: var(--ki-silver-mid); line-height: 1.55;">
+          Seluruh token warna diekstrak dari aset resmi <strong>Kota Impian Roleplay</strong>.
+          File ini dapat dibuka langsung lewat <code>file://</code> tanpa server maupun CDN.
+        </p>
+      </div>
+
+      <div class="sg-hero__side">
+        <div class="sg-logo-chip">
+          <picture>
+            <source srcset="./src/assets/brand/logo-128.webp" type="image/webp" />
+            <img src="./src/assets/brand/logo-128.png" alt="Logo ringkas 128px" width="64" height="29" />
+          </picture>
+          <div style="font-size: 11px; color: var(--ki-silver-mid);">
+            <div class="ki-heading" style="font-size: 13px;">HUD / Launcher</div>
+            <div>logo-128.webp (+PNG)</div>
+          </div>
+        </div>
+
+        <label class="ki-toggle" title="Uji tampilan fallback @supports not (backdrop-filter)">
+          <input type="checkbox" id="toggleNoBlur" />
+          <span class="ki-toggle__track"><span class="ki-toggle__thumb"></span></span>
+          <span>Simulasi Tanpa Blur</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         2. PALET & TIPOGRAFI (Container --flat: 0 backdrop-filter)
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">1. Palet Ekstraksi &amp; Tipografi Lokal</h2>
+        <p class="sg-section__sub">Barlow Condensed 700/800 + Inter Variable (OFL, WOFF2 lokal)</p>
+      </div>
+
+      <div class="sg-swatches">
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-navy-deep);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-navy-deep</span><span class="sg-swatch__meta">#05102d · Dasar</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-navy-base);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-navy-base</span><span class="sg-swatch__meta">#11162e · Kanvas</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-navy-surface);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-navy-surface</span><span class="sg-swatch__meta">#151c37 · Panel</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-navy-elevated);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-navy-elevated</span><span class="sg-swatch__meta">#1e2446 · Elevasi</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-gold-bright);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-gold-bright</span><span class="sg-swatch__meta">#e7c48b · AAA 11.3:1</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-gold-mid);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-gold-mid</span><span class="sg-swatch__meta">#ba965f · AA 6.8:1</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-gold-flat);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-gold-flat</span><span class="sg-swatch__meta">#b2893a · Emblem</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-gold-dark);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-gold-dark</span><span class="sg-swatch__meta">#987446 · Bevel</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-silver-light);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-silver-light</span><span class="sg-swatch__meta">#dadfef · AAA 12.6:1</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-silver-mid);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-silver-mid</span><span class="sg-swatch__meta">#a9aebd · AAA 7.6:1</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-indigo-night);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-indigo-night</span><span class="sg-swatch__meta">#3b416b · Kabut</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-purple-night);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-purple-night</span><span class="sg-swatch__meta">#94728f · Dekorasi saja*</span></div>
+        </div>
+        <div class="sg-swatch">
+          <div class="sg-swatch__color" style="background: var(--ki-orange-warm);"></div>
+          <div class="sg-swatch__info"><span class="sg-swatch__name">--ki-orange-warm</span><span class="sg-swatch__meta">#c88254 · Aksen hangat</span></div>
+        </div>
+      </div>
+
+      <div class="sg-note">
+        <strong>Aturan Kontras:</strong> <code>--ki-purple-night (#94728f)</code> hanya digunakan untuk
+        dekorasi, border, glow, atau teks besar — <strong>jangan</strong> dipakai untuk teks kecil di atas
+        <code>--ki-navy-surface</code> karena kontrasnya di bawah WCAG AA.
+      </div>
+
+      <div class="sg-type-grid">
+        <div class="sg-type-box">
+          <div class="ki-label">Heading · Barlow Condensed 800</div>
+          <div class="ki-heading ki-heading--gold" style="font-size: var(--ki-text-3xl); margin-top: 6px;">
+            KOTA IMPIAN RP
+          </div>
+          <div class="ki-heading" style="font-size: var(--ki-text-xl); font-weight: 700; margin-top: 4px;">
+            Pilih Karakter &amp; Mulai Bermain (700)
+          </div>
+        </div>
+        <div class="sg-type-box">
+          <div class="ki-label">Body · Inter Variable (400–700)</div>
+          <p style="margin: 8px 0 4px; font-size: var(--ki-text-base); color: var(--ki-silver-light);">
+            Teks utama perak kebiruan terbaca jelas di atas kaca navy gelap.
+          </p>
+          <p style="margin: 0; font-size: var(--ki-text-sm); color: var(--ki-silver-mid);">
+            Teks sekunder untuk deskripsi karakter, status koneksi, dan petunjuk dialog.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. .glass-card (Backdrop-Filter Layer #2 pada kartu interaktif utama)
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">2. Kartu Kaca 3D (.glass-card)</h2>
+        <p class="sg-section__sub">Hover terangkat + tilt maks ±4° + sorot kursor via --mx/--my</p>
+      </div>
+
+      <div class="sg-cards-grid">
+        <!-- Backdrop-Filter Layer #2 -->
+        <article class="glass-card glass-card--interactive sg-demo-card" data-tilt>
+          <div class="sg-row" style="justify-content: space-between;">
+            <span class="ki-badge ki-badge--gold">Interaktif · Blur #2</span>
+            <span class="ki-text-muted" style="font-size: 11px;">Arahkan kursor</span>
+          </div>
+          <h3 class="ki-heading" style="margin: 0; font-size: var(--ki-text-xl);">Glass Card 3D</h3>
+          <p style="margin: 0; font-size: var(--ki-text-sm); color: var(--ki-silver-mid); line-height: 1.5;">
+            Menggunakan <code>backdrop-filter: blur(14px)</code>, border gradien emas, bayangan berlapis,
+            serta miring halus ±4° dan sorot radial kursor (<code>--mx</code>/<code>--my</code>).
+          </p>
+          <div style="margin-top: auto;">
+            <button type="button" class="ki-btn ki-btn--primary ki-btn--sm">Masuk Kota</button>
+          </div>
+        </article>
+
+        <!-- Preview statis state hover (tanpa menambah lapisan blur) -->
+        <article
+          class="glass-card glass-card--flat glass-card--interactive is-hover sg-demo-card"
+          style="--mx: 72%; --my: 24%; --rx: 2deg; --ry: -2deg;"
+        >
+          <div class="sg-row" style="justify-content: space-between;">
+            <span class="ki-badge ki-badge--purple">Preview State: Hover</span>
+            <span class="ki-text-muted" style="font-size: 11px;">.is-hover</span>
+          </div>
+          <h3 class="ki-heading" style="margin: 0; font-size: var(--ki-text-xl);">Elevasi &amp; Sorot Kursor</h3>
+          <p style="margin: 0; font-size: var(--ki-text-sm); color: var(--ki-silver-mid); line-height: 1.5;">
+            Pratinjau statis saat kursor berada di kanan atas kartu: terangkat 3 px dengan rotasi 3D
+            halus dan pendaran emas.
+          </p>
+          <div style="margin-top: auto;">
+            <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm">Detail Karakter</button>
+          </div>
+        </article>
+
+        <!-- Varian --flat tanpa blur -->
+        <article class="glass-card glass-card--flat sg-demo-card">
+          <div class="sg-row" style="justify-content: space-between;">
+            <span class="ki-badge">Varian --flat · 0 Blur</span>
+            <span class="ki-text-muted" style="font-size: 11px;">Kontainer sekunder</span>
+          </div>
+          <h3 class="ki-heading" style="margin: 0; font-size: var(--ki-text-xl);">Panel Kinerja Tinggi</h3>
+          <p style="margin: 0; font-size: var(--ki-text-sm); color: var(--ki-silver-mid); line-height: 1.5;">
+            Mempertahankan border gradien emas dan kedalaman bayangan tanpa <code>backdrop-filter</code>
+            agar total lapisan blur tetap maksimal 2–3 per layar.
+          </p>
+          <div style="margin-top: auto;">
+            <span class="ki-text-muted" style="font-size: 12px;">60 FPS pada CEF 158</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. TOMBOL 3D (Seluruh Varian & 5 State)
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">3. Tombol 3D (.ki-btn)</h2>
+        <p class="sg-section__sub">Varian Primary, Secondary, Danger, Ghost pada state Normal · Hover · Active · Focus · Disabled</p>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="sg-matrix">
+          <thead>
+            <tr>
+              <th>Varian</th>
+              <th>Normal</th>
+              <th>Hover</th>
+              <th>Active</th>
+              <th>Focus</th>
+              <th>Disabled</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="sg-matrix__label">.ki-btn--primary</td>
+              <td><button type="button" class="ki-btn ki-btn--primary">Mainkan</button></td>
+              <td><button type="button" class="ki-btn ki-btn--primary is-hover">Mainkan</button></td>
+              <td><button type="button" class="ki-btn ki-btn--primary is-active">Mainkan</button></td>
+              <td><button type="button" class="ki-btn ki-btn--primary is-focus">Mainkan</button></td>
+              <td><button type="button" class="ki-btn ki-btn--primary" disabled>Mainkan</button></td>
+            </tr>
+            <tr>
+              <td class="sg-matrix__label">.ki-btn--secondary</td>
+              <td><button type="button" class="ki-btn ki-btn--secondary">Daftar</button></td>
+              <td><button type="button" class="ki-btn ki-btn--secondary is-hover">Daftar</button></td>
+              <td><button type="button" class="ki-btn ki-btn--secondary is-active">Daftar</button></td>
+              <td><button type="button" class="ki-btn ki-btn--secondary is-focus">Daftar</button></td>
+              <td><button type="button" class="ki-btn ki-btn--secondary" disabled>Daftar</button></td>
+            </tr>
+            <tr>
+              <td class="sg-matrix__label">.ki-btn--danger</td>
+              <td><button type="button" class="ki-btn ki-btn--danger">Hapus</button></td>
+              <td><button type="button" class="ki-btn ki-btn--danger is-hover">Hapus</button></td>
+              <td><button type="button" class="ki-btn ki-btn--danger is-active">Hapus</button></td>
+              <td><button type="button" class="ki-btn ki-btn--danger is-focus">Hapus</button></td>
+              <td><button type="button" class="ki-btn ki-btn--danger" disabled>Hapus</button></td>
+            </tr>
+            <tr>
+              <td class="sg-matrix__label">.ki-btn--ghost</td>
+              <td><button type="button" class="ki-btn ki-btn--ghost">Batal</button></td>
+              <td><button type="button" class="ki-btn ki-btn--ghost is-hover">Batal</button></td>
+              <td><button type="button" class="ki-btn ki-btn--ghost is-active">Batal</button></td>
+              <td><button type="button" class="ki-btn ki-btn--ghost is-focus">Batal</button></td>
+              <td><button type="button" class="ki-btn ki-btn--ghost" disabled>Batal</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sg-row">
+        <span class="ki-label">Ukuran:</span>
+        <button type="button" class="ki-btn ki-btn--primary ki-btn--sm">Kecil (--sm)</button>
+        <button type="button" class="ki-btn ki-btn--primary">Standar</button>
+        <button type="button" class="ki-btn ki-btn--primary ki-btn--lg">Besar (--lg)</button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         5. INPUT, SELECT, CHECKBOX & TOGGLE
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">4. Input, Select, Checkbox &amp; Toggle</h2>
+        <p class="sg-section__sub">Tanpa backdrop-filter · State Normal, Hover, Focus, Error, Active/Checked, Disabled</p>
+      </div>
+
+      <div class="sg-form-grid">
+        <div class="ki-field">
+          <label class="ki-label" for="inpNormal">Normal</label>
+          <input id="inpNormal" class="ki-input" type="text" placeholder="Nama_Karakter" />
+          <span class="ki-hint">Format Roleplay: Nama_Depan</span>
+        </div>
+
+        <div class="ki-field">
+          <label class="ki-label" for="inpHover">Hover (.is-hover)</label>
+          <input id="inpHover" class="ki-input is-hover" type="text" value="Budi_Santoso" />
+          <span class="ki-hint">Border emas halus saat disorot</span>
+        </div>
+
+        <div class="ki-field">
+          <label class="ki-label" for="inpFocus">Focus (.is-focus)</label>
+          <input id="inpFocus" class="ki-input is-focus" type="text" value="Raka_Pratama" />
+          <span class="ki-hint">Focus ring emas beraksesibilitas</span>
+        </div>
+
+        <div class="ki-field">
+          <label class="ki-label" for="inpError">Error (.is-error)</label>
+          <input id="inpError" class="ki-input is-error" type="password" value="123" />
+          <span class="ki-hint ki-hint--error">Sandi minimal 8 karakter.</span>
+        </div>
+
+        <div class="ki-field">
+          <label class="ki-label" for="inpDisabled">Disabled</label>
+          <input id="inpDisabled" class="ki-input" type="text" value="Akun Terkunci" disabled />
+          <span class="ki-hint">Tidak dapat diubah</span>
+        </div>
+
+        <div class="ki-field">
+          <label class="ki-label" for="selCity">Select Lokasi Spawn</label>
+          <select id="selCity" class="ki-select">
+            <option>Bandara Los Santos</option>
+            <option>Stasiun Unity</option>
+            <option>Pelabuhan Ocean Docks</option>
+          </select>
+          <span class="ki-hint">Dropdown gelap terbaca di CEF/WebView2</span>
+        </div>
+      </div>
+
+      <div class="sg-row" style="padding-top: var(--ki-space-2);">
+        <label class="ki-checkbox">
+          <input type="checkbox" />
+          <span class="ki-checkbox__box"></span>
+          <span>Checkbox Normal</span>
+        </label>
+
+        <label class="ki-checkbox">
+          <input type="checkbox" checked />
+          <span class="ki-checkbox__box"></span>
+          <span>Checkbox Aktif</span>
+        </label>
+
+        <label class="ki-checkbox is-focus">
+          <input type="checkbox" checked />
+          <span class="ki-checkbox__box"></span>
+          <span>Checkbox Focus</span>
+        </label>
+
+        <label class="ki-checkbox">
+          <input type="checkbox" disabled />
+          <span class="ki-checkbox__box"></span>
+          <span>Checkbox Disabled</span>
+        </label>
+      </div>
+
+      <div class="sg-row">
+        <label class="ki-toggle">
+          <input type="checkbox" />
+          <span class="ki-toggle__track"><span class="ki-toggle__thumb"></span></span>
+          <span>Toggle Off</span>
+        </label>
+
+        <label class="ki-toggle">
+          <input type="checkbox" checked />
+          <span class="ki-toggle__track"><span class="ki-toggle__thumb"></span></span>
+          <span>Toggle On (Aktif)</span>
+        </label>
+
+        <label class="ki-toggle is-focus">
+          <input type="checkbox" checked />
+          <span class="ki-toggle__track"><span class="ki-toggle__thumb"></span></span>
+          <span>Toggle Focus</span>
+        </label>
+
+        <label class="ki-toggle">
+          <input type="checkbox" disabled />
+          <span class="ki-toggle__track"><span class="ki-toggle__thumb"></span></span>
+          <span>Toggle Disabled</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         6. TABS
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">5. Tabs (.ki-tabs)</h2>
+        <p class="sg-section__sub">Interaktif (klik untuk berpindah tab) + matriks state statis</p>
+      </div>
+
+      <div>
+        <div class="ki-tabs" role="tablist" id="demoTabs">
+          <button type="button" class="ki-tab is-active" role="tab" aria-selected="true" data-tab="login">Masuk Akun</button>
+          <button type="button" class="ki-tab" role="tab" aria-selected="false" data-tab="register">Daftar Baru</button>
+          <button type="button" class="ki-tab" role="tab" aria-selected="false" data-tab="rules">Peraturan Kota</button>
+          <button type="button" class="ki-tab" role="tab" aria-selected="false" disabled>Terkunci (Disabled)</button>
+        </div>
+
+        <div class="sg-tab-panel" id="demoTabPanel">
+          Panel aktif: <strong>Masuk Akun</strong> — gunakan kredensial akun Kota Impian Roleplay Anda.
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="ki-label">State Statis:</span>
+        <div class="ki-tabs" aria-label="Preview state tab">
+          <button type="button" class="ki-tab">Normal</button>
+          <button type="button" class="ki-tab is-hover">Hover</button>
+          <button type="button" class="ki-tab is-active">Active</button>
+          <button type="button" class="ki-tab is-focus">Focus</button>
+          <button type="button" class="ki-tab" disabled>Disabled</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         7. PROGRESS BAR & STAT BAR (HUD NEEDS)
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">6. Progress Bar &amp; HUD Stat Bar</h2>
+        <p class="sg-section__sub">Animasi murni <code>transform: scaleX(...)</code> pada GPU tanpa layout reflow</p>
+      </div>
+
+      <div class="sg-stats-grid">
+        <div style="display: flex; flex-direction: column; gap: var(--ki-space-4);">
+          <div class="ki-progress">
+            <div class="ki-progress__meta">
+              <span>Mengunduh Paket Aset Kota Impian...</span>
+              <strong id="progressLabel" style="color: var(--ki-gold-bright);">68%</strong>
+            </div>
+            <div class="ki-progress__track">
+              <div class="ki-progress__fill" id="progressFill" style="--progress: 0.68;"></div>
+            </div>
+          </div>
+
+          <div class="sg-row" style="gap: 8px;">
+            <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-set-progress="0.25">25%</button>
+            <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-set-progress="0.68">68%</button>
+            <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-set-progress="1">100%</button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--ki-space-3);">
+          <div class="ki-stat-bar ki-stat-bar--health">
+            <div class="ki-stat-bar__head"><span>Kesehatan</span><span>92%</span></div>
+            <div class="ki-stat-bar__track"><div class="ki-stat-bar__fill" style="--value: 0.92;"></div></div>
+          </div>
+          <div class="ki-stat-bar ki-stat-bar--armour">
+            <div class="ki-stat-bar__head"><span>Armor</span><span>60%</span></div>
+            <div class="ki-stat-bar__track"><div class="ki-stat-bar__fill" style="--value: 0.60;"></div></div>
+          </div>
+          <div class="ki-stat-bar ki-stat-bar--hunger">
+            <div class="ki-stat-bar__head"><span>Lapar</span><span>74%</span></div>
+            <div class="ki-stat-bar__track"><div class="ki-stat-bar__fill" style="--value: 0.74;"></div></div>
+          </div>
+          <div class="ki-stat-bar ki-stat-bar--thirst">
+            <div class="ki-stat-bar__head"><span>Haus</span><span>58%</span></div>
+            <div class="ki-stat-bar__track"><div class="ki-stat-bar__fill" style="--value: 0.58;"></div></div>
+          </div>
+          <div class="ki-stat-bar ki-stat-bar--stress">
+            <div class="ki-stat-bar__head"><span>Stres</span><span>22%</span></div>
+            <div class="ki-stat-bar__track"><div class="ki-stat-bar__fill" style="--value: 0.22;"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         8. BADGE, TOOLTIP & MODAL
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">7. Badge, Tooltip &amp; Modal Dialog</h2>
+        <p class="sg-section__sub">Badge &amp; Tooltip tanpa blur · Modal memakai 1 lapisan blur saat terbuka (Layer #3)</p>
+      </div>
+
+      <div class="sg-row">
+        <span class="ki-badge">Navy Default</span>
+        <span class="ki-badge ki-badge--gold">VIP Emas</span>
+        <span class="ki-badge ki-badge--purple">Malam Kota</span>
+        <span class="ki-badge ki-badge--orange">Lampu Jalan</span>
+        <span class="ki-badge ki-badge--success">Server Online</span>
+        <span class="ki-badge ki-badge--danger">Pingsan / Knockdown</span>
+      </div>
+
+      <div class="sg-tooltip-stage">
+        <span class="ki-tooltip">
+          <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm">Arahkan / Fokus (Tooltip)</button>
+          <span class="ki-tooltip__box" role="tooltip">Menampilkan petunjuk singkat tanpa blur</span>
+        </span>
+
+        <span class="ki-tooltip is-open">
+          <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Preview Tooltip Terbuka</button>
+          <span class="ki-tooltip__box" role="tooltip">State .is-open (kontras tinggi)</span>
+        </span>
+
+        <button type="button" class="ki-btn ki-btn--primary ki-btn--sm" id="btnOpenModal">
+          Buka Modal Dialog (Blur #3)
+        </button>
+        <span class="ki-text-muted" id="modalResult" style="font-size: var(--ki-text-xs);">Status modal: tertutup</span>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         9. SLOT INVENTORY (STRICTLY 0 backdrop-filter)
+         ==================================================================== -->
+    <section class="glass-card glass-card--flat sg-section">
+      <div class="sg-section__head">
+        <h2 class="ki-heading">8. Slot Inventory (.ki-slot-grid)</h2>
+        <p class="sg-section__sub">Zero backdrop-filter · Klik slot untuk memilih · State Normal, Hover, Selected, Focus, Disabled, Empty</p>
+      </div>
+
+      <div class="ki-slot-grid" id="demoSlotGrid">
+        <button type="button" class="ki-slot" data-slot-label="Air Mineral (Normal)">
+          <span class="ki-slot__top"><span>#1</span><span class="ki-slot__qty">x4</span></span>
+          <img class="ki-slot__img" src="./src/pages/inventory/images/water.png" alt="Air Mineral" />
+          <span class="ki-slot__name">Air Mineral</span>
+        </button>
+
+        <button type="button" class="ki-slot is-hover" data-slot-label="Burger (Hover)">
+          <span class="ki-slot__top"><span>#2</span><span class="ki-slot__qty">x2</span></span>
+          <img class="ki-slot__img" src="./src/pages/inventory/images/burger.png" alt="Burger" />
+          <span class="ki-slot__name">Burger · Hover</span>
+        </button>
+
+        <button type="button" class="ki-slot is-selected" data-slot-label="Medikit (Selected)">
+          <span class="ki-slot__top"><span>#3</span><span class="ki-slot__qty">x1</span></span>
+          <img class="ki-slot__img" src="./src/pages/inventory/images/medikit.png" alt="Medikit" />
+          <span class="ki-slot__name">Medikit · Aktif</span>
+        </button>
+
+        <button type="button" class="ki-slot is-focus" data-slot-label="Rompi Armor (Focus)">
+          <span class="ki-slot__top"><span>#4</span><span class="ki-slot__qty">x1</span></span>
+          <img class="ki-slot__img" src="./src/pages/inventory/images/armour.png" alt="Rompi Armor" />
+          <span class="ki-slot__name">Armor · Focus</span>
+        </button>
+
+        <button type="button" class="ki-slot is-disabled" disabled data-slot-label="Ponsel (Disabled)">
+          <span class="ki-slot__top"><span>#5</span><span class="ki-slot__qty">x1</span></span>
+          <img class="ki-slot__img" src="./src/pages/inventory/images/phone.png" alt="Ponsel" />
+          <span class="ki-slot__name">Ponsel · Disabled</span>
+        </button>
+
+        <button type="button" class="ki-slot" data-slot-label="Radio HT">
+          <span class="ki-slot__top"><span>#6</span><span class="ki-slot__qty">x1</span></span>
+          <img class="ki-slot__img" src="./src/pages/inventory/images/radio.png" alt="Radio HT" />
+          <span class="ki-slot__name">Radio HT</span>
+        </button>
+
+        <div class="ki-slot is-empty" aria-label="Slot 7 kosong">
+          <span class="ki-slot__top"><span>#7</span><span>—</span></span>
+          <span class="ki-slot__name">Kosong</span>
+        </div>
+        <div class="ki-slot is-empty" aria-label="Slot 8 kosong">
+          <span class="ki-slot__top"><span>#8</span><span>—</span></span>
+          <span class="ki-slot__name">Kosong</span>
+        </div>
+        <div class="ki-slot is-empty" aria-label="Slot 9 kosong">
+          <span class="ki-slot__top"><span>#9</span><span>—</span></span>
+          <span class="ki-slot__name">Kosong</span>
+        </div>
+        <div class="ki-slot is-empty" aria-label="Slot 10 kosong">
+          <span class="ki-slot__top"><span>#10</span><span>—</span></span>
+          <span class="ki-slot__name">Kosong</span>
+        </div>
+      </div>
+
+      <div class="ki-text-muted" id="slotStatus" style="font-size: var(--ki-text-xs);">
+        Slot terpilih: <strong>Medikit (Selected)</strong>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       MODAL DIALOG (Backdrop-Filter Layer #3 — hanya aktif saat terbuka)
+       ====================================================================== -->
+  <div class="ki-modal-backdrop is-hidden" id="demoModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+    <div class="glass-card glass-card--strong ki-modal">
+      <div class="ki-modal__header">
+        <h3 class="ki-heading ki-heading--gold" id="demoModalTitle" style="margin: 0; font-size: var(--ki-text-xl);">
+          Konfirmasi Aksi Karakter
+        </h3>
+        <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" id="btnCloseModal" aria-label="Tutup modal">✕</button>
+      </div>
+      <div class="ki-modal__body">
+        Apakah Anda yakin ingin membuang item <strong>Medikit (x1)</strong> dari tas karakter?
+        Tindakan ini tidak dapat dibatalkan setelah dikonfirmasi.
+      </div>
+      <div class="ki-modal__footer">
+        <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" id="btnCancelModal">Batal</button>
+        <button type="button" class="ki-btn ki-btn--danger ki-btn--sm" id="btnConfirmModal">Konfirmasi Buang</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="./src/shared/glass-tilt.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var blurBadge = document.getElementById("blurCountBadge");
+      var toggleNoBlur = document.getElementById("toggleNoBlur");
+      var backdrop = document.getElementById("demoModalBackdrop");
+      var modalResult = document.getElementById("modalResult");
+
+      function updateBlurBadge() {
+        var noBlur = document.body.classList.contains("demo-no-blur");
+        if (noBlur) {
+          blurBadge.textContent = "Mode Fallback Tanpa Blur (0 Aktif)";
+          return;
+        }
+        var modalOpen = !backdrop.classList.contains("is-hidden");
+        blurBadge.textContent = modalOpen
+          ? "Backdrop-Filter: 3 Aktif (Maks 3)"
+          : "Backdrop-Filter: 2 Aktif (Maks 3)";
+      }
+
+      toggleNoBlur.addEventListener("change", function () {
+        document.body.classList.toggle("demo-no-blur", toggleNoBlur.checked);
+        updateBlurBadge();
+      });
+
+      // Tabs interaktif
+      var tabMessages = {
+        login: "Panel aktif: <strong>Masuk Akun</strong> — gunakan kredensial akun Kota Impian Roleplay Anda.",
+        register: "Panel aktif: <strong>Daftar Baru</strong> — buat akun baru dengan sandi minimal 8 karakter.",
+        rules: "Panel aktif: <strong>Peraturan Kota</strong> — patuhi etika Roleplay, larangan Metagaming &amp; Powergaming."
+      };
+      var demoTabs = document.getElementById("demoTabs");
+      var demoTabPanel = document.getElementById("demoTabPanel");
+      demoTabs.addEventListener("click", function (e) {
+        var btn = e.target.closest(".ki-tab");
+        if (!btn || btn.disabled) return;
+        var all = demoTabs.querySelectorAll(".ki-tab");
+        for (var i = 0; i < all.length; i += 1) {
+          all[i].classList.remove("is-active");
+          all[i].setAttribute("aria-selected", "false");
+        }
+        btn.classList.add("is-active");
+        btn.setAttribute("aria-selected", "true");
+        demoTabPanel.innerHTML = tabMessages[btn.dataset.tab] || "";
+      });
+
+      // Progress bar interaktif
+      var progressFill = document.getElementById("progressFill");
+      var progressLabel = document.getElementById("progressLabel");
+      var progBtns = document.querySelectorAll("[data-set-progress]");
+      for (var p = 0; p < progBtns.length; p += 1) {
+        progBtns[p].addEventListener("click", function () {
+          var v = parseFloat(this.getAttribute("data-set-progress"));
+          progressFill.style.setProperty("--progress", String(v));
+          progressLabel.textContent = Math.round(v * 100) + "%";
+        });
+      }
+
+      // Slot inventory interaktif
+      var slotGrid = document.getElementById("demoSlotGrid");
+      var slotStatus = document.getElementById("slotStatus");
+      slotGrid.addEventListener("click", function (e) {
+        var slot = e.target.closest("button.ki-slot");
+        if (!slot || slot.disabled) return;
+        var all = slotGrid.querySelectorAll("button.ki-slot");
+        for (var i = 0; i < all.length; i += 1) {
+          all[i].classList.remove("is-selected");
+        }
+        slot.classList.add("is-selected");
+        slotStatus.innerHTML = "Slot terpilih: <strong>" + slot.getAttribute("data-slot-label") + "</strong>";
+      });
+
+      // Modal dialog interaktif
+      function openModal() {
+        backdrop.classList.remove("is-hidden");
+        modalResult.textContent = "Status modal: terbuka";
+        updateBlurBadge();
+      }
+      function closeModal(reason) {
+        backdrop.classList.add("is-hidden");
+        modalResult.textContent = "Status modal: tertutup (" + reason + ")";
+        updateBlurBadge();
+      }
+
+      document.getElementById("btnOpenModal").addEventListener("click", openModal);
+      document.getElementById("btnCloseModal").addEventListener("click", function () { closeModal("tombol tutup"); });
+      document.getElementById("btnCancelModal").addEventListener("click", function () { closeModal("dibatalkan"); });
+      document.getElementById("btnConfirmModal").addEventListener("click", function () { closeModal("dikonfirmasi"); });
+      backdrop.addEventListener("click", function (e) {
+        if (e.target === backdrop) closeModal("klik backdrop");
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !backdrop.classList.contains("is-hidden")) {
+          closeModal("tombol ESC");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

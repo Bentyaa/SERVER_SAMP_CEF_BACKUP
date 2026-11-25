@@ -1,160 +1,204 @@
+/*
+ * Pemilihan Karakter Styling — Kota Impian Roleplay (Tema 3D Glass)
+ * Batas kinerja: 1 lapisan backdrop-filter (.cs-shell); kartu slot memakai latar solid (0 blur).
+ */
+
+html,
+body {
+  background-color: var(--ki-navy-deep);
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
 .cs-backdrop {
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.22), rgba(7, 10, 18, 0.84));
-  padding: 20px;
+  padding: var(--ki-space-5);
+  background-color: var(--ki-navy-deep);
+  background-image:
+    var(--ki-night-overlay),
+    url("../../assets/brand/bg-ambient.jpg");
+  background-size: cover;
+  background-position: center;
 }
 
 .cs-shell {
-  width: min(860px, 95vw);
-  padding: 28px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(12px);
+  width: min(880px, 95vw);
+  padding: var(--ki-space-6) var(--ki-space-8);
 }
 
 .cs-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: var(--ki-space-4);
+  margin-bottom: var(--ki-space-5);
+  padding-bottom: var(--ki-space-4);
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
 }
 
-.cs-header .badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  background: rgba(56, 189, 248, 0.16);
-  color: var(--accent);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+.cs-brand-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-4);
+}
+
+.cs-logo-wrap {
+  width: 84px;
+  height: 48px;
+  padding: 5px 8px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(5, 16, 45, 0.8);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .cs-header h1 {
-  margin: 10px 0 4px;
-  font-size: 24px;
-  font-weight: 700;
+  margin: 6px 0 3px;
+  font-size: var(--ki-text-2xl);
 }
 
 .cs-header p {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
 }
 
 .status-box {
-  margin-bottom: 16px;
+  margin-bottom: var(--ki-space-4);
   padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.4;
+  border-radius: var(--ki-radius-sm);
+  font-size: var(--ki-text-xs);
+  line-height: 1.45;
 }
 
 .status-box.error {
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.5);
+  background: rgba(248, 113, 113, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.5);
   color: #fecaca;
 }
 
 .status-box.success {
-  background: rgba(34, 197, 94, 0.16);
-  border: 1px solid rgba(34, 197, 94, 0.5);
+  background: rgba(74, 222, 128, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.45);
   color: #bbf7d0;
 }
 
 .status-box.info {
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  color: #bae6fd;
+  background: rgba(186, 150, 95, 0.18);
+  border: 1px solid var(--ki-glass-border-gold);
+  color: var(--ki-gold-bright);
 }
 
 .slot-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--ki-space-4);
 }
 
 @media (max-width: 720px) {
   .slot-grid {
     grid-template-columns: 1fr;
   }
+  .cs-shell {
+    padding: var(--ki-space-5);
+  }
 }
 
+/* Kartu slot karakter — TANPA backdrop-filter demi menjaga 1 lapisan blur per layar */
 .slot-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px;
-  border-radius: var(--radius-md);
-  background: rgba(15, 23, 42, 0.76);
-  border: 1px solid var(--border-subtle);
-  min-height: 210px;
+  gap: var(--ki-space-4);
+  padding: var(--ki-space-5);
+  border-radius: var(--ki-radius-md);
+  background: rgba(5, 16, 45, 0.78);
+  border: 1px solid var(--ki-glass-border-gold);
+  box-shadow: var(--ki-shadow-glass-sm);
+  min-height: 220px;
+  transition: transform var(--ki-dur-fast) var(--ki-ease-out);
+}
+
+.slot-card:hover:not(.empty) {
+  transform: translateY(-2px);
+  border-color: var(--ki-glass-border-gold-strong);
 }
 
 .slot-card.empty {
   border-style: dashed;
+  border-color: var(--ki-glass-border-subtle);
   align-items: center;
   justify-content: center;
   text-align: center;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(5, 16, 45, 0.48);
+  box-shadow: none;
 }
 
 .slot-meta {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
-  color: var(--text-muted);
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-xs);
+  font-weight: 700;
+  color: var(--ki-gold-bright);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .char-name {
-  margin: 6px 0 4px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
+  margin: 8px 0 4px;
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-xl);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ki-silver-light);
 }
 
 .char-origin {
   margin: 0;
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
 }
 
 .char-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(148, 163, 184, 0.16);
-  font-size: 12px;
+  gap: var(--ki-space-2);
+  margin-top: var(--ki-space-3);
+  padding-top: var(--ki-space-3);
+  border-top: 1px solid var(--ki-glass-border-subtle);
+  font-size: var(--ki-text-xs);
 }
 
 .stat-item span {
   display: block;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--ki-silver-muted);
 }
 
 .stat-item strong {
-  color: var(--text-primary);
+  color: var(--ki-silver-light);
+  font-weight: 700;
 }
 
 .cs-create-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ki-space-4);
 }
 
 .form-head {
@@ -165,61 +209,32 @@
 
 .form-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--ki-text-xl);
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.field input,
-.field select {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-size: 14px;
-  outline: none;
-  user-select: text;
-}
-
-.field input:focus,
-.field select:focus {
-  border-color: var(--border-accent);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  gap: var(--ki-space-4);
 }
 
 .skin-picker {
-  padding: 14px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid var(--border-subtle);
+  padding: var(--ki-space-4);
+  border-radius: var(--ki-radius-md);
+  background: rgba(5, 16, 45, 0.74);
+  border: 1px solid var(--ki-glass-border-subtle);
 }
 
 .skin-label {
   display: block;
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 10px;
+  margin-bottom: var(--ki-space-3);
 }
 
 .skin-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ki-space-3);
 }
 
 .skin-readout {
@@ -228,51 +243,98 @@
 
 .skin-readout strong {
   display: block;
-  font-size: 16px;
+  font-size: var(--ki-text-lg);
+  color: var(--ki-gold-bright);
 }
 
 .skin-readout span {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-muted);
 }
 
-.btn-primary,
-.btn-secondary,
-.btn-ghost {
+/* Styling tombol dinamis yang dibuat oleh charselect.js (.btn-primary / .btn-secondary / .btn-ghost) */
+.slot-card .btn-primary,
+.slot-card .btn-secondary,
+.form-actions .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px 16px;
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: var(--ki-radius-md);
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-sm);
   font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   cursor: pointer;
-  border: 0;
-  transition: opacity 0.15s ease;
+  transition:
+    transform var(--ki-dur-fast) var(--ki-ease-out),
+    opacity var(--ki-dur-fast) var(--ki-ease-out);
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, #38bdf8, #0284c7);
-  color: #ffffff;
+.slot-card .btn-primary,
+.form-actions .btn-primary {
   width: 100%;
+  background: var(--ki-gold-gradient);
+  border: 1px solid rgba(255, 244, 219, 0.45);
+  color: var(--ki-navy-deep);
+  box-shadow: var(--ki-shadow-gold-btn);
 }
 
-.btn-secondary {
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: var(--accent);
+.slot-card .btn-primary:hover:not(:disabled),
+.form-actions .btn-primary:hover:not(:disabled) {
+  background: var(--ki-gold-gradient-hover);
+  transform: translateY(-2px);
 }
 
-.btn-ghost {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
+.slot-card .btn-primary:active:not(:disabled),
+.form-actions .btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--ki-shadow-gold-btn-active);
 }
 
-.btn-primary:hover,
-.btn-secondary:hover,
-.btn-ghost:hover {
-  opacity: 0.9;
+.slot-card .btn-secondary {
+  background: linear-gradient(180deg, rgba(30, 36, 70, 0.88) 0%, rgba(17, 22, 46, 0.92) 100%);
+  border: 1px solid var(--ki-glass-border-gold);
+  color: var(--ki-silver-light);
+  box-shadow:
+    0 3px 0 rgba(5, 16, 45, 0.85),
+    0 8px 18px rgba(5, 16, 45, 0.42),
+    inset 0 1px 0 rgba(231, 196, 139, 0.22);
 }
 
-.btn-primary:disabled {
-  opacity: 0.5;
+.slot-card .btn-secondary:hover:not(:disabled) {
+  border-color: var(--ki-glass-border-gold-strong);
+  transform: translateY(-2px);
+}
+
+.slot-card .btn-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.slot-card .btn-primary:disabled,
+.slot-card .btn-secondary:disabled,
+.form-actions .btn-primary:disabled {
+  opacity: 0.46;
   cursor: not-allowed;
+  transform: none;
+}
+
+.slot-card .btn-primary:focus-visible,
+.slot-card .btn-secondary:focus-visible {
+  outline: 2px solid var(--ki-gold-bright);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-card,
+  .slot-card .btn-primary,
+  .slot-card .btn-secondary {
+    transition: none;
+  }
+  .slot-card:hover,
+  .slot-card .btn-primary:hover,
+  .slot-card .btn-secondary:hover {
+    transform: none;
+  }
 }
