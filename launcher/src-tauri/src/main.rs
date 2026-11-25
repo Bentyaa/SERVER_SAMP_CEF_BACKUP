@@ -10,7 +10,7 @@ mod updater;
 use config::LauncherConfig;
 use gta::GtaValidationResult;
 use news::NewsFeed;
-use query::ServerStatus;
+use query::{OnlinePlayersResult, ServerStatus};
 use std::path::Path;
 use tauri_plugin_dialog::DialogExt;
 use updater::SyncReport;
@@ -50,6 +50,18 @@ fn query_server_status(host: String, port: u16) -> ServerStatus {
 }
 
 #[tauri::command]
+async fn query_online_players(host: String, port: u16) -> OnlinePlayersResult {
+    tauri::async_runtime::spawn_blocking(move || query::query_online_players(&host, port))
+        .await
+        .unwrap_or_else(|_| OnlinePlayersResult {
+            status: "error".to_string(),
+            message: "Gagal menjalankan task query pemain.".to_string(),
+            total_online: None,
+            players: Vec::new(),
+        })
+}
+
+#[tauri::command]
 fn fetch_news(news_url: String) -> NewsFeed {
     news::fetch_news(&news_url)
 }
@@ -85,6 +97,7 @@ fn main() {
             pick_gta_folder,
             validate_gta_folder,
             query_server_status,
+            query_online_players,
             fetch_news,
             sync_client_files,
             launch_game,
