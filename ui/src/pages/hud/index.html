@@ -1,15 +1,15 @@
 <!--
-  ASYRAFI HUD — Custom HUD Base & Integrasi omp-cef
-  Kredit asli: ASYRAFI STUDIOS (asyrafi-dev)
-  Diadaptasi dengan izin pemilik (chat Discord) ke bridge omp-cef proyek ini.
+  Custom HUD — Kota Impian Roleplay (Tema 3D Glass Ringan: 0 blur, 0 animasi terus-menerus)
+  Kredit base desain & integrasi: ASYRAFI STUDIOS (asyrafi-dev) — digunakan dengan izin pemilik.
 -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ASYRAFI HUD — Nusantara Roleplay</title>
-    <link href="./css/fonts.css" rel="stylesheet">
+    <title>HUD — Kota Impian Roleplay</title>
+    <link href="../../shared/theme.css" rel="stylesheet">
+    <link href="../../shared/components.css" rel="stylesheet">
     <link href="./css/fontawesome.min.css" rel="stylesheet">
     <link rel="stylesheet" href="./css/style.css">
 </head>
@@ -20,13 +20,13 @@
         <div id="top-right-container">
             <!-- Watermark Logo -->
             <div id="watermark">
-                <img src="assets/logo.png" alt="" id="server-logo" class="server-logo">
+                <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" id="server-logo" class="server-logo">
             </div>
-            
+
             <!-- Server Info Row -->
             <div class="info-row" id="server-info-row">
                 <div class="info-item" id="server-name-item">
-                    <span class="server-name" id="server-name">ASYRAFI COMMUNITY</span>
+                    <span class="server-name" id="server-name">KOTA IMPIAN RP</span>
                 </div>
                 <div class="info-item" id="player-id-item">
                     <i class="fas fa-id-badge"></i>
@@ -49,7 +49,7 @@
             <!-- Discord Button -->
             <a class="discord-btn" id="discord-btn" href="#" target="_blank">
                 <i class="fab fa-discord"></i>
-                <span id="discord-text">discord.gg/asyrafi</span>
+                <span id="discord-text">discord.gg/kotaimpian</span>
             </a>
         </div>
 
@@ -219,42 +219,42 @@
         </div>
     </div>
 
-    <!-- Settings Menu -->
+    <!-- Settings Menu (0 backdrop-filter agar HUD selalu ringan) -->
     <div id="settings-menu" class="menu">
         <div class="header">
             <div class="brand">
                 <div class="logo"><i class="fas fa-sliders-h"></i></div>
                 <div class="brand-text">
-                    <span class="title">ASYRAFI HUD</span>
-                    <span class="subtitle">settings</span>
+                    <span class="title ki-heading ki-heading--gold">KOTA IMPIAN HUD</span>
+                    <span class="subtitle">pengaturan tampilan</span>
                 </div>
             </div>
             <div class="header-right">
-                <div class="status"><i class="fas fa-cog"></i><span>Configuration</span></div>
-                <button id="close-btn" class="close-btn"><i class="fas fa-times"></i></button>
+                <div class="status"><i class="fas fa-cog"></i><span>Konfigurasi</span></div>
+                <button id="close-btn" class="close-btn" type="button" aria-label="Tutup pengaturan"><i class="fas fa-times"></i></button>
             </div>
         </div>
 
         <div class="body">
             <div class="sidebar">
                 <div class="nav-tabs">
-                    <button class="nav-tab active" data-tab="general">
+                    <button class="nav-tab active" data-tab="general" type="button">
                         <i class="fas fa-home"></i>
                         <span>General</span>
                     </button>
-                    <button class="nav-tab" data-tab="themes">
+                    <button class="nav-tab" data-tab="themes" type="button">
                         <i class="fas fa-palette"></i>
                         <span>Themes</span>
                     </button>
-                    <button class="nav-tab" data-tab="style">
+                    <button class="nav-tab" data-tab="style" type="button">
                         <i class="fas fa-shapes"></i>
                         <span>Style</span>
                     </button>
-                    <button class="nav-tab" data-tab="vehicle">
+                    <button class="nav-tab" data-tab="vehicle" type="button">
                         <i class="fas fa-car"></i>
                         <span>Vehicle</span>
                     </button>
-                    <button class="nav-tab" data-tab="status">
+                    <button class="nav-tab" data-tab="status" type="button">
                         <i class="fas fa-id-card"></i>
                         <span>Status Bar</span>
                     </button>
@@ -263,8 +263,8 @@
                     <div class="stat">
                         <div class="stat-icon"><i class="fas fa-info-circle"></i></div>
                         <div class="stat-text">
-                            <span class="stat-value">v1.0.0</span>
-                            <span class="stat-label">by asyrafi-dev</span>
+                            <span class="stat-value">v0.2 Glass</span>
+                            <span class="stat-label">base: asyrafi-dev</span>
                         </div>
                     </div>
                 </div>
@@ -284,12 +284,12 @@
                                 <span>Position</span>
                             </div>
                             <div class="position-grid">
-                                <button class="position-btn" data-pos="top-left"><i class="fas fa-arrow-up"></i> Top Left</button>
-                                <button class="position-btn" data-pos="top-center"><i class="fas fa-arrow-up"></i> Top Center</button>
-                                <button class="position-btn" data-pos="top-right"><i class="fas fa-arrow-up"></i> Top Right</button>
-                                <button class="position-btn" data-pos="bottom-left"><i class="fas fa-arrow-down"></i> Bottom Left</button>
-                                <button class="position-btn active" data-pos="bottom-center"><i class="fas fa-arrow-down"></i> Bottom Center</button>
-                                <button class="position-btn" data-pos="bottom-right"><i class="fas fa-arrow-down"></i> Bottom Right</button>
+                                <button class="position-btn" data-pos="top-left" type="button"><i class="fas fa-arrow-up"></i> Top Left</button>
+                                <button class="position-btn" data-pos="top-center" type="button"><i class="fas fa-arrow-up"></i> Top Center</button>
+                                <button class="position-btn" data-pos="top-right" type="button"><i class="fas fa-arrow-up"></i> Top Right</button>
+                                <button class="position-btn" data-pos="bottom-left" type="button"><i class="fas fa-arrow-down"></i> Bottom Left</button>
+                                <button class="position-btn active" data-pos="bottom-center" type="button"><i class="fas fa-arrow-down"></i> Bottom Center</button>
+                                <button class="position-btn" data-pos="bottom-right" type="button"><i class="fas fa-arrow-down"></i> Bottom Right</button>
                             </div>
                         </div>
 
@@ -367,7 +367,7 @@
                                 <span>Color Themes</span>
                             </div>
                             <div class="theme-grid">
-                                <button class="theme-btn active" data-theme="clean">
+                                <button class="theme-btn active" data-theme="clean" type="button">
                                     <div class="theme-preview clean">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -375,7 +375,7 @@
                                     </div>
                                     <span>Clean White</span>
                                 </button>
-                                <button class="theme-btn" data-theme="darkness">
+                                <button class="theme-btn" data-theme="darkness" type="button">
                                     <div class="theme-preview darkness">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -383,7 +383,7 @@
                                     </div>
                                     <span>Darkness</span>
                                 </button>
-                                <button class="theme-btn" data-theme="neon">
+                                <button class="theme-btn" data-theme="neon" type="button">
                                     <div class="theme-preview neon">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -391,7 +391,7 @@
                                     </div>
                                     <span>Neon</span>
                                 </button>
-                                <button class="theme-btn" data-theme="ocean">
+                                <button class="theme-btn" data-theme="ocean" type="button">
                                     <div class="theme-preview ocean">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -399,7 +399,7 @@
                                     </div>
                                     <span>Ocean</span>
                                 </button>
-                                <button class="theme-btn" data-theme="sunset">
+                                <button class="theme-btn" data-theme="sunset" type="button">
                                     <div class="theme-preview sunset">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -407,7 +407,7 @@
                                     </div>
                                     <span>Sunset</span>
                                 </button>
-                                <button class="theme-btn" data-theme="forest">
+                                <button class="theme-btn" data-theme="forest" type="button">
                                     <div class="theme-preview forest">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -415,7 +415,7 @@
                                     </div>
                                     <span>Forest</span>
                                 </button>
-                                <button class="theme-btn" data-theme="blood">
+                                <button class="theme-btn" data-theme="blood" type="button">
                                     <div class="theme-preview blood">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -423,7 +423,7 @@
                                     </div>
                                     <span>Blood</span>
                                 </button>
-                                <button class="theme-btn" data-theme="royal">
+                                <button class="theme-btn" data-theme="royal" type="button">
                                     <div class="theme-preview royal">
                                         <div class="theme-circle"></div>
                                         <div class="theme-circle"></div>
@@ -500,23 +500,23 @@
                                 <span>Icon Shape</span>
                             </div>
                             <div class="shape-grid">
-                                <button class="shape-btn active" data-shape="square">
+                                <button class="shape-btn active" data-shape="square" type="button">
                                     <div class="shape-preview square"></div>
                                     <span>Square</span>
                                 </button>
-                                <button class="shape-btn" data-shape="rounded">
+                                <button class="shape-btn" data-shape="rounded" type="button">
                                     <div class="shape-preview rounded"></div>
                                     <span>Rounded</span>
                                 </button>
-                                <button class="shape-btn" data-shape="circle">
+                                <button class="shape-btn" data-shape="circle" type="button">
                                     <div class="shape-preview circle"></div>
                                     <span>Circle</span>
                                 </button>
-                                <button class="shape-btn" data-shape="diamond">
+                                <button class="shape-btn" data-shape="diamond" type="button">
                                     <div class="shape-preview diamond"></div>
                                     <span>Diamond</span>
                                 </button>
-                                <button class="shape-btn" data-shape="hexagon">
+                                <button class="shape-btn" data-shape="hexagon" type="button">
                                     <div class="shape-preview hexagon"></div>
                                     <span>Hexagon</span>
                                 </button>
@@ -567,7 +567,7 @@
                                 <span>Speedometer Style</span>
                             </div>
                             <div class="speedo-grid">
-                                <button class="speedo-btn active" data-speedo="minimal">
+                                <button class="speedo-btn active" data-speedo="minimal" type="button">
                                     <div class="speedo-preview minimal">
                                         <div class="sp-bar"></div>
                                         <div class="sp-num">120</div>
@@ -575,13 +575,13 @@
                                     </div>
                                     <span>Minimal</span>
                                 </button>
-                                <button class="speedo-btn" data-speedo="circle">
+                                <button class="speedo-btn" data-speedo="circle" type="button">
                                     <div class="speedo-preview circle">
                                         <div class="sp-ring"></div>
                                     </div>
                                     <span>Circle</span>
                                 </button>
-                                <button class="speedo-btn" data-speedo="digital">
+                                <button class="speedo-btn" data-speedo="digital" type="button">
                                     <div class="speedo-preview digital">
                                         <div class="sp-digit">088</div>
                                     </div>
@@ -674,23 +674,23 @@
                                 <span>Style</span>
                             </div>
                             <div class="style-grid">
-                                <button class="style-btn" data-style="clean">
+                                <button class="style-btn" data-style="clean" type="button">
                                     <span class="style-preview clean">Aa</span>
                                     <span>Clean</span>
                                 </button>
-                                <button class="style-btn active" data-style="shadow">
+                                <button class="style-btn active" data-style="shadow" type="button">
                                     <span class="style-preview shadow">Aa</span>
                                     <span>Shadow</span>
                                 </button>
-                                <button class="style-btn" data-style="outline">
+                                <button class="style-btn" data-style="outline" type="button">
                                     <span class="style-preview outline">Aa</span>
                                     <span>Outline</span>
                                 </button>
-                                <button class="style-btn" data-style="neon">
+                                <button class="style-btn" data-style="neon" type="button">
                                     <span class="style-preview neon">Aa</span>
                                     <span>Neon</span>
                                 </button>
-                                <button class="style-btn" data-style="gradient">
+                                <button class="style-btn" data-style="gradient" type="button">
                                     <span class="style-preview gradient">Aa</span>
                                     <span>Gradient</span>
                                 </button>
@@ -774,20 +774,20 @@
                         <div class="setting-group">
                             <div class="setting-group-header">
                                 <i class="fas fa-magic"></i>
-                                <span>Animation</span>
+                                <span>Animation (Ringan)</span>
                             </div>
                             <div class="animation-grid">
-                                <button class="anim-btn active" data-anim="none">
+                                <button class="anim-btn active" data-anim="none" type="button">
                                     <i class="fas fa-minus"></i>
                                     <span>None</span>
                                 </button>
-                                <button class="anim-btn" data-anim="pulse">
+                                <button class="anim-btn" data-anim="pulse" type="button">
                                     <i class="fas fa-circle"></i>
-                                    <span>Pulse</span>
+                                    <span>Subtle</span>
                                 </button>
-                                <button class="anim-btn" data-anim="glow">
+                                <button class="anim-btn" data-anim="glow" type="button">
                                     <i class="fas fa-sun"></i>
-                                    <span>Glow</span>
+                                    <span>Highlight</span>
                                 </button>
                             </div>
                         </div>
@@ -797,11 +797,11 @@
         </div>
 
         <div class="footer">
-            <button class="btn btn-secondary" id="reset-btn">
+            <button class="btn btn-secondary ki-btn ki-btn--secondary ki-btn--sm" id="reset-btn" type="button">
                 <i class="fas fa-undo"></i>
                 <span>Reset Default</span>
             </button>
-            <button class="btn btn-primary" id="save-btn">
+            <button class="btn btn-primary ki-btn ki-btn--primary ki-btn--sm" id="save-btn" type="button">
                 <i class="fas fa-save"></i>
                 <span>Save Settings</span>
             </button>
