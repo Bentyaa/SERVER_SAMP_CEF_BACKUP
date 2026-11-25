@@ -1,5 +1,5 @@
 <!--
-  Inventory UI (Vanilla HTML/CSS/ES Modules — Opsi Inv-A, tanpa kode GPL / tanpa npm)
+  Inventory UI — Kota Impian Roleplay (Tema 3D Glass; 1 blur panel utama, 0 blur di seluruh slot)
   Ikon item lokal di ./images/ disediakan oleh yaroph (lihat ./images/readme.md).
 -->
 <!doctype html>
@@ -7,8 +7,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tas Karakter — Nusantara Roleplay</title>
+  <title>Tas Karakter — Kota Impian Roleplay</title>
   <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
   <link rel="stylesheet" href="./inventory.css" />
 </head>
 <body>
@@ -16,15 +17,21 @@
 
   <main class="inv-backdrop">
     <div class="inv-shell">
-      <section class="inv-panel" aria-label="Tas Karakter">
+      <!-- Backdrop-Filter Layer #1 (seluruh 20 slot & hotbar memakai 0 blur) -->
+      <section class="inv-panel glass-card glass-card--strong" aria-label="Tas Karakter">
         <header class="inv-header">
-          <div>
-            <h1>TAS KARAKTER</h1>
-            <p id="slotSummary">0 / 20 slot terisi</p>
+          <div class="inv-title-row">
+            <div class="inv-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <h1 class="ki-heading ki-heading--gold">TAS KARAKTER</h1>
+              <p id="slotSummary">0 / 20 slot terisi</p>
+            </div>
           </div>
           <div class="header-right">
-            <span class="hint-key">Klik 2x: Pakai</span>
-            <button id="closeBtn" class="btn-close" type="button">Tutup (ESC)</button>
+            <span class="hint-key ki-badge">Klik 2x: Pakai</span>
+            <button id="closeBtn" class="btn-close ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
           </div>
         </header>
 
@@ -39,30 +46,31 @@
                 <img id="previewIcon" class="preview-icon hidden" src="" alt="" />
                 <span id="previewPlaceholder" class="preview-placeholder">?</span>
               </div>
-              <h2 id="selectedName">Belum Ada Item</h2>
+              <h2 id="selectedName" class="ki-heading">Belum Ada Item</h2>
               <p id="selectedMeta" class="selected-meta">Pilih salah satu slot di kiri untuk melihat detail &amp; aksi.</p>
             </div>
 
-            <label class="qty-field">
-              <span>Jumlah</span>
-              <input id="qtyInput" type="number" min="1" max="20" value="1" />
+            <label class="qty-field ki-field">
+              <span class="ki-label">Jumlah</span>
+              <input id="qtyInput" class="ki-input" type="number" min="1" max="20" value="1" />
             </label>
 
-            <button id="useBtn" class="btn-action btn-use" type="button" disabled>Pakai Item</button>
-            <button id="dropBtn" class="btn-action btn-drop" type="button" disabled>Buang Item</button>
+            <button id="useBtn" class="btn-action btn-use ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Pakai Item</button>
+            <button id="dropBtn" class="btn-action btn-drop ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Buang Item</button>
 
             <div class="credit-tiny">Ikon item: yaroph (free-use)</div>
           </aside>
         </div>
 
         <footer class="hotbar-strip" aria-label="Hotbar Slot 1 sampai 5">
-          <span class="hotbar-label">HOTBAR (SLOT 1–5)</span>
+          <span class="hotbar-label ki-heading">HOTBAR (SLOT 1–5)</span>
           <div id="hotbar" class="hotbar-slots"></div>
         </footer>
       </section>
     </div>
   </main>
 
+  <script defer src="../../shared/glass-tilt.js"></script>
   <script type="module" src="./inventory.js"></script>
 </body>
 </html>
