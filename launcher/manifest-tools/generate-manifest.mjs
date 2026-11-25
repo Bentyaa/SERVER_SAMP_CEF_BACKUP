@@ -1,0 +1,95 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const ALLOWED_ROOT_FILES = new Set(["dinput8.dll", "cef.asi"]);
+const ALLOWED_PREFIXES = ["cef/"];
+const FORBIDDEN_NAMES = new Set(["gta_sa.exe", "samp.exe", "samp.dll", "vorbisfile.dll", "eax.dll"]);
+
+export function isAllowedClientPath(relPath) {
+  if (!relPath || typeof relPath !== "string") return false;
+  const normalized = relPath.replace(/\\/g, "/");
+  if (normalized.startsWith("/") || normalized.includes(":")) return false;
+  const parts = normalized.split("/");
+  for (const part of parts) {
+    if (!part || part === "." || part === "..") return false;
+    if (/[<>:"|?*\x00-\x1f]/.test(part)) return false;
+  }
+  const lower = normalized.toLowerCase();
+  if (FORBIDDEN_NAMES.has(path.posix.basename(lower))) return false;
+  if (ALLOWED_ROOT_FILES.has(lower)) return true;
+  return ALLOWED_PREFIXES.some((prefix) => lower.startsWith(prefix));
+}
+
+export function sha256File(filePath) {
+  const hash = crypto.createHash("sha256");
+  hash.update(fs.readFileSync(filePath));
+  return hash.digest("hex");
+}
+
+function walkFiles(dir, baseDir = dir, acc = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkFiles(full, baseDir, acc);
+    } else if (entry.isFile()) {
+      const rel = path.relative(baseDir, full).replace(/\\/g, "/");
+      acc.push({ full, rel });
+    }
+  }
+  return acc;
+}
+
+export function generateManifest({ inputDir, baseUrl, version = "1.0.0", clientTarget = "0.3.DL-R1" }) {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  const allFiles = walkFiles(inputDir).sort((a, b) => a.rel.localeCompare(b.rel));
+  const files = [];
+
+  for (const item of allFiles) {
+    if (!isAllowedClientPath(item.rel)) {
+      throw new Error(`File tidak diizinkan dalam manifest klien (pelanggaran whitelist/hak cipta): ${item.rel}`);
+    }
+    const stat = fs.statSync(item.full);
+    if (stat.size <= 0) {
+      throw new Error(`File kosong tidak diizinkan dalam manifest: ${item.rel}`);
+    }
+    files.push({
+      path: item.rel,
+      url: `${cleanBase}/${item.rel}`,
+      size: stat.size,
+      sha256: sha256File(item.full),
+    });
+  }
+
+  return {
+    schema_version: 1,
+    version,
+    client_target: clientTarget,
+    generated_at: new Date().toISOString(),
+    files,
+  };
+}
+
+// CLI entrypoint
+if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}` || process.argv[1]?.endsWith("generate-manifest.mjs")) {
+  const args = process.argv.slice(2);
+  const getArg = (flag, fallback) => {
+    const idx = args.indexOf(flag);
+    return idx >= 0 && args[idx + 1] ? args[idx + 1] : fallback;
+  };
+
+  const inputDir = getArg("--input", "");
+  const outFile = getArg("--output", "manifest.json");
+  const baseUrl = getArg("--base-url", "http://127.0.0.1:8080/files");
+  const version = getArg("--version", "1.0.0");
+
+  if (!inputDir) {
+    console.error("Penggunaan: node generate-manifest.mjs --input <folder_staging_klien> --output <manifest.json> --base-url <http://.../files> [--version 1.0.0]");
+    process.exit(1);
+  }
+
+  const manifest = generateManifest({ inputDir, baseUrl, version });
+  fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+  fs.writeFileSync(outFile, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  console.log(`[MANIFEST] Berhasil membuat ${outFile} (${manifest.files.length} file, versi ${manifest.version}).`);
+}

@@ -1,0 +1,87 @@
+<!--
+  Loading Screen UI — Diadaptasi dari desain Asyrafi Community (github.com/asyrafi-dev)
+  Kredit asli: Asyrafi Community (discord.gg/mxaUt5dePH)
+  Diadaptasi tanpa audio/CDN eksternal ke bridge omp-cef proyek ini dengan izin pemilik.
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memuat Kota — Nusantara Roleplay</title>
+  <link rel="stylesheet" href="../hud/css/fonts.css" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="noselect">
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK LOADING</div>
+
+  <div class="bg-wrap">
+    <img class="bg-img" src="./img/background.png" alt="Latar belakang loading" />
+    <div class="bg-overlay"></div>
+  </div>
+
+  <main class="loading-layout">
+    <header class="top-row">
+      <div class="welcome-block">
+        <span class="server-pill" id="serverAddrBadge">127.0.0.1:7777</span>
+        <h1 class="welcome-title">
+          Selamat datang, <span id="playerName" class="accent">Warga</span>!
+        </h1>
+        <p id="welcomePhrase" class="welcome-sub">Memulai petualangan baru Anda di kota.</p>
+      </div>
+
+      <aside class="team-card" aria-label="Tim & Kredit Desain">
+        <div class="team-header">KREDIT &amp; TIM</div>
+        <div class="team-member">
+          <img src="./img/person1.png" alt="Avatar kredit" />
+          <div>
+            <div class="member-name">Nusantara Roleplay</div>
+            <div class="member-role">Server open.mp + omp-cef</div>
+          </div>
+        </div>
+        <div class="credit-note">UI Loading &amp; HUD terinspirasi oleh Asyrafi Community / ASYRAFI STUDIOS.</div>
+      </aside>
+    </header>
+
+    <section class="cards-row">
+      <article class="info-card">
+        <div class="card-head">
+          <h2>PEMBARUAN SERVER</h2>
+          <span class="card-date">v0.1 DEV</span>
+        </div>
+        <p>
+          Antarmuka berbasis <span class="accent">omp-cef v1.4.1</span> aktif: layar Login, Custom HUD,
+          dan Inventory modern berjalan secara lokal dan terenkripsi tanpa dependensi eksternal.
+        </p>
+      </article>
+
+      <article class="info-card">
+        <div class="card-head">
+          <h2>PANDUAN SINGKAT</h2>
+          <span class="card-date">ROLEPLAY ID</span>
+        </div>
+        <p>
+          Setelah masuk ke kota, gunakan <span class="accent">/tas</span> untuk membuka inventory,
+          <span class="accent">/hudsettings</span> untuk mengatur tampilan HUD, dan
+          <span class="accent">/credits</span> untuk melihat daftar kredit aset.
+        </p>
+      </article>
+    </section>
+
+    <footer class="progress-footer">
+      <div class="status-row">
+        <div class="status-left">
+          <span class="pulse-dot"></span>
+          <span id="statusText" class="status-text">MENGHUBUNGKAN KE SERVER</span>
+        </div>
+        <span id="progressPct" class="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module" src="./loading.js"></script>
+</body>
+</html>

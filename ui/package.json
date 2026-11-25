@@ -1,0 +1,11 @@
+{
+  "name": "samp-cef-rp-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Vanilla HTML/CSS/ES Modules CEF UI untuk Nusantara Roleplay (tanpa dependensi npm)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/bridge.test.mjs"
+  }
+}

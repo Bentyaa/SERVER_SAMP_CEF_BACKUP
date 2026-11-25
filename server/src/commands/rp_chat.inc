@@ -1,0 +1,221 @@
+#if defined _SRC_COMMANDS_RP_CHAT_INC
+    #endinput
+#endif
+#define _SRC_COMMANDS_RP_CHAT_INC
+
+// Sistem Chat Roleplay & Komunikasi Inti (Fase M1)
+
+stock RpChat_SendProximity(playerid, Float:radius, color, const message[])
+{
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new interior = GetPlayerInterior(playerid);
+    new vw = GetPlayerVirtualWorld(playerid);
+
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new i = gConnectedPlayers[idx];
+        if (!IsPlayerConnected(i) || !gPlayer[i][pLoggedIn])
+        {
+            continue;
+        }
+        if (GetPlayerInterior(i) != interior || GetPlayerVirtualWorld(i) != vw)
+        {
+            continue;
+        }
+        if (IsPlayerInRangeOfPoint(i, radius, px, py, pz))
+        {
+            SendClientMessage(i, color, message);
+        }
+    }
+}
+
+stock RpChat_HandlePlayerText(playerid, const text[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus memilih karakter sebelum berbicara.");
+        return 0;
+    }
+
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "Anda sedang pingsan dan tidak dapat berbicara keras (gunakan /do atau /b).");
+        return 0;
+    }
+
+    new rpName[MAX_PLAYER_NAME + 1];
+    new out[144];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    format(out, sizeof(out), "%s berkata: %s", rpName, text);
+    RpChat_SendProximity(playerid, 20.0, COLOR_CHAT_IC, out);
+    return 0;
+}
+
+CMD:me(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        return 1;
+    }
+    if (params[0] == '\0')
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /me [aksi roleplay]");
+        return 1;
+    }
+
+    new rpName[MAX_PLAYER_NAME + 1];
+    new out[144];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    format(out, sizeof(out), "* %s %s", rpName, params);
+    RpChat_SendProximity(playerid, 20.0, COLOR_RP_ACTION, out);
+    return 1;
+}
+
+CMD:do(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        return 1;
+    }
+    if (params[0] == '\0')
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /do [deskripsi situasi]");
+        return 1;
+    }
+
+    new rpName[MAX_PLAYER_NAME + 1];
+    new out[144];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    format(out, sizeof(out), "* %s (( %s ))", params, rpName);
+    RpChat_SendProximity(playerid, 20.0, COLOR_RP_ACTION, out);
+    return 1;
+}
+
+CMD:b(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        return 1;
+    }
+    if (params[0] == '\0')
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /b [pesan OOC lokal]");
+        return 1;
+    }
+
+    new rpName[MAX_PLAYER_NAME + 1];
+    new out[144];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    format(out, sizeof(out), "(( [OOC] %s (%d): %s ))", rpName, playerid, params);
+    RpChat_SendProximity(playerid, 20.0, COLOR_OOC_LOCAL, out);
+    return 1;
+}
+
+CMD:o(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        return 1;
+    }
+    if (params[0] == '\0')
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /o [pesan OOC global]");
+        return 1;
+    }
+
+    new now = GetTickCount();
+    if (gPlayer[playerid][pAdminLevel] == 0 && (now - gPlayer[playerid][pLastOocTick]) < 5000)
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "Tunggu 5 detik sebelum mengirim chat /o lagi.");
+        return 1;
+    }
+    gPlayer[playerid][pLastOocTick] = now;
+
+    new rpName[MAX_PLAYER_NAME + 1];
+    new out[144];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    format(out, sizeof(out), "(( [Global OOC] %s (%d): %s ))", rpName, playerid, params);
+
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new i = gConnectedPlayers[idx];
+        if (IsPlayerConnected(i) && gPlayer[i][pLoggedIn])
+        {
+            SendClientMessage(i, COLOR_OOC_GLOBAL, out);
+        }
+    }
+    return 1;
+}
+
+CMD:pm(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        return 1;
+    }
+
+    new targetid, msg[112];
+    if (sscanf(params, "us[112]", targetid, msg))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /pm [id/nama] [pesan]");
+        return 1;
+    }
+    if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Pemain tujuan tidak ditemukan atau belum masuk ke kota.");
+        return 1;
+    }
+    if (targetid == playerid)
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "Anda tidak dapat mengirim PM ke diri sendiri.");
+        return 1;
+    }
+
+    new senderName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
+    new outToTarget[144], outToSender[144];
+    Player_GetRpName(playerid, senderName, sizeof(senderName));
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+
+    format(outToTarget, sizeof(outToTarget), "[PM dari %s (%d)]: %s", senderName, playerid, msg);
+    format(outToSender, sizeof(outToSender), "[PM ke %s (%d)]: %s", targetName, targetid, msg);
+
+    SendClientMessage(targetid, COLOR_PM, outToTarget);
+    SendClientMessage(playerid, COLOR_PM, outToSender);
+    return 1;
+}
+
+CMD:stats(playerid, const params[])
+{
+    #pragma unused params
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        return 1;
+    }
+
+    new rpName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+
+    new line1[144], line2[144], line3[144];
+    format(line1, sizeof(line1), "[STATS] Karakter: %s (ID: %d) | Akun: %s | Level: %d | Role Admin: %d",
+        rpName, playerid, gPlayer[playerid][pAccountName], gPlayer[playerid][pLevel], gPlayer[playerid][pAdminLevel]);
+    format(line2, sizeof(line2), "[STATS] Tunai: $%d | Bank: $%d | Kelamin: %s | Asal: %s | Lahir: %s",
+        gPlayer[playerid][pCash], gPlayer[playerid][pBank],
+        gPlayer[playerid][pGender] == 2 ? "Perempuan" : "Laki-laki",
+        gPlayer[playerid][pOrigin], gPlayer[playerid][pBirthdate]);
+    format(line3, sizeof(line3), "[STATS] Lapar: %d%% | Haus: %d%% | Stres: %d%% | Jam Main: %d menit | Kondisi: %s",
+        gPlayer[playerid][pHunger], gPlayer[playerid][pThirst], gPlayer[playerid][pStress],
+        gPlayer[playerid][pPlaytimeSec] / 60,
+        gPlayer[playerid][pKnockedDown] ? "Pingsan" : "Sehat");
+
+    SendClientMessage(playerid, COLOR_INFO, line1);
+    SendClientMessage(playerid, COLOR_INFO, line2);
+    SendClientMessage(playerid, COLOR_INFO, line3);
+    return 1;
+}

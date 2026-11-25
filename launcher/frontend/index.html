@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nusantara Roleplay Launcher</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-dot">NRP</div>
+        <div>
+          <h1>Nusantara RP</h1>
+          <span>Launcher Desktop v0.1</span>
+        </div>
+      </div>
+
+      <section class="server-card">
+        <div class="server-card-head">
+          <span id="statusDot" class="dot offline"></span>
+          <strong id="statusText">Memeriksa server...</strong>
+        </div>
+        <div class="server-meta">
+          <div><span>Pemain</span><strong id="playersText">- / -</strong></div>
+          <div><span>Ping</span><strong id="pingText">- ms</strong></div>
+        </div>
+        <div id="hostnameText" class="hostname">127.0.0.1:7777</div>
+        <button id="refreshStatusBtn" class="btn-secondary" type="button">Segarkan Status</button>
+      </section>
+
+      <section class="config-card">
+        <label class="field">
+          <span>Nama Karakter (Nickname)</span>
+          <input id="nicknameInput" type="text" maxlength="24" placeholder="Budi_Santoso" />
+        </label>
+
+        <label class="field">
+          <span>Alamat Server (IP:Port)</span>
+          <div class="row-2">
+            <input id="hostInput" type="text" placeholder="127.0.0.1" />
+            <input id="portInput" type="number" min="1" max="65535" placeholder="7777" />
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Folder GTA San Andreas (Legal Milik Anda)</span>
+          <div class="path-row">
+            <input id="gtaPathInput" type="text" readonly placeholder="Belum dipilih..." />
+            <button id="browseGtaBtn" class="btn-secondary" type="button">Pilih</button>
+          </div>
+          <small id="gtaValidationText" class="hint">Tekan Deteksi Otomatis atau Pilih folder.</small>
+        </label>
+
+        <div class="row-2">
+          <button id="detectGtaBtn" class="btn-secondary" type="button">Deteksi Otomatis</button>
+          <button id="saveConfigBtn" class="btn-secondary" type="button">Simpan</button>
+        </div>
+
+        <label class="field">
+          <span>Manifest URL (Auto-Update Runtime CEF)</span>
+          <input id="manifestUrlInput" type="text" placeholder="http://127.0.0.1:8080/manifest.json" />
+        </label>
+      </section>
+    </aside>
+
+    <main class="content">
+      <header class="hero">
+        <span class="pill">TARGET KLIEN: SA-MP 0.3.DL-R1 • OPEN.MP + OMP-CEF</span>
+        <h2>Selamat Datang di Nusantara Roleplay</h2>
+        <p>Launcher memeriksa integritas file runtime CEF dengan hash SHA-256 sebelum meluncurkan game (Metode A via <code>samp.exe</code>, tanpa DLL injector).</p>
+      </header>
+
+      <section class="news-section">
+        <div class="section-head">
+          <h3>Berita &amp; Pembaruan Server</h3>
+          <button id="refreshNewsBtn" class="btn-link" type="button">Muat Ulang Berita</button>
+        </div>
+        <div id="newsList" class="news-list">
+          <div class="news-empty">Memuat berita...</div>
+        </div>
+      </section>
+
+      <footer class="play-bar">
+        <div class="update-status">
+          <div id="updateMessage" class="update-msg">Siap memeriksa pembaruan file klien.</div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="play-actions">
+          <button id="verifyBtn" class="btn-secondary" type="button">Cek &amp; Update File</button>
+          <button id="playBtn" class="btn-play" type="button">MAIN SEKARANG</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

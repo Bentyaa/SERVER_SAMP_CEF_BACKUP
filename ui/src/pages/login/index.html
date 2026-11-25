@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk — Nusantara Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="./login.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK (Browser Lokal)</div>
+
+  <main class="auth-backdrop">
+    <section class="auth-card" aria-label="Autentikasi Akun">
+      <header class="auth-header">
+        <span class="badge">ROLEPLAY INDONESIA</span>
+        <h1 id="serverTitle">Nusantara Roleplay</h1>
+        <p id="welcomeText">Masuk atau daftarkan akun karakter Anda untuk mulai bermain.</p>
+      </header>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabLogin" class="tab active" type="button" role="tab" aria-selected="true">Masuk</button>
+        <button id="tabRegister" class="tab" type="button" role="tab" aria-selected="false">Daftar Baru</button>
+      </div>
+
+      <div id="statusBox" class="status-box hidden" role="alert"></div>
+
+      <form id="authForm" class="auth-form" autocomplete="off">
+        <label class="field">
+          <span>Nama Pengguna / Karakter</span>
+          <input id="usernameInput" type="text" maxlength="24" placeholder="Contoh: Budi_Santoso" required />
+        </label>
+
+        <label class="field">
+          <span>Kata Sandi</span>
+          <input id="passwordInput" type="password" minlength="6" maxlength="64" placeholder="Minimal 6 karakter" required />
+        </label>
+
+        <label id="confirmField" class="field hidden">
+          <span>Konfirmasi Kata Sandi</span>
+          <input id="confirmInput" type="password" minlength="6" maxlength="64" placeholder="Ulangi kata sandi" />
+        </label>
+
+        <button id="submitBtn" class="btn-primary" type="submit">Masuk ke Kota</button>
+      </form>
+
+      <footer class="auth-footer">
+        <span id="playerHint">Memuat status akun dari server...</span>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="./login.js"></script>
+</body>
+</html>

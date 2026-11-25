@@ -1,0 +1,82 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod config;
+mod gta;
+mod news;
+mod query;
+mod updater;
+
+use config::LauncherConfig;
+use gta::GtaValidationResult;
+use news::NewsFeed;
+use query::ServerStatus;
+use std::path::Path;
+use tauri_plugin_dialog::DialogExt;
+use updater::SyncReport;
+
+#[tauri::command]
+fn load_config() -> LauncherConfig {
+    config::load_config()
+}
+
+#[tauri::command]
+fn save_config(config: LauncherConfig) -> Result<(), String> {
+    config::save_config(&config)
+}
+
+#[tauri::command]
+fn detect_gta_folder() -> Option<String> {
+    gta::detect_gta_folder()
+}
+
+#[tauri::command]
+fn pick_gta_folder(app: tauri::AppHandle) -> Option<String> {
+    app.dialog()
+        .file()
+        .set_title("Pilih Folder Instalasi GTA San Andreas Anda")
+        .blocking_pick_folder()
+        .map(|p| p.to_string())
+}
+
+#[tauri::command]
+fn validate_gta_folder(path: String) -> GtaValidationResult {
+    gta::validate_gta_folder(&path)
+}
+
+#[tauri::command]
+fn query_server_status(host: String, port: u16) -> ServerStatus {
+    query::query_server(&host, port)
+}
+
+#[tauri::command]
+fn fetch_news(news_url: String) -> NewsFeed {
+    news::fetch_news(&news_url)
+}
+
+#[tauri::command]
+fn sync_client_files(gta_path: String, manifest_url: String) -> Result<SyncReport, String> {
+    updater::sync_from_url(Path::new(&gta_path), &manifest_url)
+}
+
+#[tauri::command]
+fn launch_game(gta_path: String, host: String, port: u16, nickname: String) -> Result<String, String> {
+    gta::launch_game_method_a(&gta_path, &host, port, &nickname)
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            load_config,
+            save_config,
+            detect_gta_folder,
+            pick_gta_folder,
+            validate_gta_folder,
+            query_server_status,
+            fetch_news,
+            sync_client_files,
+            launch_game
+        ])
+        .run(tauri::generate_context!())
+        .expect("Gagal menjalankan Nusantara RP Launcher");
+}

@@ -1,0 +1,51 @@
+#if defined _SRC_CORE_CONFIG_INC
+    #endinput
+#endif
+#define _SRC_CORE_CONFIG_INC
+
+#define SERVER_DISPLAY_NAME         "Nusantara Roleplay Dev"
+#define SERVER_GAMEMODE_TEXT        "Roleplay ID v0.1"
+#define SERVER_ADDRESS_DISPLAY      "127.0.0.1:7777"
+#define SERVER_DISCORD_TEXT         ""
+
+#define CEF_RESOURCE_NAME           "rp_ui"
+#define CEF_URL_LOADING             "http://cef/rp_ui/pages/loading/index.html"
+#define CEF_URL_LOGIN               "http://cef/rp_ui/pages/login/index.html"
+#define CEF_URL_CHARSELECT          "http://cef/rp_ui/pages/charselect/index.html"
+#define CEF_URL_HUD                 "http://cef/rp_ui/pages/hud/index.html"
+#define CEF_URL_INVENTORY           "http://cef/rp_ui/pages/inventory/index.html"
+#define CEF_URL_CREDITS             "http://cef/rp_ui/pages/credits/index.html"
+
+#define BROWSER_ID_LOADING          1000
+#define BROWSER_ID_LOGIN            1001
+#define BROWSER_ID_HUD              1002
+#define BROWSER_ID_INVENTORY        1003
+#define BROWSER_ID_CREDITS          1004
+#define BROWSER_ID_CHARSELECT       1005
+
+#define LOADING_SCREEN_DURATION_MS  3500
+#define MAX_CHARS_PER_ACCOUNT       3
+#define NEEDS_TICK_INTERVAL_MS      60000
+#define KNOCKDOWN_RECOVERY_SEC      60
+
+#define DEFAULT_SPAWN_SKIN          299
+#define DEFAULT_SPAWN_X             1715.2720
+#define DEFAULT_SPAWN_Y             -1912.2260
+#define DEFAULT_SPAWN_Z             13.5665
+#define DEFAULT_SPAWN_A             0.0
+#define DEFAULT_START_CASH          5000
+#define DEFAULT_START_BANK          25000
+
+#define MAX_INVENTORY_SLOTS         20
+#define MAX_ITEM_CATALOG            16
+
+#define COLOR_INFO                  0x38BDF8FF
+#define COLOR_SUCCESS               0x22C55EFF
+#define COLOR_WARNING               0xF59E0BFF
+#define COLOR_ERROR                 0xEF4444FF
+#define COLOR_RP_ACTION             0xC2A2DAFF
+#define COLOR_OOC_LOCAL             0xCBD5E1FF
+#define COLOR_OOC_GLOBAL            0x7DD3FCFF
+#define COLOR_PM                    0xFDE047FF
+#define COLOR_ADMIN                 0xFB7185FF
+#define COLOR_CHAT_IC               0xF8FAFCFF

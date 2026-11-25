@@ -1,0 +1,19 @@
+# Normalisasi line ending otomatis lintas platform (tidak mengubah encoding file .pwn/.inc)
+* text=auto
+
+# File biner (jangan ubah line ending)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.exe binary
+*.dll binary
+*.so binary
+*.amx binary
+*.pak binary
+*.zip binary

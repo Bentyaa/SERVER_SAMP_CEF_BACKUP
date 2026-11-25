@@ -1,0 +1,69 @@
+# Binary & build outputs
+*.exe
+*.amx
+*.pdb
+*.dmp
+server/*.dll
+server/*.so
+server/compiler/
+server/components/*.dll
+server/components/*.so
+server/components/*.cfg
+server/plugins/*.dll
+server/plugins/*.so
+server/qawno/
+server/include/
+server/bans.json
+server/scriptfiles/cef/rp_ui/
+server/scriptfiles/cef/*.pak
+server/scriptfiles/cef/*.pak.manifest
+server/scriptfiles/cef/*.json
+
+# Logs
+*.log
+server/logs/
+server/log.txt
+server/server_log.txt
+server/mysql_log.txt
+server/crashinfo.txt
+
+# Vendor downloaded archives & reference assets (never commit binaries/old gamemode/user_data)
+vendor/downloads/
+vendor/friend_assets/
+vendor/old_gamemode/
+
+# Secrets & local credential/config overrides (commit only *.example* template files)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.secret
+db.ini
+secrets.ini
+server/config.json
+server/config.local.json
+server/scriptfiles/db.ini
+server/scriptfiles/secrets.ini
+
+# Frontend & Launcher dependencies / build artifacts (keep Cargo.lock tracked!)
+node_modules/
+dist/
+target/
+ui/dist/
+launcher/dist/
+launcher/target/
+launcher/src-tauri/target/
+launcher/src-tauri/gen/
+
+# OS & editor temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+*.bak
+*~

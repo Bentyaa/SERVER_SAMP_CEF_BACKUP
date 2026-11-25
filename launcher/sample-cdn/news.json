@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "news-001",
+      "date": "2026-11-24",
+      "tag": "RILIS",
+      "title": "Nusantara Roleplay Dev v0.1 — Integrasi open.mp & omp-cef",
+      "summary": "Server berbasis open.mp v1.6.7.3218 dengan UI CEF modern (Login, HUD, Inventory) dan launcher verifikasi SHA-256 siap diuji secara lokal."
+    },
+    {
+      "id": "news-002",
+      "date": "2026-11-24",
+      "tag": "INFO",
+      "title": "Syarat Klien SA-MP Target 0.3.DL-R1",
+      "summary": "Pastikan Anda memiliki instalasi GTA San Andreas 1.0 US bersih dan SA-MP 0.3.DL-R1. Launcher hanya menyinkronkan file runtime CEF proyek ini."
+    }
+  ]
+}

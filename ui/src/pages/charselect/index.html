@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pilih Karakter — Nusantara Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="./charselect.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK (Browser Lokal)</div>
+
+  <main class="cs-backdrop">
+    <section class="cs-shell" aria-label="Pemilihan Karakter">
+      <header class="cs-header">
+        <div>
+          <span class="badge">MULTI-KARAKTER • ROLEPLAY</span>
+          <h1>Pilih Karakter Anda</h1>
+          <p id="accountSubtitle">Akun: - • Maksimal 3 slot karakter</p>
+        </div>
+        <button id="logoutBtn" class="btn-ghost" type="button">Ganti Akun</button>
+      </header>
+
+      <div id="statusBox" class="status-box hidden" role="alert"></div>
+
+      <!-- Tampilan Daftar Slot Karakter -->
+      <div id="listView" class="cs-list-view">
+        <div id="slotGrid" class="slot-grid"></div>
+      </div>
+
+      <!-- Tampilan Formulir Buat Karakter Baru -->
+      <form id="createForm" class="cs-create-form hidden" autocomplete="off">
+        <div class="form-head">
+          <h2>Buat Karakter Baru</h2>
+          <button id="backToListBtn" class="btn-ghost" type="button">Kembali</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Nama Karakter (Format: Nama_Belakang)</span>
+            <input id="charNameInput" type="text" maxlength="24" placeholder="Contoh: Budi_Santoso" required />
+          </label>
+
+          <label class="field">
+            <span>Jenis Kelamin</span>
+            <select id="genderSelect">
+              <option value="1">Laki-laki</option>
+              <option value="2">Perempuan</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Tanggal Lahir (YYYY-MM-DD)</span>
+            <input id="birthdateInput" type="text" maxlength="10" value="1998-05-15" placeholder="1998-05-15" required />
+          </label>
+
+          <label class="field">
+            <span>Asal Kota</span>
+            <input id="originInput" type="text" maxlength="40" value="Los Santos" placeholder="Contoh: Jakarta / Los Santos" required />
+          </label>
+        </div>
+
+        <div class="skin-picker">
+          <span class="skin-label">Pilihan Skin Awal</span>
+          <div class="skin-controls">
+            <button id="prevSkinBtn" class="btn-secondary" type="button">Sebelumnya</button>
+            <div class="skin-readout">
+              <strong id="skinIdText">Skin #299</strong>
+              <span id="skinIndexText">1 / 6</span>
+            </div>
+            <button id="nextSkinBtn" class="btn-secondary" type="button">Berikutnya</button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button id="createSubmitBtn" class="btn-primary" type="submit">Simpan &amp; Buat Karakter</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="./charselect.js"></script>
+</body>
+</html>
