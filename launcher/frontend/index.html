@@ -3,100 +3,368 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nusantara Roleplay Launcher</title>
+  <title>Kota Impian Roleplay — Launcher</title>
+  <link rel="stylesheet" href="./shared/theme.css" />
+  <link rel="stylesheet" href="./shared/components.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="logo-dot">NRP</div>
-        <div>
-          <h1>Nusantara RP</h1>
-          <span>Launcher Desktop v0.1</span>
-        </div>
+  <div class="app-shell">
+    <!-- ====================================================================
+         1. FRAMELESS TITLEBAR (Backdrop-Filter Layer #1)
+         ==================================================================== -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region="deep">
+        <picture>
+          <source srcset="./assets/brand/logo-128.webp" type="image/webp" />
+          <img class="brand-logo" src="./assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+        </picture>
+        <span class="brand-name ki-heading">KOTA IMPIAN <b>LAUNCHER</b></span>
+        <span class="ver-pill">v0.1.0</span>
       </div>
 
-      <section class="server-card">
-        <div class="server-card-head">
-          <span id="statusDot" class="dot offline"></span>
-          <strong id="statusText">Memeriksa server...</strong>
+      <nav class="ki-tabs nav-tabs" role="tablist" aria-label="Navigasi Launcher">
+        <button class="ki-tab is-active" type="button" role="tab" aria-selected="true" data-tab="home">Beranda</button>
+        <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="updater">Update CEF</button>
+        <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="players">Pemain</button>
+      </nav>
+
+      <div class="win-controls">
+        <span class="gta-path-chip unset" id="gtaPathChip" title="Folder GTA San Andreas belum diatur">GTA:SA: belum diatur</span>
+        <button class="pill-btn unset" id="btnGtaTop" type="button" title="Pilih folder instalasi GTA San Andreas">Lokasi GTA:SA</button>
+
+        <div class="status-pill ki-well" id="headerStatusPill" title="Status server SA-MP">
+          <i class="status-dot offline" id="statusDot" aria-hidden="true"></i>
+          <span id="headerPlayersText">Memeriksa...</span>
+          <span class="pill-sep" aria-hidden="true"></span>
+          <span class="pill-ping" id="headerPingText">- ms</span>
         </div>
-        <div class="server-meta">
-          <div><span>Pemain</span><strong id="playersText">- / -</strong></div>
-          <div><span>Ping</span><strong id="pingText">- ms</strong></div>
+
+        <button class="gear-btn" id="btnSettings" type="button" title="Pengaturan Launcher" aria-label="Pengaturan Launcher">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+
+        <div class="window-orbs">
+          <button class="orb orb--min" id="btnMin" type="button" title="Perkecil" aria-label="Perkecil jendela"><i>&#8722;</i></button>
+          <button class="orb orb--close" id="btnClose" type="button" title="Tutup" aria-label="Tutup launcher"><i>&#10005;</i></button>
         </div>
-        <div id="hostnameText" class="hostname">127.0.0.1:7777</div>
-        <button id="refreshStatusBtn" class="btn-secondary" type="button">Segarkan Status</button>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         2. COMPACT HERO BANNER (0 backdrop-filter, bg-splash.webp, tanpa GIF)
+         ==================================================================== -->
+    <section class="hero-banner" aria-label="Identitas Server Kota Impian Roleplay">
+      <picture class="hero-bg">
+        <source srcset="./assets/brand/bg-splash.webp" type="image/webp" />
+        <img src="./assets/brand/bg-splash.jpg" alt="" />
+      </picture>
+      <div class="hero-content">
+        <picture class="hero-logo">
+          <source srcset="./assets/brand/logo-512.webp" type="image/webp" />
+          <img src="./assets/brand/logo-512.png" alt="Kota Impian Roleplay" />
+        </picture>
+        <div class="hero-meta">
+          <h1 class="ki-heading ki-heading--gold">Kota Impian Roleplay</h1>
+          <p class="hero-sub">SA-MP 0.3.DL-R1 &bull; open.mp + omp-cef v1.4.1 &bull; Peluncuran Aman Metode A</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. MAIN VIEWS (Maks 1 panel backdrop-filter aktif per view -> total <= 2)
+         ==================================================================== -->
+    <main class="views-wrap">
+      <!-- VIEW 1: BERANDA -->
+      <section class="view is-active" id="view-home">
+        <div class="home-top">
+          <!-- Kartu Server Utama (Backdrop-Filter Layer #2) -->
+          <article class="glass-card glass-card--strong glass-card--interactive server-panel" data-tilt data-tilt-max="3.2">
+            <div class="panel-head">
+              <div>
+                <h2 class="ki-heading" id="hostnameText">Kota Impian Roleplay</h2>
+                <div class="panel-sub" id="serverEndpointText">127.0.0.1:7777</div>
+              </div>
+              <span class="ki-badge" id="statusText">Memeriksa...</span>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-well ki-well">
+                <label>Pemain</label>
+                <b id="playersText">- / -</b>
+              </div>
+              <div class="metric-well ki-well">
+                <label>Ping</label>
+                <b id="pingText">- ms</b>
+              </div>
+              <div class="metric-well ki-well">
+                <label>Gamemode</label>
+                <b id="gamemodeText">-</b>
+              </div>
+              <div class="metric-well ki-well">
+                <label>Nickname</label>
+                <b id="quickNickText">-</b>
+              </div>
+            </div>
+
+            <div class="panel-status-msg" id="launchMessage">Siap memeriksa status server dan meluncurkan GTA:SA.</div>
+
+            <div class="panel-actions">
+              <button class="ki-btn ki-btn--secondary ki-btn--sm" id="refreshStatusBtn" type="button">Segarkan Status</button>
+              <button class="ki-btn ki-btn--primary play-cta" id="playBtn" type="button">Main Sekarang</button>
+            </div>
+          </article>
+
+          <!-- Samping Kanan: Ringkasan Kesiapan & Kartu Discord Opsional (0 blur) -->
+          <aside class="home-side">
+            <div class="glass-card glass-card--flat readiness-card" data-tilt="sheen">
+              <div class="panel-head">
+                <h3 class="ki-heading">Kesiapan Klien</h3>
+                <button class="ki-btn ki-btn--ghost ki-btn--sm" id="btnGoSettings" type="button">Atur</button>
+              </div>
+              <div class="readiness-rows">
+                <div class="readiness-row">
+                  <span>Folder GTA:SA</span>
+                  <strong id="quickGtaState">Belum diatur</strong>
+                </div>
+                <div class="readiness-row">
+                  <span>Auto-Update CEF</span>
+                  <strong id="quickManifestState">Opsional</strong>
+                </div>
+                <div class="readiness-row">
+                  <span>Metode Launch</span>
+                  <strong>Metode A (samp.exe)</strong>
+                </div>
+              </div>
+            </div>
+
+            <button class="glass-card glass-card--flat glass-card--interactive discord-card" id="discordCardBtn" type="button" data-tilt data-tilt-max="4">
+              <span class="discord-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.45.87-.62 1.26a18.27 18.27 0 0 0-5.46 0 12.64 12.64 0 0 0-.63-1.26.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.67 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.08.08 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.08.08 0 0 1 .08.01c.12.1.25.2.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .08.03 19.83 19.83 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z" />
+                </svg>
+              </span>
+              <span class="discord-copy">
+                <strong class="ki-heading">Discord Kota Impian</strong>
+                <small id="discordUrlPreview">URL belum diatur (placeholder)</small>
+              </span>
+            </button>
+          </aside>
+        </div>
+
+        <!-- Berita & Pembaruan Server (0 blur, recessed list) -->
+        <section class="glass-card glass-card--flat news-panel" data-tilt="sheen" aria-label="Berita Server">
+          <div class="panel-head">
+            <h3 class="ki-heading">Berita &amp; Pembaruan Server</h3>
+            <button class="ki-btn ki-btn--ghost ki-btn--sm" id="refreshNewsBtn" type="button">Muat Ulang</button>
+          </div>
+          <div class="news-list ki-well" id="newsList">
+            <div class="news-empty">Memuat berita server...</div>
+          </div>
+        </section>
       </section>
 
-      <section class="config-card">
-        <label class="field">
-          <span>Nama Karakter (Nickname)</span>
-          <input id="nicknameInput" type="text" maxlength="24" placeholder="Budi_Santoso" />
-        </label>
-
-        <label class="field">
-          <span>Alamat Server (IP:Port)</span>
-          <div class="row-2">
-            <input id="hostInput" type="text" placeholder="127.0.0.1" />
-            <input id="portInput" type="number" min="1" max="65535" placeholder="7777" />
+      <!-- VIEW 2: UPDATE CEF -->
+      <section class="view" id="view-updater">
+        <!-- Backdrop-Filter Layer #2 saat tab aktif -->
+        <article class="glass-card glass-card--strong scroll-panel" data-tilt="sheen">
+          <div class="panel-head">
+            <div>
+              <h2 class="ki-heading ki-heading--gold">Integritas &amp; Update Runtime CEF</h2>
+              <div class="panel-sub">Verifikasi SHA-256 ketat hanya untuk dinput8.dll, cef.asi, dan cef/* (tanpa file Rockstar)</div>
+            </div>
+            <span class="ki-badge ki-badge--gold" id="syncVerBadge">versi -</span>
           </div>
-        </label>
 
-        <label class="field">
-          <span>Folder GTA San Andreas (Legal Milik Anda)</span>
-          <div class="path-row">
-            <input id="gtaPathInput" type="text" readonly placeholder="Belum dipilih..." />
-            <button id="browseGtaBtn" class="btn-secondary" type="button">Pilih</button>
+          <div class="info-rows">
+            <div class="info-row">
+              <label>Folder GTA:SA</label>
+              <span class="path-val" id="updGtaPath">Belum dipilih</span>
+              <button class="ki-btn ki-btn--ghost ki-btn--sm" id="updPickGtaBtn" type="button">Pilih</button>
+            </div>
+            <div class="info-row">
+              <label>Status Instalasi</label>
+              <span class="path-val" id="updGtaStatus">Tekan Deteksi Otomatis atau Pilih folder GTA:SA legal Anda.</span>
+            </div>
+            <div class="info-row">
+              <label>Manifest URL</label>
+              <span class="path-val" id="updManifestUrl">Belum diatur (atur di Pengaturan)</span>
+              <button class="ki-btn ki-btn--ghost ki-btn--sm" id="updGoSettingsBtn" type="button">Atur</button>
+            </div>
           </div>
-          <small id="gtaValidationText" class="hint">Tekan Deteksi Otomatis atau Pilih folder.</small>
-        </label>
 
-        <div class="row-2">
-          <button id="detectGtaBtn" class="btn-secondary" type="button">Deteksi Otomatis</button>
-          <button id="saveConfigBtn" class="btn-secondary" type="button">Simpan</button>
-        </div>
+          <div class="ki-progress">
+            <div class="ki-progress__meta">
+              <span id="updateMessage">Siap memeriksa pembaruan file runtime CEF.</span>
+              <strong id="progressPctLabel">0%</strong>
+            </div>
+            <div class="ki-progress__track">
+              <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+          </div>
 
-        <label class="field">
-          <span>Manifest URL (Auto-Update Runtime CEF)</span>
-          <input id="manifestUrlInput" type="text" placeholder="http://127.0.0.1:8080/manifest.json" />
-        </label>
+          <div class="metrics-grid">
+            <div class="metric-well ki-well">
+              <label>Total File</label>
+              <b id="syncTotalVal">-</b>
+            </div>
+            <div class="metric-well ki-well">
+              <label>Diunduh</label>
+              <b id="syncDownVal">-</b>
+            </div>
+            <div class="metric-well ki-well">
+              <label>Cocok (SHA-256)</label>
+              <b id="syncOkVal">-</b>
+            </div>
+            <div class="metric-well ki-well">
+              <label>Target Klien</label>
+              <b>0.3.DL-R1</b>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button class="ki-btn ki-btn--primary" id="verifyBtn" type="button">Cek &amp; Update File</button>
+            <button class="ki-btn ki-btn--secondary" id="updDetectBtn" type="button">Deteksi Otomatis</button>
+            <button class="ki-btn ki-btn--ghost" id="copyFolderBtn" type="button">Salin Path Folder</button>
+          </div>
+        </article>
       </section>
-    </aside>
 
-    <main class="content">
-      <header class="hero">
-        <span class="pill">TARGET KLIEN: SA-MP 0.3.DL-R1 • OPEN.MP + OMP-CEF</span>
-        <h2>Selamat Datang di Nusantara Roleplay</h2>
-        <p>Launcher memeriksa integritas file runtime CEF dengan hash SHA-256 sebelum meluncurkan game (Metode A via <code>samp.exe</code>, tanpa DLL injector).</p>
-      </header>
+      <!-- VIEW 3: PEMAIN ONLINE (Virtual Scroll XSS-Safe) -->
+      <section class="view" id="view-players">
+        <!-- Backdrop-Filter Layer #2 saat tab aktif -->
+        <article class="glass-card glass-card--strong players-panel" data-tilt="sheen">
+          <div class="panel-head">
+            <div class="players-title-row">
+              <h2 class="ki-heading ki-heading--gold">Pemain Online</h2>
+              <span class="ki-badge ki-badge--gold" id="plCount">- pemain</span>
+              <span class="panel-sub" id="plUpdated">Belum diperbarui</span>
+            </div>
+            <button class="ki-btn ki-btn--ghost ki-btn--sm players-refresh" id="btnPlRefresh" type="button" title="Muat ulang daftar pemain">
+              <svg class="pl-ricon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span id="btnPlRefreshTxt">Refresh</span>
+            </button>
+          </div>
 
-      <section class="news-section">
-        <div class="section-head">
-          <h3>Berita &amp; Pembaruan Server</h3>
-          <button id="refreshNewsBtn" class="btn-link" type="button">Muat Ulang Berita</button>
-        </div>
-        <div id="newsList" class="news-list">
-          <div class="news-empty">Memuat berita...</div>
-        </div>
+          <div class="players-search-row">
+            <input class="ki-input" id="plSearch" type="search" placeholder="Cari nama atau ID pemain..." spellcheck="false" autocomplete="off" aria-label="Cari pemain berdasarkan nama atau ID" />
+          </div>
+
+          <div class="players-wrap ki-well" id="plWrap">
+            <table class="pl-tbl" id="plTable" hidden>
+              <thead>
+                <tr>
+                  <th class="col-id" aria-sort="ascending">
+                    <button type="button" class="pl-sort is-active" data-sort="id">ID <span class="pl-arrow" aria-hidden="true">&#9650;</span></button>
+                  </th>
+                  <th class="col-name" aria-sort="none">
+                    <button type="button" class="pl-sort" data-sort="name">Nama <span class="pl-arrow" aria-hidden="true">&#8693;</span></button>
+                  </th>
+                  <th class="col-ping" aria-sort="none">
+                    <button type="button" class="pl-sort" data-sort="ping">Ping <span class="pl-arrow" aria-hidden="true">&#8693;</span></button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="plBody"></tbody>
+            </table>
+
+            <div class="pl-skel" id="plSkeleton" hidden aria-busy="true" aria-label="Memuat daftar pemain">
+              <div class="pl-skel-row"><span class="sk sk-id"></span><span class="sk sk-name"></span><span class="sk sk-ping"></span></div>
+              <div class="pl-skel-row"><span class="sk sk-id"></span><span class="sk sk-name w2"></span><span class="sk sk-ping"></span></div>
+              <div class="pl-skel-row"><span class="sk sk-id"></span><span class="sk sk-name w3"></span><span class="sk sk-ping"></span></div>
+              <div class="pl-skel-row"><span class="sk sk-id"></span><span class="sk sk-name"></span><span class="sk sk-ping"></span></div>
+              <div class="pl-skel-row"><span class="sk sk-id"></span><span class="sk sk-name w2"></span><span class="sk sk-ping"></span></div>
+              <div class="pl-skel-row"><span class="sk sk-id"></span><span class="sk sk-name w3"></span><span class="sk sk-ping"></span></div>
+            </div>
+
+            <div class="pl-state" id="plEmpty">
+              <div class="pl-state-title ki-heading" id="plEmptyTitle">Daftar pemain online belum tersedia</div>
+              <div class="pl-state-sub" id="plEmptySub">
+                Backend query daftar pemain SA-MP akan ditambahkan pada Fase 3 setelah persetujuan. Tidak ada data pemain palsu yang ditampilkan.
+              </div>
+            </div>
+
+            <div class="pl-state pl-error" id="plError" hidden>
+              <div class="pl-state-title ki-heading">Gagal memuat daftar pemain</div>
+              <div class="pl-state-sub" id="plErrorMsg"></div>
+              <button class="ki-btn ki-btn--primary ki-btn--sm" id="btnPlRetry" type="button">Coba Lagi</button>
+            </div>
+          </div>
+        </article>
       </section>
 
-      <footer class="play-bar">
-        <div class="update-status">
-          <div id="updateMessage" class="update-msg">Siap memeriksa pembaruan file klien.</div>
-          <div class="progress-track">
-            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+      <!-- VIEW 4: PENGATURAN (dibuka lewat ikon roda gigi) -->
+      <section class="view" id="view-settings">
+        <!-- Backdrop-Filter Layer #2 saat tab aktif -->
+        <article class="glass-card glass-card--strong scroll-panel" data-tilt="sheen">
+          <div class="panel-head">
+            <div>
+              <h2 class="ki-heading ki-heading--gold">Pengaturan Launcher</h2>
+              <div class="panel-sub">Konfigurasi lokal tersimpan di %LOCALAPPDATA%\NusantaraRP-Launcher\config.json</div>
+            </div>
+            <span class="ki-badge">Metode A · HKCU\Software\SAMP</span>
           </div>
-        </div>
-        <div class="play-actions">
-          <button id="verifyBtn" class="btn-secondary" type="button">Cek &amp; Update File</button>
-          <button id="playBtn" class="btn-play" type="button">MAIN SEKARANG</button>
-        </div>
-      </footer>
+
+          <div class="settings-grid">
+            <label class="ki-field">
+              <span class="ki-label">Nama Karakter (Nickname)</span>
+              <input id="nicknameInput" class="ki-input" type="text" maxlength="24" placeholder="Budi_Santoso" spellcheck="false" autocomplete="off" />
+              <small class="ki-hint">3–24 karakter (huruf, angka, atau _). Ditulis ke Registry SA-MP saat Main.</small>
+            </label>
+
+            <div class="ki-field">
+              <span class="ki-label">Alamat Server (Host &amp; Port)</span>
+              <div class="row-host-port">
+                <input id="hostInput" class="ki-input" type="text" placeholder="127.0.0.1" spellcheck="false" autocomplete="off" />
+                <input id="portInput" class="ki-input" type="number" min="1" max="65535" placeholder="7777" />
+              </div>
+              <small class="ki-hint">Default pengembangan lokal: 127.0.0.1 port 7777.</small>
+            </div>
+
+            <div class="ki-field settings-span-2">
+              <span class="ki-label">Folder GTA San Andreas (Legal Milik Anda)</span>
+              <div class="row-path-pick">
+                <input id="gtaPathInput" class="ki-input" type="text" readonly placeholder="Belum dipilih..." />
+                <button class="ki-btn ki-btn--secondary ki-btn--sm" id="browseGtaBtn" type="button">Pilih</button>
+                <button class="ki-btn ki-btn--ghost ki-btn--sm" id="detectGtaBtn" type="button">Deteksi Otomatis</button>
+              </div>
+              <small id="gtaValidationText" class="ki-hint">Tekan Deteksi Otomatis atau Pilih folder berisi gta_sa.exe + samp.exe.</small>
+            </div>
+
+            <label class="ki-field settings-span-2">
+              <span class="ki-label">Manifest URL (Auto-Update Runtime CEF)</span>
+              <input id="manifestUrlInput" class="ki-input" type="text" placeholder="http://127.0.0.1:8080/manifest.json" spellcheck="false" autocomplete="off" />
+            </label>
+
+            <label class="ki-field">
+              <span class="ki-label">News Feed URL (Opsional)</span>
+              <input id="newsUrlInput" class="ki-input" type="text" placeholder="Kosong = gunakan berita bawaan" spellcheck="false" autocomplete="off" />
+            </label>
+
+            <label class="ki-field">
+              <span class="ki-label">URL Discord Komunitas (Opsional, HTTPS)</span>
+              <input id="discordUrlInput" class="ki-input" type="text" placeholder="https://discord.gg/kotaimpian-placeholder" spellcheck="false" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="panel-status-msg" id="settingsMsg"></div>
+
+          <div class="panel-actions">
+            <button class="ki-btn ki-btn--primary" id="saveConfigBtn" type="button">Simpan Pengaturan</button>
+            <button class="ki-btn ki-btn--ghost" id="btnBackHome" type="button">Kembali ke Beranda</button>
+          </div>
+        </article>
+      </section>
     </main>
   </div>
 
+  <script defer src="./shared/glass-tilt.js"></script>
   <script type="module" src="./main.js"></script>
 </body>
 </html>
