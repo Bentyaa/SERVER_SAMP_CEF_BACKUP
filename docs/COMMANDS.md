@@ -168,8 +168,8 @@
 | `/adveh` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:3818` | Ditunda — bergantung modul kendaraan |
 | `/ainv` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:931` | Ditunda — menunggu inventory terverifikasi |
 | `/ajail` | duplikat dgn file non-aktif | Admin Lv 1+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1362` | Akan diport di Irisan Admin 3 |
-| `/aka` | - | Admin Lv 1+ | `<ID/Name>` | `commands/cmds_admin.inc:2270` | Akan diport di Irisan Admin 3 (khusus Lv 5/RCON) |
-| `/akaip` | - | Admin Lv 1+ | `<IP>` | `commands/cmds_admin.inc:2296` | Akan diport di Irisan Admin 3 (khusus Lv 5/RCON) |
+| `/aka` | - | Admin Lv 1+ | `<ID/Name>` | `commands/cmds_admin.inc:2270` | Akan diport di Irisan Admin 3 (khusus Lv 5) |
+| `/akaip` | - | Admin Lv 1+ | `<IP>` | `commands/cmds_admin.inc:2296` | Akan diport di Irisan Admin 3 (khusus Lv 5) |
 | `/ans` | - | Admin Lv 1+ (+Ex Start) | `[#Ask ID] [Jawaban]` | `SERVER/reports/systems_ask.inc:142` | Akan diport di Irisan Admin 5 |
 | `/ar` | - | Admin Lv 1+ (+Ex Start) | `[#Report ID] [Jawaban]` | `SERVER/reports/systems_reports.inc:81` | Akan diport di Irisan Admin 5 |
 | `/arevive` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid] (/arevive me - diri sendiri)` | `commands/cmds_admin.inc:1967` | Sudah ada di server baru sebagai `/revive` (`admin_cmds.inc`) |
@@ -184,7 +184,7 @@
 | `/entercar` | - | Admin Lv 1+ | `[vehicle id]` | `commands/cmds_admin.inc:45` | Ditunda — bergantung modul kendaraan |
 | `/fixes` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:4182` | Akan diport di Irisan Admin 5 |
 | `/gethere` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:1873` | Sudah ada di server baru (`admin_cmds.inc`, diperkeras Irisan 1) |
-| `/getip` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:2247` | Akan diport di Irisan Admin 3 (khusus Lv 5/RCON) |
+| `/getip` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:2247` | Akan diport di Irisan Admin 3 (khusus Lv 5) |
 | `/goto` | - | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | `commands/cmds_admin.inc:1649` | Sudah ada di server baru (`admin_cmds.inc`, integrasi `/tx` Irisan 2) |
 | `/gotols` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:1597` | Akan diport di Irisan Admin 4 |
 | `/gotosf` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:1579` | Akan diport di Irisan Admin 4 |
