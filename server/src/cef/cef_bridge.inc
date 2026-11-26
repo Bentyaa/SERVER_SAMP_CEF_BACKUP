@@ -5,6 +5,7 @@
 
 forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
+forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
 
 stock CefBridge_Init()
 {
@@ -110,16 +111,32 @@ public CefBridge_SyncEscapeCapture(playerid)
         || gPlayer[playerid][pCreditsOpen]
         || gPlayer[playerid][pHudSettingsOpen]);
 
+    new bool:hotbarActive = (gPlayer[playerid][pLoggedIn]
+        && gPlayer[playerid][pHudOpen]
+        && !anyModalOpen
+        && !gPlayer[playerid][pLoadingOpen]
+        && !gPlayer[playerid][pLoginOpen]
+        && !gPlayer[playerid][pCharSelectOpen]);
+
     if (anyModalOpen)
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
         CEF_EnableKey(playerid, 0x1B, true);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
+        CEF_SetKeyCapture(playerid, true);
+    }
+    else if (hotbarActive)
+    {
+        CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
+        CEF_EnableKey(playerid, 0x1B, false);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true);
         CEF_SetKeyCapture(playerid, true);
     }
     else
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
         CEF_SetKeyCapture(playerid, false);
     }
     return 1;
@@ -273,6 +290,7 @@ stock CefBridge_OpenHud(playerid)
     CEF_SetBrowserAudioMode(playerid, BROWSER_ID_HUD, AUDIO_MODE_UI);
     gPlayer[playerid][pHudOpen] = true;
     gPlayer[playerid][pHudSettingsOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -442,7 +460,7 @@ public CefBridge_CloseTicket(playerid)
 
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
-    #pragma unused scancode, modifiers
+    #pragma unused scancode
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
     {
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -484,6 +502,26 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             CefBridge_SyncEscapeCapture(playerid);
             return 1;
         }
+    }
+    else if (key >= 0x31 && key <= 0x35 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0)
+        {
+            return 1;
+        }
+        if (CEF_IsChatInputOpen(playerid))
+        {
+            return 1;
+        }
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pBankOpen]
+            || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCreditsOpen]
+            || gPlayer[playerid][pHudSettingsOpen])
+        {
+            return 1;
+        }
+        Inv_UseSlot(playerid, key - 0x31, true);
+        return 1;
     }
     return 1;
 }

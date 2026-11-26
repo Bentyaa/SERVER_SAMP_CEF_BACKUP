@@ -104,6 +104,8 @@ test("audit statis inventory redesign: 0 innerHTML, 0 backdrop-filter, 0 <select
   }
 
   assert.ok(jsText.includes("inv:give") && jsText.includes("inv:nearby_players") && jsText.includes("cef:escape_menu"));
+  assert.ok(jsText.includes("e.key >= \"1\" && e.key <= \"5\""), "Pintasan keyboard 1-5 hotbar saat tas terbuka wajib ada");
   assert.ok(bridgePawn.includes('"inv:give"') && bridgePawn.includes('"inv:req_nearby_players"'));
-  assert.ok(invPawn.includes("public OnCefInvGive") && invPawn.includes("INV_RS_GIVE") && invPawn.includes("Inv_SendNearbyPlayersToCef"));
+  assert.ok(bridgePawn.includes("0x31") && bridgePawn.includes("0x35") && bridgePawn.includes("CEF_IsChatInputOpen") && bridgePawn.includes("Inv_UseSlot"), "Hotbar 1-5 in-game via OnCefPressKey + guard chat wajib ada");
+  assert.ok(invPawn.includes("public Inv_UseSlot") && invPawn.includes("public OnCefInvGive") && invPawn.includes("INV_RS_GIVE") && invPawn.includes("Inv_SendNearbyPlayersToCef"));
 });

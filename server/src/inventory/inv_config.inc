@@ -25,6 +25,7 @@
 #define INV_SHOP_MAX_QTY_PER_BUY    ECON_SHOP_MAX_QTY
 
 #define INV_MOVE_COOLDOWN_MS        300
+#define INV_USE_COOLDOWN_MS         600
 #define INV_DROP_COOLDOWN_MS        800
 #define INV_GIVE_COOLDOWN_MS        800
 #define INV_STORAGE_COOLDOWN_MS     500
@@ -46,6 +47,7 @@ enum E_INV_PLAYER
     invSessionSeq,
     bool:invTxBusy,
     invLastMoveTick,
+    invLastUseTick,
     invLastDropTick,
     invLastGiveTick,
     invLastStorageTick,
@@ -82,6 +84,7 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invSessionSeq]++;
     gInvPlayer[playerid][invTxBusy] = false;
     gInvPlayer[playerid][invLastMoveTick] = 0;
+    gInvPlayer[playerid][invLastUseTick] = 0;
     gInvPlayer[playerid][invLastDropTick] = 0;
     gInvPlayer[playerid][invLastGiveTick] = 0;
     gInvPlayer[playerid][invLastStorageTick] = 0;

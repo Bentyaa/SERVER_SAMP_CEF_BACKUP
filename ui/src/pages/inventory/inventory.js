@@ -713,6 +713,12 @@ function initInventoryApp() {
     }
 
     if (item) {
+      if (watermarkText) {
+        const hk = document.createElement("span");
+        hk.className = "slot-hotkey-badge";
+        hk.textContent = watermarkText;
+        btn.appendChild(hk);
+      }
       const def = getCatalogDef(item.itemId);
       const unitW = def ? def.weightGram : 0;
       const top = document.createElement("div");
@@ -842,7 +848,11 @@ function initInventoryApp() {
           return;
         }
         if (ev.ctrlKey) {
-          const qty = ev.shiftKey ? Math.max(1, Math.floor(item.qty / 2)) : item.qty;
+          const qty = resolveTransferAmount({
+            rawInput: qtyInputEl.value,
+            stackQty: item.qty,
+            shiftHalf: Boolean(ev.shiftKey),
+          });
           if (activeRightMode === "storage" && activeStorageId > 0) {
             triggerStorageDeposit(slotIndex, -1, qty);
           } else {
@@ -854,7 +864,11 @@ function initInventoryApp() {
         render();
       } else if (kind === "storage") {
         if (ev.ctrlKey) {
-          const qty = ev.shiftKey ? Math.max(1, Math.floor(item.qty / 2)) : item.qty;
+          const qty = resolveTransferAmount({
+            rawInput: qtyInputEl.value,
+            stackQty: item.qty,
+            shiftHalf: Boolean(ev.shiftKey),
+          });
           triggerStorageWithdraw(slotIndex, -1, qty);
         }
       } else if (kind === "ground") {
@@ -1142,7 +1156,7 @@ function initInventoryApp() {
     }
   });
 
-  // ESC bertingkat: tutup popup/menu terlebih dahulu, lalu tutup tas
+  // ESC bertingkat & pintasan tombol 1–5 untuk Hotbar saat tidak mengetik di kolom input
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!ctxMenuEl.classList.contains("hidden")) {
@@ -1158,6 +1172,22 @@ function initInventoryApp() {
         return;
       }
       emitCef("inv:close");
+      return;
+    }
+
+    if (!e.ctrlKey && !e.altKey && !e.shiftKey && e.key >= "1" && e.key <= "5") {
+      const activeTag = document.activeElement ? document.activeElement.tagName : "";
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA" || (document.activeElement && document.activeElement.isContentEditable)) {
+        return;
+      }
+      if (!giveModalEl.classList.contains("hidden") || !shortcutsModalEl.classList.contains("hidden")) {
+        return;
+      }
+      const hotbarSlot = Number(e.key) - 1;
+      if (itemsBySlot.has(hotbarSlot)) {
+        selectedSlot = hotbarSlot;
+        triggerUse(hotbarSlot);
+      }
     }
   });
 

@@ -33,55 +33,84 @@ public OnCefInvUiReady(playerid, browserid)
 }
 
 // =========================================================================
-// Pakai Item Atomik (`inv:use` — INV_RS_USE = 12)
+// Pakai Item Atomik (`inv:use` & Hotbar 1-5 — INV_RS_USE = 12)
 // =========================================================================
-forward OnCefInvUse(playerid, browserid, slot);
-public OnCefInvUse(playerid, browserid, slot)
+public Inv_UseSlot(playerid, slot, bool:fromHotbar)
 {
-    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
     {
-        return 1;
+        return 0;
     }
-    if (gPlayer[playerid][pKnockedDown])
+    if (fromHotbar && (slot < 0 || slot >= 5))
     {
-        Inv_SendFeedback(playerid, false, "Tidak dapat menggunakan item saat pingsan.");
-        return 1;
-    }
-    if (Inv_IsTxBusy(playerid))
-    {
-        Inv_SendFeedback(playerid, false, "Tunggu transaksi sebelumnya selesai.");
-        return 1;
-    }
-    if (!Econ_DbIsConnected())
-    {
-        Inv_SendFeedback(playerid, false, "Koneksi database transaksi sedang tidak aktif.");
-        return 1;
+        return 0;
     }
     if (slot < 0 || slot >= INV_MAX_SLOTS)
     {
-        Inv_SendFeedback(playerid, false, "Slot tidak valid.");
-        return 1;
+        if (!fromHotbar) Inv_SendFeedback(playerid, false, "Slot tidak valid.");
+        return 0;
+    }
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        if (!fromHotbar) Inv_SendFeedback(playerid, false, "Tidak dapat menggunakan item saat pingsan.");
+        else Hud_Notify(playerid, "error", "Hotbar", "Tidak dapat menggunakan item saat pingsan.", 3200);
+        return 0;
+    }
+    if (fromHotbar && (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING || gAdminState[playerid][pAdminNoClip]))
+    {
+        return 0;
+    }
+    if (Inv_IsTxBusy(playerid))
+    {
+        if (!fromHotbar) Inv_SendFeedback(playerid, false, "Tunggu transaksi sebelumnya selesai.");
+        return 0;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        if (!fromHotbar) Inv_SendFeedback(playerid, false, "Koneksi database transaksi sedang tidak aktif.");
+        return 0;
+    }
+
+    new nowTick = GetTickCount();
+    if (nowTick - gInvPlayer[playerid][invLastUseTick] < INV_USE_COOLDOWN_MS)
+    {
+        return 0;
     }
 
     new itemId = gPlayerInv[playerid][slot][invItemId];
     new qty = gPlayerInv[playerid][slot][invQty];
     if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists] || qty <= 0)
     {
-        Inv_SendFeedback(playerid, false, "Slot kosong atau item tidak valid.");
-        Inv_LoadFromDb(playerid);
-        return 1;
+        // Slot hotbar kosong diabaikan hening agar tidak membanjiri notif saat menekan angka 1-5
+        if (!fromHotbar)
+        {
+            Inv_SendFeedback(playerid, false, "Slot kosong atau item tidak valid.");
+            Inv_LoadFromDb(playerid);
+        }
+        return 0;
     }
     // Tolak jika item tidak punya efek konsumsi (mis. repair_kit untuk Irisan 3)
     if (gItemCatalog[itemId][eItemHeal] <= 0.0 && gItemCatalog[itemId][eItemArmour] <= 0.0
         && gItemCatalog[itemId][eItemHunger] <= 0 && gItemCatalog[itemId][eItemThirst] <= 0
         && gItemCatalog[itemId][eItemStressRelief] <= 0)
     {
-        Inv_SendFeedback(playerid, false, "Item ini belum dapat dipakai langsung dari tas.");
-        return 1;
+        if (fromHotbar)
+        {
+            new msg[112];
+            format(msg, sizeof(msg), "Hotbar [%d]: %s belum dapat dipakai langsung.", slot + 1, gItemCatalog[itemId][eItemName]);
+            Hud_Notify(playerid, "warning", "Hotbar", msg, 3200);
+        }
+        else
+        {
+            Inv_SendFeedback(playerid, false, "Item ini belum dapat dipakai langsung dari tas.");
+        }
+        return 0;
     }
 
     new charId = gPlayer[playerid][pCharId];
     new seq = gInvPlayer[playerid][invSessionSeq];
+    gInvPlayer[playerid][invLastUseTick] = nowTick;
     gInvPlayer[playerid][invTxBusy] = true;
     new enqueueTick = Econ_TxTrackStart();
 
@@ -104,6 +133,17 @@ public OnCefInvUse(playerid, browserid, slot)
         charId, slot, itemId
     );
     mysql_tquery(tx, q, "OnInvUseTxDone", "iiii", charId, playerid, seq, enqueueTick);
+    return 1;
+}
+
+forward OnCefInvUse(playerid, browserid, slot);
+public OnCefInvUse(playerid, browserid, slot)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    {
+        return 1;
+    }
+    Inv_UseSlot(playerid, slot, false);
     return 1;
 }
 
