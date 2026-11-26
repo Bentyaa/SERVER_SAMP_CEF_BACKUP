@@ -1,0 +1,398 @@
+<!--
+  Panel Admin /tx — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+  Halaman in-game (BROWSER_ID_ADMIN = 1008): html & body transparan penuh,
+  maksimal 1 backdrop-filter (.tx-panel.glass-card--strong),
+  0 innerHTML untuk data server (seluruh render dinamis memakai textContent).
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kota Impian · Panel Admin /tx</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./adminpanel.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK PANEL ADMIN /tx</div>
+
+  <main id="adminPanelApp" class="tx-backdrop">
+    <div class="tx-shell">
+      <!-- Backdrop-Filter Layer #1 (satu-satunya blur aktif di layar ini) -->
+      <section class="tx-panel glass-card glass-card--strong" aria-label="Panel Admin Kota Impian">
+        <!-- Header Bar -->
+        <header class="tx-header">
+          <div class="tx-brand">
+            <div class="tx-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div class="tx-brand-text">
+              <h1 class="ki-heading ki-heading--gold">KOTA IMPIAN · /tx ADMIN PANEL</h1>
+              <p id="selfIdentity" class="tx-subtitle">Memuat identitas staf...</p>
+            </div>
+          </div>
+
+          <div class="tx-header-actions">
+            <span id="selfRankBadge" class="tx-rank-pill ki-well">Rank: -</span>
+            <button id="toggleDutyBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">OFF DUTY</button>
+            <button id="refreshAllBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Segarkan</button>
+            <button id="closePanelBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <!-- Banner Spectate Aktif (terisolasi dari charselect) -->
+        <div id="spectateBanner" class="tx-spectate-bar hidden" role="status" aria-live="polite">
+          <div class="tx-spectate-info">
+            <span class="tx-dot tx-dot--warn"></span>
+            <span id="spectateText">Mode Spectate aktif</span>
+          </div>
+          <button id="stopSpectateBannerBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Hentikan Spectate</button>
+        </div>
+
+        <!-- Feedback Status -->
+        <div id="feedback" class="tx-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- Body: Navigasi Kiri + Area Kerja Kanan -->
+        <div class="tx-body">
+          <aside class="tx-sidebar ki-well" aria-label="Navigasi Panel Admin">
+            <div class="tx-nav-label">NAVIGASI</div>
+            <nav class="tx-nav-list" role="tablist">
+              <button class="tx-nav-btn is-active" data-nav="players" role="tab" aria-selected="true" type="button">
+                <span>Players</span>
+                <span id="navPlayersCount" class="tx-nav-badge">0</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="dashboard" role="tab" aria-selected="false" type="button">
+                <span>Dashboard</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="main" role="tab" aria-selected="false" type="button">
+                <span>Main</span>
+                <span class="tx-nav-tag tx-nav-tag--soon">Ir. 4</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="bans" role="tab" aria-selected="false" type="button">
+                <span>Daftar Ban</span>
+                <span class="tx-nav-tag tx-nav-tag--soon">Ir. 3</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="logs" role="tab" aria-selected="false" type="button">
+                <span>Log Aksi</span>
+                <span class="tx-nav-tag tx-nav-tag--soon">Ir. 3</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="announce" role="tab" aria-selected="false" type="button">
+                <span>Pengumuman</span>
+                <span class="tx-nav-tag tx-nav-tag--soon">Ir. 4</span>
+              </button>
+            </nav>
+
+            <div class="tx-sidebar-footer">
+              <div class="tx-security-note">Server Otoritatif · Audit Aktif</div>
+              <div id="sidebarHint" class="tx-sidebar-sub">Irisan 2: Players, Spectate &amp; Dashboard</div>
+            </div>
+          </aside>
+
+          <!-- Konten Utama -->
+          <div class="tx-workspace">
+            <!-- VIEW 1: PLAYERS (Default Irisan 2) -->
+            <section id="view-players" class="tx-view is-active" role="tabpanel">
+              <div class="players-layout">
+                <!-- Kolom Kiri: Daftar Pemain Online -->
+                <div class="players-list-pane ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">PEMAIN ONLINE (<span id="playersCountLabel">0</span>)</h2>
+                    <button id="refreshPlayersBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang</button>
+                  </div>
+
+                  <div class="players-controls">
+                    <input id="playerSearchInput" class="ki-input" type="text" maxlength="48" autocomplete="off" placeholder="Cari ID, Nama RP, atau Akun..." />
+                    <select id="playerSortSelect" class="ki-select" aria-label="Urutkan pemain">
+                      <option value="id">Urut: ID</option>
+                      <option value="name">Urut: Nama</option>
+                      <option value="distance">Urut: Jarak terdekat</option>
+                      <option value="playtime">Urut: Playtime</option>
+                    </select>
+                  </div>
+
+                  <div id="playerFilterChips" class="filter-chips" role="group" aria-label="Filter pemain">
+                    <button class="filter-chip is-active" data-filter="all" type="button">Semua</button>
+                    <button class="filter-chip" data-filter="admin" type="button">Admin</button>
+                    <button class="filter-chip" data-filter="duty" type="button">On Duty</button>
+                    <button class="filter-chip" data-filter="frozen" type="button">Frozen</button>
+                    <button class="filter-chip" data-filter="ko" type="button">KO</button>
+                  </div>
+
+                  <div id="playersList" class="players-list" role="listbox" aria-label="Daftar pemain online"></div>
+                </div>
+
+                <!-- Kolom Kanan: Inspektor Pemain (5 Sub-Tab ala txAdmin) -->
+                <div class="player-inspector ki-well">
+                  <div id="inspectorEmpty" class="inspector-empty">
+                    <h3 class="ki-heading">PILIH PEMAIN</h3>
+                    <p class="ki-text-muted">Pilih salah satu pemain di sebelah kiri untuk melihat aksi, informasi detail, riwayat, atau tindakan moderasi.</p>
+                  </div>
+
+                  <div id="inspectorContent" class="inspector-content hidden">
+                    <div class="inspector-header">
+                      <div>
+                        <h3 id="targetNameTitle" class="ki-heading">-</h3>
+                        <p id="targetMetaLine" class="tx-subtitle">-</p>
+                      </div>
+                      <span id="targetStatusPills" class="target-status-pills"></span>
+                    </div>
+
+                    <!-- 5 Sub-Tab ala txAdmin -->
+                    <nav class="ki-tabs sub-tabs" role="tablist" aria-label="Sub-tab Pemain">
+                      <button class="ki-tab is-active" data-subtab="actions" role="tab" aria-selected="true" type="button">Actions</button>
+                      <button class="ki-tab" data-subtab="info" role="tab" aria-selected="false" type="button">Info</button>
+                      <button class="ki-tab" data-subtab="ids" role="tab" aria-selected="false" type="button">IDs</button>
+                      <button class="ki-tab" data-subtab="history" role="tab" aria-selected="false" type="button">History</button>
+                      <button class="ki-tab" data-subtab="ban" role="tab" aria-selected="false" type="button">Ban</button>
+                    </nav>
+
+                    <!-- Sub-Tab 1: Actions -->
+                    <div id="subpanel-actions" class="sub-panel is-active" role="tabpanel">
+                      <div class="action-group">
+                        <div class="group-title">Navigasi &amp; Dukungan</div>
+                        <div class="action-grid">
+                          <button id="actGotoBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Go To</button>
+                          <button id="actBringBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Bring</button>
+                          <button id="actSpectateBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Spectate</button>
+                          <button id="actFreezeBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Freeze</button>
+                          <button id="actHealBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Heal / Revive</button>
+                        </div>
+                      </div>
+
+                      <div class="action-group">
+                        <div class="group-title">Pesan Resmi Admin (DM — Lv 1+)</div>
+                        <div class="inline-form">
+                          <input id="dmMessageInput" class="ki-input" type="text" maxlength="160" autocomplete="off" placeholder="Pesan DM resmi 5-160 karakter..." />
+                          <button id="actDmBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Kirim DM</button>
+                        </div>
+                      </div>
+
+                      <div class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Moderasi (Alasan Wajib Min. 10 Karakter)</span>
+                          <span id="reasonCounter" class="char-counter">0 / 10 min</span>
+                        </div>
+                        <input id="actionReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Tulis alasan moderasi minimal 10 karakter..." />
+                        <div class="action-grid action-grid--2">
+                          <button id="actWarnBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Warn</button>
+                          <button id="actKickBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Kick</button>
+                        </div>
+                      </div>
+
+                      <!-- Blok Ekonomi Lv 5 (Econ_* API + Re-Check DB + Konfirmasi 2 Langkah) -->
+                      <div id="moneySection" class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Ekonomi Tunai (Lv 5 · Econ_* API)</span>
+                          <span id="moneyAccessBadge" class="mini-badge">Owner Lv 5</span>
+                        </div>
+                        <div class="inline-form">
+                          <input id="moneyAmountInput" class="ki-input" type="text" maxlength="12" autocomplete="off" placeholder="Nominal (mis. 5000 atau -2500)" />
+                          <button id="actGiveMoneyBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Give Money</button>
+                          <button id="actSetMoneyBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Set Money</button>
+                        </div>
+                        <p class="field-hint">Wajib alasan &ge; 10 karakter di atas. Batas: Give &plusmn;$10.000.000, Set $0&ndash;$50.000.000. Konfirmasi 2 langkah + re-check DB.</p>
+                      </div>
+
+                      <!-- Blok Rank Lv 5 -->
+                      <div id="rankSection" class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Set Level Admin (Lv 5 · users.role=5)</span>
+                          <span id="rankAccessBadge" class="mini-badge">Owner Lv 5</span>
+                        </div>
+                        <div class="inline-form">
+                          <select id="setAdminLevelSelect" class="ki-select" aria-label="Pilih level admin baru">
+                            <option value="0">Level 0 — Pemain</option>
+                            <option value="1">Level 1 — Helper</option>
+                            <option value="2">Level 2 — Moderator</option>
+                            <option value="3">Level 3 — Senior Admin</option>
+                            <option value="4">Level 4 — Head Admin</option>
+                          </select>
+                          <button id="actSetAdminBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Set Level</button>
+                        </div>
+                      </div>
+
+                      <!-- Blok Item TERKUNCI (A-14) -->
+                      <div class="action-group action-group--locked">
+                        <div class="group-title-row">
+                          <span class="group-title">Aksi Item &amp; Inventory</span>
+                          <span class="mini-badge mini-badge--locked">Terkunci</span>
+                        </div>
+                        <p id="itemLockedNotice" class="locked-notice">Menunggu inventory terverifikasi</p>
+                        <div class="action-grid action-grid--2">
+                          <button id="actGiveItemBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Give Item (Terkunci)</button>
+                          <button id="actClearInvBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Clear Inv (Terkunci)</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 2: Info -->
+                    <div id="subpanel-info" class="sub-panel" role="tabpanel">
+                      <div class="info-grid">
+                        <div class="info-cell"><span class="info-key">Playtime Total</span><strong id="infoPlaytime" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Durasi Sesi</span><strong id="infoSession" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">HP / Armour</span><strong id="infoHealth" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Lapar / Haus / Stres</span><strong id="infoNeeds" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Tunai (Read-only)</span><strong id="infoCash" class="info-val info-val--cash">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Bank (Read-only)</span><strong id="infoBank" class="info-val info-val--gold">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Interior / VW</span><strong id="infoWorld" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Ping / Kendaraan</span><strong id="infoNet" class="info-val">-</strong></div>
+                      </div>
+                      <div class="info-coords-box">
+                        <span class="info-key">Koordinat Terakhir</span>
+                        <code id="infoCoords" class="info-code">-</code>
+                      </div>
+                      <div class="placeholder-box">
+                        <strong class="ki-heading">PLAYER NOTES (IRISAN 3)</strong>
+                        <p id="infoNotesStatus" class="ki-text-muted">Player Notes persisten aktif pada Irisan 3 setelah migrasi 003c2_admin_moderation.sql.</p>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 3: IDs -->
+                    <div id="subpanel-ids" class="sub-panel" role="tabpanel">
+                      <div class="placeholder-box">
+                        <strong class="ki-heading">IDENTIFIERS (IP &amp; SERIAL GPCI — KHUSUS LV 5)</strong>
+                        <p class="ki-text-muted">Akses IP &amp; Serial GPCI khusus Owner (users.role = 5) dengan re-check DB async dan audit wajib view_identifiers. Modul ini diaktifkan pada Irisan 3 (migrasi 003c2_admin_moderation.sql).</p>
+                        <p class="field-hint">Kebijakan privasi: IP/serial tidak pernah dikirim pada daftar pemain maupun log umum.</p>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 4: History -->
+                    <div id="subpanel-history" class="sub-panel" role="tabpanel">
+                      <div class="placeholder-box">
+                        <strong class="ki-heading">RIWAYAT WARN &amp; BAN (IRISAN 3)</strong>
+                        <p class="ki-text-muted">Riwayat persisten dari tabel player_warns dan bans (termasuk status soft-revoke) akan tampil di sini setelah migrasi 003c2_admin_moderation.sql pada Irisan 3.</p>
+                        <p class="field-hint">Seluruh aksi Warn, Kick, dan DM pada Irisan 2 sudah tercatat di tabel audit_logs (lihat Tab Dashboard).</p>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 5: Ban -->
+                    <div id="subpanel-ban" class="sub-panel" role="tabpanel">
+                      <div class="placeholder-box">
+                        <strong class="ki-heading">BAN PEMAIN (IRISAN 3 · /ban CHAT AKTIF)</strong>
+                        <p class="ki-text-muted">Batas durasi bertingkat sesuai matriks hak akses: Moderator (Lv 2) maks 24 jam, Senior Admin (Lv 3) maks 14 hari, Head Admin (Lv 4+) Permanen. Ban &gt; 24 jam wajib konfirmasi 2 langkah.</p>
+                        <div id="banPresetPreview" class="ban-preset-chips"></div>
+                        <p class="field-hint">Formulir ban interaktif &amp; cek 3 titik diaktifkan pada Irisan 3 (003c2). Saat ini gunakan perintah chat /ban [id/nama] [2jam|8jam|1hari|2hari|1minggu|2minggu|permanen] [alasan min 10 kar].</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW 2: DASHBOARD -->
+            <section id="view-dashboard" class="tx-view" role="tabpanel">
+              <div class="dash-kpis">
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Pemain Online</span>
+                  <strong id="dashOnline" class="kpi-value kpi-value--gold">0 / 0</strong>
+                </article>
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Admin On Duty</span>
+                  <strong id="dashDuty" class="kpi-value kpi-value--success">0</strong>
+                </article>
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Server Uptime</span>
+                  <strong id="dashUptime" class="kpi-value">0m</strong>
+                </article>
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Tickrate</span>
+                  <strong id="dashTickrate" class="kpi-value">0 TPS</strong>
+                </article>
+              </div>
+
+              <div class="dash-mid-grid">
+                <article class="dash-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">STATUS SISTEM &amp; /txstats</h2>
+                    <button id="refreshDashBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang</button>
+                  </div>
+                  <div class="status-rows">
+                    <div class="status-row"><span>Database Utama (samp_cef_rp)</span><strong id="dashDbStatus" class="status-pill">-</strong></div>
+                    <div class="status-row"><span>Database Ekonomi (Transaksi Atomik)</span><strong id="dashEconDbStatus" class="status-pill">-</strong></div>
+                    <div class="status-row"><span>Titik ATM Aktif</span><strong id="dashAtmCount">-</strong></div>
+                  </div>
+                  <p id="dashTxStatsNote" class="field-hint">Memuat status /txstats...</p>
+                </article>
+
+                <article class="dash-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">MODERASI 24 JAM (JAM DB)</h2>
+                  </div>
+                  <div class="mod24-grid">
+                    <div class="mod24-cell"><span>Kick</span><strong id="dashKick24">0</strong></div>
+                    <div class="mod24-cell"><span>Warn</span><strong id="dashWarn24">0</strong></div>
+                    <div class="mod24-cell"><span>Ban</span><strong id="dashBan24">0</strong></div>
+                    <div class="mod24-cell"><span>Admin DM</span><strong id="dashDm24">0</strong></div>
+                  </div>
+                </article>
+              </div>
+
+              <article class="dash-logs ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">10 LOG AUDIT TERBARU</h2>
+                  <span class="field-hint">Append-only · dilindungi trigger DB</span>
+                </div>
+                <div id="dashLogsList" class="logs-list" role="list"></div>
+              </article>
+            </section>
+
+            <!-- VIEW 3..6: Roadmap Placeholders (Irisan 3 & 4) -->
+            <section id="view-main" class="tx-view" role="tabpanel">
+              <div class="roadmap-panel ki-well">
+                <h2 class="ki-heading ki-heading--gold">TAB MAIN — AKTIF PADA IRISAN 4</h2>
+                <p class="ki-text-muted">Kontrol utama ala txAdmin akan dibuka pada Irisan 4 (tanpa migrasi DB): Player Mode (Normal &amp; God Mode), Teleport Waypoint (OnPlayerClickMap), Teleport Coords &amp; Back, Vehicle Fix/Delete (kendaraan dikendarai), Heal Self &amp; Heal All (Lv 4+ re-check DB), Toggle Player IDs, Clear Area (kendaraan kosong), dan Copy Coords. NoClip kustom menyusul pada Irisan 5.</p>
+              </div>
+            </section>
+
+            <section id="view-bans" class="tx-view" role="tabpanel">
+              <div class="roadmap-panel ki-well">
+                <h2 class="ki-heading ki-heading--gold">DAFTAR BAN — AKTIF PADA IRISAN 3 (003c2)</h2>
+                <p class="ki-text-muted">Pencarian ban aktif/riwayat serta Unban soft-revoke (UPDATE tanpa DELETE) akan tersedia setelah migrasi server/sql/003c2_admin_moderation.sql dijalankan pada Irisan 3.</p>
+              </div>
+            </section>
+
+            <section id="view-logs" class="tx-view" role="tabpanel">
+              <div class="roadmap-panel ki-well">
+                <h2 class="ki-heading ki-heading--gold">LOG AKSI LENGKAP — AKTIF PADA IRISAN 3 (003c2)</h2>
+                <p class="ki-text-muted">Filter &amp; paginasi lengkap tabel audit_logs akan diaktifkan pada Irisan 3. Untuk saat ini, 10 log audit terbaru sudah dapat dipantau langsung melalui Tab Dashboard.</p>
+              </div>
+            </section>
+
+            <section id="view-announce" class="tx-view" role="tabpanel">
+              <div class="roadmap-panel ki-well">
+                <h2 class="ki-heading ki-heading--gold">PENGUMUMAN GLOBAL — AKTIF PADA IRISAN 4</h2>
+                <p class="ki-text-muted">Pengiriman dan riwayat pengumuman global (/ann, konfirmasi 2 langkah, cooldown 10 detik) akan diaktifkan bersama Tab Main pada Irisan 4.</p>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Dialog Konfirmasi 2 Langkah (0 backdrop-filter, di dalam .tx-panel) -->
+        <div id="confirmOverlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+          <div class="confirm-dialog">
+            <div class="confirm-head">
+              <h3 id="confirmTitle" class="ki-heading ki-heading--gold">KONFIRMASI 2 LANGKAH</h3>
+              <span class="mini-badge mini-badge--warn">Aksi Sensitif Lv 5</span>
+            </div>
+            <p id="confirmSummary" class="confirm-summary">-</p>
+            <div class="confirm-meta">
+              <div class="confirm-row"><span>Target</span><strong id="confirmTarget">-</strong></div>
+              <div class="confirm-row"><span>Parameter</span><strong id="confirmParam">-</strong></div>
+              <div class="confirm-row"><span>Alasan</span><span id="confirmReason">-</span></div>
+            </div>
+            <p class="field-hint">Server akan membaca ulang users.role = 5 dari database sebelum mengeksekusi aksi ini.</p>
+            <div class="confirm-actions">
+              <button id="confirmCancelBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Batal</button>
+              <button id="confirmProceedBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Konfirmasi Eksekusi</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./adminpanel.js"></script>
+</body>
+</html>
