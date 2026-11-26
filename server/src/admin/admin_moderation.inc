@@ -210,6 +210,7 @@ public OnAdminModSecondTick()
             }
         }
     }
+    AdminTools_SecondTick();
     return 1;
 }
 

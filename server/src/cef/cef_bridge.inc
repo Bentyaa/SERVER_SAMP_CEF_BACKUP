@@ -67,6 +67,8 @@ stock CefBridge_Init()
     CEF_RegisterEvent("admin:main_action", "OnCefAdminMainAction", Argument_String, Argument_String);
     CEF_RegisterEvent("admin:announce", "OnCefAdminAnnounce", Argument_String, Argument_String);
     CEF_RegisterEvent("admin:req_announcements", "OnCefAdminReqAnnouncements");
+    CEF_RegisterEvent("admin:req_reports", "OnCefAdminReqReports", Argument_String, Argument_String, Argument_Integer);
+    CEF_RegisterEvent("admin:report_action", "OnCefAdminReportAction", Argument_String, Argument_Integer, Argument_String);
 
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }

@@ -14,7 +14,7 @@ new gPendingCharBirthdate[MAX_PLAYERS][16];
 new gPendingCharOrigin[MAX_PLAYERS][48];
 new gPendingCharSkin[MAX_PLAYERS];
 
-stock static bool:Char_IsValidRpName(const name[])
+stock bool:Char_IsValidRpName(const name[])
 {
     new len = strlen(name);
     if (len < 5 || len > MAX_PLAYER_NAME)
@@ -529,6 +529,11 @@ CMD:gantikarakter(playerid, const params[])
     if (Admin_IsSpectating(playerid))
     {
         SendClientMessage(playerid, COLOR_ERROR, "Hentikan mode spectate (/spec off) terlebih dahulu sebelum ganti karakter.");
+        return 1;
+    }
+    if (AdminNoClip_IsActive(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Matikan mode NoClip (/noclip) terlebih dahulu sebelum ganti karakter.");
         return 1;
     }
     if (gEconPlayer[playerid][epTxBusy])

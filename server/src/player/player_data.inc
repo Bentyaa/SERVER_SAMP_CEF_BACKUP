@@ -9,6 +9,8 @@ forward Admin_ResetPlayer(playerid);
 forward Admin_OnCharacterReset(playerid);
 forward bool:Admin_IsSpectating(playerid);
 forward Admin_GetSaveSnapshotPos(playerid, &Float:x, &Float:y, &Float:z, &Float:a, &interior, &vw);
+forward bool:AdminNoClip_IsActive(playerid);
+forward AdminNoClip_GetSaveSnapshotPos(playerid, &Float:x, &Float:y, &Float:z, &Float:a, &interior, &vw);
 
 enum E_PLAYER_DATA
 {
@@ -266,6 +268,18 @@ stock Player_Save(playerid)
     if (Admin_IsSpectating(playerid))
     {
         Admin_GetSaveSnapshotPos(
+            playerid,
+            gPlayer[playerid][pPosX],
+            gPlayer[playerid][pPosY],
+            gPlayer[playerid][pPosZ],
+            gPlayer[playerid][pPosA],
+            gPlayer[playerid][pInterior],
+            gPlayer[playerid][pVirtualWorld]
+        );
+    }
+    else if (AdminNoClip_IsActive(playerid))
+    {
+        AdminNoClip_GetSaveSnapshotPos(
             playerid,
             gPlayer[playerid][pPosX],
             gPlayer[playerid][pPosY],

@@ -30,6 +30,9 @@
 #include "commands/admin_cmds.inc"
 #include "admin/admin_moderation.inc"
 #include "admin/admin_world.inc"
+#include "admin/admin_noclip.inc"
+#include "admin/admin_reports.inc"
+#include "admin/admin_tools.inc"
 #include "admin/admin_panel.inc"
 
 new gHudTimer = -1;
@@ -119,6 +122,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
     AdminPanel_ForceClose(playerid, "Disconnect");
+    AdminNoClip_Stop(playerid, true, "", true);
     AdminWorld_DisableDutyTools(playerid);
     Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target terputus dari server; spectate dihentikan otomatis.");
     Player_RemoveConnected(playerid);
@@ -164,8 +168,12 @@ public OnPlayerSpawn(playerid)
         return 1;
     }
 
-    // Pemulihan pasca-spectate admin (terisolasi penuh dari alur charselect & spawn biasa)
+    // Pemulihan pasca-spectate & pasca-noclip admin (terisolasi penuh dari alur charselect & spawn biasa)
     if (Admin_HandleSpectateRestoreSpawn(playerid))
+    {
+        return 1;
+    }
+    if (AdminNoClip_HandleRestoreSpawn(playerid))
     {
         return 1;
     }
@@ -282,6 +290,15 @@ public OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bod
     {
         SetPlayerHealth(playerid, 100.0);
         gPlayer[playerid][pHealth] = 100.0;
+    }
+    return 1;
+}
+
+public OnPlayerUpdate(playerid)
+{
+    if (gAdminState[playerid][pAdminNoClip])
+    {
+        AdminNoClip_OnPlayerUpdate(playerid);
     }
     return 1;
 }

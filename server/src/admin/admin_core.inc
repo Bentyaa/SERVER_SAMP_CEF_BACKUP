@@ -21,6 +21,13 @@ forward AdminMod_ExecuteUnbanIpNow(adminid, const ipAddr[], const reason[]);
 forward AdminWorld_ExecuteHealAllNow(adminid, const reason[]);
 forward AdminWorld_DisableDutyTools(playerid);
 forward AdminWorld_SaveBackPos(playerid);
+forward bool:AdminNoClip_IsActive(playerid);
+forward AdminNoClip_Stop(playerid, bool:returnToOrigin, const notifyMsg[], bool:silent);
+forward AdminTools_ExecuteSetLevelNow(adminid, targetid, targetUserId, targetCharId, newLevel, const reason[]);
+forward AdminTools_ExecuteChangeNameNow(adminid, targetid, targetUserId, targetCharId, const newName[], const reason[]);
+forward AdminTools_ExecuteScheduleMtNow(adminid, minutes, const reason[]);
+forward AdminTools_ExecuteDemoteOfflineNow(adminid, const username[], const reason[]);
+forward AdminTools_SecondTick();
 forward AdminPanel_ForceClose(playerid, const reason[]);
 forward AdminPanel_SendFeedback(playerid, bool:ok, const message[]);
 forward AdminPanel_SendInit(playerid);
@@ -442,6 +449,7 @@ stock Admin_SetDuty(playerid, bool:enable, bool:silent = false)
     }
     else
     {
+        AdminNoClip_Stop(playerid, false, "[NOCLIP] Mode NoClip dimatikan otomatis karena Off Duty.", silent);
         AdminWorld_DisableDutyTools(playerid);
         if (!gAdminState[playerid][asDuty])
         {
@@ -489,6 +497,7 @@ public Admin_OnLevelChanged(playerid, oldLevel, newLevel)
 
     if (newLevel < 1)
     {
+        AdminNoClip_Stop(playerid, true, "[NOCLIP] Akses admin dicabut; mode NoClip dihentikan.", false);
         AdminWorld_DisableDutyTools(playerid);
         if (gAdminState[playerid][asDuty])
         {
@@ -507,6 +516,10 @@ public Admin_OnLevelChanged(playerid, oldLevel, newLevel)
         if (newLevel < gAdminActionMinLevel[ACT_GOD_MODE])
         {
             gAdminState[playerid][asGodMode] = false;
+        }
+        if (newLevel < gAdminActionMinLevel[ACT_NOCLIP])
+        {
+            AdminNoClip_Stop(playerid, true, "[NOCLIP] Level admin turun di bawah syarat NoClip; mode dihentikan.", false);
         }
         if (newLevel < gAdminActionMinLevel[ACT_AHIDE_STAFF])
         {
@@ -532,6 +545,7 @@ public Admin_OnPlayerKnockdown(playerid)
     }
     Admin_ClearConfirm(playerid);
     AdminPanel_ForceClose(playerid, "Panel ditutup otomatis karena Anda pingsan.");
+    AdminNoClip_Stop(playerid, true, "[NOCLIP] Mode NoClip dihentikan otomatis karena Anda pingsan.", false);
     Admin_StopSpectate(playerid, "[SPECTATE] Mode spectate dihentikan otomatis karena Anda pingsan.", false);
     if (gAdminState[playerid][asDuty])
     {
@@ -573,6 +587,15 @@ public Admin_OnCharacterReset(playerid)
     gAdminState[playerid][pAdminSpecLastVehId] = 0;
     gAdminState[playerid][pAdminSpecLastInt] = 0;
     gAdminState[playerid][pAdminSpecLastVw] = 0;
+    if (gAdminState[playerid][pAdminNoClipObj] != 0 && gAdminState[playerid][pAdminNoClipObj] != INVALID_OBJECT_ID && IsPlayerConnected(playerid))
+    {
+        DestroyPlayerObject(playerid, gAdminState[playerid][pAdminNoClipObj]);
+    }
+    gAdminState[playerid][pAdminNoClip] = false;
+    gAdminState[playerid][pAdminNoClipRestoring] = false;
+    gAdminState[playerid][pAdminNoClipObj] = INVALID_OBJECT_ID;
+    gAdminState[playerid][pAdminNoClipLastTick] = 0;
+    gAdminState[playerid][pAdminNoClipLastDir] = 0;
     gAdminState[playerid][asDbVerifyBusy] = false;
     gAdminState[playerid][asDbVerifyKind] = ADMIN_PEND_NONE;
     gAdminState[playerid][asDbVerifyStr][0] = '\0';
@@ -588,6 +611,7 @@ public Admin_ResetPlayer(playerid)
     }
     Admin_OnCharacterReset(playerid);
     gAdminState[playerid][asSerial][0] = '\0';
+    gAdminState[playerid][asLastReportTick] = 0;
     gAdminState[playerid][asLastActionTick] = 0;
     gAdminState[playerid][asLastDmTick] = 0;
     gAdminState[playerid][asLastBanTick] = 0;
@@ -700,6 +724,16 @@ public OnAdminDbRoleChecked(playerid, seq)
         AdminWorld_ExecuteHealAllNow(playerid, reason);
         return 1;
     }
+    if (kind == ADMIN_PEND_SCHEDULEMT)
+    {
+        AdminTools_ExecuteScheduleMtNow(playerid, param, reason);
+        return 1;
+    }
+    if (kind == ADMIN_PEND_DEMOTE_OFF)
+    {
+        AdminTools_ExecuteDemoteOfflineNow(playerid, auxStr, reason);
+        return 1;
+    }
 
     // Validasi ulang target online (anti slot-reuse selama query async berlangsung)
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid)
@@ -763,7 +797,26 @@ public OnAdminDbRoleChecked(playerid, seq)
         {
             AdminMod_ExecuteClearWarnsNow(playerid, targetid, targetUserId, targetCharId, reason);
         }
-        case ADMIN_PEND_NONE, ADMIN_PEND_BAN_OFFLINE, ADMIN_PEND_BAN_IP, ADMIN_PEND_UNBAN_IP, ADMIN_PEND_HEAL_ALL:
+        case ADMIN_PEND_SETBANKMONEY:
+        {
+            if (Econ_AdminSetBank(playerid, targetid, param, reason))
+            {
+                AdminPanel_SendFeedback(playerid, true, "Memproses Set Bank Money melalui API Ekonomi...");
+            }
+            else
+            {
+                AdminPanel_SendFeedback(playerid, false, "Gagal memulai Set Bank Money via API Ekonomi.");
+            }
+        }
+        case ADMIN_PEND_SETLEVEL:
+        {
+            AdminTools_ExecuteSetLevelNow(playerid, targetid, targetUserId, targetCharId, param, reason);
+        }
+        case ADMIN_PEND_CHANGENAME:
+        {
+            AdminTools_ExecuteChangeNameNow(playerid, targetid, targetUserId, targetCharId, auxStr, reason);
+        }
+        case ADMIN_PEND_NONE, ADMIN_PEND_BAN_OFFLINE, ADMIN_PEND_BAN_IP, ADMIN_PEND_UNBAN_IP, ADMIN_PEND_HEAL_ALL, ADMIN_PEND_SCHEDULEMT, ADMIN_PEND_DEMOTE_OFF:
         {
             return 1;
         }

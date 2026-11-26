@@ -35,6 +35,20 @@
 #define ADMIN_IDS_MAX_VIEWERS           24
 #define ADMIN_IDS_MAX_LABELS            48
 
+// Konstanta NoClip, Tiket Report/Ask, & Utilitas (Irisan 5)
+#define ADMIN_REPORT_MIN_LEN            8
+#define ADMIN_REPORT_MAX_LEN            220
+#define ADMIN_REPORT_REPLY_MIN_LEN      5
+#define ADMIN_REPORT_COOLDOWN_MS        30000
+#define ADMIN_REPORT_MAX_OPEN           2
+#define ADMIN_NOCLIP_CAM_MODEL          19300
+#define ADMIN_NOCLIP_MOVE_SPEED         24.0
+#define ADMIN_NOCLIP_FAST_SPEED         72.0
+#define ADMIN_NOCLIP_SLOW_SPEED         7.0
+#define ADMIN_NOCLIP_STEP_DIST          30.0
+#define ADMIN_MAX_CHAR_LEVEL            100
+#define ADMIN_MAX_MT_MINUTES            60
+
 // Koordinat sel Admin Jail (Interior 6 LSPD) & titik bebas
 #define ADMIN_JAIL_POS_X                264.6288
 #define ADMIN_JAIL_POS_Y                77.5742
@@ -224,7 +238,12 @@ enum E_ADMIN_PENDING_KIND
     ADMIN_PEND_BAN_OFFLINE,
     ADMIN_PEND_BAN_IP,
     ADMIN_PEND_UNBAN_IP,
-    ADMIN_PEND_HEAL_ALL
+    ADMIN_PEND_HEAL_ALL,
+    ADMIN_PEND_SETBANKMONEY,
+    ADMIN_PEND_SETLEVEL,
+    ADMIN_PEND_CHANGENAME,
+    ADMIN_PEND_SCHEDULEMT,
+    ADMIN_PEND_DEMOTE_OFF
 };
 
 enum E_ADMIN_RANK_INFO
@@ -290,6 +309,25 @@ enum E_ADMIN_PLAYER_STATE
     pAdminSpecLastVehId,
     pAdminSpecLastInt,
     pAdminSpecLastVw,
+    // State NoClip Admin TERISOLASI dari spectate & charselect (Irisan 5)
+    bool:pAdminNoClip,
+    bool:pAdminNoClipRestoring,
+    pAdminNoClipObj,
+    Float:pAdminNoClipOrigX,
+    Float:pAdminNoClipOrigY,
+    Float:pAdminNoClipOrigZ,
+    Float:pAdminNoClipOrigA,
+    pAdminNoClipOrigInt,
+    pAdminNoClipOrigVw,
+    Float:pAdminNoClipOrigHp,
+    Float:pAdminNoClipOrigArmour,
+    Float:pAdminNoClipLandX,
+    Float:pAdminNoClipLandY,
+    Float:pAdminNoClipLandZ,
+    Float:pAdminNoClipLandA,
+    pAdminNoClipLastTick,
+    pAdminNoClipLastDir,
+    asLastReportTick,
     asLastActionTick,
     asLastDmTick,
     asLastBanTick,

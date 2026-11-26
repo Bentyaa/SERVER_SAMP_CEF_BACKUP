@@ -77,6 +77,11 @@ stock bool:Admin_StartSpectate(adminid, targetid)
         SendClientMessage(adminid, COLOR_ERROR, "Tidak dapat spectate saat sedang pingsan.");
         return false;
     }
+    if (AdminNoClip_IsActive(adminid))
+    {
+        SendClientMessage(adminid, COLOR_ERROR, "Matikan mode NoClip (/noclip) terlebih dahulu sebelum memulai spectate.");
+        return false;
+    }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
         SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");

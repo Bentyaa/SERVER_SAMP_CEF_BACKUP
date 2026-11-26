@@ -31,6 +31,8 @@ forward OnCefAdminReqLogs(playerid, browserid, const category[], const actionFil
 forward OnCefAdminMainAction(playerid, browserid, const action[], const paramStr[]);
 forward OnCefAdminAnnounce(playerid, browserid, const kind[], const message[]);
 forward OnCefAdminReqAnnouncements(playerid, browserid);
+forward OnCefAdminReqReports(playerid, browserid, const filterKind[], const filterStatus[], page);
+forward OnCefAdminReportAction(playerid, browserid, const action[], ticketId, const note[]);
 forward OnAdminDashCountsLoaded(playerid, seq);
 forward OnAdminDashLogsLoaded(playerid, seq, kicks24, warns24, bans24, dms24);
 forward OnAdminPlayerNotesLoaded(playerid, seq, targetid, targetCharId, targetUserId);
@@ -194,13 +196,15 @@ public AdminPanel_SendInit(playerid)
     static json[2048], capsPart[1280];
     format(json, sizeof(json),
         "{\"self\":{\"id\":%d,\"charId\":%d,\"userId\":%d,\"name\":\"%s\",\"account\":\"%s\"," \
-        "\"adminLevel\":%d,\"rankName\":\"%s\",\"rankColor\":\"%s\",\"duty\":%s," \
-        "\"godMode\":%s,\"waypointTp\":%s,\"playerIds\":%s,\"hasBackPos\":%s," \
+        "\"adminLevel\":%d,\"rankName\":\"%s\",\"rankColor\":\"%s\",\"duty\":%s,\"hidden\":%s," \
+        "\"godMode\":%s,\"noclip\":%s,\"waypointTp\":%s,\"playerIds\":%s,\"hasBackPos\":%s," \
         "\"spectating\":%s,\"specTargetId\":%d,\"specTargetName\":\"%s\"},\"capabilities\":{",
         playerid, gPlayer[playerid][pCharId], gPlayer[playerid][pUserId], escName, escAcc,
         lvl, escRank, rankHex,
         Admin_IsDuty(playerid) ? "true" : "false",
+        gPlayer[playerid][pAdminHidden] ? "true" : "false",
         gAdminState[playerid][asGodMode] ? "true" : "false",
+        AdminNoClip_IsActive(playerid) ? "true" : "false",
         gAdminState[playerid][asWaypointTp] ? "true" : "false",
         gAdminState[playerid][asPlayerIdsOn] ? "true" : "false",
         gAdminState[playerid][asHasBackPos] ? "true" : "false",
@@ -215,10 +219,11 @@ public AdminPanel_SendInit(playerid)
         "\"ban24h\":%s,\"ban14d\":%s,\"banPerm\":%s,\"unwarn\":%s,\"unbanOwn\":%s,\"unbanAny\":%s," \
         "\"viewHistory\":%s,\"notesViewAdd\":%s,\"noteRevoke\":%s,\"viewBans\":%s,\"viewLogs\":%s," \
         "\"viewSecLogs\":%s,\"announce\":%s,\"godMode\":%s,\"tpWaypoint\":%s,\"tpCoords\":%s," \
-        "\"vehFixDel\":%s,\"clearArea\":%s,\"toggleIds\":%s,\"copyCoords\":%s,\"noclip\":false," \
+        "\"vehFixDel\":%s,\"clearArea\":%s,\"toggleIds\":%s,\"copyCoords\":%s,\"noclip\":%s," \
+        "\"reportsHandle\":%s,\"reportsClear\":%s,\"toggleHide\":%s," \
         "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":false," \
         "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
-        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":4}}",
+        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":5}}",
         Admin_HasActionPerm(playerid, ACT_OPEN_PANEL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ADUTY) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_DASHBOARD) ? "true" : "false",
@@ -255,6 +260,10 @@ public AdminPanel_SendInit(playerid)
         Admin_HasActionPerm(playerid, ACT_CLEAR_AREA) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_TOGGLE_IDS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_COPY_COORDS) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_NOCLIP) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_REPORTS_HANDLE) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_MONEY_ADJUST) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_SET_ADMIN) ? "true" : "false",
@@ -1078,6 +1087,10 @@ public OnCefAdminReady(playerid, browserid)
     AdminPanel_SendPlayers(playerid);
     AdminPanel_QueryDashboard(playerid);
     AdminWorld_SendCoords(playerid);
+    if (Admin_HasActionPerm(playerid, ACT_REPORTS_HANDLE))
+    {
+        AdminReports_QueryPanelList(playerid, "all", "open", 1);
+    }
     return 1;
 }
 
@@ -1974,6 +1987,10 @@ public OnCefAdminMainAction(playerid, browserid, const action[], const paramStr[
 
     if (!strcmp(action, "mode_normal", true))
     {
+        if (AdminNoClip_IsActive(playerid))
+        {
+            AdminNoClip_Stop(playerid, false, "[NOCLIP] Mode NoClip dimatikan (Mode Normal).", false);
+        }
         AdminWorld_SetGodMode(playerid, false, true);
         return 1;
     }
@@ -1984,7 +2001,20 @@ public OnCefAdminMainAction(playerid, browserid, const action[], const paramStr[
     }
     if (!strcmp(action, "mode_noclip", true))
     {
-        AdminPanel_SendFeedback(playerid, false, "NoClip kustom diaktifkan pada Irisan 5.");
+        if (AdminNoClip_IsActive(playerid))
+        {
+            AdminNoClip_Stop(playerid, false, "[NOCLIP] Mode NoClip dimatikan; mendarat di lokasi kamera.", false);
+            AdminPanel_SendFeedback(playerid, true, "Mode NoClip dimatikan.");
+        }
+        else
+        {
+            AdminNoClip_Start(playerid, true);
+        }
+        return 1;
+    }
+    if (!strcmp(action, "toggle_hide", true))
+    {
+        AdminTools_ToggleHide(playerid, true);
         return 1;
     }
     if (!strcmp(action, "tp_waypoint_toggle", true))
@@ -2083,6 +2113,26 @@ public OnCefAdminReqAnnouncements(playerid, browserid)
         return 1;
     }
     AdminWorld_QueryAnnouncements(playerid);
+    return 1;
+}
+
+public OnCefAdminReqReports(playerid, browserid, const filterKind[], const filterStatus[], page)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_REPORTS_HANDLE, "cef:req_reports"))
+    {
+        return 1;
+    }
+    AdminReports_QueryPanelList(playerid, filterKind, filterStatus, page);
+    return 1;
+}
+
+public OnCefAdminReportAction(playerid, browserid, const action[], ticketId, const note[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_REPORTS_HANDLE, "cef:report_action"))
+    {
+        return 1;
+    }
+    AdminReports_HandlePanelAction(playerid, action, ticketId, note);
     return 1;
 }
 
