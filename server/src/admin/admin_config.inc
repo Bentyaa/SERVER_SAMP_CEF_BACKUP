@@ -27,6 +27,14 @@
 #define ADMIN_NOTE_MIN_LEN              5
 #define ADMIN_NOTE_MAX_LEN              250
 
+// Konstanta Tab Main & Pengumuman (Irisan 4)
+#define ADMIN_ANN_MIN_LEN               5
+#define ADMIN_ANN_MAX_LEN               180
+#define ADMIN_CLEAR_AREA_MAX_RADIUS     100.0
+#define ADMIN_IDS_RANGE                 40.0
+#define ADMIN_IDS_MAX_VIEWERS           24
+#define ADMIN_IDS_MAX_LABELS            48
+
 // Koordinat sel Admin Jail (Interior 6 LSPD) & titik bebas
 #define ADMIN_JAIL_POS_X                264.6288
 #define ADMIN_JAIL_POS_Y                77.5742
@@ -215,7 +223,8 @@ enum E_ADMIN_PENDING_KIND
     ADMIN_PEND_CLEARWARNS,
     ADMIN_PEND_BAN_OFFLINE,
     ADMIN_PEND_BAN_IP,
-    ADMIN_PEND_UNBAN_IP
+    ADMIN_PEND_UNBAN_IP,
+    ADMIN_PEND_HEAL_ALL
 };
 
 enum E_ADMIN_RANK_INFO
@@ -242,6 +251,16 @@ enum E_ADMIN_PLAYER_STATE
 {
     asSessionSeq,
     bool:asDuty,
+    bool:asGodMode,
+    bool:asWaypointTp,
+    bool:asPlayerIdsOn,
+    bool:asHasBackPos,
+    Float:asBackX,
+    Float:asBackY,
+    Float:asBackZ,
+    Float:asBackA,
+    asBackInt,
+    asBackVw,
     bool:asFrozen,
     bool:asJailed,
     asJailRemSec,
@@ -303,3 +322,4 @@ enum E_ADMIN_PLAYER_STATE
 
 new gAdminState[MAX_PLAYERS][E_ADMIN_PLAYER_STATE];
 new gAdminServerStartTick = 0;
+new bool:gAdminOocDisabled = false;

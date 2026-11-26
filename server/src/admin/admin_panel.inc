@@ -28,6 +28,9 @@ forward OnCefAdminUnwarn(playerid, browserid, warnId, const rawReason[]);
 forward OnCefAdminReqBans(playerid, browserid, const filterMode[], const search[], page);
 forward OnCefAdminUnban(playerid, browserid, banId, const rawReason[]);
 forward OnCefAdminReqLogs(playerid, browserid, const category[], const actionFilter[], const search[], page);
+forward OnCefAdminMainAction(playerid, browserid, const action[], const paramStr[]);
+forward OnCefAdminAnnounce(playerid, browserid, const kind[], const message[]);
+forward OnCefAdminReqAnnouncements(playerid, browserid);
 forward OnAdminDashCountsLoaded(playerid, seq);
 forward OnAdminDashLogsLoaded(playerid, seq, kicks24, warns24, bans24, dms24);
 forward OnAdminPlayerNotesLoaded(playerid, seq, targetid, targetCharId, targetUserId);
@@ -188,28 +191,34 @@ public AdminPanel_SendInit(playerid)
     }
 
     // capabilities murni untuk tampilan UI; server tetap menegakkan Admin_HasActionPerm di setiap event.
-    static json[1536], capsPart[1024];
+    static json[2048], capsPart[1280];
     format(json, sizeof(json),
         "{\"self\":{\"id\":%d,\"charId\":%d,\"userId\":%d,\"name\":\"%s\",\"account\":\"%s\"," \
         "\"adminLevel\":%d,\"rankName\":\"%s\",\"rankColor\":\"%s\",\"duty\":%s," \
+        "\"godMode\":%s,\"waypointTp\":%s,\"playerIds\":%s,\"hasBackPos\":%s," \
         "\"spectating\":%s,\"specTargetId\":%d,\"specTargetName\":\"%s\"},\"capabilities\":{",
         playerid, gPlayer[playerid][pCharId], gPlayer[playerid][pUserId], escName, escAcc,
         lvl, escRank, rankHex,
         Admin_IsDuty(playerid) ? "true" : "false",
+        gAdminState[playerid][asGodMode] ? "true" : "false",
+        gAdminState[playerid][asWaypointTp] ? "true" : "false",
+        gAdminState[playerid][asPlayerIdsOn] ? "true" : "false",
+        gAdminState[playerid][asHasBackPos] ? "true" : "false",
         gAdminState[playerid][pAdminSpectating] ? "true" : "false",
         specTarget, escSpecName
     );
 
     format(capsPart, sizeof(capsPart),
         "\"openPanel\":%s,\"aduty\":%s,\"viewDashboard\":%s,\"viewPlayers\":%s," \
-        "\"goto\":%s,\"bring\":%s,\"spectate\":%s,\"healPlayer\":%s,\"dm\":%s," \
+        "\"goto\":%s,\"bring\":%s,\"spectate\":%s,\"healPlayer\":%s,\"healSelf\":%s,\"healAll\":%s,\"dm\":%s," \
         "\"freeze\":%s,\"warn\":%s,\"kick\":%s,\"mute\":%s,\"jail\":%s," \
         "\"ban24h\":%s,\"ban14d\":%s,\"banPerm\":%s,\"unwarn\":%s,\"unbanOwn\":%s,\"unbanAny\":%s," \
         "\"viewHistory\":%s,\"notesViewAdd\":%s,\"noteRevoke\":%s,\"viewBans\":%s,\"viewLogs\":%s," \
-        "\"viewSecLogs\":%s,\"announce\":%s," \
+        "\"viewSecLogs\":%s,\"announce\":%s,\"godMode\":%s,\"tpWaypoint\":%s,\"tpCoords\":%s," \
+        "\"vehFixDel\":%s,\"clearArea\":%s,\"toggleIds\":%s,\"copyCoords\":%s,\"noclip\":false," \
         "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":false," \
         "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
-        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":3}}",
+        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":4}}",
         Admin_HasActionPerm(playerid, ACT_OPEN_PANEL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ADUTY) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_DASHBOARD) ? "true" : "false",
@@ -218,6 +227,8 @@ public AdminPanel_SendInit(playerid)
         Admin_HasActionPerm(playerid, ACT_BRING) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_SPECTATE) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_HEAL_PLAYER) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_HEAL_SELF) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_HEAL_ALL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_DM_PLAYER) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_FREEZE) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_WARN) ? "true" : "false",
@@ -237,6 +248,13 @@ public AdminPanel_SendInit(playerid)
         Admin_HasActionPerm(playerid, ACT_VIEW_LOGS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_SEC_LOGS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ANNOUNCE) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_GOD_MODE) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_TP_WAYPOINT) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_TP_COORDS) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_VEH_FIX_DEL) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_CLEAR_AREA) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_TOGGLE_IDS) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_COPY_COORDS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_MONEY_ADJUST) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_SET_ADMIN) ? "true" : "false",
@@ -849,6 +867,7 @@ static stock bool:Admin_DoPanelGoto(adminid, targetid)
         return false;
     }
 
+    AdminWorld_SaveBackPos(adminid);
     new Float:x, Float:y, Float:z;
     GetPlayerPos(targetid, x, y, z);
     SetPlayerInterior(adminid, GetPlayerInterior(targetid));
@@ -1058,6 +1077,7 @@ public OnCefAdminReady(playerid, browserid)
     AdminPanel_SendInit(playerid);
     AdminPanel_SendPlayers(playerid);
     AdminPanel_QueryDashboard(playerid);
+    AdminWorld_SendCoords(playerid);
     return 1;
 }
 
@@ -1939,6 +1959,130 @@ public OnAdminLogsListLoaded(playerid, seq, page)
     }
     strcat(json, "]}", sizeof(json));
     CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:logs", CEF_STR(json));
+    return 1;
+}
+
+// =========================================================================
+// 4C. Handler Event CEF Irisan 4 (Tab Main & Tab Pengumuman)
+// =========================================================================
+public OnCefAdminMainAction(playerid, browserid, const action[], const paramStr[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_OPEN_PANEL, "cef:main_action"))
+    {
+        return 1;
+    }
+
+    if (!strcmp(action, "mode_normal", true))
+    {
+        AdminWorld_SetGodMode(playerid, false, true);
+        return 1;
+    }
+    if (!strcmp(action, "mode_god", true))
+    {
+        AdminWorld_SetGodMode(playerid, true, true);
+        return 1;
+    }
+    if (!strcmp(action, "mode_noclip", true))
+    {
+        AdminPanel_SendFeedback(playerid, false, "NoClip kustom diaktifkan pada Irisan 5.");
+        return 1;
+    }
+    if (!strcmp(action, "tp_waypoint_toggle", true))
+    {
+        AdminWorld_ToggleWaypoint(playerid, true);
+        return 1;
+    }
+    if (!strcmp(action, "tp_back", true))
+    {
+        AdminWorld_TeleportBack(playerid, true);
+        return 1;
+    }
+    if (!strcmp(action, "tp_coords", true))
+    {
+        new Float:x, Float:y, Float:z, interior = 0, vw = 0;
+        if (sscanf(paramStr, "p<~>fffI(0)I(0)", x, y, z, interior, vw))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Format koordinat tidak valid (X, Y, Z wajib angka).");
+            return 1;
+        }
+        AdminWorld_TeleportCoords(playerid, x, y, z, interior, vw, true);
+        return 1;
+    }
+    if (!strcmp(action, "veh_fix", true))
+    {
+        AdminWorld_VehicleFix(playerid, true);
+        return 1;
+    }
+    if (!strcmp(action, "veh_delete", true))
+    {
+        AdminWorld_VehicleDelete(playerid, true);
+        return 1;
+    }
+    if (!strcmp(action, "veh_spawn", true))
+    {
+        Admin_LogAuthDenied(playerid, "cef:veh_spawn_locked");
+        AdminPanel_SendFeedback(playerid, false, "Spawn kendaraan terkunci: Menunggu modul kendaraan.");
+        return 1;
+    }
+    if (!strcmp(action, "heal_self", true))
+    {
+        AdminWorld_HealSelf(playerid, true);
+        return 1;
+    }
+    if (!strcmp(action, "heal_all", true))
+    {
+        AdminWorld_RequestHealAll(playerid, paramStr, true);
+        return 1;
+    }
+    if (!strcmp(action, "clear_area", true))
+    {
+        new Float:radius = 30.0, rawReason[ADMIN_REASON_MAX_LEN + 1];
+        if (sscanf(paramStr, "p<~>fs[121]", radius, rawReason))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Parameter Clear Area (radius & alasan min 10 kar) tidak valid.");
+            return 1;
+        }
+        AdminWorld_ClearArea(playerid, radius, rawReason, true);
+        return 1;
+    }
+    if (!strcmp(action, "toggle_ids", true))
+    {
+        AdminWorld_TogglePlayerIds(playerid, true);
+        return 1;
+    }
+    if (!strcmp(action, "req_coords", true))
+    {
+        AdminWorld_SendCoords(playerid);
+        return 1;
+    }
+    if (!strcmp(action, "toggle_duty", true))
+    {
+        OnCefAdminToggleDuty(playerid, browserid);
+        return 1;
+    }
+
+    Admin_LogAuthDenied(playerid, "cef:unknown_main_action");
+    AdminPanel_SendFeedback(playerid, false, "Aksi Tab Main tidak dikenali.");
+    return 1;
+}
+
+public OnCefAdminAnnounce(playerid, browserid, const kind[], const message[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_ANNOUNCE, "cef:announce"))
+    {
+        return 1;
+    }
+    AdminWorld_SendAnnouncement(playerid, kind, message, true);
+    return 1;
+}
+
+public OnCefAdminReqAnnouncements(playerid, browserid)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_ANNOUNCE, "cef:req_announcements"))
+    {
+        return 1;
+    }
+    AdminWorld_QueryAnnouncements(playerid);
     return 1;
 }
 

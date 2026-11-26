@@ -1,0 +1,1232 @@
+#if defined _SRC_ADMIN_WORLD_INC
+    #endinput
+#endif
+#define _SRC_ADMIN_WORLD_INC
+
+// Modul Kontrol Utama & Dunia (Irisan 4 — Tab Main & Tab Pengumuman, tanpa migrasi DB):
+//   - Player Mode: Normal / God Mode (Lv 2+, wajib on-duty, badge [GOD], HP terjaga)
+//   - Teleport: Waypoint (OnPlayerClickMap, Lv 1+ wajib on-duty), Coords (/gotoco, Lv 2+), Teleport Back,
+//     /gotols, /gotosf, /sendto, /sendtoplayer
+//   - Vehicle: Fix Vehicle (/afix) & Delete Vehicle (/dveh) khusus kendaraan dikendarai (Lv 2+); Spawn terkunci
+//   - Heal: Heal Self (Lv 1+) & Heal All (/healall, Lv 4+ re-check DB + 4 kontrol destruktif, cooldown 60 dtk)
+//   - World Tools: Toggle Player IDs (/ntag, on-duty <= 40m via Streamer per-admin),
+//     Clear Area (Lv 3+, HANYA kendaraan kosong <= 100m, 4 kontrol destruktif, cooldown 30 dtk),
+//     Copy Coords, Send Announcement (/ann, /annp, Tab Pengumuman, Lv 2+, cooldown 10 dtk),
+//     /settime, /setweather, /togooc, /clearallchat
+//   - Nol %s di mysql_format, nol mysql_query sinkron, nol gettime() Pawn.
+
+forward OnAdminAnnouncementsLoaded(playerid, seq);
+
+// Pool ringan label 3D Toggle Player IDs per-admin (hemat RAM: 24 viewer x 48 label)
+enum E_ADMIN_ID_VIEWER
+{
+    aivAdminId,
+    aivTargetIds[ADMIN_IDS_MAX_LABELS],
+    STREAMER_TAG_3D_TEXT_LABEL:aivLabels[ADMIN_IDS_MAX_LABELS]
+};
+static gAdminIdViewers[ADMIN_IDS_MAX_VIEWERS][E_ADMIN_ID_VIEWER];
+
+stock AdminWorld_Init()
+{
+    for (new v = 0; v < ADMIN_IDS_MAX_VIEWERS; v++)
+    {
+        gAdminIdViewers[v][aivAdminId] = INVALID_PLAYER_ID;
+        for (new s = 0; s < ADMIN_IDS_MAX_LABELS; s++)
+        {
+            gAdminIdViewers[v][aivTargetIds][s] = INVALID_PLAYER_ID;
+            gAdminIdViewers[v][aivLabels][s] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+        }
+    }
+    gAdminOocDisabled = false;
+}
+
+static stock AdminWorld_FindViewerSlot(adminid)
+{
+    for (new v = 0; v < ADMIN_IDS_MAX_VIEWERS; v++)
+    {
+        if (gAdminIdViewers[v][aivAdminId] == adminid) return v;
+    }
+    return -1;
+}
+
+static stock AdminWorld_AllocViewerSlot(adminid)
+{
+    new existing = AdminWorld_FindViewerSlot(adminid);
+    if (existing != -1) return existing;
+    for (new v = 0; v < ADMIN_IDS_MAX_VIEWERS; v++)
+    {
+        if (gAdminIdViewers[v][aivAdminId] == INVALID_PLAYER_ID)
+        {
+            gAdminIdViewers[v][aivAdminId] = adminid;
+            return v;
+        }
+    }
+    return -1;
+}
+
+static stock AdminWorld_DestroyViewerLabels(adminid)
+{
+    new slot = AdminWorld_FindViewerSlot(adminid);
+    if (slot == -1) return;
+    for (new s = 0; s < ADMIN_IDS_MAX_LABELS; s++)
+    {
+        if (IsValidDynamic3DTextLabel(gAdminIdViewers[slot][aivLabels][s]))
+        {
+            DestroyDynamic3DTextLabel(gAdminIdViewers[slot][aivLabels][s]);
+        }
+        gAdminIdViewers[slot][aivLabels][s] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+        gAdminIdViewers[slot][aivTargetIds][s] = INVALID_PLAYER_ID;
+    }
+    gAdminIdViewers[slot][aivAdminId] = INVALID_PLAYER_ID;
+}
+
+public AdminWorld_DisableDutyTools(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    gAdminState[playerid][asGodMode] = false;
+    gAdminState[playerid][asWaypointTp] = false;
+    if (gAdminState[playerid][asPlayerIdsOn])
+    {
+        gAdminState[playerid][asPlayerIdsOn] = false;
+        AdminWorld_DestroyViewerLabels(playerid);
+    }
+    return 1;
+}
+
+public AdminWorld_SaveBackPos(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || Admin_IsSpectating(playerid))
+    {
+        return 0;
+    }
+    new Float:x, Float:y, Float:z, Float:a;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    gAdminState[playerid][asBackX] = x;
+    gAdminState[playerid][asBackY] = y;
+    gAdminState[playerid][asBackZ] = z;
+    gAdminState[playerid][asBackA] = a;
+    gAdminState[playerid][asBackInt] = GetPlayerInterior(playerid);
+    gAdminState[playerid][asBackVw] = GetPlayerVirtualWorld(playerid);
+    gAdminState[playerid][asHasBackPos] = true;
+    return 1;
+}
+
+static stock AdminWorld_RefreshDutyLabel(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gAdminState[playerid][asDuty]) return;
+    Admin_DestroyDutyLabel(playerid);
+    new rankName[33], rpName[MAX_PLAYER_NAME + 1], labelText[128];
+    Admin_GetRankName(Admin_GetLevel(playerid), rankName, sizeof(rankName));
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    format(labelText, sizeof(labelText), "[ON DUTY - %s]%s\n%s (ID: %d)",
+        rankName, gAdminState[playerid][asGodMode] ? " [GOD]" : "", rpName, playerid);
+    gAdminState[playerid][asDutyLabel] = CreateDynamic3DTextLabel(labelText, COLOR_ADMIN_DUTY, 0.0, 0.0, 0.35, 25.0, playerid, INVALID_VEHICLE_ID, 1);
+}
+
+// =========================================================================
+// 1. Player Mode: Normal / God Mode (Lv 2+, wajib on-duty)
+// =========================================================================
+stock bool:AdminWorld_SetGodMode(playerid, bool:enable, bool:fromPanel = false)
+{
+    if (!enable)
+    {
+        if (!gAdminState[playerid][asGodMode])
+        {
+            if (fromPanel) AdminPanel_SendFeedback(playerid, true, "Mode pemain sudah dalam keadaan Normal.");
+            return true;
+        }
+        gAdminState[playerid][asGodMode] = false;
+        AdminWorld_RefreshDutyLabel(playerid);
+        Db_AuditLog("admin", "god_off", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Mematikan God Mode (Normal)");
+        SendClientMessage(playerid, COLOR_INFO, "[ADMIN] Mode pemain dikembalikan ke NORMAL.");
+        if (fromPanel)
+        {
+            AdminPanel_SendInit(playerid);
+            AdminPanel_SendFeedback(playerid, true, "God Mode dimatikan (Mode Normal).");
+        }
+        return true;
+    }
+
+    if (!Admin_HasActionPerm(playerid, ACT_GOD_MODE))
+    {
+        Admin_LogAuthDenied(playerid, "god_mode");
+        SendClientMessage(playerid, COLOR_ERROR, "God Mode khusus Moderator (Level 2+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "God Mode khusus Moderator (Level 2+).");
+        return false;
+    }
+    if (!Admin_IsDuty(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Aktifkan ON DUTY (/aduty) terlebih dahulu untuk memakai God Mode.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Wajib ON DUTY untuk mengaktifkan God Mode.");
+        return false;
+    }
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Tidak dapat mengaktifkan God Mode saat pingsan.");
+        return false;
+    }
+
+    gAdminState[playerid][asGodMode] = true;
+    gPlayer[playerid][pHealth] = 100.0;
+    SetPlayerHealth(playerid, 100.0);
+    AdminWorld_RefreshDutyLabel(playerid);
+    Hud_SyncPlayer(playerid, false);
+
+    Db_AuditLog("admin", "god_on", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Mengaktifkan God Mode (On Duty)");
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] GOD MODE aktif (badge [GOD] ditampilkan; mati otomatis saat Off Duty).");
+    if (fromPanel)
+    {
+        AdminPanel_SendInit(playerid);
+        AdminPanel_SendFeedback(playerid, true, "God Mode aktif (HP dijaga penuh selama On Duty).");
+    }
+    return true;
+}
+
+// =========================================================================
+// 2. Teleport: Waypoint (OnPlayerClickMap), Coords, Teleport Back
+// =========================================================================
+stock bool:AdminWorld_ToggleWaypoint(playerid, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_TP_WAYPOINT))
+    {
+        Admin_LogAuthDenied(playerid, "tp_waypoint");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Izin Teleport Waypoint minimal Helper (Level 1).");
+        return false;
+    }
+    if (!gAdminState[playerid][asWaypointTp] && !Admin_IsDuty(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Wajib ON DUTY (/aduty) untuk mengaktifkan Teleport to Waypoint.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Wajib ON DUTY untuk mengaktifkan Teleport Waypoint.");
+        return false;
+    }
+
+    gAdminState[playerid][asWaypointTp] = !gAdminState[playerid][asWaypointTp];
+    new msg[128];
+    if (gAdminState[playerid][asWaypointTp])
+    {
+        format(msg, sizeof(msg), "Teleport Waypoint AKTIF — klik kanan pada peta Pause (ESC -> Map) untuk berpindah.");
+    }
+    else
+    {
+        format(msg, sizeof(msg), "Teleport Waypoint dimatikan.");
+    }
+    SendClientMessage(playerid, COLOR_INFO, msg);
+    if (fromPanel)
+    {
+        AdminPanel_SendInit(playerid);
+        AdminPanel_SendFeedback(playerid, true, msg);
+    }
+    return true;
+}
+
+stock AdminWorld_OnClickMap(playerid, Float:fX, Float:fY, Float:fZ)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return 0;
+    }
+    if (!gAdminState[playerid][asWaypointTp] || !Admin_IsDuty(playerid) || !Admin_HasActionPerm(playerid, ACT_TP_WAYPOINT))
+    {
+        return 0;
+    }
+    if (Admin_IsSpectating(playerid))
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "[ADMIN] Hentikan spectate sebelum memakai Teleport Waypoint.");
+        return 0;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "tp_waypoint"))
+    {
+        return 0;
+    }
+
+    AdminWorld_SaveBackPos(playerid);
+    new vid = GetPlayerVehicleID(playerid);
+    if (vid != 0 && GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+    {
+        LinkVehicleToInterior(vid, 0);
+        SetVehicleVirtualWorld(vid, 0);
+        SetVehiclePos(vid, fX, fY, fZ + 1.5);
+    }
+    else
+    {
+        SetPlayerInterior(playerid, 0);
+        SetPlayerVirtualWorld(playerid, 0);
+        SetPlayerPosFindZ(playerid, fX, fY, fZ + 1.0);
+    }
+
+    new summary[160], msg[128];
+    format(summary, sizeof(summary), "Teleport Waypoint ke (%.1f, %.1f, %.1f)", fX, fY, fZ);
+    Db_AuditLog("admin", "tp_waypoint", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    format(msg, sizeof(msg), "[ADMIN] Berpindah ke titik Waypoint (%.1f, %.1f, %.1f). Posisi asal disimpan untuk Teleport Back.", fX, fY, fZ);
+    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    return 1;
+}
+
+stock bool:AdminWorld_TeleportCoords(playerid, Float:x, Float:y, Float:z, interior, vw, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_TP_COORDS))
+    {
+        Admin_LogAuthDenied(playerid, "tp_coords");
+        SendClientMessage(playerid, COLOR_ERROR, "Teleport Coords khusus Moderator (Level 2+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Teleport Coords khusus Moderator (Level 2+).");
+        return false;
+    }
+    if (Admin_IsSpectating(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Hentikan spectate sebelum Teleport Coords.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Hentikan spectate terlebih dahulu.");
+        return false;
+    }
+    if (x < -3500.0 || x > 3500.0 || y < -3500.0 || y > 3500.0 || z < -500.0 || z > 2500.0 || interior < 0 || interior > 255 || vw < 0 || vw > 1000000)
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Koordinat, Interior (0-255), atau Virtual World di luar batas aman.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Koordinat/Int/VW di luar batas aman.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "tp_coords"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+        return false;
+    }
+
+    AdminWorld_SaveBackPos(playerid);
+    SetPlayerInterior(playerid, interior);
+    SetPlayerVirtualWorld(playerid, vw);
+    SetPlayerPos(playerid, x, y, z);
+
+    new summary[160], msg[144];
+    format(summary, sizeof(summary), "Teleport Coords ke (%.2f, %.2f, %.2f) Int:%d VW:%d", x, y, z, interior, vw);
+    Db_AuditLog("admin", "tp_coords", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    format(msg, sizeof(msg), "[ADMIN] Berpindah ke %.2f, %.2f, %.2f (Int %d, VW %d).", x, y, z, interior, vw);
+    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    if (fromPanel)
+    {
+        AdminPanel_SendInit(playerid);
+        AdminPanel_SendFeedback(playerid, true, msg);
+        AdminWorld_SendCoords(playerid);
+    }
+    return true;
+}
+
+stock bool:AdminWorld_TeleportBack(playerid, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_TP_COORDS))
+    {
+        Admin_LogAuthDenied(playerid, "tp_back");
+        SendClientMessage(playerid, COLOR_ERROR, "Teleport Back khusus Moderator (Level 2+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Teleport Back khusus Moderator (Level 2+).");
+        return false;
+    }
+    if (Admin_IsSpectating(playerid))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Hentikan spectate terlebih dahulu.");
+        return false;
+    }
+    if (!gAdminState[playerid][asHasBackPos])
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Belum ada posisi sebelumnya yang tersimpan.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Belum ada posisi sebelumnya yang tersimpan.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "tp_back"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+        return false;
+    }
+
+    new Float:bx = gAdminState[playerid][asBackX];
+    new Float:by = gAdminState[playerid][asBackY];
+    new Float:bz = gAdminState[playerid][asBackZ];
+    new Float:ba = gAdminState[playerid][asBackA];
+    new bInt = gAdminState[playerid][asBackInt];
+    new bVw = gAdminState[playerid][asBackVw];
+
+    AdminWorld_SaveBackPos(playerid);
+    SetPlayerInterior(playerid, bInt);
+    SetPlayerVirtualWorld(playerid, bVw);
+    SetPlayerPos(playerid, bx, by, bz + 0.15);
+    SetPlayerFacingAngle(playerid, ba);
+
+    Db_AuditLog("admin", "tp_back", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Teleport kembali ke posisi sebelumnya");
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Kembali ke posisi sebelumnya.");
+    if (fromPanel)
+    {
+        AdminPanel_SendFeedback(playerid, true, "Berhasil kembali ke posisi sebelumnya.");
+        AdminWorld_SendCoords(playerid);
+    }
+    return true;
+}
+
+// =========================================================================
+// 3. Vehicle (HANYA Kendaraan yang Sedang Dikendarai — Lv 2+)
+// =========================================================================
+stock bool:AdminWorld_VehicleFix(playerid, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_VEH_FIX_DEL))
+    {
+        Admin_LogAuthDenied(playerid, "veh_fix");
+        SendClientMessage(playerid, COLOR_ERROR, "Fix Vehicle khusus Moderator (Level 2+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Fix Vehicle khusus Moderator (Level 2+).");
+        return false;
+    }
+    new vid = GetPlayerVehicleID(playerid);
+    if (vid == 0 || !IsPlayerInAnyVehicle(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus sedang berada di dalam kendaraan untuk menggunakan Fix Vehicle.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Anda tidak sedang mengendarai kendaraan.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "veh_fix"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+        return false;
+    }
+
+    RepairVehicle(vid);
+    SetVehicleHealth(vid, 1000.0);
+
+    new summary[128];
+    format(summary, sizeof(summary), "Fix Vehicle ID %d (model %d)", vid, GetVehicleModel(vid));
+    Db_AuditLog("admin", "veh_fix", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Kendaraan yang Anda kendarai telah diperbaiki penuh.");
+    if (fromPanel) AdminPanel_SendFeedback(playerid, true, "Kendaraan berhasil diperbaiki penuh.");
+    return true;
+}
+
+stock bool:AdminWorld_VehicleDelete(playerid, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_VEH_FIX_DEL))
+    {
+        Admin_LogAuthDenied(playerid, "veh_delete");
+        SendClientMessage(playerid, COLOR_ERROR, "Delete Vehicle khusus Moderator (Level 2+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Delete Vehicle khusus Moderator (Level 2+).");
+        return false;
+    }
+    new vid = GetPlayerVehicleID(playerid);
+    if (vid == 0 || !IsPlayerInAnyVehicle(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Anda harus sedang berada di dalam kendaraan untuk menghapusnya.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Anda tidak sedang berada di dalam kendaraan.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "veh_delete"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+        return false;
+    }
+
+    new modelId = GetVehicleModel(vid);
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (IsPlayerConnected(p) && IsPlayerInVehicle(p, vid))
+        {
+            RemovePlayerFromVehicle(p);
+        }
+    }
+    DestroyVehicle(vid);
+
+    new summary[128];
+    format(summary, sizeof(summary), "Delete Vehicle ID %d (model %d) yang dikendarai", vid, modelId);
+    Db_AuditLog("admin", "veh_delete", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Kendaraan yang Anda kendarai telah dihapus.");
+    if (fromPanel) AdminPanel_SendFeedback(playerid, true, "Kendaraan berhasil dihapus.");
+    return true;
+}
+
+// =========================================================================
+// 4. Heal Self (Lv 1+) & Heal All (Lv 4+ Destruktif + Re-Check DB Async)
+// =========================================================================
+stock bool:AdminWorld_HealSelf(playerid, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_HEAL_SELF))
+    {
+        Admin_LogAuthDenied(playerid, "heal_self");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Anda tidak memiliki izin Heal Self.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "heal_self"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+        return false;
+    }
+
+    Needs_SetKnockdown(playerid, false);
+    if (gAdminState[playerid][asFrozen]) TogglePlayerControllable(playerid, false);
+    SetPlayerHealth(playerid, 100.0);
+    gPlayer[playerid][pHealth] = 100.0;
+    gPlayer[playerid][pHunger] = 100;
+    gPlayer[playerid][pThirst] = 100;
+    gPlayer[playerid][pStress] = 0;
+    Hud_SyncPlayer(playerid, true);
+
+    Db_AuditLog("admin", "heal_self", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
+        gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], "Heal Self (HP & kebutuhan penuh)");
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Kesehatan dan kebutuhan Anda dipulihkan penuh.");
+    if (fromPanel) AdminPanel_SendFeedback(playerid, true, "Kesehatan Anda berhasil dipulihkan penuh.");
+    return true;
+}
+
+public AdminWorld_ExecuteHealAllNow(adminid, const reason[])
+{
+    if (!IsPlayerConnected(adminid)) return 0;
+
+    new affected = 0;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (!IsPlayerConnected(p) || !gPlayer[p][pLoggedIn]) continue;
+        Needs_SetKnockdown(p, false);
+        if (gAdminState[p][asFrozen]) TogglePlayerControllable(p, false);
+        SetPlayerHealth(p, 100.0);
+        gPlayer[p][pHealth] = 100.0;
+        gPlayer[p][pHunger] = 100;
+        gPlayer[p][pThirst] = 100;
+        gPlayer[p][pStress] = 0;
+        Hud_SyncPlayer(p, true);
+        Hud_SendToast(p, "success", "Pemulihan Massal", "Kesehatan seluruh warga dipulihkan oleh Head Admin.", 4500);
+        affected++;
+    }
+
+    new adminName[MAX_PLAYER_NAME + 1], summary[224], notice[192], fb[144];
+    Player_GetRpName(adminid, adminName, sizeof(adminName));
+    format(summary, sizeof(summary), "Heal All (%d pemain) oleh %s — Alasan: %s", affected, adminName, reason);
+    Db_AuditLog("admin", "heal_all", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], 0, 0, summary);
+
+    format(notice, sizeof(notice), "[ADMIN] Head Admin %s memulihkan seluruh warga (%d pemain). Alasan: %s", adminName, affected, reason);
+    SendClientMessageToAll(COLOR_ADMIN, notice);
+    format(fb, sizeof(fb), "Heal All selesai (%d pemain dipulihkan).", affected);
+    AdminPanel_SendFeedback(adminid, true, fb);
+    return 1;
+}
+
+stock bool:AdminWorld_RequestHealAll(playerid, const rawReason[], bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_HEAL_ALL))
+    {
+        Admin_LogAuthDenied(playerid, "heal_all");
+        SendClientMessage(playerid, COLOR_ERROR, "Heal All khusus Head Admin (Level 4+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Heal All khusus Head Admin (Level 4+).");
+        return false;
+    }
+    new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+    if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Alasan Heal All wajib diisi minimal 10 karakter.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Alasan Heal All wajib diisi minimal 10 karakter.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAL_ALL, "heal_all"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Cooldown Heal All 60 detik masih berjalan.");
+        return false;
+    }
+
+    // Dari chat memerlukan konfirmasi 2 langkah di chat; dari panel sudah lewat modal 2 langkah
+    if (!fromPanel)
+    {
+        new prompt[192];
+        format(prompt, sizeof(prompt), "Heal All seluruh pemain online — Alasan: %s", cleanReason);
+        if (!Admin_ConsumeOrArmConfirm(playerid, ADMIN_PEND_HEAL_ALL, INVALID_PLAYER_ID, 0, 0, 0, cleanReason, prompt))
+        {
+            return false;
+        }
+    }
+
+    // Wajib re-check DB async users.role >= 4 sebelum eksekusi massal
+    if (Admin_BeginDbRoleVerify(playerid, ACT_HEAL_ALL, ADMIN_PEND_HEAL_ALL, INVALID_PLAYER_ID, 0, 0, 0, cleanReason))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, true, "Memverifikasi role Head Admin di database...");
+        return true;
+    }
+    return false;
+}
+
+// =========================================================================
+// 5. Clear Area (Lv 3+, HANYA Kendaraan Kosong <= 100m, 4 Kontrol Destruktif)
+// =========================================================================
+stock bool:AdminWorld_ClearArea(playerid, Float:radius, const rawReason[], bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_CLEAR_AREA))
+    {
+        Admin_LogAuthDenied(playerid, "clear_area");
+        SendClientMessage(playerid, COLOR_ERROR, "Clear Area khusus Senior Admin (Level 3+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Clear Area khusus Senior Admin (Level 3+).");
+        return false;
+    }
+    if (radius < 5.0) radius = 5.0;
+    if (radius > ADMIN_CLEAR_AREA_MAX_RADIUS) radius = ADMIN_CLEAR_AREA_MAX_RADIUS;
+
+    new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+    if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Alasan Clear Area wajib diisi minimal 10 karakter.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Alasan Clear Area wajib diisi minimal 10 karakter.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_CLEAR_AREA, "clear_area"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Cooldown Clear Area 30 detik masih berjalan.");
+        return false;
+    }
+
+    new Float:ax, Float:ay, Float:az;
+    GetPlayerPos(playerid, ax, ay, az);
+    new aVw = GetPlayerVirtualWorld(playerid);
+
+    new deleted = 0;
+    for (new vid = 1; vid < MAX_VEHICLES; vid++)
+    {
+        if (GetVehicleModel(vid) == 0) continue;
+        if (GetVehicleVirtualWorld(vid) != aVw) continue;
+        if (GetVehicleDistanceFromPoint(vid, ax, ay, az) > radius) continue;
+
+        // Pastikan kendaraan 100% KOSONG (tidak ada pengemudi maupun penumpang)
+        new bool:occupied = false;
+        for (new idx = 0; idx < gConnectedCount; idx++)
+        {
+            new p = gConnectedPlayers[idx];
+            if (IsPlayerConnected(p) && IsPlayerInVehicle(p, vid))
+            {
+                occupied = true;
+                break;
+            }
+        }
+        if (occupied) continue;
+
+        DestroyVehicle(vid);
+        deleted++;
+    }
+
+    new summary[224], msg[160];
+    format(summary, sizeof(summary), "Clear Area radius %.0fm: %d kendaraan kosong dihapus — Alasan: %s", radius, deleted, cleanReason);
+    Db_AuditLog("admin", "clear_area", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+
+    format(msg, sizeof(msg), "[ADMIN] Clear Area (%.0fm): %d kendaraan kosong dihapus (kendaraan berpenumpang & objek aman).", radius, deleted);
+    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    if (fromPanel) AdminPanel_SendFeedback(playerid, true, msg);
+    return true;
+}
+
+// =========================================================================
+// 6. Toggle Player IDs (On Duty, jarak <= 40m via Streamer per-admin) & Tick
+// =========================================================================
+stock bool:AdminWorld_TogglePlayerIds(playerid, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_TOGGLE_IDS))
+    {
+        Admin_LogAuthDenied(playerid, "toggle_ids");
+        SendClientMessage(playerid, COLOR_ERROR, "Toggle Player IDs minimal Helper (Level 1).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Toggle Player IDs minimal Helper (Level 1).");
+        return false;
+    }
+    if (!gAdminState[playerid][asPlayerIdsOn] && !Admin_IsDuty(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Wajib ON DUTY (/aduty) untuk mengaktifkan Toggle Player IDs.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Wajib ON DUTY untuk mengaktifkan Toggle Player IDs.");
+        return false;
+    }
+
+    if (gAdminState[playerid][asPlayerIdsOn])
+    {
+        gAdminState[playerid][asPlayerIdsOn] = false;
+        AdminWorld_DestroyViewerLabels(playerid);
+        Db_AuditLog("admin", "toggle_ids_off", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Mematikan Toggle Player IDs");
+        SendClientMessage(playerid, COLOR_INFO, "[ADMIN] Label Toggle Player IDs dimatikan.");
+        if (fromPanel)
+        {
+            AdminPanel_SendInit(playerid);
+            AdminPanel_SendFeedback(playerid, true, "Toggle Player IDs dimatikan.");
+        }
+        return true;
+    }
+
+    if (AdminWorld_AllocViewerSlot(playerid) == -1)
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "[ADMIN] Batas staf aktif pemakai Toggle Player IDs tercapai.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Slot Toggle Player IDs sedang penuh.");
+        return false;
+    }
+
+    gAdminState[playerid][asPlayerIdsOn] = true;
+    Db_AuditLog("admin", "toggle_ids_on", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Mengaktifkan Toggle Player IDs (<= 40m)");
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Toggle Player IDs aktif (menampilkan ID/HP/AP pemain dalam jarak 40m).");
+    if (fromPanel)
+    {
+        AdminPanel_SendInit(playerid);
+        AdminPanel_SendFeedback(playerid, true, "Toggle Player IDs aktif (jarak <= 40m).");
+    }
+    return true;
+}
+
+stock AdminWorld_Tick()
+{
+    // 1. Jaga HP God Mode tetap penuh selama On Duty
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (!IsPlayerConnected(p) || !gPlayer[p][pLoggedIn]) continue;
+        if (gAdminState[p][asGodMode])
+        {
+            if (!Admin_IsDuty(p) || !Admin_HasActionPerm(p, ACT_GOD_MODE))
+            {
+                gAdminState[p][asGodMode] = false;
+            }
+            else
+            {
+                new Float:hp = 100.0;
+                GetPlayerHealth(p, hp);
+                if (hp < 99.5)
+                {
+                    SetPlayerHealth(p, 100.0);
+                    gPlayer[p][pHealth] = 100.0;
+                }
+            }
+        }
+    }
+
+    // 2. Sinkronisasi label Toggle Player IDs (<= 40m, khusus admin on-duty)
+    for (new v = 0; v < ADMIN_IDS_MAX_VIEWERS; v++)
+    {
+        new adminid = gAdminIdViewers[v][aivAdminId];
+        if (adminid == INVALID_PLAYER_ID) continue;
+        if (!IsPlayerConnected(adminid) || !gPlayer[adminid][pLoggedIn] || !gAdminState[adminid][asPlayerIdsOn] || !Admin_IsDuty(adminid))
+        {
+            gAdminState[adminid][asPlayerIdsOn] = false;
+            AdminWorld_DestroyViewerLabels(adminid);
+            continue;
+        }
+
+        new Float:ax, Float:ay, Float:az;
+        GetPlayerPos(adminid, ax, ay, az);
+        new aInt = GetPlayerInterior(adminid);
+        new aVw = GetPlayerVirtualWorld(adminid);
+
+        // Bersihkan label yang targetnya keluar/jauh/beda Int-VW
+        for (new s = 0; s < ADMIN_IDS_MAX_LABELS; s++)
+        {
+            new t = gAdminIdViewers[v][aivTargetIds][s];
+            if (t == INVALID_PLAYER_ID) continue;
+            if (!IsPlayerConnected(t) || !gPlayer[t][pLoggedIn] || t == adminid
+                || GetPlayerInterior(t) != aInt || GetPlayerVirtualWorld(t) != aVw
+                || GetPlayerDistanceFromPoint(t, ax, ay, az) > ADMIN_IDS_RANGE)
+            {
+                if (IsValidDynamic3DTextLabel(gAdminIdViewers[v][aivLabels][s]))
+                {
+                    DestroyDynamic3DTextLabel(gAdminIdViewers[v][aivLabels][s]);
+                }
+                gAdminIdViewers[v][aivLabels][s] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+                gAdminIdViewers[v][aivTargetIds][s] = INVALID_PLAYER_ID;
+            }
+            else
+            {
+                new Float:thp, Float:tap, rpName[MAX_PLAYER_NAME + 1], txt[96];
+                GetPlayerHealth(t, thp);
+                GetPlayerArmour(t, tap);
+                Player_GetRpName(t, rpName, sizeof(rpName));
+                format(txt, sizeof(txt), "[ID: %d] %s\nHP:%d AP:%d", t, rpName, floatround(thp), floatround(tap));
+                UpdateDynamic3DTextLabelText(gAdminIdViewers[v][aivLabels][s], 0xE7C48BFF, txt);
+            }
+        }
+
+        // Tambahkan pemain baru dalam radius <= 40m
+        for (new idx = 0; idx < gConnectedCount; idx++)
+        {
+            new t = gConnectedPlayers[idx];
+            if (!IsPlayerConnected(t) || !gPlayer[t][pLoggedIn] || t == adminid) continue;
+            if (GetPlayerInterior(t) != aInt || GetPlayerVirtualWorld(t) != aVw) continue;
+            if (GetPlayerDistanceFromPoint(t, ax, ay, az) > ADMIN_IDS_RANGE) continue;
+
+            new bool:already = false;
+            new freeSlot = -1;
+            for (new s = 0; s < ADMIN_IDS_MAX_LABELS; s++)
+            {
+                if (gAdminIdViewers[v][aivTargetIds][s] == t) { already = true; break; }
+                if (freeSlot == -1 && gAdminIdViewers[v][aivTargetIds][s] == INVALID_PLAYER_ID) freeSlot = s;
+            }
+            if (already || freeSlot == -1) continue;
+
+            new Float:thp, Float:tap, rpName[MAX_PLAYER_NAME + 1], txt[96];
+            GetPlayerHealth(t, thp);
+            GetPlayerArmour(t, tap);
+            Player_GetRpName(t, rpName, sizeof(rpName));
+            format(txt, sizeof(txt), "[ID: %d] %s\nHP:%d AP:%d", t, rpName, floatround(thp), floatround(tap));
+            gAdminIdViewers[v][aivTargetIds][freeSlot] = t;
+            gAdminIdViewers[v][aivLabels][freeSlot] = CreateDynamic3DTextLabel(
+                txt, 0xE7C48BFF, 0.0, 0.0, 0.62, ADMIN_IDS_RANGE, t, INVALID_VEHICLE_ID, 0, aVw, aInt, adminid
+            );
+        }
+    }
+}
+
+// =========================================================================
+// 7. Copy Coords & Pengumuman Global (Lv 2+, Cooldown 10 dtk, Audit)
+// =========================================================================
+stock AdminWorld_SendCoords(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pAdminPanelOpen]) return 0;
+    if (!Admin_HasActionPerm(playerid, ACT_COPY_COORDS)) return 0;
+
+    new Float:x, Float:y, Float:z, Float:a;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    new interior = GetPlayerInterior(playerid);
+    new vw = GetPlayerVirtualWorld(playerid);
+
+    static json[320];
+    format(json, sizeof(json),
+        "{\"x\":%.2f,\"y\":%.2f,\"z\":%.2f,\"a\":%.2f,\"interior\":%d,\"vw\":%d," \
+        "\"formatted\":\"%.2f, %.2f, %.2f, %.2f | Int:%d VW:%d\"}",
+        x, y, z, a, interior, vw, x, y, z, a, interior, vw);
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:coords", CEF_STR(json));
+    return 1;
+}
+
+stock bool:AdminWorld_SendAnnouncement(playerid, const kind[], const rawMsg[], bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_ANNOUNCE))
+    {
+        Admin_LogAuthDenied(playerid, "announce");
+        SendClientMessage(playerid, COLOR_ERROR, "Pengumuman global khusus Moderator (Level 2+).");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Pengumuman global khusus Moderator (Level 2+).");
+        return false;
+    }
+
+    new cleanKind[16], toastTone[16], prefix[32];
+    if (!strcmp(kind, "warning", true))
+    {
+        format(cleanKind, sizeof(cleanKind), "warning");
+        format(toastTone, sizeof(toastTone), "warning");
+        format(prefix, sizeof(prefix), "[PERINGATAN SERVER]");
+    }
+    else if (!strcmp(kind, "maintenance", true))
+    {
+        format(cleanKind, sizeof(cleanKind), "maintenance");
+        format(toastTone, sizeof(toastTone), "danger");
+        format(prefix, sizeof(prefix), "[MAINTENANCE]");
+    }
+    else
+    {
+        format(cleanKind, sizeof(cleanKind), "info");
+        format(toastTone, sizeof(toastTone), "gold");
+        format(prefix, sizeof(prefix), "[PENGUMUMAN]");
+    }
+
+    new cleanMsg[ADMIN_ANN_MAX_LEN + 1];
+    if (!Admin_SanitizeText(rawMsg, cleanMsg, sizeof(cleanMsg), ADMIN_ANN_MIN_LEN, ADMIN_ANN_MAX_LEN))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Isi pengumuman harus 5 hingga 180 karakter.");
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Isi pengumuman harus 5 hingga 180 karakter.");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ANNOUNCE, "announce"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Cooldown pengumuman 10 detik masih berjalan.");
+        return false;
+    }
+
+    new adminName[MAX_PLAYER_NAME + 1], chatLine[240], summary[240];
+    Player_GetRpName(playerid, adminName, sizeof(adminName));
+    format(chatLine, sizeof(chatLine), "%s (%s): %s", prefix, adminName, cleanMsg);
+    format(summary, sizeof(summary), "[%s] %s: %s", cleanKind, adminName, cleanMsg);
+
+    SendClientMessageToAll(COLOR_ADMIN_DM, chatLine);
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn])
+        {
+            Hud_SendToast(p, toastTone, prefix, cleanMsg, 7000);
+        }
+    }
+
+    Db_AuditLog("admin", "announce", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    if (fromPanel)
+    {
+        AdminPanel_SendFeedback(playerid, true, "Pengumuman global terkirim ke seluruh pemain online.");
+        AdminWorld_QueryAnnouncements(playerid);
+    }
+    return true;
+}
+
+stock AdminWorld_QueryAnnouncements(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pAdminPanelOpen] || !Admin_HasActionPerm(playerid, ACT_ANNOUNCE))
+    {
+        return 0;
+    }
+    if (!Db_IsConnected())
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:announcements", CEF_STR("{\"rows\":[]}"));
+        return 1;
+    }
+    mysql_tquery(
+        gDbHandle,
+        "SELECT id, summary, DATE_FORMAT(created_at, '%d/%m %H:%i') AS ts " \
+        "FROM audit_logs WHERE category = 'admin' AND action = 'announce' ORDER BY id DESC LIMIT 15",
+        "OnAdminAnnouncementsLoaded",
+        "ii",
+        playerid,
+        gAdminState[playerid][asSessionSeq]
+    );
+    return 1;
+}
+
+public OnAdminAnnouncementsLoaded(playerid, seq)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+    new rows = cache_num_rows();
+    static json[4096];
+    new item[320];
+    format(json, sizeof(json), "{\"rows\":[");
+    for (new r = 0; r < rows && r < 15; r++)
+    {
+        new lid = 0;
+        new sum[256], ts[20], escSum[256], escTs[24];
+        cache_get_value_name_int(r, "id", lid);
+        cache_get_value_name(r, "summary", sum, sizeof(sum));
+        cache_get_value_name(r, "ts", ts, sizeof(ts));
+        Admin_JsonEscape(sum, escSum, sizeof(escSum));
+        Admin_JsonEscape(ts, escTs, sizeof(escTs));
+        format(item, sizeof(item), "%s{\"id\":%d,\"summary\":\"%s\",\"ts\":\"%s\"}", r > 0 ? "," : "", lid, escSum, escTs);
+        if (strlen(json) + strlen(item) + 6 >= sizeof(json)) break;
+        strcat(json, item, sizeof(json));
+    }
+    strcat(json, "]}", sizeof(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:announcements", CEF_STR(json));
+    return 1;
+}
+
+// =========================================================================
+// 8. Perintah Chat Irisan 4 (Teleport, Kendaraan, Heal All, Pengumuman, Dunia)
+// =========================================================================
+CMD:gotoco(playerid, const params[])
+{
+    new Float:x, Float:y, Float:z, interior = 0, vw = 0;
+    if (sscanf(params, "fffI(0)I(0)", x, y, z, interior, vw))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /gotoco [x] [y] [z] (opsional: [interior] [vw])");
+        return 1;
+    }
+    AdminWorld_TeleportCoords(playerid, x, y, z, interior, vw, false);
+    return 1;
+}
+
+CMD:gotols(playerid, const params[])
+{
+    #pragma unused params
+    if (!Admin_HasActionPerm(playerid, ACT_GOTO))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:gotols");
+        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Helper / Level 1).");
+        return 1;
+    }
+    if (Admin_IsSpectating(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Hentikan spectate sebelum berpindah lokasi.");
+        return 1;
+    }
+    AdminWorld_SaveBackPos(playerid);
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    SetPlayerPos(playerid, 1481.03, -1771.22, 18.79);
+    Db_AuditLog("admin", "gotols", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Teleport /gotols (Los Santos)");
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Berpindah ke Pershing Square, Los Santos.");
+    return 1;
+}
+
+CMD:gotosf(playerid, const params[])
+{
+    #pragma unused params
+    if (!Admin_HasActionPerm(playerid, ACT_GOTO))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:gotosf");
+        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Helper / Level 1).");
+        return 1;
+    }
+    if (Admin_IsSpectating(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Hentikan spectate sebelum berpindah lokasi.");
+        return 1;
+    }
+    AdminWorld_SaveBackPos(playerid);
+    SetPlayerInterior(playerid, 0);
+    SetPlayerVirtualWorld(playerid, 0);
+    SetPlayerPos(playerid, -1980.82, 138.01, 27.68);
+    Db_AuditLog("admin", "gotosf", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Teleport /gotosf (San Fierro)");
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Berpindah ke Stasiun San Fierro.");
+    return 1;
+}
+
+CMD:sendto(playerid, const params[])
+{
+    if (!Admin_HasActionPerm(playerid, ACT_TP_COORDS))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:sendto");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /sendto khusus Moderator (Level 2+).");
+        return 1;
+    }
+    new targetid, loc[16];
+    if (sscanf(params, "us[16]", targetid, loc))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /sendto [id/nama] [ls | sf | lv]");
+        return 1;
+    }
+    if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan.");
+        return 1;
+    }
+    if (!Admin_CanActOn(playerid, targetid, true))
+    {
+        Admin_LogHierarchyDenied(playerid, targetid, "sendto");
+        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat memindahkan admin setara atau lebih tinggi.");
+        return 1;
+    }
+    if (gAdminState[targetid][asJailed])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat memindahkan pemain yang sedang di penjara admin.");
+        return 1;
+    }
+    new Float:tx, Float:ty, Float:tz, destLabel[24];
+    if (!strcmp(loc, "ls", true)) { tx = 1481.03; ty = -1771.22; tz = 18.79; format(destLabel, sizeof(destLabel), "Los Santos"); }
+    else if (!strcmp(loc, "sf", true)) { tx = -1980.82; ty = 138.01; tz = 27.68; format(destLabel, sizeof(destLabel), "San Fierro"); }
+    else if (!strcmp(loc, "lv", true)) { tx = 2027.49; ty = 1007.82; tz = 10.82; format(destLabel, sizeof(destLabel), "Las Venturas"); }
+    else
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Lokasi tidak dikenal. Pilih: ls, sf, atau lv.");
+        return 1;
+    }
+
+    SetPlayerInterior(targetid, 0);
+    SetPlayerVirtualWorld(targetid, 0);
+    SetPlayerPos(targetid, tx, ty, tz);
+
+    new targetName[MAX_PLAYER_NAME + 1], summary[160], msg[144];
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+    format(summary, sizeof(summary), "SendTo %s ke %s", targetName, destLabel);
+    Db_AuditLog("admin", "sendto", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
+        gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
+    format(msg, sizeof(msg), "[ADMIN] Memindahkan %s ke %s.", targetName, destLabel);
+    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    return 1;
+}
+
+CMD:sendtoplayer(playerid, const params[])
+{
+    if (!Admin_HasActionPerm(playerid, ACT_TP_COORDS))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:sendtoplayer");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /sendtoplayer khusus Moderator (Level 2+).");
+        return 1;
+    }
+    new p1, p2;
+    if (sscanf(params, "uu", p1, p2))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /sendtoplayer [id_dipindah] [id_tujuan]");
+        return 1;
+    }
+    if (p1 == INVALID_PLAYER_ID || p2 == INVALID_PLAYER_ID || !IsPlayerConnected(p1) || !IsPlayerConnected(p2) || !gPlayer[p1][pLoggedIn] || !gPlayer[p2][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Kedua pemain harus online dan masuk kota.");
+        return 1;
+    }
+    if (!Admin_CanActOn(playerid, p1, true))
+    {
+        Admin_LogHierarchyDenied(playerid, p1, "sendtoplayer");
+        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat memindahkan admin setara atau lebih tinggi.");
+        return 1;
+    }
+    if (gAdminState[p1][asJailed])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat memindahkan pemain yang sedang di penjara admin.");
+        return 1;
+    }
+
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(p2, x, y, z);
+    SetPlayerInterior(p1, GetPlayerInterior(p2));
+    SetPlayerVirtualWorld(p1, GetPlayerVirtualWorld(p2));
+    SetPlayerPos(p1, x + 1.5, y, z + 0.4);
+
+    new n1[MAX_PLAYER_NAME + 1], n2[MAX_PLAYER_NAME + 1], summary[160];
+    Player_GetRpName(p1, n1, sizeof(n1));
+    Player_GetRpName(p2, n2, sizeof(n2));
+    format(summary, sizeof(summary), "SendToPlayer memindahkan %s ke %s", n1, n2);
+    Db_AuditLog("admin", "sendtoplayer", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
+        gPlayer[p1][pUserId], gPlayer[p1][pCharId], summary);
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Pemain berhasil dipindahkan.");
+    return 1;
+}
+
+CMD:afix(playerid, const params[])
+{
+    #pragma unused params
+    AdminWorld_VehicleFix(playerid, false);
+    return 1;
+}
+
+CMD:dveh(playerid, const params[])
+{
+    #pragma unused params
+    AdminWorld_VehicleDelete(playerid, false);
+    return 1;
+}
+
+CMD:healall(playerid, const params[])
+{
+    if (params[0] == '\0')
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /healall [alasan min 10 karakter] (konfirmasi 2 langkah + cooldown 60 dtk)");
+        return 1;
+    }
+    AdminWorld_RequestHealAll(playerid, params, false);
+    return 1;
+}
+
+CMD:ann(playerid, const params[])
+{
+    if (params[0] == '\0')
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /ann [pesan pengumuman 5-180 karakter]");
+        return 1;
+    }
+    AdminWorld_SendAnnouncement(playerid, "info", params, false);
+    return 1;
+}
+
+CMD:annp(playerid, const params[])
+{
+    if (!Admin_HasActionPerm(playerid, ACT_ANNOUNCE))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:annp");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /annp khusus Moderator (Level 2+).");
+        return 1;
+    }
+    new targetid, rawMsg[ADMIN_ANN_MAX_LEN + 1];
+    if (sscanf(params, "us[181]", targetid, rawMsg))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /annp [id/nama] [pesan 5-180 karakter]");
+        return 1;
+    }
+    if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan.");
+        return 1;
+    }
+    new cleanMsg[ADMIN_ANN_MAX_LEN + 1];
+    if (!Admin_SanitizeText(rawMsg, cleanMsg, sizeof(cleanMsg), ADMIN_ANN_MIN_LEN, ADMIN_ANN_MAX_LEN))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Pesan /annp harus 5 hingga 180 karakter.");
+        return 1;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "annp")) return 1;
+
+    new targetName[MAX_PLAYER_NAME + 1], summary[224];
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+    Hud_SendToast(targetid, "gold", "Pengumuman Khusus", cleanMsg, 7000);
+    SendClientMessage(targetid, COLOR_ADMIN_DM, cleanMsg);
+    format(summary, sizeof(summary), "AnnP ke %s: %s", targetName, cleanMsg);
+    Db_AuditLog("admin", "annp", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
+        gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
+    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Pengumuman pribadi terkirim ke target.");
+    return 1;
+}
+
+CMD:ntag(playerid, const params[])
+{
+    #pragma unused params
+    AdminWorld_TogglePlayerIds(playerid, false);
+    return 1;
+}
+
+CMD:settime(playerid, const params[])
+{
+    if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:settime");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /settime khusus Senior Admin (Level 3+).");
+        return 1;
+    }
+    new hour;
+    if (sscanf(params, "i", hour) || hour < 0 || hour > 23)
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /settime [jam 0-23]");
+        return 1;
+    }
+    SetWorldTime(hour);
+    new summary[96], msg[128];
+    format(summary, sizeof(summary), "Mengubah waktu dunia server ke jam %02d:00", hour);
+    Db_AuditLog("admin", "settime", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    format(msg, sizeof(msg), "[ADMIN] Waktu dunia server diubah menjadi %02d:00.", hour);
+    SendClientMessageToAll(COLOR_ADMIN, msg);
+    return 1;
+}
+
+CMD:setweather(playerid, const params[])
+{
+    if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:setweather");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setweather khusus Senior Admin (Level 3+).");
+        return 1;
+    }
+    new weatherId;
+    if (sscanf(params, "i", weatherId) || weatherId < 0 || weatherId > 45)
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setweather [id cuaca 0-45]");
+        return 1;
+    }
+    SetWeather(weatherId);
+    new summary[96], msg[128];
+    format(summary, sizeof(summary), "Mengubah cuaca dunia server ke ID %d", weatherId);
+    Db_AuditLog("admin", "setweather", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    format(msg, sizeof(msg), "[ADMIN] Cuaca dunia server diubah ke ID %d.", weatherId);
+    SendClientMessageToAll(COLOR_ADMIN, msg);
+    return 1;
+}
+
+CMD:togooc(playerid, const params[])
+{
+    #pragma unused params
+    if (!Admin_HasActionPerm(playerid, ACT_ANNOUNCE))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:togooc");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /togooc khusus Moderator (Level 2+).");
+        return 1;
+    }
+    gAdminOocDisabled = !gAdminOocDisabled;
+    Db_AuditLog("admin", "togooc", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0,
+        gAdminOocDisabled ? "Menonaktifkan chat /o global" : "Mengaktifkan kembali chat /o global");
+    SendClientMessageToAll(COLOR_ADMIN,
+        gAdminOocDisabled ? "[ADMIN] Chat Global OOC (/o) dinonaktifkan sementara oleh staf." : "[ADMIN] Chat Global OOC (/o) telah dibuka kembali.");
+    return 1;
+}
+
+CMD:clearallchat(playerid, const params[])
+{
+    #pragma unused params
+    if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:clearallchat");
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah /clearallchat khusus Senior Admin (Level 3+).");
+        return 1;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ANNOUNCE, "clearallchat")) return 1;
+
+    for (new i = 0; i < 25; i++)
+    {
+        SendClientMessageToAll(COLOR_INFO, " ");
+    }
+    new adminName[MAX_PLAYER_NAME + 1], notice[128];
+    Player_GetRpName(playerid, adminName, sizeof(adminName));
+    format(notice, sizeof(notice), "[ADMIN] Layar chat global telah dibersihkan oleh %s.", adminName);
+    SendClientMessageToAll(COLOR_ADMIN, notice);
+    Db_AuditLog("admin", "clearallchat", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, "Membersihkan layar chat global");
+    return 1;
+}

@@ -154,6 +154,11 @@ CMD:o(playerid, const params[])
         return 1;
     }
     if (RpChat_BlockIfMuted(playerid)) return 1;
+    if (gAdminOocDisabled && Admin_GetLevel(playerid) < 1)
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "[OOC] Chat Global OOC (/o) sedang dinonaktifkan sementara oleh admin.");
+        return 1;
+    }
     if (params[0] == '\0')
     {
         SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /o [pesan OOC global]");

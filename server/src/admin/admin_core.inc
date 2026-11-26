@@ -18,6 +18,9 @@ forward AdminMod_ExecuteClearWarnsNow(adminid, targetid, targetUserId, targetCha
 forward AdminMod_ExecuteOfflineBanNow(adminid, const username[], durationMinutes, const reason[]);
 forward AdminMod_ExecuteBanIpNow(adminid, const ipAddr[], durationMinutes, const reason[]);
 forward AdminMod_ExecuteUnbanIpNow(adminid, const ipAddr[], const reason[]);
+forward AdminWorld_ExecuteHealAllNow(adminid, const reason[]);
+forward AdminWorld_DisableDutyTools(playerid);
+forward AdminWorld_SaveBackPos(playerid);
 forward AdminPanel_ForceClose(playerid, const reason[]);
 forward AdminPanel_SendFeedback(playerid, bool:ok, const message[]);
 forward AdminPanel_SendInit(playerid);
@@ -421,7 +424,8 @@ stock Admin_SetDuty(playerid, bool:enable, bool:silent = false)
         new rankName[33], rpName[MAX_PLAYER_NAME + 1], labelText[128];
         Admin_GetRankName(Admin_GetLevel(playerid), rankName, sizeof(rankName));
         Player_GetRpName(playerid, rpName, sizeof(rpName));
-        format(labelText, sizeof(labelText), "[ON DUTY - %s]\n%s (ID: %d)", rankName, rpName, playerid);
+        format(labelText, sizeof(labelText), "[ON DUTY - %s]%s\n%s (ID: %d)",
+            rankName, gAdminState[playerid][asGodMode] ? " [GOD]" : "", rpName, playerid);
 
         gAdminState[playerid][asDuty] = true;
         gAdminState[playerid][asDutyLabel] = CreateDynamic3DTextLabel(labelText, COLOR_ADMIN_DUTY, 0.0, 0.0, 0.35, 25.0, playerid, INVALID_VEHICLE_ID, 1);
@@ -438,6 +442,7 @@ stock Admin_SetDuty(playerid, bool:enable, bool:silent = false)
     }
     else
     {
+        AdminWorld_DisableDutyTools(playerid);
         if (!gAdminState[playerid][asDuty])
         {
             Admin_DestroyDutyLabel(playerid);
@@ -484,6 +489,7 @@ public Admin_OnLevelChanged(playerid, oldLevel, newLevel)
 
     if (newLevel < 1)
     {
+        AdminWorld_DisableDutyTools(playerid);
         if (gAdminState[playerid][asDuty])
         {
             Admin_SetDuty(playerid, false, true);
@@ -498,6 +504,10 @@ public Admin_OnLevelChanged(playerid, oldLevel, newLevel)
     }
     else if (newLevel != oldLevel)
     {
+        if (newLevel < gAdminActionMinLevel[ACT_GOD_MODE])
+        {
+            gAdminState[playerid][asGodMode] = false;
+        }
         if (newLevel < gAdminActionMinLevel[ACT_AHIDE_STAFF])
         {
             gPlayer[playerid][pAdminHidden] = false;
@@ -538,8 +548,13 @@ public Admin_OnCharacterReset(playerid)
         return 1;
     }
     Admin_ClearConfirm(playerid);
+    AdminWorld_DisableDutyTools(playerid);
     Admin_DestroyDutyLabel(playerid);
     gAdminState[playerid][asDuty] = false;
+    gAdminState[playerid][asGodMode] = false;
+    gAdminState[playerid][asWaypointTp] = false;
+    gAdminState[playerid][asPlayerIdsOn] = false;
+    gAdminState[playerid][asHasBackPos] = false;
     gAdminState[playerid][asFrozen] = false;
     gAdminState[playerid][asJailed] = false;
     gAdminState[playerid][asJailRemSec] = 0;
@@ -680,6 +695,11 @@ public OnAdminDbRoleChecked(playerid, seq)
         AdminMod_ExecuteUnbanIpNow(playerid, auxStr, reason);
         return 1;
     }
+    if (kind == ADMIN_PEND_HEAL_ALL)
+    {
+        AdminWorld_ExecuteHealAllNow(playerid, reason);
+        return 1;
+    }
 
     // Validasi ulang target online (anti slot-reuse selama query async berlangsung)
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid)
@@ -743,7 +763,7 @@ public OnAdminDbRoleChecked(playerid, seq)
         {
             AdminMod_ExecuteClearWarnsNow(playerid, targetid, targetUserId, targetCharId, reason);
         }
-        case ADMIN_PEND_NONE, ADMIN_PEND_BAN_OFFLINE, ADMIN_PEND_BAN_IP, ADMIN_PEND_UNBAN_IP:
+        case ADMIN_PEND_NONE, ADMIN_PEND_BAN_OFFLINE, ADMIN_PEND_BAN_IP, ADMIN_PEND_UNBAN_IP, ADMIN_PEND_HEAL_ALL:
         {
             return 1;
         }

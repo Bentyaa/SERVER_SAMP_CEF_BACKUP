@@ -29,6 +29,7 @@
 #include "commands/rp_chat.inc"
 #include "commands/admin_cmds.inc"
 #include "admin/admin_moderation.inc"
+#include "admin/admin_world.inc"
 #include "admin/admin_panel.inc"
 
 new gHudTimer = -1;
@@ -61,6 +62,7 @@ public OnGameModeInit()
 
     Inv_InitCatalogDefaults();
     Admin_InitAll();
+    AdminWorld_Init();
     gAdminServerStartTick = GetTickCount();
     Db_Init();
     Econ_DbInit();
@@ -117,6 +119,7 @@ public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
     AdminPanel_ForceClose(playerid, "Disconnect");
+    AdminWorld_DisableDutyTools(playerid);
     Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target terputus dari server; spectate dihentikan otomatis.");
     Player_RemoveConnected(playerid);
     if (gPlayer[playerid][pLoggedIn])
@@ -266,6 +269,23 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     return 1;
 }
 
+public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
+{
+    AdminWorld_OnClickMap(playerid, fX, fY, fZ);
+    return 1;
+}
+
+public OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodypart)
+{
+    #pragma unused issuerid, amount, weaponid, bodypart
+    if (gAdminState[playerid][asGodMode] && Admin_IsDuty(playerid))
+    {
+        SetPlayerHealth(playerid, 100.0);
+        gPlayer[playerid][pHealth] = 100.0;
+    }
+    return 1;
+}
+
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     #pragma unused newstate, oldstate
@@ -290,6 +310,7 @@ public OnHudTick()
         }
     }
     Admin_SpectateTick();
+    AdminWorld_Tick();
     return 1;
 }
 

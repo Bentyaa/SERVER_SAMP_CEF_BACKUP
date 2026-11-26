@@ -147,10 +147,10 @@ CMD:ahelp(playerid, const params[])
     format(hdr, sizeof(hdr), "=== Daftar Perintah Admin (%s — Level %d) ===", rankName, Admin_GetLevel(playerid));
     SendClientMessage(playerid, COLOR_ADMIN, hdr);
     SendClientMessage(playerid, COLOR_INFO, "[Publik Lv 0] /admins");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /awarn, /mute, /unmute, /ajail, /kick, /goto, /gethere, /revive");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (maks 24 jam), /unban (ban sendiri), /unwarn, /owarn, /jail, /unjail, /ojail, /checkakun, /ostats, /sethp, /setneeds, /beriitem, /gotoatm");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban & /oban (maks 14 hari), /unban (semua)");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /addatm, /delatm, /paydaynow");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /awarn, /mute, /unmute, /ajail, /kick, /goto, /gotols, /gotosf, /gethere, /revive, /ntag");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (<=24 jam), /unban (sendiri), /unwarn, /owarn, /jail, /unjail, /ojail, /gotoco, /sendto, /sendtoplayer, /afix, /dveh, /ann, /annp, /togooc, /checkakun, /ostats, /sethp, /setneeds, /beriitem, /gotoatm");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban & /oban (<=14 hari), /unban (semua), /settime, /setweather, /clearallchat");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /healall, /addatm, /delatm, /paydaynow");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 5 Owner (users.role=5)] /setmoney, /givemoney, /makeadmin, /getip, /aka, /akaip");
     return 1;
 }
@@ -444,6 +444,7 @@ CMD:goto(playerid, const params[])
         return 1;
     }
 
+    AdminWorld_SaveBackPos(playerid);
     new Float:x, Float:y, Float:z;
     GetPlayerPos(targetid, x, y, z);
     SetPlayerInterior(playerid, GetPlayerInterior(targetid));

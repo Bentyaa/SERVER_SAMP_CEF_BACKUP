@@ -64,6 +64,9 @@ stock CefBridge_Init()
     CEF_RegisterEvent("admin:req_bans", "OnCefAdminReqBans", Argument_String, Argument_String, Argument_Integer);
     CEF_RegisterEvent("admin:unban", "OnCefAdminUnban", Argument_Integer, Argument_String);
     CEF_RegisterEvent("admin:req_logs", "OnCefAdminReqLogs", Argument_String, Argument_String, Argument_String, Argument_Integer);
+    CEF_RegisterEvent("admin:main_action", "OnCefAdminMainAction", Argument_String, Argument_String);
+    CEF_RegisterEvent("admin:announce", "OnCefAdminAnnounce", Argument_String, Argument_String);
+    CEF_RegisterEvent("admin:req_announcements", "OnCefAdminReqAnnouncements");
 
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
