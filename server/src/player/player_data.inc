@@ -3,6 +3,9 @@
 #endif
 #define _SRC_PLAYER_DATA_INC
 
+forward Econ_ResetPlayer(playerid);
+forward Econ_GetPaydayMinutes(playerid);
+
 enum E_PLAYER_DATA
 {
     pUserId,
@@ -26,6 +29,7 @@ enum E_PLAYER_DATA
     bool:pHudSettingsOpen,
     bool:pInvOpen,
     bool:pCreditsOpen,
+    bool:pBankOpen,
     pGender,
     pBirthdate[16],
     pOrigin[48],
@@ -160,6 +164,7 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pLastHudBank] = -999999999;
     gPlayer[playerid][pLastHudInVeh] = false;
     gPlayer[playerid][pLastHudSpeed] = -1;
+    Econ_ResetPlayer(playerid);
 }
 
 stock Player_ResetData(playerid)
@@ -180,6 +185,7 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pHudSettingsOpen] = false;
     gPlayer[playerid][pInvOpen] = false;
     gPlayer[playerid][pCreditsOpen] = false;
+    gPlayer[playerid][pBankOpen] = false;
 
     Player_ResetCharacterState(playerid);
 }
@@ -278,13 +284,13 @@ stock Player_Save(playerid)
         }
     }
 
+    // Catatan ekonomi: cash, bank, dan payday_accrued TIDAK ditulis dari Player_Save
+    // agar tidak pernah menimpa transaksi atomik di gEconDbHandle.
     new query[640];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "UPDATE characters SET skin=%d, cash=%d, bank=%d, health=%f, armour=%f, hunger=%d, thirst=%d, stress=%d, knocked_down=%d, level=%d, playtime_sec=%d, pos_x=%f, pos_y=%f, pos_z=%f, pos_a=%f, interior=%d, virtual_world=%d WHERE id=%d",
+        "UPDATE characters SET skin=%d, health=%f, armour=%f, hunger=%d, thirst=%d, stress=%d, knocked_down=%d, level=%d, playtime_sec=%d, payday_minutes=%d, pos_x=%f, pos_y=%f, pos_z=%f, pos_a=%f, interior=%d, virtual_world=%d WHERE id=%d",
         gPlayer[playerid][pSkin],
-        gPlayer[playerid][pCash],
-        gPlayer[playerid][pBank],
         gPlayer[playerid][pHealth],
         gPlayer[playerid][pArmour],
         gPlayer[playerid][pHunger],
@@ -293,6 +299,7 @@ stock Player_Save(playerid)
         gPlayer[playerid][pKnockedDown] ? 1 : 0,
         gPlayer[playerid][pLevel],
         gPlayer[playerid][pPlaytimeSec],
+        Econ_GetPaydayMinutes(playerid),
         gPlayer[playerid][pPosX],
         gPlayer[playerid][pPosY],
         gPlayer[playerid][pPosZ],

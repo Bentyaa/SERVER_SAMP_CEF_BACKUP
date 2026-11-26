@@ -202,10 +202,10 @@ public OnCefCharSelect(playerid, browserid, charId)
     }
 
     gPlayer[playerid][pCharPending] = true;
-    new query[384];
+    new query[448];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT id, name, gender, birthdate, origin, skin, cash, bank, health, armour, hunger, thirst, stress, knocked_down, level, playtime_sec, pos_x, pos_y, pos_z, pos_a, interior, virtual_world FROM characters WHERE id=%d AND user_id=%d LIMIT 1",
+        "SELECT id, name, gender, birthdate, origin, skin, cash, bank, bank_account, payday_minutes, payday_accrued, health, armour, hunger, thirst, stress, knocked_down, level, playtime_sec, pos_x, pos_y, pos_z, pos_a, interior, virtual_world FROM characters WHERE id=%d AND user_id=%d LIMIT 1",
         charId, gPlayer[playerid][pUserId]
     );
     mysql_tquery(gDbHandle, query, "OnCharSelectedLoaded", "i", playerid);
@@ -238,6 +238,27 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "skin", gPlayer[playerid][pSkin]);
     cache_get_value_name_int(0, "cash", gPlayer[playerid][pCash]);
     cache_get_value_name_int(0, "bank", gPlayer[playerid][pBank]);
+    cache_get_value_name_int(0, "payday_minutes", gEconPlayer[playerid][epPaydayMinutes]);
+    cache_get_value_name_int(0, "payday_accrued", gEconPlayer[playerid][epPaydayAccrued]);
+
+    new bool:accIsNull = false;
+    new loadedAcc[17];
+    loadedAcc[0] = '\0';
+    cache_is_value_name_null(0, "bank_account", accIsNull);
+    if (!accIsNull)
+    {
+        cache_get_value_name(0, "bank_account", loadedAcc, sizeof(loadedAcc));
+    }
+    if (Econ_IsValidAccountNumber(loadedAcc))
+    {
+        format(gEconPlayer[playerid][epBankAccount], 17, "%s", loadedAcc);
+    }
+    else
+    {
+        // Cadangan saat karakter dimuat jika bank_account NULL/kosong (async & aman duplikat)
+        gEconPlayer[playerid][epBankAccount][0] = '\0';
+        Econ_AssignCharAccountAsync(gPlayer[playerid][pCharId], playerid, gEconPlayer[playerid][epSessionSeq], 0);
+    }
     cache_get_value_name_float(0, "health", gPlayer[playerid][pHealth]);
     cache_get_value_name_float(0, "armour", gPlayer[playerid][pArmour]);
     cache_get_value_name_int(0, "hunger", gPlayer[playerid][pHunger]);
@@ -279,7 +300,7 @@ public OnCharSelectedLoaded(playerid)
     new welcome[128];
     format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s!", rpName);
     SendClientMessage(playerid, COLOR_SUCCESS, welcome);
-    SendClientMessage(playerid, COLOR_INFO, "Perintah dasar: /tas, /stats, /me, /do, /b, /o, /pm, /gantikarakter, /hudsettings.");
+    SendClientMessage(playerid, COLOR_INFO, "Perintah dasar: /tas, /atm, /payday, /stats, /me, /do, /b, /o, /pm, /gantikarakter, /hudsettings.");
     return 1;
 }
 
@@ -410,6 +431,9 @@ public OnCharCreateInserted(playerid)
         return 1;
     }
 
+    // Tugaskan nomor rekening bank 8 digit unik (10000000 + id, async & aman duplikat)
+    Econ_AssignCharAccountAsync(charId, INVALID_PLAYER_ID, 0, 0);
+
     // Berikan starter items langsung di DB untuk karakter baru (2x Air Mineral, 1x Nasi Goreng)
     new invQ[256];
     mysql_format(
@@ -463,6 +487,7 @@ CMD:gantikarakter(playerid, const params[])
     }
 
     Player_Save(playerid);
+    Bank_Close(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseCredits(playerid);
     CefBridge_CloseHud(playerid);

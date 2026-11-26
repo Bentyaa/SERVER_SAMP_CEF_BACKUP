@@ -82,6 +82,24 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
     return 1;
 }
 
+public Hud_SendToast(playerid, const tone[], const title[], const message[], durationMs)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:toast",
+            CEF_STR(tone), CEF_STR(title), CEF_STR(message), CEF_INT(durationMs));
+        return 1;
+    }
+    new fallback[144];
+    format(fallback, sizeof(fallback), "[%s] %s", title, message);
+    SendClientMessage(playerid, !strcmp(tone, "error", true) ? COLOR_ERROR : COLOR_INFO, fallback);
+    return 0;
+}
+
 forward OnCefHudPageReady(playerid, browserid);
 public OnCefHudPageReady(playerid, browserid)
 {

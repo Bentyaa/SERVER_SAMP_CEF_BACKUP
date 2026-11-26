@@ -37,10 +37,10 @@ CMD:ahelp(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki akses admin.");
         return 1;
     }
-    SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Perintah Admin (M1) ===");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+] /kick, /goto, /gethere, /revive");
+    SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Perintah Admin (M1 + Ekonomi) ===");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+] /kick, /goto, /gethere, /revive, /gotoatm");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 2+] /ban, /sethp, /setneeds, /beriitem");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+] /setmoney, /givemoney");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+] /setmoney, /givemoney, /addatm, /delatm, /paydaynow");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 5 / RCON] /makeadmin");
     return 1;
 }
@@ -279,24 +279,13 @@ CMD:setmoney(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
         return 1;
     }
-    if (amount < 0 || amount > 100000000)
+    if (amount < 0 || amount > ECON_MAX_BALANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Jumlah uang harus antara 0 hingga 100.000.000.");
+        SendClientMessage(playerid, COLOR_ERROR, "Jumlah uang harus antara 0 hingga 1.000.000.000.");
         return 1;
     }
 
-    gPlayer[targetid][pCash] = amount;
-    Player_ApplyMoney(targetid);
-    Hud_SyncPlayer(targetid, false);
-    Player_Save(targetid);
-
-    new summary[128], msg[128], targetName[MAX_PLAYER_NAME + 1];
-    Player_GetRpName(targetid, targetName, sizeof(targetName));
-    format(summary, sizeof(summary), "Set uang tunai %s menjadi $%d", targetName, amount);
-    Db_AuditLog("admin", "setmoney", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
-
-    format(msg, sizeof(msg), "[ADMIN] Uang tunai %s diatur menjadi $%d.", targetName, amount);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    Econ_AdminSetCash(playerid, targetid, amount, "Admin /setmoney");
     return 1;
 }
 
@@ -319,25 +308,13 @@ CMD:givemoney(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
         return 1;
     }
-    if (delta == 0 || delta < -50000000 || delta > 50000000)
+    if (delta == 0 || delta < -ECON_MAX_TX_AMOUNT || delta > ECON_MAX_TX_AMOUNT)
     {
         SendClientMessage(playerid, COLOR_ERROR, "Jumlah perubahan uang tidak valid.");
         return 1;
     }
 
-    gPlayer[targetid][pCash] += delta;
-    if (gPlayer[targetid][pCash] < 0) gPlayer[targetid][pCash] = 0;
-    Player_ApplyMoney(targetid);
-    Hud_SyncPlayer(targetid, false);
-    Player_Save(targetid);
-
-    new summary[128], msg[128], targetName[MAX_PLAYER_NAME + 1];
-    Player_GetRpName(targetid, targetName, sizeof(targetName));
-    format(summary, sizeof(summary), "Give uang tunai %s sebesar %d (total $%d)", targetName, delta, gPlayer[targetid][pCash]);
-    Db_AuditLog("admin", "givemoney", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
-
-    format(msg, sizeof(msg), "[ADMIN] Uang tunai %s berubah %+d (sekarang $%d).", targetName, delta, gPlayer[targetid][pCash]);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    Econ_AdminGiveCash(playerid, targetid, delta, "Admin /givemoney");
     return 1;
 }
 
