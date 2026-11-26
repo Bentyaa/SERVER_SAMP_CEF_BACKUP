@@ -27,10 +27,14 @@ forward AdminTools_ExecuteSetLevelNow(adminid, targetid, targetUserId, targetCha
 forward AdminTools_ExecuteChangeNameNow(adminid, targetid, targetUserId, targetCharId, const newName[], const reason[]);
 forward AdminTools_ExecuteScheduleMtNow(adminid, minutes, const reason[]);
 forward AdminTools_ExecuteDemoteOfflineNow(adminid, const username[], const reason[]);
+forward AdminTools_ExecuteSetCharSlotNow(adminid, targetid, targetUserId, targetCharId, newSlots, const reason[]);
 forward AdminTools_SecondTick();
+forward AdminReports_CheckTimeoutTick();
 forward AdminPanel_ForceClose(playerid, const reason[]);
 forward AdminPanel_SendFeedback(playerid, bool:ok, const message[]);
 forward AdminPanel_SendInit(playerid);
+forward AdminPanel_SendPlayers(playerid);
+forward AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId);
 forward Admin_StopSpectate(playerid, const notifyMsg[], bool:silent);
 forward Admin_StopSpectatorsOf(targetid, const reason[]);
 forward OnAdminRanksLoaded();
@@ -319,8 +323,8 @@ stock bool:Admin_CheckRateLimit(playerid, E_ADMIN_RL_BUCKET:bucket, const action
     {
         new remSec = ((cooldownMs - (now - lastTick)) + 999) / 1000;
         new msg[128];
-        format(msg, sizeof(msg), "[ADMIN] Tunggu %d detik sebelum menjalankan '%s' lagi.", remSec, actionLabel);
-        SendClientMessage(playerid, COLOR_WARNING, msg);
+        format(msg, sizeof(msg), "Tunggu %d detik sebelum menjalankan '%s' lagi.", remSec, actionLabel);
+        Hud_Notify(playerid, "warning", "Batas Laju", msg, 3500);
 
         if (gAdminState[playerid][asRlWindowTick] == 0 || (now - gAdminState[playerid][asRlWindowTick]) > ADMIN_RL_WINDOW_MS)
         {
@@ -397,10 +401,9 @@ stock bool:Admin_ConsumeOrArmConfirm(playerid, E_ADMIN_PENDING_KIND:kind, target
     format(gAdminState[playerid][asConfirmReason], ADMIN_REASON_MAX_LEN + 1, "%s", reason);
     gAdminState[playerid][asConfirmExpiresTick] = now + ADMIN_CONFIRM_TTL_MS;
 
-    new msg[192];
-    format(msg, sizeof(msg), "[KONFIRMASI 2 LANGKAH] %s", summaryPrompt);
-    SendClientMessage(playerid, COLOR_WARNING, msg);
-    SendClientMessage(playerid, COLOR_INFO, "Ulangi perintah yang sama persis dalam 30 detik untuk mengeksekusi.");
+    new msg[224];
+    format(msg, sizeof(msg), "%s — Ulangi perintah yang sama dalam 30 detik untuk konfirmasi.", summaryPrompt);
+    Hud_Notify(playerid, "warning", "Konfirmasi 2 Langkah", msg, 6500);
     return false;
 }
 
@@ -815,6 +818,10 @@ public OnAdminDbRoleChecked(playerid, seq)
         case ADMIN_PEND_CHANGENAME:
         {
             AdminTools_ExecuteChangeNameNow(playerid, targetid, targetUserId, targetCharId, auxStr, reason);
+        }
+        case ADMIN_PEND_SETCHARSLOT:
+        {
+            AdminTools_ExecuteSetCharSlotNow(playerid, targetid, targetUserId, targetCharId, param, reason);
         }
         case ADMIN_PEND_NONE, ADMIN_PEND_BAN_OFFLINE, ADMIN_PEND_BAN_IP, ADMIN_PEND_UNBAN_IP, ADMIN_PEND_HEAL_ALL, ADMIN_PEND_SCHEDULEMT, ADMIN_PEND_DEMOTE_OFF:
         {

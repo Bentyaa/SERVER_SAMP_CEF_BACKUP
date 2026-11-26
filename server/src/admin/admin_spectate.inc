@@ -69,32 +69,32 @@ stock bool:Admin_StartSpectate(adminid, targetid)
     if (!Admin_HasActionPerm(adminid, ACT_SPECTATE))
     {
         Admin_LogAuthDenied(adminid, "spectate", targetid);
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin spectate (min. Helper / Level 1).");
+        Hud_Notify(adminid, "error", "Spectate", "Anda tidak memiliki izin spectate (min. Helper / Level 1).", 4000);
         return false;
     }
     if (gPlayer[adminid][pKnockedDown])
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Tidak dapat spectate saat sedang pingsan.");
+        Hud_Notify(adminid, "error", "Spectate", "Tidak dapat spectate saat sedang pingsan.", 4000);
         return false;
     }
     if (AdminNoClip_IsActive(adminid))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Matikan mode NoClip (/noclip) terlebih dahulu sebelum memulai spectate.");
+        Hud_Notify(adminid, "error", "Spectate", "Matikan mode NoClip (/noclip) terlebih dahulu sebelum memulai spectate.", 4000);
         return false;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(adminid, "error", "Spectate", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return false;
     }
     if (targetid == adminid)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak dapat men-spectate diri sendiri.");
+        Hud_Notify(adminid, "error", "Spectate", "Anda tidak dapat men-spectate diri sendiri.", 4000);
         return false;
     }
     if (gAdminState[targetid][pAdminSpectating])
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target sedang dalam mode spectate.");
+        Hud_Notify(adminid, "error", "Spectate", "Target sedang dalam mode spectate.", 4000);
         return false;
     }
 
@@ -132,8 +132,8 @@ stock bool:Admin_StartSpectate(adminid, targetid)
     Db_AuditLog("admin", "spectate_start", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[SPECTATE] Memantau %s (ID: %d). Ketik /spec off atau buka /tx untuk berhenti.", targetName, targetid);
-    SendClientMessage(adminid, COLOR_INFO, msg);
+    format(msg, sizeof(msg), "Memantau %s (ID: %d). Ketik /spec off atau buka /tx untuk berhenti.", targetName, targetid);
+    Hud_Notify(adminid, "info", "Spectate Aktif", msg, 5000);
     return true;
 }
 
@@ -177,7 +177,7 @@ public Admin_StopSpectate(playerid, const notifyMsg[], bool:silent)
 
         if (!silent && notifyMsg[0] != '\0')
         {
-            SendClientMessage(playerid, COLOR_INFO, notifyMsg);
+            Hud_Notify(playerid, "info", "Spectate", notifyMsg, 4500);
         }
         if (gPlayer[playerid][pAdminPanelOpen])
         {

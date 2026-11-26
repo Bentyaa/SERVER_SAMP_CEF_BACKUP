@@ -341,9 +341,8 @@ public OnCharSelectedLoaded(playerid)
     new rpName[MAX_PLAYER_NAME + 1];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
     new welcome[128];
-    format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s!", rpName);
-    SendClientMessage(playerid, COLOR_SUCCESS, welcome);
-    SendClientMessage(playerid, COLOR_INFO, "Perintah dasar: /tas, /atm, /payday, /stats, /me, /do, /b, /o, /pm, /gantikarakter, /hudsettings.");
+    format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s! Gunakan /tas, /atm, /report, /ask.", rpName);
+    Hud_Notify(playerid, "success", "Kota Impian Roleplay", welcome, 5500);
     return 1;
 }
 
@@ -518,36 +517,42 @@ CMD:gantikarakter(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pAccountAuthed])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda belum masuk dengan akun database.");
+        Hud_Notify(playerid, "error", "Ganti Karakter", "Anda belum masuk dengan akun database.", 4000);
+        return 1;
+    }
+    if (gPlayer[playerid][pMaxChars] <= 1 && Admin_GetLevel(playerid) < 1)
+    {
+        Hud_Notify(playerid, "warning", "Batas Karakter", "Akun Anda hanya memiliki 1 slot karakter. Fitur /gantikarakter hanya untuk akun dengan izin multi-karakter.", 5500);
         return 1;
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat ganti karakter saat sedang pingsan.");
+        Hud_Notify(playerid, "error", "Ganti Karakter", "Tidak dapat ganti karakter saat sedang pingsan.", 4000);
         return 1;
     }
     if (Admin_IsSpectating(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Hentikan mode spectate (/spec off) terlebih dahulu sebelum ganti karakter.");
+        Hud_Notify(playerid, "error", "Ganti Karakter", "Hentikan mode spectate (/spec off) terlebih dahulu sebelum ganti karakter.", 4500);
         return 1;
     }
     if (AdminNoClip_IsActive(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Matikan mode NoClip (/noclip) terlebih dahulu sebelum ganti karakter.");
+        Hud_Notify(playerid, "error", "Ganti Karakter", "Matikan mode NoClip (/noclip) terlebih dahulu sebelum ganti karakter.", 4500);
         return 1;
     }
     if (gEconPlayer[playerid][epTxBusy])
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Tunggu transaksi keuangan Anda selesai sebelum ganti karakter.");
+        Hud_Notify(playerid, "warning", "Ganti Karakter", "Tunggu transaksi keuangan Anda selesai sebelum ganti karakter.", 4000);
         return 1;
     }
     if (!Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Fitur ganti karakter memerlukan koneksi MySQL aktif.");
+        Hud_Notify(playerid, "error", "Ganti Karakter", "Fitur ganti karakter memerlukan koneksi MySQL aktif.", 4000);
         return 1;
     }
 
     AdminPanel_ForceClose(playerid, "Beralih ke pemilihan karakter.");
+    CefBridge_CloseTicket(playerid);
     Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target beralih ke pemilihan karakter; spectate dihentikan otomatis.");
 
     Player_Save(playerid);

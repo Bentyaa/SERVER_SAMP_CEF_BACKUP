@@ -158,7 +158,7 @@ public OnAuthRegisterHashed(playerid, hashid)
     mysql_format(
         gDbHandle, query, sizeof(query),
         "INSERT INTO users (username, password_hash, role, max_chars) VALUES ('%e', '%e', 0, %d)",
-        gPendingUsername[playerid], hash, MAX_CHARS_PER_ACCOUNT
+        gPendingUsername[playerid], hash, DEFAULT_PLAYER_MAX_CHARS
     );
     mysql_tquery(gDbHandle, query, "OnAuthUserInserted", "i", playerid);
     return 1;
@@ -182,7 +182,7 @@ public OnAuthUserInserted(playerid)
 
     gPlayer[playerid][pUserId] = userId;
     gPlayer[playerid][pAdminLevel] = 0;
-    gPlayer[playerid][pMaxChars] = MAX_CHARS_PER_ACCOUNT;
+    gPlayer[playerid][pMaxChars] = DEFAULT_PLAYER_MAX_CHARS;
     format(gPlayer[playerid][pAccountName], MAX_PLAYER_NAME + 1, "%s", gPendingUsername[playerid]);
     gPlayer[playerid][pAccountAuthed] = true;
 
@@ -283,7 +283,7 @@ public OnAuthLoginFetched(playerid)
 
     if (maxChars < 1 || maxChars > MAX_CHARS_PER_ACCOUNT)
     {
-        maxChars = MAX_CHARS_PER_ACCOUNT;
+        maxChars = DEFAULT_PLAYER_MAX_CHARS;
     }
 
     gPendingUserId[playerid] = userId;

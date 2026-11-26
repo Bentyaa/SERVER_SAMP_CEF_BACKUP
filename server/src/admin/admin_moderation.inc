@@ -19,7 +19,7 @@ forward OnAdminUnwarnLookup(adminid, seq, bool:fromPanel, const reason[]);
 forward OnAdminAwarnLoaded(adminid, seq, const targetName[]);
 forward OnAdminOfflineBanLookup(adminid, seq, durationMinutes, const reason[]);
 forward OnAdminOfflineWarnLookup(adminid, seq, const reason[]);
-forward OnAdminOfflineJailLookup(adminid, seq, minutes, const reason[]);
+forward OnAdminOfflineJailLookup(adminid, seq, totalSeconds, const reason[]);
 forward OnAdminViewIdsUserLoaded(adminid, seq, targetid, targetUserId, targetCharId);
 forward OnAdminViewIdsAltsLoaded(adminid, seq, targetid, targetUserId, targetCharId, const discordId[], const joinDate[], const liveIp[], const liveSerial[]);
 forward OnAdminAkaLoaded(adminid, seq, const headerLabel[]);
@@ -82,7 +82,104 @@ public OnAdminConnectBanChecked(playerid, seq)
 
 // =========================================================================
 // 2. Pembantu Jail & Mute (1 Sumber Waktu DB — Nol gettime() Pawn)
+//    Mendukung durasi kustom menit & detik (DATE_ADD(NOW(), INTERVAL %d SECOND))
 // =========================================================================
+stock AdminMod_FormatDurationSec(totalSec, dest[], len)
+{
+    if (totalSec <= 0)
+    {
+        format(dest, len, "0 detik");
+        return;
+    }
+    new hrs = totalSec / 3600;
+    new mins = (totalSec % 3600) / 60;
+    new secs = totalSec % 60;
+    if (hrs > 0)
+    {
+        if (mins > 0 && secs > 0) format(dest, len, "%d jam %d mnt %d dtk", hrs, mins, secs);
+        else if (mins > 0) format(dest, len, "%d jam %d menit", hrs, mins);
+        else if (secs > 0) format(dest, len, "%d jam %d detik", hrs, secs);
+        else format(dest, len, "%d jam", hrs);
+    }
+    else if (mins > 0)
+    {
+        if (secs > 0) format(dest, len, "%d menit %d detik", mins, secs);
+        else format(dest, len, "%d menit", mins);
+    }
+    else
+    {
+        format(dest, len, "%d detik", secs);
+    }
+}
+
+stock bool:AdminMod_ParseDurationSeconds(const token[], &outSec)
+{
+    outSec = 0;
+    new clean[28];
+    if (!Admin_SanitizeText(token, clean, sizeof(clean), 1, 24))
+    {
+        return false;
+    }
+
+    new len = strlen(clean);
+    new i = 0;
+    new total = 0;
+    new bool:hasUnit = false;
+
+    while (i < len)
+    {
+        if (clean[i] < '0' || clean[i] > '9')
+        {
+            return false;
+        }
+        new num = 0;
+        new digits = 0;
+        while (i < len && clean[i] >= '0' && clean[i] <= '9')
+        {
+            num = num * 10 + (clean[i] - '0');
+            digits++;
+            i++;
+            if (digits > 6) return false;
+        }
+        if (i >= len)
+        {
+            if (hasUnit) return false;
+            total += num * 60;
+            break;
+        }
+
+        new uStart = i;
+        while (i < len && ((clean[i] >= 'a' && clean[i] <= 'z') || (clean[i] >= 'A' && clean[i] <= 'Z')))
+        {
+            i++;
+        }
+        new unit[12];
+        strmid(unit, clean, uStart, i, sizeof(unit));
+        hasUnit = true;
+
+        if (!strcmp(unit, "j", true) || !strcmp(unit, "h", true) || !strcmp(unit, "jam", true))
+        {
+            total += num * 3600;
+        }
+        else if (!strcmp(unit, "m", true) || !strcmp(unit, "min", true) || !strcmp(unit, "mnt", true) || !strcmp(unit, "menit", true))
+        {
+            total += num * 60;
+        }
+        else if (!strcmp(unit, "d", true) || !strcmp(unit, "s", true) || !strcmp(unit, "dtk", true) || !strcmp(unit, "detik", true) || !strcmp(unit, "sec", true))
+        {
+            total += num;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    if (total <= 0) return false;
+    outSec = total;
+    return true;
+}
+
 stock AdminMod_ApplyJailPosition(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
@@ -131,8 +228,7 @@ stock AdminMod_ReleaseFromJail(playerid, bool:notifyPlayer)
 
     if (notifyPlayer)
     {
-        SendClientMessage(playerid, COLOR_SUCCESS, "[JAIL] Masa hukuman penjara admin Anda telah selesai. Anda dibebaskan di depan LSPD.");
-        Hud_SendToast(playerid, "success", "Bebas Penjara", "Masa hukuman penjara admin telah berakhir.", 4500);
+        Hud_Notify(playerid, "success", "Bebas Penjara", "Masa hukuman penjara admin telah selesai. Anda dibebaskan di depan LSPD.", 5000);
     }
     return 1;
 }
@@ -158,8 +254,7 @@ stock AdminMod_ClearMuteState(playerid, bool:notifyPlayer)
 
     if (notifyPlayer)
     {
-        SendClientMessage(playerid, COLOR_SUCCESS, "[MUTE] Masa pembisuan Anda telah berakhir. Anda dapat berbicara kembali.");
-        Hud_SendToast(playerid, "success", "Mute Berakhir", "Anda kini dapat menggunakan chat kembali.", 4000);
+        Hud_Notify(playerid, "success", "Mute Berakhir", "Masa pembisuan berakhir. Anda kini dapat berbicara kembali.", 4500);
     }
     return 1;
 }
@@ -211,45 +306,53 @@ public OnAdminModSecondTick()
         }
     }
     AdminTools_SecondTick();
+
+    static sReportTimeoutTick = 0;
+    sReportTimeoutTick++;
+    if (sReportTimeoutTick >= 30)
+    {
+        sReportTimeoutTick = 0;
+        AdminReports_CheckTimeoutTick();
+    }
     return 1;
 }
 
 // =========================================================================
-// 3. Aksi Jail / Unjail & Mute / Unmute (Dipakai Chat & Panel /tx)
+// 3. Aksi Jail / Unjail & Mute / Unmute (Durasi Detik + Jam DB)
 // =========================================================================
-stock bool:AdminMod_DoJail(adminid, targetid, minutes, const rawReason[], bool:fromPanel = false)
+stock bool:AdminMod_DoJail(adminid, targetid, totalSeconds, const rawReason[], bool:fromPanel = false)
 {
     if (!Admin_HasActionPerm(adminid, ACT_JAIL))
     {
         Admin_LogAuthDenied(adminid, "jail", targetid);
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin jail (min. Moderator / Level 2).");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Jail", "Anda tidak memiliki izin jail (min. Moderator / Level 2).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Izin jail khusus Moderator (Level 2+).");
         return false;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Jail", "Target tidak ditemukan atau belum masuk kota.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Target tidak ditemukan atau belum masuk kota.");
         return false;
     }
     if (!Admin_CanActOn(adminid, targetid, false))
     {
         Admin_LogHierarchyDenied(adminid, targetid, "jail");
-        SendClientMessage(adminid, COLOR_ERROR, "Tidak dapat memenjarakan diri sendiri atau admin setara/lebih tinggi.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Jail", "Tidak dapat memenjarakan diri sendiri atau admin setara/lebih tinggi.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Tidak dapat memenjarakan diri sendiri atau admin setara/lebih tinggi.");
         return false;
     }
-    if (minutes < 1 || minutes > ADMIN_JAIL_MAX_MIN)
+    if (totalSeconds < ADMIN_JAIL_MIN_SEC || totalSeconds > ADMIN_JAIL_MAX_SEC)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Durasi jail harus antara 1 hingga 1440 menit (24 jam).");
-        if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Durasi jail harus antara 1 hingga 1440 menit.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Jail", "Durasi jail harus antara 10 detik hingga 24 jam (1440 menit).", 4500);
+        if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Durasi jail harus antara 10 detik hingga 24 jam.");
         return false;
     }
 
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan jail wajib diisi minimal 10 karakter.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Jail", "Alasan jail wajib diisi minimal 10 karakter.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Alasan jail wajib diisi minimal 10 karakter.");
         return false;
     }
@@ -261,44 +364,44 @@ stock bool:AdminMod_DoJail(adminid, targetid, minutes, const rawReason[], bool:f
 
     if (Admin_IsSpectating(targetid))
     {
-        Admin_StopSpectate(targetid, "[SPECTATE] Dihentikan karena karakter dimasukkan ke penjara admin.", false);
+        Admin_StopSpectate(targetid, "Dihentikan karena karakter dimasukkan ke penjara admin.", false);
     }
 
     gAdminState[targetid][asJailed] = true;
-    gAdminState[targetid][asJailRemSec] = minutes * 60;
+    gAdminState[targetid][asJailRemSec] = totalSeconds;
     format(gAdminState[targetid][asJailReason], 161, "%s", cleanReason);
 
     if (Db_IsConnected())
     {
         new q[512];
         mysql_format(gDbHandle, q, sizeof(q),
-            "UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), " \
-            "jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d MINUTE)), " \
+            "UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d SECOND), " \
+            "jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d SECOND)), " \
             "jail_reason = '%e', jail_by_user_id = NULLIF(%d, 0) WHERE id = %d",
-            minutes, minutes, cleanReason, gPlayer[adminid][pUserId], gPlayer[targetid][pCharId]);
+            totalSeconds, totalSeconds, cleanReason, gPlayer[adminid][pUserId], gPlayer[targetid][pCharId]);
         mysql_tquery(gDbHandle, q);
     }
 
     AdminMod_ApplyJailPosition(targetid);
 
-    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
-    new summary[224], notice[192], fb[144];
+    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1], durStr[40];
+    new summary[224], notice[192], fb[160];
     Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
+    AdminMod_FormatDurationSec(totalSeconds, durStr, sizeof(durStr));
 
-    format(summary, sizeof(summary), "Jail %s (%s) selama %d menit oleh %s — Alasan: %s",
-        targetName, gPlayer[targetid][pAccountName], minutes, adminName, cleanReason);
+    format(summary, sizeof(summary), "Jail %s (%s) selama %s oleh %s — Alasan: %s",
+        targetName, gPlayer[targetid][pAccountName], durStr, adminName, cleanReason);
     Db_AuditLog("admin", "jail", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(notice, sizeof(notice), "[ADMIN] %s memasukkan %s ke penjara admin selama %d menit. Alasan: %s",
-        adminName, targetName, minutes, cleanReason);
-    SendClientMessageToAll(COLOR_ADMIN, notice);
-    Hud_SendToast(targetid, "danger", "Penjara Admin", cleanReason, 6500);
+    format(notice, sizeof(notice), "%s memasukkan %s ke penjara (%s). Alasan: %s",
+        adminName, targetName, durStr, cleanReason);
+    Hud_NotifyAll("danger", "Penjara Admin", notice, 6000);
 
     if (fromPanel)
     {
-        format(fb, sizeof(fb), "%s (%d) dipenjara selama %d menit (waktu DB).", targetName, targetid, minutes);
+        format(fb, sizeof(fb), "%s (%d) dipenjara selama %s (waktu DB).", targetName, targetid, durStr);
         AdminPanel_SendFeedback(adminid, true, fb);
     }
     return true;
@@ -309,26 +412,26 @@ stock bool:AdminMod_DoUnjail(adminid, targetid, const rawReason[], bool:fromPane
     if (!Admin_HasActionPerm(adminid, ACT_JAIL))
     {
         Admin_LogAuthDenied(adminid, "unjail", targetid);
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin unjail (min. Moderator / Level 2).");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Unjail", "Anda tidak memiliki izin unjail (min. Moderator / Level 2).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Izin unjail khusus Moderator (Level 2+).");
         return false;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Unjail", "Target tidak ditemukan atau belum masuk kota.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Target tidak ditemukan.");
         return false;
     }
     if (!gAdminState[targetid][asJailed])
     {
-        SendClientMessage(adminid, COLOR_INFO, "Target tidak sedang berada di penjara admin.");
+        if (!fromPanel) Hud_Notify(adminid, "info", "Unjail", "Target tidak sedang berada di penjara admin.", 3500);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Target tidak sedang dipenjara.");
         return false;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan unjail wajib diisi minimal 10 karakter.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Unjail", "Alasan unjail wajib diisi minimal 10 karakter.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Alasan unjail wajib diisi minimal 10 karakter.");
         return false;
     }
@@ -349,42 +452,43 @@ stock bool:AdminMod_DoUnjail(adminid, targetid, const rawReason[], bool:fromPane
     Db_AuditLog("admin", "unjail", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] %s dibebaskan dari penjara admin.", targetName);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
-    SendClientMessage(targetid, COLOR_SUCCESS, "[ADMIN] Anda dibebaskan lebih awal dari penjara admin.");
+    format(msg, sizeof(msg), "%s dibebaskan dari penjara admin.", targetName);
+    if (!fromPanel) Hud_Notify(adminid, "success", "Unjail", msg, 4000);
+    Hud_Notify(targetid, "success", "Bebas Penjara", "Anda dibebaskan lebih awal dari penjara admin.", 4500);
     if (fromPanel) AdminPanel_SendFeedback(adminid, true, msg);
     return true;
 }
 
-stock bool:AdminMod_DoMute(adminid, targetid, minutes, const rawReason[], bool:fromPanel = false)
+stock bool:AdminMod_DoMute(adminid, targetid, totalSeconds, const rawReason[], bool:fromPanel = false)
 {
     if (!Admin_HasActionPerm(adminid, ACT_MUTE))
     {
         Admin_LogAuthDenied(adminid, "mute", targetid);
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin mute (min. Helper / Level 1).");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Mute", "Anda tidak memiliki izin mute (min. Helper / Level 1).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Anda tidak memiliki izin mute.");
         return false;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Mute", "Target tidak ditemukan atau belum masuk kota.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Target tidak ditemukan.");
         return false;
     }
     if (!Admin_CanActOn(adminid, targetid, false))
     {
         Admin_LogHierarchyDenied(adminid, targetid, "mute");
-        SendClientMessage(adminid, COLOR_ERROR, "Tidak dapat membisukan diri sendiri atau admin setara/lebih tinggi.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Mute", "Tidak dapat membisukan diri sendiri atau admin setara/lebih tinggi.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Tidak dapat membisukan diri sendiri atau admin setara/lebih tinggi.");
         return false;
     }
 
-    new maxMin = (Admin_GetLevel(adminid) >= 2) ? ADMIN_MUTE_MAX_MIN_LV2 : ADMIN_MUTE_MAX_MIN_LV1;
-    if (minutes < 1 || minutes > maxMin)
+    new maxSec = (Admin_GetLevel(adminid) >= 2) ? ADMIN_MUTE_MAX_SEC_LV2 : ADMIN_MUTE_MAX_SEC_LV1;
+    if (totalSeconds < ADMIN_MUTE_MIN_SEC || totalSeconds > maxSec)
     {
-        new err[128];
-        format(err, sizeof(err), "Batas durasi mute untuk level Anda adalah 1 hingga %d menit.", maxMin);
-        SendClientMessage(adminid, COLOR_ERROR, err);
+        new err[128], maxStr[40];
+        AdminMod_FormatDurationSec(maxSec, maxStr, sizeof(maxStr));
+        format(err, sizeof(err), "Batas durasi mute untuk level Anda adalah 10 detik hingga %s.", maxStr);
+        if (!fromPanel) Hud_Notify(adminid, "error", "Mute", err, 4500);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, err);
         return false;
     }
@@ -392,7 +496,7 @@ stock bool:AdminMod_DoMute(adminid, targetid, minutes, const rawReason[], bool:f
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan mute wajib diisi minimal 10 karakter.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Mute", "Alasan mute wajib diisi minimal 10 karakter.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Alasan mute wajib diisi minimal 10 karakter.");
         return false;
     }
@@ -403,37 +507,37 @@ stock bool:AdminMod_DoMute(adminid, targetid, minutes, const rawReason[], bool:f
     }
 
     gAdminState[targetid][asMuted] = true;
-    gAdminState[targetid][asMuteRemSec] = minutes * 60;
+    gAdminState[targetid][asMuteRemSec] = totalSeconds;
     format(gAdminState[targetid][asMuteReason], 161, "%s", cleanReason);
 
     if (Db_IsConnected())
     {
         new q[512];
         mysql_format(gDbHandle, q, sizeof(q),
-            "UPDATE characters SET mute_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), " \
+            "UPDATE characters SET mute_expires_at = DATE_ADD(NOW(), INTERVAL %d SECOND), " \
             "mute_reason = '%e', mute_by_user_id = NULLIF(%d, 0) WHERE id = %d",
-            minutes, cleanReason, gPlayer[adminid][pUserId], gPlayer[targetid][pCharId]);
+            totalSeconds, cleanReason, gPlayer[adminid][pUserId], gPlayer[targetid][pCharId]);
         mysql_tquery(gDbHandle, q);
     }
 
-    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
-    new summary[224], notice[192], fb[144];
+    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1], durStr[40];
+    new summary[224], notice[192], fb[160];
     Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
+    AdminMod_FormatDurationSec(totalSeconds, durStr, sizeof(durStr));
 
-    format(summary, sizeof(summary), "Mute %s (%s) selama %d menit oleh %s — Alasan: %s",
-        targetName, gPlayer[targetid][pAccountName], minutes, adminName, cleanReason);
+    format(summary, sizeof(summary), "Mute %s (%s) selama %s oleh %s — Alasan: %s",
+        targetName, gPlayer[targetid][pAccountName], durStr, adminName, cleanReason);
     Db_AuditLog("admin", "mute", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(notice, sizeof(notice), "[ADMIN] %s membisukan %s selama %d menit. Alasan: %s",
-        adminName, targetName, minutes, cleanReason);
-    SendClientMessageToAll(COLOR_ADMIN, notice);
-    Hud_SendToast(targetid, "warning", "Chat Dibisukan", cleanReason, 6000);
+    format(notice, sizeof(notice), "%s membisukan %s (%s). Alasan: %s",
+        adminName, targetName, durStr, cleanReason);
+    Hud_NotifyAll("warning", "Mute Admin", notice, 5500);
 
     if (fromPanel)
     {
-        format(fb, sizeof(fb), "%s (%d) dibisukan selama %d menit (waktu DB).", targetName, targetid, minutes);
+        format(fb, sizeof(fb), "%s (%d) dibisukan selama %s (waktu DB).", targetName, targetid, durStr);
         AdminPanel_SendFeedback(adminid, true, fb);
     }
     return true;
@@ -444,26 +548,26 @@ stock bool:AdminMod_DoUnmute(adminid, targetid, const rawReason[], bool:fromPane
     if (!Admin_HasActionPerm(adminid, ACT_MUTE))
     {
         Admin_LogAuthDenied(adminid, "unmute", targetid);
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin unmute (min. Helper / Level 1).");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Unmute", "Anda tidak memiliki izin unmute (min. Helper / Level 1).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Anda tidak memiliki izin unmute.");
         return false;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Unmute", "Target tidak ditemukan atau belum masuk kota.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Target tidak ditemukan.");
         return false;
     }
     if (!gAdminState[targetid][asMuted])
     {
-        SendClientMessage(adminid, COLOR_INFO, "Target tidak sedang dalam status mute.");
+        if (!fromPanel) Hud_Notify(adminid, "info", "Unmute", "Target tidak sedang dalam status mute.", 3500);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Target tidak sedang dibisukan.");
         return false;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan unmute wajib diisi minimal 10 karakter.");
+        if (!fromPanel) Hud_Notify(adminid, "error", "Unmute", "Alasan unmute wajib diisi minimal 10 karakter.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Alasan unmute wajib diisi minimal 10 karakter.");
         return false;
     }
@@ -484,9 +588,9 @@ stock bool:AdminMod_DoUnmute(adminid, targetid, const rawReason[], bool:fromPane
     Db_AuditLog("admin", "unmute", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Pembisuan %s telah dicabut.", targetName);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
-    SendClientMessage(targetid, COLOR_SUCCESS, "[ADMIN] Pembisuan chat Anda telah dicabut oleh admin.");
+    format(msg, sizeof(msg), "Pembisuan %s telah dicabut.", targetName);
+    if (!fromPanel) Hud_Notify(adminid, "success", "Unmute", msg, 4000);
+    Hud_Notify(targetid, "success", "Mute Dicabut", "Pembisuan chat Anda telah dicabut oleh admin.", 4500);
     if (fromPanel) AdminPanel_SendFeedback(adminid, true, msg);
     return true;
 }
@@ -955,7 +1059,7 @@ public OnAdminOfflineWarnLookup(adminid, seq, const reason[])
     return 1;
 }
 
-public OnAdminOfflineJailLookup(adminid, seq, minutes, const reason[])
+public OnAdminOfflineJailLookup(adminid, seq, totalSeconds, const reason[])
 {
     if (adminid < 0 || adminid >= MAX_PLAYERS || !IsPlayerConnected(adminid) || gAdminState[adminid][asSessionSeq] != seq)
     {
@@ -963,7 +1067,7 @@ public OnAdminOfflineJailLookup(adminid, seq, minutes, const reason[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Nama karakter tidak ditemukan di database.");
+        Hud_Notify(adminid, "error", "Offline Jail", "Nama karakter tidak ditemukan di database.", 4000);
         return 1;
     }
 
@@ -982,16 +1086,16 @@ public OnAdminOfflineJailLookup(adminid, seq, minutes, const reason[])
         format(summary, sizeof(summary), "Hierarki offline ditolak pada 'ojail': %s (Lv %d) mencoba jail %s (Lv %d)",
             gPlayer[adminid][pAccountName], Admin_GetLevel(adminid), cname, targetRole);
         Db_AuditLog("admin_sec", "hierarchy_denied", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Tidak dapat memenjarakan karakter sendiri atau milik staf setara/lebih tinggi.");
+        Hud_Notify(adminid, "error", "Offline Jail", "Tidak dapat memenjarakan karakter sendiri atau milik staf setara/lebih tinggi.", 4500);
         return 1;
     }
 
     new query[512];
     mysql_format(gDbHandle, query, sizeof(query),
-        "UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), " \
-        "jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d MINUTE)), " \
+        "UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d SECOND), " \
+        "jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d SECOND)), " \
         "jail_reason = '%e', jail_by_user_id = NULLIF(%d, 0) WHERE id = %d",
-        minutes, minutes, reason, gPlayer[adminid][pUserId], targetCharId);
+        totalSeconds, totalSeconds, reason, gPlayer[adminid][pUserId], targetCharId);
     mysql_tquery(gDbHandle, query);
 
     // Jika karakter ternyata sedang online, terapkan seketika
@@ -1001,21 +1105,22 @@ public OnAdminOfflineJailLookup(adminid, seq, minutes, const reason[])
         if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn] && gPlayer[p][pCharId] == targetCharId)
         {
             gAdminState[p][asJailed] = true;
-            gAdminState[p][asJailRemSec] = minutes * 60;
+            gAdminState[p][asJailRemSec] = totalSeconds;
             format(gAdminState[p][asJailReason], 161, "%s", reason);
             AdminMod_ApplyJailPosition(p);
-            SendClientMessage(p, COLOR_ERROR, "[ADMIN] Karakter Anda dimasukkan ke penjara admin.");
+            Hud_Notify(p, "danger", "Penjara Admin", reason, 6000);
         }
     }
 
-    new adminName[MAX_PLAYER_NAME + 1], summary[224], msg[160];
+    new adminName[MAX_PLAYER_NAME + 1], durStr[40], summary[224], msg[160];
     Player_GetRpName(adminid, adminName, sizeof(adminName));
-    format(summary, sizeof(summary), "Offline Jail %s (%s) %d menit oleh %s — Alasan: %s",
-        cname, uname, minutes, adminName, reason);
+    AdminMod_FormatDurationSec(totalSeconds, durStr, sizeof(durStr));
+    format(summary, sizeof(summary), "Offline Jail %s (%s) %s oleh %s — Alasan: %s",
+        cname, uname, durStr, adminName, reason);
     Db_AuditLog("admin", "ojail", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Karakter %s dijail secara offline selama %d menit (waktu DB).", cname, minutes);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Karakter %s dijail secara offline selama %s (waktu DB).", cname, durStr);
+    Hud_Notify(adminid, "success", "Offline Jail", msg, 4500);
     return 1;
 }
 
@@ -1149,16 +1254,22 @@ CMD:jail(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Jail", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
-    new targetid, minutes, rawReason[ADMIN_REASON_MAX_LEN + 1];
-    if (sscanf(params, "uis[121]", targetid, minutes, rawReason))
+    new targetid, durToken[24], rawReason[ADMIN_REASON_MAX_LEN + 1];
+    if (sscanf(params, "us[24]s[121]", targetid, durToken, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /jail [id/nama] [menit 1-1440] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/jail [id/nama] [durasi cth: 2m30d / 45d / 10] [alasan min 10 kar]", 5000);
         return 1;
     }
-    AdminMod_DoJail(playerid, targetid, minutes, rawReason, false);
+    new totalSec = 0;
+    if (!AdminMod_ParseDurationSeconds(durToken, totalSec))
+    {
+        Hud_Notify(playerid, "error", "Jail", "Format durasi tidak valid. Contoh: 45d, 5m, 2m30d, atau angka menit.", 4500);
+        return 1;
+    }
+    AdminMod_DoJail(playerid, targetid, totalSec, rawReason, false);
     return 1;
 }
 
@@ -1166,13 +1277,13 @@ CMD:unjail(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Unjail", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     new targetid, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "us[121]", targetid, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /unjail [id/nama] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/unjail [id/nama] [alasan min 10 karakter]", 4500);
         return 1;
     }
     AdminMod_DoUnjail(playerid, targetid, rawReason, false);
@@ -1184,24 +1295,25 @@ CMD:ojail(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_JAIL))
     {
         Admin_LogAuthDenied(playerid, "cmd:ojail");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin ojail (min. Moderator / Level 2).");
+        Hud_Notify(playerid, "error", "Offline Jail", "Anda tidak memiliki izin ojail (min. Moderator / Level 2).", 4000);
         return 1;
     }
-    new charName[25], minutes, rawReason[ADMIN_REASON_MAX_LEN + 1];
-    if (sscanf(params, "s[25]is[121]", charName, minutes, rawReason))
+    new charName[25], durToken[24], rawReason[ADMIN_REASON_MAX_LEN + 1];
+    if (sscanf(params, "s[25]s[24]s[121]", charName, durToken, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /ojail [Nama_Karakter] [menit 1-1440] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/ojail [Nama_Karakter] [durasi cth: 2m30d / 45d / 10] [alasan min 10 kar]", 5000);
         return 1;
     }
-    if (minutes < 1 || minutes > ADMIN_JAIL_MAX_MIN)
+    new totalSec = 0;
+    if (!AdminMod_ParseDurationSeconds(durToken, totalSec) || totalSec < ADMIN_JAIL_MIN_SEC || totalSec > ADMIN_JAIL_MAX_SEC)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Durasi ojail harus 1 hingga 1440 menit.");
+        Hud_Notify(playerid, "error", "Offline Jail", "Durasi ojail harus 10 detik hingga 24 jam (cth: 45d, 5m, 2m30d).", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan ojail wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Offline Jail", "Alasan ojail wajib diisi minimal 10 karakter.", 4000);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "ojail") || !Db_IsConnected())
@@ -1215,7 +1327,7 @@ CMD:ojail(playerid, const params[])
         "FROM characters c INNER JOIN users u ON u.id = c.user_id WHERE c.name = '%e' LIMIT 1",
         charName);
     mysql_tquery(gDbHandle, q, "OnAdminOfflineJailLookup", "iiis",
-        playerid, gAdminState[playerid][asSessionSeq], minutes, cleanReason);
+        playerid, gAdminState[playerid][asSessionSeq], totalSec, cleanReason);
     return 1;
 }
 
@@ -1254,16 +1366,22 @@ CMD:mute(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Mute", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
-    new targetid, minutes, rawReason[ADMIN_REASON_MAX_LEN + 1];
-    if (sscanf(params, "uis[121]", targetid, minutes, rawReason))
+    new targetid, durToken[24], rawReason[ADMIN_REASON_MAX_LEN + 1];
+    if (sscanf(params, "us[24]s[121]", targetid, durToken, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /mute [id/nama] [menit] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/mute [id/nama] [durasi cth: 2m30d / 45d / 5] [alasan min 10 kar]", 5000);
         return 1;
     }
-    AdminMod_DoMute(playerid, targetid, minutes, rawReason, false);
+    new totalSec = 0;
+    if (!AdminMod_ParseDurationSeconds(durToken, totalSec))
+    {
+        Hud_Notify(playerid, "error", "Mute", "Format durasi tidak valid. Contoh: 45d, 5m, 2m30d, atau angka menit.", 4500);
+        return 1;
+    }
+    AdminMod_DoMute(playerid, targetid, totalSec, rawReason, false);
     return 1;
 }
 
@@ -1271,13 +1389,13 @@ CMD:unmute(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Unmute", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     new targetid, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "us[121]", targetid, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /unmute [id/nama] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/unmute [id/nama] [alasan min 10 karakter]", 4500);
         return 1;
     }
     AdminMod_DoUnmute(playerid, targetid, rawReason, false);

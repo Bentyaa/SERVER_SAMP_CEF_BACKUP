@@ -33,6 +33,8 @@ forward OnCefAdminAnnounce(playerid, browserid, const kind[], const message[]);
 forward OnCefAdminReqAnnouncements(playerid, browserid);
 forward OnCefAdminReqReports(playerid, browserid, const filterKind[], const filterStatus[], page);
 forward OnCefAdminReportAction(playerid, browserid, const action[], ticketId, const note[]);
+forward OnCefAdminReqReportMsgs(playerid, browserid, ticketId);
+forward OnCefAdminReportSendMsg(playerid, browserid, ticketId, const rawMsg[]);
 forward OnAdminDashCountsLoaded(playerid, seq);
 forward OnAdminDashLogsLoaded(playerid, seq, kicks24, warns24, bans24, dms24);
 forward OnAdminPlayerNotesLoaded(playerid, seq, targetid, targetCharId, targetUserId);
@@ -44,7 +46,10 @@ forward OnAdminLogsListLoaded(playerid, seq, page);
 
 static stock AdminPanel_Reply(playerid, bool:fromPanel, bool:ok, const message[])
 {
-    SendClientMessage(playerid, ok ? COLOR_SUCCESS : COLOR_ERROR, message);
+    if (!fromPanel)
+    {
+        Hud_Notify(playerid, ok ? "success" : "error", ok ? "Admin" : "Peringatan", message, 4000);
+    }
     if (fromPanel || gPlayer[playerid][pAdminPanelOpen])
     {
         AdminPanel_SendFeedback(playerid, ok, message);
@@ -102,18 +107,18 @@ stock AdminPanel_Open(playerid)
 {
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter dan CEF harus siap terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Panel Admin", "Anda harus masuk ke karakter dan CEF harus siap terlebih dahulu.", 4000);
         return 0;
     }
     if (!Admin_HasActionPerm(playerid, ACT_OPEN_PANEL))
     {
         Admin_LogAuthDenied(playerid, "cmd:tx");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki akses ke panel admin /tx (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Panel Admin", "Anda tidak memiliki akses ke panel admin /tx (min. Helper / Level 1).", 4000);
         return 0;
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat membuka panel /tx saat sedang pingsan.");
+        Hud_Notify(playerid, "error", "Panel Admin", "Tidak dapat membuka panel /tx saat sedang pingsan.", 4000);
         return 0;
     }
 
@@ -127,6 +132,7 @@ stock AdminPanel_Open(playerid)
     if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
     if (gPlayer[playerid][pInvOpen]) CefBridge_CloseInventory(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+    if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
 
     return CefBridge_OpenAdmin(playerid);
 }
@@ -222,7 +228,7 @@ public AdminPanel_SendInit(playerid)
         "\"vehFixDel\":%s,\"clearArea\":%s,\"toggleIds\":%s,\"copyCoords\":%s,\"noclip\":%s," \
         "\"reportsHandle\":%s,\"reportsClear\":%s,\"toggleHide\":%s," \
         "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":false," \
-        "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
+        "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxMuteSeconds\":%d,\"maxJailSeconds\":%d,\"minModSeconds\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
         "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":5}}",
         Admin_HasActionPerm(playerid, ACT_OPEN_PANEL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ADUTY) ? "true" : "false",
@@ -270,6 +276,9 @@ public AdminPanel_SendInit(playerid)
         Admin_GetMaxBanMinutes(lvl),
         Admin_CanPermBan(lvl) ? "true" : "false",
         (lvl >= 2) ? ADMIN_MUTE_MAX_MIN_LV2 : ADMIN_MUTE_MAX_MIN_LV1,
+        (lvl >= 2) ? ADMIN_MUTE_MAX_SEC_LV2 : ADMIN_MUTE_MAX_SEC_LV1,
+        ADMIN_JAIL_MAX_SEC,
+        ADMIN_MUTE_MIN_SEC,
         ADMIN_MAX_SETMONEY_CAP,
         ADMIN_MAX_GIVEMONEY_DELTA,
         ADMIN_REASON_MIN_LEN
@@ -280,7 +289,7 @@ public AdminPanel_SendInit(playerid)
     return 1;
 }
 
-stock AdminPanel_SendPlayers(playerid)
+public AdminPanel_SendPlayers(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pAdminPanelOpen])
     {
@@ -375,7 +384,7 @@ stock AdminPanel_SendPlayers(playerid)
     return 1;
 }
 
-stock AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId)
+public AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pAdminPanelOpen])
     {
@@ -763,10 +772,9 @@ stock bool:Admin_DoFreeze(adminid, targetid, bool:freeze, const rawReason[], boo
         Db_AuditLog("admin", "freeze", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
             gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-        format(msg, sizeof(msg), "[ADMIN] %s (%d) telah dibekukan (Frozen).", targetName, targetid);
+        format(msg, sizeof(msg), "%s (%d) telah dibekukan (Frozen).", targetName, targetid);
         AdminPanel_Reply(adminid, fromPanel, true, msg);
-        SendClientMessage(targetid, COLOR_WARNING, "[ADMIN] Pergerakan Anda dibekukan sementara oleh admin.");
-        Hud_SendToast(targetid, "warning", "Dibekukan Admin", "Pergerakan Anda dibekukan sementara oleh staf.", 4500);
+        Hud_Notify(targetid, "warning", "Dibekukan Admin", "Pergerakan Anda dibekukan sementara oleh staf.", 4500);
     }
     else
     {
@@ -775,9 +783,9 @@ stock bool:Admin_DoFreeze(adminid, targetid, bool:freeze, const rawReason[], boo
         Db_AuditLog("admin", "unfreeze", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
             gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-        format(msg, sizeof(msg), "[ADMIN] Pembekuan %s (%d) telah dilepaskan.", targetName, targetid);
+        format(msg, sizeof(msg), "Pembekuan %s (%d) telah dilepaskan.", targetName, targetid);
         AdminPanel_Reply(adminid, fromPanel, true, msg);
-        SendClientMessage(targetid, COLOR_SUCCESS, "[ADMIN] Pembekuan Anda telah dilepaskan oleh admin.");
+        Hud_Notify(targetid, "success", "Bebas Freeze", "Pembekuan Anda telah dilepaskan oleh admin.", 4000);
     }
     return true;
 }
@@ -830,18 +838,14 @@ stock bool:Admin_DoWarn(adminid, targetid, const rawReason[], bool:fromPanel = f
     }
     gAdminState[targetid][asActiveWarnCount]++;
 
-    new summary[224], notice[192], toTarget[192];
+    new summary[224], notice[192];
     format(summary, sizeof(summary), "Warn %s (%s) oleh %s — Alasan: %s",
         targetName, gPlayer[targetid][pAccountName], adminName, cleanReason);
     Db_AuditLog("admin", "warn", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(toTarget, sizeof(toTarget), "[PERINGATAN ADMIN] Anda menerima peringatan dari %s. Alasan: %s", adminName, cleanReason);
-    SendClientMessage(targetid, COLOR_ERROR, toTarget);
-    Hud_SendToast(targetid, "danger", "Peringatan Resmi Admin", cleanReason, 7000);
-
-    format(notice, sizeof(notice), "[ADMIN] %s memberi peringatan kepada %s. Alasan: %s", adminName, targetName, cleanReason);
-    SendClientMessageToAll(COLOR_ADMIN, notice);
+    format(notice, sizeof(notice), "%s memberi peringatan kepada %s. Alasan: %s", adminName, targetName, cleanReason);
+    Hud_NotifyAll("danger", "Peringatan Admin", notice, 6500);
 
     if (fromPanel)
     {
@@ -938,7 +942,7 @@ static stock bool:Admin_DoPanelBring(adminid, targetid)
 
     format(msg, sizeof(msg), "Memindahkan %s (%d) ke posisi Anda.", targetName, targetid);
     AdminPanel_Reply(adminid, true, true, msg);
-    SendClientMessage(targetid, COLOR_INFO, "[ADMIN] Anda dipindahkan oleh admin.");
+    Hud_Notify(targetid, "info", "Dipindahkan Admin", "Anda dipindahkan oleh staf.", 4000);
     return true;
 }
 
@@ -978,7 +982,7 @@ static stock bool:Admin_DoPanelHeal(adminid, targetid)
     AdminPanel_Reply(adminid, true, true, msg);
     if (targetid != adminid)
     {
-        SendClientMessage(targetid, COLOR_SUCCESS, "[ADMIN] Kondisi kesehatan Anda telah dipulihkan oleh admin.");
+        Hud_Notify(targetid, "success", "Dipulihkan", "Kondisi kesehatan Anda telah dipulihkan oleh admin.", 4000);
     }
     return true;
 }
@@ -1014,18 +1018,16 @@ static stock bool:Admin_DoPanelDm(adminid, targetid, const rawMsg[])
     Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
 
-    new toTarget[224], toAdmin[224], summary[224];
-    format(toTarget, sizeof(toTarget), "[ADMIN DM] %s %s (%d): %s", rankName, adminName, adminid, cleanMsg);
-    format(toAdmin, sizeof(toAdmin), "[ADMIN DM -> %s (%d)]: %s", targetName, targetid, cleanMsg);
+    new bannerTitle[80], summary[224];
+    format(bannerTitle, sizeof(bannerTitle), "DM ADMIN · %s %s (%d)", rankName, adminName, adminid);
     format(summary, sizeof(summary), "Admin DM (/tx) ke %s (%s): %s", targetName, gPlayer[targetid][pAccountName], cleanMsg);
 
-    SendClientMessage(targetid, COLOR_ADMIN_DM, toTarget);
-    SendClientMessage(adminid, COLOR_ADMIN_DM, toAdmin);
-    Hud_SendToast(targetid, "warning", "Pesan Resmi Admin", cleanMsg, 6000);
+    // Poin #2: Admin DM -> Banner Atas-Tengah TANPA suara notif (0 spam chat log)
+    Hud_SendBanner(targetid, "dm", bannerTitle, cleanMsg, 7500, false);
     Db_AuditLog("admin", "admin_dm", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    AdminPanel_SendFeedback(adminid, true, "Admin DM berhasil dikirim dan tercatat di audit_logs.");
+    AdminPanel_SendFeedback(adminid, true, "Admin DM berhasil dikirim ke banner atas-tengah target.");
     return true;
 }
 
@@ -1065,8 +1067,8 @@ static stock bool:Admin_DoPanelKick(adminid, targetid, const rawReason[])
     Db_AuditLog("admin", "kick", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(notice, sizeof(notice), "[ADMIN] %s mengeluarkan %s dari server. Alasan: %s", adminName, targetName, cleanReason);
-    SendClientMessageToAll(COLOR_ADMIN, notice);
+    format(notice, sizeof(notice), "%s mengeluarkan %s dari server. Alasan: %s", adminName, targetName, cleanReason);
+    Hud_NotifyAll("warning", "Kick Admin", notice, 5500);
     Admin_ScheduleKick(targetid);
 
     format(fb, sizeof(fb), "%s (%d) berhasil dikeluarkan dari server.", targetName, targetid);
@@ -1089,7 +1091,7 @@ public OnCefAdminReady(playerid, browserid)
     AdminWorld_SendCoords(playerid);
     if (Admin_HasActionPerm(playerid, ACT_REPORTS_HANDLE))
     {
-        AdminReports_QueryPanelList(playerid, "all", "open", 1);
+        AdminReports_QueryPanelList(playerid, "all", "active", 1);
     }
     return 1;
 }
@@ -2136,6 +2138,26 @@ public OnCefAdminReportAction(playerid, browserid, const action[], ticketId, con
     return 1;
 }
 
+public OnCefAdminReqReportMsgs(playerid, browserid, ticketId)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_REPORTS_HANDLE, "cef:req_report_msgs"))
+    {
+        return 1;
+    }
+    AdminReports_QueryMessagesForAdmin(playerid, ticketId);
+    return 1;
+}
+
+public OnCefAdminReportSendMsg(playerid, browserid, ticketId, const rawMsg[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_REPORTS_HANDLE, "cef:report_send_msg"))
+    {
+        return 1;
+    }
+    AdminReports_SendAdminMessage(playerid, ticketId, rawMsg);
+    return 1;
+}
+
 // =========================================================================
 // 5. Perintah Chat Irisan 2: /tx (/ap, /admin), /spec, /freeze, /unfreeze, /warn
 // =========================================================================
@@ -2151,13 +2173,13 @@ CMD:spec(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Spectate", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     if (!Admin_HasActionPerm(playerid, ACT_SPECTATE))
     {
         Admin_LogAuthDenied(playerid, "cmd:spec");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin spectate (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Spectate", "Anda tidak memiliki izin spectate (min. Helper / Level 1).", 4000);
         return 1;
     }
 
@@ -2166,10 +2188,10 @@ CMD:spec(playerid, const params[])
     {
         if (Admin_IsSpectating(playerid))
         {
-            Admin_StopSpectate(playerid, "[SPECTATE] Mode spectate dihentikan; posisi Anda dipulihkan.", false);
+            Admin_StopSpectate(playerid, "Mode spectate dihentikan; posisi Anda dipulihkan.", false);
             return 1;
         }
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /spec [id/nama | off]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/spec [id/nama | off]", 3500);
         return 1;
     }
 
@@ -2177,17 +2199,17 @@ CMD:spec(playerid, const params[])
     {
         if (!Admin_IsSpectating(playerid))
         {
-            SendClientMessage(playerid, COLOR_INFO, "Anda tidak sedang dalam mode spectate.");
+            Hud_Notify(playerid, "info", "Spectate", "Anda tidak sedang dalam mode spectate.", 3500);
             return 1;
         }
-        Admin_StopSpectate(playerid, "[SPECTATE] Mode spectate dihentikan; posisi Anda dipulihkan.", false);
+        Admin_StopSpectate(playerid, "Mode spectate dihentikan; posisi Anda dipulihkan.", false);
         return 1;
     }
 
     new targetid;
     if (sscanf(params, "u", targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /spec [id/nama | off]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/spec [id/nama | off]", 3500);
         return 1;
     }
     Admin_StartSpectate(playerid, targetid);
@@ -2198,14 +2220,14 @@ CMD:freeze(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Freeze", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     new targetid, rawReason[ADMIN_REASON_MAX_LEN + 1];
     rawReason[0] = '\0';
     if (sscanf(params, "uS()[121]", targetid, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /freeze [id/nama] (opsional alasan)");
+        Hud_Notify(playerid, "info", "Penggunaan", "/freeze [id/nama] (opsional alasan)", 3500);
         return 1;
     }
     Admin_DoFreeze(playerid, targetid, true, rawReason, false);
@@ -2216,13 +2238,13 @@ CMD:unfreeze(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Unfreeze", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     new targetid;
     if (sscanf(params, "u", targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /unfreeze [id/nama]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/unfreeze [id/nama]", 3500);
         return 1;
     }
     Admin_DoFreeze(playerid, targetid, false, "", false);
@@ -2233,13 +2255,13 @@ CMD:warn(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Warn", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     new targetid, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "us[121]", targetid, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /warn [id/nama] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/warn [id/nama] [alasan min 10 karakter]", 4000);
         return 1;
     }
     Admin_DoWarn(playerid, targetid, rawReason, false);

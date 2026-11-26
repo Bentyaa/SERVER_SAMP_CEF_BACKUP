@@ -20,10 +20,15 @@
 #define ADMIN_BAN_MAX_MIN_LV3           20160       // 14 hari
 #define ADMIN_BAN_CONFIRM_MIN           1440        // > 24 jam (atau permanen) wajib konfirmasi 2 langkah
 
-// Batas durasi mute, jail, & note (Irisan 3 — waktu DB)
+// Batas durasi mute, jail, & note (Irisan 3 + Revisi detik/menit — waktu DB)
 #define ADMIN_MUTE_MAX_MIN_LV1          60          // Helper maks 60 menit
 #define ADMIN_MUTE_MAX_MIN_LV2          1440        // Moderator+ maks 24 jam
+#define ADMIN_MUTE_MIN_SEC              10          // Minimal 10 detik
+#define ADMIN_MUTE_MAX_SEC_LV1          3600        // Helper maks 60 menit (3600 detik)
+#define ADMIN_MUTE_MAX_SEC_LV2          86400       // Moderator+ maks 24 jam (86400 detik)
 #define ADMIN_JAIL_MAX_MIN              1440        // Maks 24 jam per aksi
+#define ADMIN_JAIL_MIN_SEC              10          // Minimal 10 detik
+#define ADMIN_JAIL_MAX_SEC              86400       // Maks 24 jam (86400 detik)
 #define ADMIN_NOTE_MIN_LEN              5
 #define ADMIN_NOTE_MAX_LEN              250
 
@@ -40,7 +45,10 @@
 #define ADMIN_REPORT_MAX_LEN            220
 #define ADMIN_REPORT_REPLY_MIN_LEN      5
 #define ADMIN_REPORT_COOLDOWN_MS        30000
-#define ADMIN_REPORT_MAX_OPEN           2
+#define ADMIN_REPORT_MAX_OPEN           1
+#define ADMIN_REPORT_TIMEOUT_SEC        600         // 10 menit auto-close bila belum di-claim admin
+#define ADMIN_DISCONNECT_MARKER_MAX     32
+#define ADMIN_DISCONNECT_MARKER_MS      30000       // 30 detik penanda 3D lokasi disconnect/crash
 #define ADMIN_NOCLIP_CAM_MODEL          19300
 #define ADMIN_NOCLIP_MOVE_SPEED         24.0
 #define ADMIN_NOCLIP_FAST_SPEED         72.0
@@ -243,7 +251,8 @@ enum E_ADMIN_PENDING_KIND
     ADMIN_PEND_SETLEVEL,
     ADMIN_PEND_CHANGENAME,
     ADMIN_PEND_SCHEDULEMT,
-    ADMIN_PEND_DEMOTE_OFF
+    ADMIN_PEND_DEMOTE_OFF,
+    ADMIN_PEND_SETCHARSLOT
 };
 
 enum E_ADMIN_RANK_INFO
@@ -328,6 +337,8 @@ enum E_ADMIN_PLAYER_STATE
     pAdminNoClipLastTick,
     pAdminNoClipLastDir,
     asLastReportTick,
+    asTicketDefaultKind[8],
+    asTicketActiveId,
     asLastActionTick,
     asLastDmTick,
     asLastBanTick,

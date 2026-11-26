@@ -19,6 +19,7 @@ forward OnAdminChangeNameChecked(adminid, adminSeq, targetid, targetCharId, cons
 forward AdminTools_ExecuteScheduleMtNow(adminid, minutes, const reason[]);
 forward AdminTools_ExecuteDemoteOfflineNow(adminid, const username[], const reason[]);
 forward OnAdminDemoteOfflineLoaded(adminid, seq, const username[], const reason[]);
+forward AdminTools_ExecuteSetCharSlotNow(adminid, targetid, targetUserId, targetCharId, newSlots, const reason[]);
 
 // State countdown maintenance terkelola (tanpa SendRconCommand("gmx"))
 static bool:gAdminMtActive = false;
@@ -40,16 +41,15 @@ public AdminTools_SecondTick()
         gAdminMtActive = false;
         new msg[224];
         format(msg, sizeof(msg),
-            "[MAINTENANCE] Waktu tunggu selesai! Mohon keluar kota dengan tertib agar proses perawatan oleh %s berjalan aman. (%s)",
+            "Waktu tunggu selesai! Mohon keluar kota dengan tertib agar perawatan oleh %s berjalan aman. (%s)",
             gAdminMtByName, gAdminMtReason);
-        SendClientMessageToAll(COLOR_ERROR, msg);
         for (new idx = 0; idx < gConnectedCount; idx++)
         {
             new p = gConnectedPlayers[idx];
             if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn])
             {
                 Player_Save(p);
-                Hud_SendToast(p, "danger", "Maintenance Dimulai", "Data karakter disimpan. Mohon keluar kota dengan aman.", 8000);
+                Hud_SendBanner(p, "danger", "MAINTENANCE DIMULAI", msg, 9000, true);
             }
         }
         return 1;
@@ -61,21 +61,20 @@ public AdminTools_SecondTick()
         new msg[224];
         if (gAdminMtRemSec >= 60)
         {
-            format(msg, sizeof(msg), "[MAINTENANCE] Server akan masuk perawatan dalam %d menit. Alasan: %s",
+            format(msg, sizeof(msg), "Server akan masuk perawatan dalam %d menit. Alasan: %s",
                 gAdminMtRemSec / 60, gAdminMtReason);
         }
         else
         {
-            format(msg, sizeof(msg), "[MAINTENANCE] Server akan masuk perawatan dalam %d detik! Simpan aktivitas RP Anda.",
+            format(msg, sizeof(msg), "Server akan masuk perawatan dalam %d detik! Simpan aktivitas RP Anda.",
                 gAdminMtRemSec);
         }
-        SendClientMessageToAll(COLOR_ADMIN_DM, msg);
         for (new idx = 0; idx < gConnectedCount; idx++)
         {
             new p = gConnectedPlayers[idx];
             if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn])
             {
-                Hud_SendToast(p, "warning", "Jadwal Maintenance", msg, 5500);
+                Hud_SendBanner(p, "warning", "JADWAL MAINTENANCE", msg, 6500, true);
             }
         }
     }
@@ -864,8 +863,15 @@ public AdminTools_ExecuteScheduleMtNow(adminid, minutes, const reason[])
         new summary[224], notice[192];
         format(summary, sizeof(summary), "Jadwal maintenance dibatalkan oleh %s — Alasan: %s", adminName, reason);
         Db_AuditLog("admin", "schedulemt_cancel", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], 0, 0, summary);
-        format(notice, sizeof(notice), "[MAINTENANCE] Jadwal maintenance server dibatalkan oleh %s. (%s)", adminName, reason);
-        SendClientMessageToAll(COLOR_SUCCESS, notice);
+        format(notice, sizeof(notice), "Jadwal maintenance server dibatalkan oleh %s. (%s)", adminName, reason);
+        for (new idx = 0; idx < gConnectedCount; idx++)
+        {
+            new p = gConnectedPlayers[idx];
+            if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn])
+            {
+                Hud_SendBanner(p, "gold", "MAINTENANCE DIBATALKAN", notice, 6500, true);
+            }
+        }
         return 1;
     }
 
@@ -878,15 +884,14 @@ public AdminTools_ExecuteScheduleMtNow(adminid, minutes, const reason[])
     format(summary, sizeof(summary), "Jadwal maintenance %d menit oleh %s — Alasan: %s", minutes, adminName, reason);
     Db_AuditLog("admin", "schedulemt", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], 0, 0, summary);
 
-    format(notice, sizeof(notice), "[MAINTENANCE] Perawatan server dijadwalkan dalam %d menit oleh %s. Alasan: %s",
+    format(notice, sizeof(notice), "Perawatan server dijadwalkan dalam %d menit oleh %s. Alasan: %s",
         minutes, adminName, reason);
-    SendClientMessageToAll(COLOR_ADMIN_DM, notice);
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new p = gConnectedPlayers[idx];
         if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn])
         {
-            Hud_SendToast(p, "warning", "Jadwal Maintenance", notice, 7000);
+            Hud_SendBanner(p, "warning", "JADWAL MAINTENANCE", notice, 8000, true);
         }
     }
     return 1;
@@ -1119,3 +1124,77 @@ CMD:aresign(playerid, const params[])
     return 1;
 }
 alias:aresign("makeadminoff")
+
+// =========================================================================
+// Izin Slot Karakter Tambahan (Poin #8 — Head Admin Lv 4+ + re-check DB)
+// =========================================================================
+public AdminTools_ExecuteSetCharSlotNow(adminid, targetid, targetUserId, targetCharId, newSlots, const reason[])
+{
+    if (!IsPlayerConnected(adminid) || !IsPlayerConnected(targetid)
+        || gPlayer[targetid][pUserId] != targetUserId || gPlayer[targetid][pCharId] != targetCharId)
+    {
+        return 0;
+    }
+    new oldSlots = gPlayer[targetid][pMaxChars];
+    gPlayer[targetid][pMaxChars] = newSlots;
+
+    if (Db_IsConnected())
+    {
+        new query[160];
+        mysql_format(gDbHandle, query, sizeof(query),
+            "UPDATE users SET max_chars = %d WHERE id = %d", newSlots, targetUserId);
+        mysql_tquery(gDbHandle, query);
+    }
+
+    new targetName[MAX_PLAYER_NAME + 1], summary[224], msg[160];
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+    format(summary, sizeof(summary), "Set slot karakter %s (%s): %d -> %d | Alasan: %s",
+        targetName, gPlayer[targetid][pAccountName], oldSlots, newSlots, reason);
+    Db_AuditLog("admin", "setcharslot", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
+        targetUserId, targetCharId, summary);
+
+    format(msg, sizeof(msg), "Slot karakter %s diperbarui menjadi %d slot.", targetName, newSlots);
+    Hud_Notify(adminid, "success", "Slot Karakter", msg, 4500);
+    format(msg, sizeof(msg), "Batas slot karakter akun Anda kini diatur menjadi %d slot.", newSlots);
+    Hud_Notify(targetid, "info", "Slot Karakter", msg, 5500);
+    return 1;
+}
+
+CMD:setcharslot(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn]) return 1;
+    if (!Admin_HasActionPerm(playerid, ACT_CLEAR_WARN_TOOLS))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:setcharslot");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah /setcharslot khusus Head Admin (Level 4+).", 4000);
+        return 1;
+    }
+
+    new targetid, slots, rawReason[ADMIN_REASON_MAX_LEN + 1];
+    if (sscanf(params, "uds[121]", targetid, slots, rawReason))
+    {
+        Hud_Notify(playerid, "info", "Penggunaan", "/setcharslot [id/nama] [1-3] [alasan min 10 karakter]", 4500);
+        return 1;
+    }
+    if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
+    {
+        Hud_Notify(playerid, "error", "Slot Karakter", "Target tidak ditemukan atau belum masuk kota.", 4000);
+        return 1;
+    }
+    if (slots < 1 || slots > MAX_CHARS_PER_ACCOUNT)
+    {
+        Hud_Notify(playerid, "error", "Slot Karakter", "Jumlah slot karakter harus 1 hingga 3.", 4000);
+        return 1;
+    }
+    new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+    if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
+    {
+        Hud_Notify(playerid, "error", "Slot Karakter", "Alasan wajib diisi minimal 10 karakter.", 4000);
+        return 1;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "setcharslot")) return 1;
+
+    Admin_BeginDbRoleVerify(playerid, ACT_CLEAR_WARN_TOOLS, ADMIN_PEND_SETCHARSLOT,
+        targetid, gPlayer[targetid][pCharId], gPlayer[targetid][pUserId], slots, cleanReason);
+    return 1;
+}

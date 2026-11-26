@@ -120,8 +120,9 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
-    #pragma unused reason
+    AdminWorld_SpawnDisconnectMarker(playerid, reason);
     AdminPanel_ForceClose(playerid, "Disconnect");
+    CefBridge_CloseTicket(playerid);
     AdminNoClip_Stop(playerid, true, "", true);
     AdminWorld_DisableDutyTools(playerid);
     Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target terputus dari server; spectate dihentikan otomatis.");

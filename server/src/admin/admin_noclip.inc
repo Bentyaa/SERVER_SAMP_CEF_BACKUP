@@ -53,25 +53,25 @@ stock bool:AdminNoClip_Start(playerid, bool:fromPanel = false)
     if (!Admin_HasActionPerm(playerid, ACT_NOCLIP))
     {
         Admin_LogAuthDenied(playerid, "noclip");
-        SendClientMessage(playerid, COLOR_ERROR, "NoClip khusus Senior Admin (Level 3+).");
+        Hud_Notify(playerid, "error", "NoClip", "NoClip khusus Senior Admin (Level 3+).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(playerid, false, "NoClip khusus Senior Admin (Level 3+).");
         return false;
     }
     if (!Admin_IsDuty(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Wajib ON DUTY (/aduty) untuk mengaktifkan NoClip.");
+        Hud_Notify(playerid, "error", "NoClip", "Wajib ON DUTY (/aduty) untuk mengaktifkan NoClip.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Wajib ON DUTY (/aduty) untuk mengaktifkan NoClip.");
         return false;
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengaktifkan NoClip saat pingsan.");
+        Hud_Notify(playerid, "error", "NoClip", "Tidak dapat mengaktifkan NoClip saat pingsan.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Tidak dapat mengaktifkan NoClip saat pingsan.");
         return false;
     }
     if (Admin_IsSpectating(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Hentikan mode Spectate (/spec off) terlebih dahulu sebelum mengaktifkan NoClip.");
+        Hud_Notify(playerid, "error", "NoClip", "Hentikan mode Spectate (/spec off) terlebih dahulu sebelum mengaktifkan NoClip.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Hentikan mode Spectate terlebih dahulu sebelum NoClip.");
         return false;
     }
@@ -124,8 +124,8 @@ stock bool:AdminNoClip_Start(playerid, bool:fromPanel = false)
     Db_AuditLog("admin", "noclip_on", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0,
         "Mengaktifkan mode NoClip kustom (On Duty)");
 
-    SendClientMessage(playerid, COLOR_SUCCESS,
-        "[NOCLIP] Aktif! Kontrol: WASD (gerak), Mouse (arah), SPRINT (cepat), WALK/ALT (pelan), JUMP/CROUCH (naik/turun). Ketik /noclip untuk keluar.");
+    Hud_Notify(playerid, "success", "NoClip Aktif",
+        "Kontrol: WASD (gerak), Mouse (arah), SPRINT (cepat), ALT (pelan), JUMP/CROUCH (naik/turun). /noclip untuk keluar.", 6500);
     if (fromPanel)
     {
         AdminPanel_SendInit(playerid);
@@ -198,7 +198,7 @@ public AdminNoClip_Stop(playerid, bool:returnToOrigin, const notifyMsg[], bool:s
 
         if (!silent && notifyMsg[0] != '\0')
         {
-            SendClientMessage(playerid, COLOR_INFO, notifyMsg);
+            Hud_Notify(playerid, "info", "NoClip", notifyMsg, 4500);
         }
         if (gPlayer[playerid][pAdminPanelOpen])
         {
@@ -351,7 +351,7 @@ CMD:noclip(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "NoClip", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     if (AdminNoClip_IsActive(playerid))

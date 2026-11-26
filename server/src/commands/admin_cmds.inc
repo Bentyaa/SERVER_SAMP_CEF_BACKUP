@@ -146,11 +146,11 @@ CMD:ahelp(playerid, const params[])
     Admin_GetRankName(Admin_GetLevel(playerid), rankName, sizeof(rankName));
     format(hdr, sizeof(hdr), "=== Daftar Perintah Admin (%s — Level %d) ===", rankName, Admin_GetLevel(playerid));
     SendClientMessage(playerid, COLOR_ADMIN, hdr);
-    SendClientMessage(playerid, COLOR_INFO, "[Publik Lv 0] /admins, /id, /report, /ask");
+    SendClientMessage(playerid, COLOR_INFO, "[Publik Lv 0] /admins, /id, /report, /ask, /tiket (/myticket)");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /awarn, /mute, /unmute, /ajail, /kick, /goto, /gotols, /gotosf, /gethere, /revive, /ntag, /reports, /asks, /ar, /ans, /fixes, /near, /slap");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (<=24 jam), /unban (sendiri), /unwarn, /owarn, /jail, /unjail, /ojail, /gotoco, /sendto, /sendtoplayer, /afix, /dveh, /ann, /annp, /togooc, /checkakun, /ostats, /sethp, /setneeds, /setint, /setvw, /setarmour (/setam), /setskin, /beriitem, /gotoatm");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban & /oban (<=14 hari), /unban (semua), /noclip, /ahide, /stafflist, /changegender, /clearreports, /clearask, /settime, /setweather, /clearallchat");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /healall, /setlevel, /achangename, /schedulemt (/smt), /addatm, /delatm, /paydaynow");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /healall, /setlevel, /setcharslot, /achangename, /schedulemt (/smt), /addatm, /delatm, /paydaynow");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 5 Owner (users.role=5)] /setmoney, /givemoney, /setbankmoney (/setbmoney), /makeadmin, /aresign (/makeadminoff), /getip, /aka, /akaip");
     return 1;
 }
@@ -186,11 +186,11 @@ CMD:aduty(playerid, const params[])
     Admin_SetDuty(playerid, nextState, false);
     if (nextState)
     {
-        SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Anda sekarang berstatus ON DUTY.");
+        Hud_Notify(playerid, "success", "Admin Duty", "Anda sekarang berstatus ON DUTY.", 4000);
     }
     else
     {
-        SendClientMessage(playerid, COLOR_INFO, "[ADMIN] Anda sekarang berstatus OFF DUTY (Roleplaying).");
+        Hud_Notify(playerid, "info", "Admin Duty", "Anda sekarang berstatus OFF DUTY (Roleplaying).", 4000);
     }
     return 1;
 }
@@ -306,24 +306,24 @@ CMD:dm(playerid, const params[])
     new targetid, rawMsg[ADMIN_DM_MAX_LEN + 1];
     if (sscanf(params, "us[161]", targetid, rawMsg))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /dm [id/nama] [pesan 5-160 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/dm [id/nama] [pesan 5-160 karakter]", 4000);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Pemain tujuan tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Admin DM", "Pemain tujuan tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak dapat mengirim Admin DM ke diri sendiri.");
+        Hud_Notify(playerid, "error", "Admin DM", "Anda tidak dapat mengirim Admin DM ke diri sendiri.", 4000);
         return 1;
     }
 
     new cleanMsg[ADMIN_DM_MAX_LEN + 1];
     if (!Admin_SanitizeText(rawMsg, cleanMsg, sizeof(cleanMsg), ADMIN_DM_MIN_LEN, ADMIN_DM_MAX_LEN))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Pesan DM admin harus terdiri dari 5 hingga 160 karakter.");
+        Hud_Notify(playerid, "error", "Admin DM", "Pesan DM admin harus terdiri dari 5 hingga 160 karakter.", 4000);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_DM, "dm"))
@@ -336,14 +336,14 @@ CMD:dm(playerid, const params[])
     Player_GetRpName(playerid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
 
-    new toTarget[224], toAdmin[224], summary[224];
-    format(toTarget, sizeof(toTarget), "[ADMIN DM] %s %s (%d): %s", rankName, adminName, playerid, cleanMsg);
-    format(toAdmin, sizeof(toAdmin), "[ADMIN DM -> %s (%d)]: %s", targetName, targetid, cleanMsg);
+    new bannerTitle[80], toAdmin[224], summary[224];
+    format(bannerTitle, sizeof(bannerTitle), "DM ADMIN · %s %s (%d)", rankName, adminName, playerid);
+    format(toAdmin, sizeof(toAdmin), "DM ke %s (%d): %s", targetName, targetid, cleanMsg);
     format(summary, sizeof(summary), "Admin DM ke %s (%s): %s", targetName, gPlayer[targetid][pAccountName], cleanMsg);
 
-    SendClientMessage(targetid, COLOR_ADMIN_DM, toTarget);
-    SendClientMessage(playerid, COLOR_ADMIN_DM, toAdmin);
-    Hud_SendToast(targetid, "warning", "Pesan Resmi Admin", cleanMsg, 6000);
+    // Poin #2: Admin DM -> Alert Atas-Tengah TANPA suara notif (0 spam chat log)
+    Hud_SendBanner(targetid, "dm", bannerTitle, cleanMsg, 7500, false);
+    Hud_Notify(playerid, "info", "Admin DM Terkirim", toAdmin, 4500);
     Db_AuditLog("admin", "admin_dm", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
     return 1;
@@ -400,8 +400,8 @@ CMD:kick(playerid, const params[])
     Db_AuditLog("admin", "kick", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(notice, sizeof(notice), "[ADMIN] %s mengeluarkan %s dari server. Alasan: %s", adminName, targetName, cleanReason);
-    SendClientMessageToAll(COLOR_ADMIN, notice);
+    format(notice, sizeof(notice), "%s mengeluarkan %s dari server. Alasan: %s", adminName, targetName, cleanReason);
+    Hud_NotifyAll("warning", "Kick Admin", notice, 5500);
     Admin_ScheduleKick(targetid);
     return 1;
 }
@@ -457,8 +457,8 @@ CMD:goto(playerid, const params[])
     Db_AuditLog("admin", "goto", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Anda berpindah ke lokasi %s (%d).", targetName, targetid);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Anda berpindah ke lokasi %s (%d).", targetName, targetid);
+    Hud_Notify(playerid, "success", "Teleport", msg, 3500);
     return 1;
 }
 
@@ -518,9 +518,9 @@ CMD:gethere(playerid, const params[])
     Db_AuditLog("admin", "gethere", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Memindahkan %s (%d) ke posisi Anda.", targetName, targetid);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
-    SendClientMessage(targetid, COLOR_INFO, "[ADMIN] Anda dipindahkan oleh admin.");
+    format(msg, sizeof(msg), "Memindahkan %s (%d) ke posisi Anda.", targetName, targetid);
+    Hud_Notify(playerid, "success", "Get Here", msg, 3500);
+    Hud_Notify(targetid, "info", "Dipindahkan Admin", "Anda dipindahkan ke lokasi staf.", 4000);
     return 1;
 }
 
@@ -565,10 +565,10 @@ CMD:revive(playerid, const params[])
     Db_AuditLog("admin", "revive", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Target berhasil dipulihkan sepenuhnya.");
+    Hud_Notify(playerid, "success", "Revive", "Target berhasil dipulihkan sepenuhnya.", 3500);
     if (targetid != playerid)
     {
-        SendClientMessage(targetid, COLOR_SUCCESS, "[ADMIN] Kondisi kesehatan Anda telah dipulihkan oleh admin.");
+        Hud_Notify(targetid, "success", "Dipulihkan", "Kondisi kesehatan Anda telah dipulihkan oleh admin.", 4000);
     }
     return 1;
 }
@@ -624,8 +624,8 @@ CMD:sethp(playerid, const params[])
     Db_AuditLog("admin", "sethp", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] HP %s diatur menjadi %.1f.", targetName, hp);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "HP %s diatur menjadi %.1f.", targetName, hp);
+    Hud_Notify(playerid, "success", "Set HP", msg, 3500);
     return 1;
 }
 
@@ -678,7 +678,7 @@ CMD:setneeds(playerid, const params[])
     Db_AuditLog("admin", "setneeds", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Status lapar/haus/stres target diperbarui.");
+    Hud_Notify(playerid, "success", "Set Needs", "Status lapar/haus/stres target diperbarui.", 3500);
     return 1;
 }
 
@@ -735,8 +735,8 @@ public Admin_ExecuteBanNow(adminid, targetid, targetUserId, targetCharId, durati
     format(summary, sizeof(summary), "Ban %s (%s) durasi %s oleh %s — Alasan: %s", targetName, uname, durLabel, adminName, reason);
     Db_AuditLog("admin", "ban", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
-    format(notice, sizeof(notice), "[ADMIN] %s memblokir %s (%s). Alasan: %s", adminName, targetName, durLabel, reason);
-    SendClientMessageToAll(COLOR_ADMIN, notice);
+    format(notice, sizeof(notice), "%s memblokir %s (%s). Alasan: %s", adminName, targetName, durLabel, reason);
+    Hud_NotifyAll("danger", "Ban Admin", notice, 6500);
     if (gPlayer[adminid][pAdminPanelOpen])
     {
         format(fb, sizeof(fb), "%s diblokir (%s).", targetName, durLabel);
@@ -986,14 +986,19 @@ public Admin_ExecuteMakeAdminNow(adminid, targetid, targetUserId, targetCharId, 
         gPlayer[targetid][pAccountName], targetName, oldLevel, newLevel, rankName, adminName, reason);
     Db_AuditLog("admin", "makeadmin", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Role admin akun %s diubah menjadi Level %d (%s).", gPlayer[targetid][pAccountName], newLevel, rankName);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Role admin akun %s diubah menjadi Level %d (%s).", gPlayer[targetid][pAccountName], newLevel, rankName);
     if (gPlayer[adminid][pAdminPanelOpen])
     {
         AdminPanel_SendFeedback(adminid, true, msg);
+        AdminPanel_SendPlayers(adminid);
+        AdminPanel_SendPlayerInfo(adminid, targetid, targetCharId);
     }
-    format(msg, sizeof(msg), "[ADMIN] Level admin Anda telah diubah menjadi Level %d (%s) oleh %s.", newLevel, rankName, adminName);
-    SendClientMessage(targetid, COLOR_ADMIN, msg);
+    else
+    {
+        Hud_Notify(adminid, "success", "Set Level Admin", msg, 4500);
+    }
+    format(msg, sizeof(msg), "Level admin Anda telah diubah menjadi Level %d (%s) oleh %s.", newLevel, rankName, adminName);
+    Hud_Notify(targetid, "info", "Level Admin", msg, 5500);
     return 1;
 }
 
