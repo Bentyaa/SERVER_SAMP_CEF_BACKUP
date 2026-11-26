@@ -736,6 +736,133 @@ body {
   gap: 6px;
 }
 
+.ban-preset-btn {
+  padding: 5px 10px;
+  border-radius: var(--ki-radius-sm);
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-deep-rgb), 0.72);
+  color: var(--ki-silver-light);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ban-preset-btn.is-active {
+  background: rgba(var(--ki-status-danger-rgb), 0.24);
+  border-color: rgba(var(--ki-status-danger-rgb), 0.72);
+  color: #fecaca;
+}
+
+.ban-preset-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.input-compact {
+  max-width: 96px;
+}
+
+.records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.records-list--tall {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+}
+
+.record-card {
+  padding: 8px 10px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(var(--ki-navy-deep-rgb), 0.7);
+  border: 1px solid var(--ki-glass-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.record-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-title {
+  font-size: var(--ki-text-xs);
+  font-weight: 700;
+  color: var(--ki-silver-light);
+}
+
+.record-body {
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+  word-break: break-word;
+}
+
+.record-meta {
+  font-size: 11px;
+  color: var(--ki-silver-muted);
+}
+
+.table-panel {
+  padding: var(--ki-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.toolbar-row {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.toolbar-row--logs {
+  grid-template-columns: 160px 150px minmax(0, 1fr) auto;
+}
+
+.toolbar-row:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+
+.pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pager-label {
+  font-family: var(--ki-font-mono);
+  font-size: var(--ki-text-xs);
+  color: var(--ki-gold-bright);
+}
+
+.p-badge--jail {
+  background: rgba(var(--ki-orange-bright-rgb), 0.24);
+  color: var(--ki-orange-bright);
+}
+
+.p-badge--mute {
+  background: rgba(var(--ki-purple-night-rgb), 0.28);
+  color: #e9d5ff;
+}
+
+.p-badge--warn {
+  background: rgba(var(--ki-status-danger-rgb), 0.22);
+  color: var(--ki-status-danger);
+}
+
 /* Dashboard */
 .dash-kpis {
   display: grid;

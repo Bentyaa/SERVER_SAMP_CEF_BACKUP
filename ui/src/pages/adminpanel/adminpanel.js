@@ -1,5 +1,5 @@
 /**
- * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 2)
+ * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 3)
  * - 100% XSS-safe: 0 innerHTML untuk seluruh data dinamis (hanya textContent & createElement).
  * - capabilities dari admin:init HANYA untuk tampilan UI; otorisasi ditegakkan di server Pawn.
  * - Fungsi murni diekspor untuk pengujian unit Node (ui/tests/adminpanel.test.mjs).
@@ -10,8 +10,12 @@ export const REASON_MIN_LEN = 10;
 export const REASON_MAX_LEN = 120;
 export const DM_MIN_LEN = 5;
 export const DM_MAX_LEN = 160;
+export const NOTE_MIN_LEN = 5;
+export const NOTE_MAX_LEN = 250;
 export const MAX_SETMONEY = 50000000;
 export const MAX_GIVEMONEY = 10000000;
+export const BAN_CONFIRM_THRESHOLD_MIN = 1440;
+export const MAX_JAIL_MINUTES = 1440;
 export const LOCKED_ITEM_LABEL = "Menunggu inventory terverifikasi";
 
 export const BAN_DURATION_PRESETS = Object.freeze([
@@ -50,6 +54,15 @@ export function formatDurationSec(totalSec) {
   return `${mins}m`;
 }
 
+export function formatDurationMinutesLabel(minutes) {
+  const m = Math.trunc(Number(minutes) || 0);
+  if (m <= 0) return "Permanen";
+  if (m % 10080 === 0) return `${m / 10080} minggu`;
+  if (m % 1440 === 0) return `${m / 1440} hari`;
+  if (m % 60 === 0) return `${m / 60} jam`;
+  return `${m} menit`;
+}
+
 export function formatDistance(meters) {
   const d = Number(meters);
   if (!Number.isFinite(d) || d < 0) return "Beda VW/Int";
@@ -82,6 +95,72 @@ export function validateDmMessage(raw) {
     return { ok: false, clean, error: `Pesan DM admin harus ${DM_MIN_LEN}-${DM_MAX_LEN} karakter.` };
   }
   return { ok: true, clean, error: "" };
+}
+
+export function validateNoteText(raw) {
+  const clean = sanitizeSingleLine(raw);
+  if (clean.length < NOTE_MIN_LEN || clean.length > NOTE_MAX_LEN) {
+    return { ok: false, clean, error: `Catatan pemain harus ${NOTE_MIN_LEN}-${NOTE_MAX_LEN} karakter.` };
+  }
+  return { ok: true, clean, error: "" };
+}
+
+export function validateBanAction({ minutes, reason, maxBanMinutes = 0, canPermBan = false } = {}) {
+  const reasonCheck = validateReason(reason);
+  if (!reasonCheck.ok) {
+    return { ok: false, minutes: 0, reason: reasonCheck.clean, needsTwoStepConfirm: false, error: reasonCheck.error };
+  }
+  const mins = Number.parseInt(String(minutes), 10);
+  if (!Number.isInteger(mins) || mins < 0 || mins > 525600) {
+    return { ok: false, minutes: 0, reason: reasonCheck.clean, needsTwoStepConfirm: false, error: "Durasi ban tidak valid." };
+  }
+  if (mins === 0) {
+    if (!canPermBan) {
+      return { ok: false, minutes: 0, reason: reasonCheck.clean, needsTwoStepConfirm: true, error: "Ban permanen khusus Head Admin (Level 4+)." };
+    }
+    return { ok: true, minutes: 0, reason: reasonCheck.clean, needsTwoStepConfirm: true, error: "" };
+  }
+  if (!canPermBan && mins > Number(maxBanMinutes || 0)) {
+    return {
+      ok: false,
+      minutes: mins,
+      reason: reasonCheck.clean,
+      needsTwoStepConfirm: mins > BAN_CONFIRM_THRESHOLD_MIN,
+      error: `Durasi melebihi batas level Anda (maks ${formatDurationMinutesLabel(maxBanMinutes)}).`,
+    };
+  }
+  return {
+    ok: true,
+    minutes: mins,
+    reason: reasonCheck.clean,
+    needsTwoStepConfirm: mins > BAN_CONFIRM_THRESHOLD_MIN,
+    error: "",
+  };
+}
+
+export function validateMuteAction({ minutes, reason, maxMuteMinutes = 60 } = {}) {
+  const reasonCheck = validateReason(reason);
+  if (!reasonCheck.ok) {
+    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: reasonCheck.error };
+  }
+  const mins = Number.parseInt(String(minutes), 10);
+  const cap = Math.max(1, Number(maxMuteMinutes) || 60);
+  if (!Number.isInteger(mins) || mins < 1 || mins > cap) {
+    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: `Durasi mute harus 1 hingga ${cap} menit.` };
+  }
+  return { ok: true, minutes: mins, reason: reasonCheck.clean, error: "" };
+}
+
+export function validateJailAction({ minutes, reason } = {}) {
+  const reasonCheck = validateReason(reason);
+  if (!reasonCheck.ok) {
+    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: reasonCheck.error };
+  }
+  const mins = Number.parseInt(String(minutes), 10);
+  if (!Number.isInteger(mins) || mins < 1 || mins > MAX_JAIL_MINUTES) {
+    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: `Durasi jail harus 1 hingga ${MAX_JAIL_MINUTES} menit.` };
+  }
+  return { ok: true, minutes: mins, reason: reasonCheck.clean, error: "" };
 }
 
 export function validateMoneyAction(kind, rawAmount, rawReason) {
@@ -134,6 +213,8 @@ export function filterAndSortPlayers(players, { search = "", sortBy = "id", filt
     if (!p) return false;
     if (filterChip === "admin" && !(Number(p.adminLevel) >= 1)) return false;
     if (filterChip === "duty" && !p.duty) return false;
+    if (filterChip === "jailed" && !p.jailed) return false;
+    if (filterChip === "muted" && !p.muted) return false;
     if (filterChip === "frozen" && !p.frozen) return false;
     if (filterChip === "ko" && !p.ko) return false;
 
@@ -178,6 +259,8 @@ export function computeActionStates({ self = {}, target = null, capabilities = {
       dmDisabled: true,
       warnDisabled: true,
       kickDisabled: true,
+      muteDisabled: true,
+      jailDisabled: true,
       moneyDisabled: true,
       setAdminDisabled: true,
       itemActionsDisabled: true,
@@ -191,13 +274,15 @@ export function computeActionStates({ self = {}, target = null, capabilities = {
 
   return {
     gotoDisabled: !capabilities.goto || same || Boolean(self.spectating),
-    bringDisabled: !capabilities.bring || !higher || Boolean(self.spectating),
+    bringDisabled: !capabilities.bring || !higher || Boolean(self.spectating) || Boolean(target.jailed),
     spectateDisabled: !capabilities.spectate || same,
     freezeDisabled: !capabilities.freeze || !higher,
     healDisabled: !capabilities.healPlayer,
     dmDisabled: !capabilities.dm || same || !dmOk,
     warnDisabled: !capabilities.warn || !higher || !reasonOk,
     kickDisabled: !capabilities.kick || !higher || !reasonOk,
+    muteDisabled: !capabilities.mute || !higher || !reasonOk,
+    jailDisabled: !capabilities.jail || !higher || !reasonOk,
     moneyDisabled: !capabilities.moneyAdjust || !reasonOk,
     setAdminDisabled: !capabilities.setAdmin || !higher || !reasonOk,
     // Selalu terkunci hingga modul inventory terverifikasi
@@ -250,6 +335,24 @@ export function renderPlayerRowElement(doc, player, isSelected = false) {
     b.textContent = `LV${player.adminLevel}`;
     badgesEl.appendChild(b);
   }
+  if (player.jailed) {
+    const b = doc.createElement("span");
+    b.className = "p-badge p-badge--jail";
+    b.textContent = "JAIL";
+    badgesEl.appendChild(b);
+  }
+  if (player.muted) {
+    const b = doc.createElement("span");
+    b.className = "p-badge p-badge--mute";
+    b.textContent = "MUTE";
+    badgesEl.appendChild(b);
+  }
+  if (Number(player.warns) > 0) {
+    const b = doc.createElement("span");
+    b.className = "p-badge p-badge--warn";
+    b.textContent = `W:${player.warns}`;
+    badgesEl.appendChild(b);
+  }
   if (player.frozen) {
     const b = doc.createElement("span");
     b.className = "p-badge p-badge--frozen";
@@ -274,7 +377,7 @@ export function renderPlayerRowElement(doc, player, isSelected = false) {
 }
 
 /**
- * Render satu baris log audit Dashboard secara 100% XSS-safe (0 innerHTML).
+ * Render satu baris log audit secara 100% XSS-safe (0 innerHTML).
  */
 export function renderAuditLogRowElement(doc, log) {
   const row = doc.createElement("div");
@@ -297,6 +400,119 @@ export function renderAuditLogRowElement(doc, log) {
   row.appendChild(sumEl);
 
   return row;
+}
+
+export function renderNoteRowElement(doc, note, { canRevoke = false, onRevoke = null } = {}) {
+  const card = doc.createElement("div");
+  card.className = "record-card";
+  card.setAttribute("role", "listitem");
+
+  const top = doc.createElement("div");
+  top.className = "record-top";
+
+  const title = doc.createElement("span");
+  title.className = "record-title";
+  title.textContent = `#${note.id} · ${note.author || "Staf"} (${note.ts || "-"})`;
+  top.appendChild(title);
+
+  if (canRevoke && typeof onRevoke === "function") {
+    const btn = doc.createElement("button");
+    btn.type = "button";
+    btn.className = "ki-btn ki-btn--ghost ki-btn--sm";
+    btn.textContent = "Arsipkan";
+    btn.addEventListener("click", () => onRevoke(note));
+    top.appendChild(btn);
+  }
+
+  const body = doc.createElement("div");
+  body.className = "record-body";
+  body.textContent = String(note.note || "");
+
+  card.appendChild(top);
+  card.appendChild(body);
+  return card;
+}
+
+export function renderWarnRowElement(doc, warn, { canUnwarn = false, onUnwarn = null } = {}) {
+  const card = doc.createElement("div");
+  card.className = "record-card";
+  card.setAttribute("role", "listitem");
+
+  const top = doc.createElement("div");
+  top.className = "record-top";
+
+  const title = doc.createElement("span");
+  title.className = "record-title";
+  title.textContent = `Warn #${warn.id} · ${warn.active ? "AKTIF" : "DICABUT"} · oleh ${warn.admin || "-"} (${warn.ts || "-"})`;
+  top.appendChild(title);
+
+  if (warn.active && canUnwarn && typeof onUnwarn === "function") {
+    const btn = doc.createElement("button");
+    btn.type = "button";
+    btn.className = "ki-btn ki-btn--ghost ki-btn--sm";
+    btn.textContent = "Cabut";
+    btn.addEventListener("click", () => onUnwarn(warn));
+    top.appendChild(btn);
+  }
+
+  const body = doc.createElement("div");
+  body.className = "record-body";
+  body.textContent = String(warn.reason || "");
+
+  card.appendChild(top);
+  card.appendChild(body);
+
+  if (!warn.active && warn.revokedBy) {
+    const meta = doc.createElement("div");
+    meta.className = "record-meta";
+    meta.textContent = `Dicabut oleh ${warn.revokedBy}: ${warn.revokeReason || "-"}`;
+    card.appendChild(meta);
+  }
+  return card;
+}
+
+export function renderBanRowElement(doc, ban, { canUnban = false, onUnban = null } = {}) {
+  const card = doc.createElement("div");
+  card.className = "record-card";
+  card.setAttribute("role", "listitem");
+
+  const top = doc.createElement("div");
+  top.className = "record-top";
+
+  const title = doc.createElement("span");
+  title.className = "record-title";
+  const ipSuffix = ban.ip ? ` · IP: ${ban.ip}` : "";
+  title.textContent = `Ban #${ban.id} · ${ban.username || "-"}${ipSuffix} · ${ban.active ? "AKTIF" : "DICABUT"}`;
+  top.appendChild(title);
+
+  if (ban.active && canUnban && typeof onUnban === "function") {
+    const btn = doc.createElement("button");
+    btn.type = "button";
+    btn.className = "ki-btn ki-btn--secondary ki-btn--sm";
+    btn.textContent = "Unban";
+    btn.addEventListener("click", () => onUnban(ban));
+    top.appendChild(btn);
+  }
+
+  const body = doc.createElement("div");
+  body.className = "record-body";
+  body.textContent = String(ban.reason || "");
+
+  const meta = doc.createElement("div");
+  meta.className = "record-meta";
+  meta.textContent = `Admin: ${ban.admin || "-"} · Dibuat: ${ban.ts || "-"} · Berakhir: ${ban.expires || "Permanen"}`;
+
+  card.appendChild(top);
+  card.appendChild(body);
+  card.appendChild(meta);
+
+  if (!ban.active && ban.revokedBy) {
+    const rev = doc.createElement("div");
+    rev.className = "record-meta";
+    rev.textContent = `Unban oleh ${ban.revokedBy}: ${ban.revokeReason || "-"}`;
+    card.appendChild(rev);
+  }
+  return card;
 }
 
 export function createForceCloseHandler({ onClose = () => {} } = {}) {
@@ -340,6 +556,9 @@ function initAdminPanelApp() {
     reasonCounter: document.getElementById("reasonCounter"),
     actWarnBtn: document.getElementById("actWarnBtn"),
     actKickBtn: document.getElementById("actKickBtn"),
+    modDurationInput: document.getElementById("modDurationInput"),
+    actMuteBtn: document.getElementById("actMuteBtn"),
+    actJailBtn: document.getElementById("actJailBtn"),
     moneyAmountInput: document.getElementById("moneyAmountInput"),
     actGiveMoneyBtn: document.getElementById("actGiveMoneyBtn"),
     actSetMoneyBtn: document.getElementById("actSetMoneyBtn"),
@@ -355,10 +574,31 @@ function initAdminPanelApp() {
     infoCash: document.getElementById("infoCash"),
     infoBank: document.getElementById("infoBank"),
     infoWorld: document.getElementById("infoWorld"),
-    infoNet: document.getElementById("infoNet"),
+    infoModState: document.getElementById("infoModState"),
     infoCoords: document.getElementById("infoCoords"),
-    infoNotesStatus: document.getElementById("infoNotesStatus"),
-    banPresetPreview: document.getElementById("banPresetPreview"),
+    noteAddInput: document.getElementById("noteAddInput"),
+    noteAddBtn: document.getElementById("noteAddBtn"),
+    notesList: document.getElementById("notesList"),
+    idsLockedBox: document.getElementById("idsLockedBox"),
+    idsOwnerBox: document.getElementById("idsOwnerBox"),
+    loadIdsBtn: document.getElementById("loadIdsBtn"),
+    idsAuditNotice: document.getElementById("idsAuditNotice"),
+    idsUserChar: document.getElementById("idsUserChar"),
+    idsDiscordJoin: document.getElementById("idsDiscordJoin"),
+    idsIp: document.getElementById("idsIp"),
+    idsSerial: document.getElementById("idsSerial"),
+    idsRelatedList: document.getElementById("idsRelatedList"),
+    refreshHistoryBtn: document.getElementById("refreshHistoryBtn"),
+    unwarnReasonInput: document.getElementById("unwarnReasonInput"),
+    historyWarnsList: document.getElementById("historyWarnsList"),
+    historyBansList: document.getElementById("historyBansList"),
+    banCapBadge: document.getElementById("banCapBadge"),
+    banPresetButtons: document.getElementById("banPresetButtons"),
+    banCustomWrap: document.getElementById("banCustomWrap"),
+    banCustomMinutesInput: document.getElementById("banCustomMinutesInput"),
+    banReasonInput: document.getElementById("banReasonInput"),
+    banReasonCounter: document.getElementById("banReasonCounter"),
+    actBanSubmitBtn: document.getElementById("actBanSubmitBtn"),
     dashOnline: document.getElementById("dashOnline"),
     dashDuty: document.getElementById("dashDuty"),
     dashUptime: document.getElementById("dashUptime"),
@@ -373,11 +613,30 @@ function initAdminPanelApp() {
     dashDm24: document.getElementById("dashDm24"),
     dashLogsList: document.getElementById("dashLogsList"),
     refreshDashBtn: document.getElementById("refreshDashBtn"),
+    bansFilterSelect: document.getElementById("bansFilterSelect"),
+    bansSearchInput: document.getElementById("bansSearchInput"),
+    bansSearchBtn: document.getElementById("bansSearchBtn"),
+    unbanReasonInput: document.getElementById("unbanReasonInput"),
+    bansPrevBtn: document.getElementById("bansPrevBtn"),
+    bansPageLabel: document.getElementById("bansPageLabel"),
+    bansNextBtn: document.getElementById("bansNextBtn"),
+    bansTableList: document.getElementById("bansTableList"),
+    logsCategorySelect: document.getElementById("logsCategorySelect"),
+    logsSecOption: document.getElementById("logsSecOption"),
+    logsActionInput: document.getElementById("logsActionInput"),
+    logsSearchInput: document.getElementById("logsSearchInput"),
+    logsSearchBtn: document.getElementById("logsSearchBtn"),
+    logsPrevBtn: document.getElementById("logsPrevBtn"),
+    logsPageLabel: document.getElementById("logsPageLabel"),
+    logsNextBtn: document.getElementById("logsNextBtn"),
+    logsTableList: document.getElementById("logsTableList"),
     confirmOverlay: document.getElementById("confirmOverlay"),
+    confirmBadge: document.getElementById("confirmBadge"),
     confirmSummary: document.getElementById("confirmSummary"),
     confirmTarget: document.getElementById("confirmTarget"),
     confirmParam: document.getElementById("confirmParam"),
     confirmReason: document.getElementById("confirmReason"),
+    confirmFooterNote: document.getElementById("confirmFooterNote"),
     confirmCancelBtn: document.getElementById("confirmCancelBtn"),
     confirmProceedBtn: document.getElementById("confirmProceedBtn"),
   };
@@ -396,11 +655,21 @@ function initAdminPanelApp() {
       specTargetId: -1,
       specTargetName: "",
     },
-    capabilities: { itemActionsReady: false },
+    capabilities: { itemActionsReady: false, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60 },
     players: [],
     selectedId: null,
     selectedCharId: 0,
     playerInfo: null,
+    playerJoinDate: "-",
+    playerNotes: [],
+    playerIds: null,
+    playerHistory: { warns: [], bans: [] },
+    selectedBanPresetMin: 120,
+    banUseCustom: false,
+    bansPage: 1,
+    bansHasMore: false,
+    logsPage: 1,
+    logsHasMore: false,
     search: "",
     sortBy: "id",
     filterChip: "all",
@@ -443,19 +712,89 @@ function initAdminPanelApp() {
     els.rankAccessBadge.textContent = state.capabilities.setAdmin ? "Owner Lv 5 · Aktif" : "Terkunci (Khusus Lv 5)";
     els.itemLockedNotice.textContent = LOCKED_ITEM_LABEL;
 
-    renderBanPresetPreview();
+    // IDs visibility
+    const canIds = Boolean(state.capabilities.viewIdentifiers);
+    els.idsLockedBox.classList.toggle("hidden", canIds);
+    els.idsOwnerBox.classList.toggle("hidden", !canIds);
+
+    // admin_sec log filter visibility
+    if (els.logsSecOption) {
+      els.logsSecOption.disabled = !state.capabilities.viewSecLogs;
+    }
+
+    // Ban cap badge & presets
+    const maxBan = Number(state.capabilities.maxBanMinutes) || 0;
+    els.banCapBadge.textContent = state.capabilities.canPermBan
+      ? "Maks: Permanen (Lv 4+)"
+      : maxBan > 0
+        ? `Maks: ${formatDurationMinutesLabel(maxBan)}`
+        : "Terkunci (Lv 2+)";
+    renderBanPresets();
   }
 
-  function renderBanPresetPreview() {
-    els.banPresetPreview.replaceChildren();
-    const myLvl = Number(state.self.adminLevel) || 0;
+  function renderBanPresets() {
+    els.banPresetButtons.replaceChildren();
+    const canPerm = Boolean(state.capabilities.canPermBan);
+    const maxBan = Number(state.capabilities.maxBanMinutes) || 0;
+
     for (const preset of BAN_DURATION_PRESETS) {
-      const chip = document.createElement("span");
-      const allowed = myLvl >= preset.minLevel;
-      chip.className = allowed ? "p-badge p-badge--admin" : "p-badge";
-      chip.textContent = `${preset.label} (Lv ${preset.minLevel}+)`;
-      els.banPresetPreview.appendChild(chip);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const allowed = preset.minutes === 0 ? canPerm : (canPerm || preset.minutes <= maxBan);
+      const active = !state.banUseCustom && state.selectedBanPresetMin === preset.minutes;
+      btn.className = active ? "ban-preset-btn is-active" : "ban-preset-btn";
+      btn.textContent = preset.label;
+      btn.disabled = !allowed;
+      btn.addEventListener("click", () => {
+        state.banUseCustom = false;
+        state.selectedBanPresetMin = preset.minutes;
+        els.banCustomWrap.classList.add("hidden");
+        renderBanPresets();
+        syncBanButton();
+      });
+      els.banPresetButtons.appendChild(btn);
     }
+
+    const customBtn = document.createElement("button");
+    customBtn.type = "button";
+    customBtn.className = state.banUseCustom ? "ban-preset-btn is-active" : "ban-preset-btn";
+    customBtn.textContent = "Kustom";
+    customBtn.disabled = !state.capabilities.ban24h;
+    customBtn.addEventListener("click", () => {
+      state.banUseCustom = true;
+      els.banCustomWrap.classList.remove("hidden");
+      renderBanPresets();
+      syncBanButton();
+    });
+    els.banPresetButtons.appendChild(customBtn);
+  }
+
+  function getSelectedBanMinutes() {
+    if (state.banUseCustom) {
+      return Number.parseInt(els.banCustomMinutesInput.value, 10);
+    }
+    return state.selectedBanPresetMin;
+  }
+
+  function syncBanButton() {
+    const target = getSelectedPlayer();
+    const clean = sanitizeSingleLine(els.banReasonInput.value);
+    els.banReasonCounter.textContent = `${clean.length} / ${REASON_MIN_LEN} min`;
+    els.banReasonCounter.classList.toggle("is-ok", clean.length >= REASON_MIN_LEN);
+
+    if (!target || !state.capabilities.ban24h) {
+      els.actBanSubmitBtn.disabled = true;
+      return;
+    }
+    const same = Number(state.self.id) === Number(target.id);
+    const higher = canActByHierarchy(state.self.adminLevel || 0, target.adminLevel || 0, false, same);
+    const check = validateBanAction({
+      minutes: getSelectedBanMinutes(),
+      reason: els.banReasonInput.value,
+      maxBanMinutes: state.capabilities.maxBanMinutes,
+      canPermBan: state.capabilities.canPermBan,
+    });
+    els.actBanSubmitBtn.disabled = !higher || !check.ok;
   }
 
   function renderPlayersList() {
@@ -483,45 +822,15 @@ function initAdminPanelApp() {
         state.selectedId = p.id;
         state.selectedCharId = p.charId;
         state.playerInfo = null;
+        state.playerJoinDate = "-";
+        state.playerNotes = [];
+        state.playerIds = null;
+        state.playerHistory = { warns: [], bans: [] };
         renderPlayersList();
         renderInspector();
+        renderPlayerIds();
+        renderPlayerHistory();
         emitCef("admin:req_player_info", p.id, p.charId);
-        if (!isCefRuntime()) {
-          simulateServerEvent(
-            "admin:player_info",
-            JSON.stringify({
-              id: p.id,
-              charId: p.charId,
-              userId: p.userId,
-              name: p.name,
-              account: p.account,
-              adminLevel: p.adminLevel,
-              rankName: p.rankName,
-              duty: p.duty,
-              frozen: p.frozen,
-              ko: p.ko,
-              level: 4,
-              ping: p.ping,
-              playtimeSec: p.playtimeSec,
-              sessionSec: p.sessionSec || 940,
-              health: p.ko ? 15 : 96,
-              armour: 25,
-              hunger: 82,
-              thirst: 76,
-              stress: 12,
-              cash: 14500,
-              bank: 42000,
-              interior: 0,
-              vw: 0,
-              inVehicle: false,
-              posX: 1715.27,
-              posY: -1912.23,
-              posZ: 13.57,
-              notesReady: false,
-              notesStatus: "Player Notes persisten aktif pada Irisan 3 (migrasi 003c2).",
-            })
-          );
-        }
       });
       els.playersList.appendChild(row);
     }
@@ -543,6 +852,8 @@ function initAdminPanelApp() {
     els.targetStatusPills.replaceChildren();
     const badges = [];
     if (target.duty) badges.push({ label: "ON DUTY", cls: "p-badge p-badge--duty" });
+    if (target.jailed) badges.push({ label: "JAIL", cls: "p-badge p-badge--jail" });
+    if (target.muted) badges.push({ label: "MUTE", cls: "p-badge p-badge--mute" });
     if (target.frozen) badges.push({ label: "FROZEN", cls: "p-badge p-badge--frozen" });
     if (target.ko) badges.push({ label: "KO", cls: "p-badge p-badge--ko" });
     for (const b of badges) {
@@ -555,9 +866,13 @@ function initAdminPanelApp() {
     const isSpecTarget = state.self.spectating && state.self.specTargetId === target.id;
     els.actSpectateBtn.textContent = isSpecTarget ? "Stop Spectate" : "Spectate";
     els.actFreezeBtn.textContent = target.frozen ? "Unfreeze" : "Freeze";
+    els.actMuteBtn.textContent = target.muted ? "Unmute" : "Mute";
+    els.actJailBtn.textContent = target.jailed ? "Unjail" : "Jail";
 
     syncActionButtons();
+    syncBanButton();
     renderPlayerInfoFields();
+    renderPlayerNotes();
   }
 
   function syncActionButtons() {
@@ -586,6 +901,8 @@ function initAdminPanelApp() {
     els.actDmBtn.disabled = states.dmDisabled;
     els.actWarnBtn.disabled = states.warnDisabled;
     els.actKickBtn.disabled = states.kickDisabled;
+    els.actMuteBtn.disabled = states.muteDisabled;
+    els.actJailBtn.disabled = states.jailDisabled;
     els.actGiveMoneyBtn.disabled = states.moneyDisabled;
     els.actSetMoneyBtn.disabled = states.moneyDisabled;
     els.actSetAdminBtn.disabled = states.setAdminDisabled;
@@ -595,27 +912,188 @@ function initAdminPanelApp() {
     const info = state.playerInfo;
     if (!info) {
       els.infoPlaytime.textContent = "Memuat...";
-      els.infoSession.textContent = "-";
+      els.infoSession.textContent = state.playerJoinDate || "-";
       els.infoHealth.textContent = "-";
       els.infoNeeds.textContent = "-";
       els.infoCash.textContent = "-";
       els.infoBank.textContent = "-";
       els.infoWorld.textContent = "-";
-      els.infoNet.textContent = "-";
+      els.infoModState.textContent = "-";
       els.infoCoords.textContent = "-";
       return;
     }
 
     els.infoPlaytime.textContent = formatDurationSec(info.playtimeSec);
-    els.infoSession.textContent = formatDurationSec(info.sessionSec);
+    els.infoSession.textContent = `${formatDurationSec(info.sessionSec)} · ${state.playerJoinDate}`;
     els.infoHealth.textContent = `${info.health} HP / ${info.armour} AP`;
     els.infoNeeds.textContent = `${info.hunger}% / ${info.thirst}% / ${info.stress}%`;
     els.infoCash.textContent = formatUsd(info.cash);
     els.infoBank.textContent = formatUsd(info.bank);
-    els.infoWorld.textContent = `Int ${info.interior} · VW ${info.vw}`;
-    els.infoNet.textContent = `${info.ping} ms · ${info.inVehicle ? "Di kendaraan" : "Jalan kaki"}`;
-    els.infoCoords.textContent = `${Number(info.posX).toFixed(2)}, ${Number(info.posY).toFixed(2)}, ${Number(info.posZ).toFixed(2)}`;
-    els.infoNotesStatus.textContent = info.notesStatus || "Player Notes aktif pada Irisan 3 (003c2).";
+    els.infoWorld.textContent = `Int ${info.interior} · VW ${info.vw} · Warn ${info.activeWarns || 0}`;
+    const jailTxt = info.jailed ? `Jail ${formatDurationSec(info.jailRemSec)}` : "Bebas";
+    const muteTxt = info.muted ? `Mute ${formatDurationSec(info.muteRemSec)}` : "Chat Aktif";
+    els.infoModState.textContent = `${jailTxt} · ${muteTxt}`;
+    els.infoCoords.textContent = `${Number(info.posX).toFixed(2)}, ${Number(info.posY).toFixed(2)}, ${Number(info.posZ).toFixed(2)} (${info.ping}ms)`;
+  }
+
+  function renderPlayerNotes() {
+    els.notesList.replaceChildren();
+    const target = getSelectedPlayer();
+    if (!state.playerNotes.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Belum ada catatan staf aktif pada akun ini.";
+      els.notesList.appendChild(empty);
+      return;
+    }
+    for (const note of state.playerNotes) {
+      const el = renderNoteRowElement(document, note, {
+        canRevoke: Boolean(state.capabilities.noteRevoke),
+        onRevoke(n) {
+          const check = validateReason(els.actionReasonInput.value);
+          if (!check.ok) {
+            showFeedback("Isi alasan minimal 10 karakter pada kotak Alasan Moderasi (Actions) sebelum mengarsipkan catatan.", "error");
+            return;
+          }
+          if (!target) return;
+          emitCef("admin:note_action", "revoke", target.userId, n.id, check.clean);
+        },
+      });
+      els.notesList.appendChild(el);
+    }
+  }
+
+  function renderPlayerIds() {
+    const d = state.playerIds;
+    if (!d) {
+      els.idsUserChar.textContent = "-";
+      els.idsDiscordJoin.textContent = "-";
+      els.idsIp.textContent = "(Klik 'Muat IDs' untuk memuat & mencatat audit)";
+      els.idsSerial.textContent = "-";
+      els.idsRelatedList.replaceChildren();
+      return;
+    }
+    els.idsUserChar.textContent = `User #${d.userId} · Char #${d.targetCharId}`;
+    els.idsDiscordJoin.textContent = `${d.discordId || "-"} · ${d.joinDate || "-"}`;
+    els.idsIp.textContent = d.ip || "-";
+    els.idsSerial.textContent = d.serial || "(tidak tersedia)";
+    els.idsAuditNotice.textContent = d.auditNotice || "Tercatat di audit_logs (view_identifiers).";
+
+    els.idsRelatedList.replaceChildren();
+    const rel = Array.isArray(d.relatedAccounts) ? d.relatedAccounts : [];
+    if (!rel.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Tidak ada akun lain dengan kesamaan IP atau serial GPCI.";
+      els.idsRelatedList.appendChild(empty);
+      return;
+    }
+    for (const acc of rel) {
+      const card = document.createElement("div");
+      card.className = "record-card";
+      card.setAttribute("role", "listitem");
+      card.textContent = `User #${acc.userId} · ${acc.username} (Role Lv ${acc.role})`;
+      els.idsRelatedList.appendChild(card);
+    }
+  }
+
+  function renderPlayerHistory() {
+    els.historyWarnsList.replaceChildren();
+    const warns = state.playerHistory.warns || [];
+    if (!warns.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Tidak ada riwayat peringatan pada akun ini.";
+      els.historyWarnsList.appendChild(empty);
+    } else {
+      for (const w of warns) {
+        const el = renderWarnRowElement(document, w, {
+          canUnwarn: Boolean(state.capabilities.unwarn),
+          onUnwarn(warnObj) {
+            const check = validateReason(els.unwarnReasonInput.value);
+            if (!check.ok) {
+              showFeedback("Isi alasan pencabutan warn minimal 10 karakter terlebih dahulu.", "error");
+              return;
+            }
+            emitCef("admin:unwarn", warnObj.id, check.clean);
+            els.unwarnReasonInput.value = "";
+            const t = getSelectedPlayer();
+            if (t) setTimeout(() => emitCef("admin:req_player_history", t.id, t.charId), 300);
+          },
+        });
+        els.historyWarnsList.appendChild(el);
+      }
+    }
+
+    els.historyBansList.replaceChildren();
+    const bans = state.playerHistory.bans || [];
+    if (!bans.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Tidak ada riwayat ban pada akun ini.";
+      els.historyBansList.appendChild(empty);
+    } else {
+      for (const b of bans) {
+        els.historyBansList.appendChild(renderBanRowElement(document, b, { canUnban: false }));
+      }
+    }
+  }
+
+  function renderBansTable(data) {
+    state.bansPage = Number(data?.page) || 1;
+    state.bansHasMore = Boolean(data?.hasMore);
+    els.bansPageLabel.textContent = `Hal ${state.bansPage}`;
+    els.bansPrevBtn.disabled = state.bansPage <= 1;
+    els.bansNextBtn.disabled = !state.bansHasMore;
+
+    els.bansTableList.replaceChildren();
+    const rows = Array.isArray(data?.rows) ? data.rows : [];
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Tidak ada data ban pada halaman/filter ini.";
+      els.bansTableList.appendChild(empty);
+      return;
+    }
+
+    const canUnban = Boolean(state.capabilities.unbanOwn || state.capabilities.unbanAny);
+    for (const ban of rows) {
+      const el = renderBanRowElement(document, ban, {
+        canUnban,
+        onUnban(b) {
+          const check = validateReason(els.unbanReasonInput.value);
+          if (!check.ok) {
+            showFeedback("Isi alasan Unban minimal 10 karakter di kolom alasan atas terlebih dahulu.", "error");
+            return;
+          }
+          emitCef("admin:unban", b.id, check.clean);
+          els.unbanReasonInput.value = "";
+          setTimeout(() => requestBans(state.bansPage), 350);
+        },
+      });
+      els.bansTableList.appendChild(el);
+    }
+  }
+
+  function renderLogsTable(data) {
+    state.logsPage = Number(data?.page) || 1;
+    state.logsHasMore = Boolean(data?.hasMore);
+    els.logsPageLabel.textContent = `Hal ${state.logsPage}`;
+    els.logsPrevBtn.disabled = state.logsPage <= 1;
+    els.logsNextBtn.disabled = !state.logsHasMore;
+
+    els.logsTableList.replaceChildren();
+    const rows = Array.isArray(data?.rows) ? data.rows : [];
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Tidak ada log audit yang cocok dengan filter ini.";
+      els.logsTableList.appendChild(empty);
+      return;
+    }
+    for (const row of rows) {
+      els.logsTableList.appendChild(renderAuditLogRowElement(document, row));
+    }
   }
 
   function renderDashboard(data) {
@@ -659,10 +1137,12 @@ function initAdminPanelApp() {
 
   function openConfirmDialog(pending) {
     state.pendingConfirm = pending;
+    els.confirmBadge.textContent = pending.badge || "Aksi Sensitif";
     els.confirmSummary.textContent = pending.summary;
     els.confirmTarget.textContent = pending.targetLabel;
     els.confirmParam.textContent = pending.paramLabel;
     els.confirmReason.textContent = pending.reason;
+    els.confirmFooterNote.textContent = pending.footerNote || "Server akan memverifikasi izin Anda sebelum mengeksekusi.";
     els.confirmOverlay.classList.remove("hidden");
   }
 
@@ -673,9 +1153,20 @@ function initAdminPanelApp() {
 
   function dispatchPlayerAction(action, target, numParam = 0, textParam = "") {
     emitCef("admin:player_action", action, target ? target.id : -1, target ? target.charId : 0, numParam, textParam);
-    if (!isCefRuntime()) {
-      showFeedback(`[MOCK] Event admin:player_action (${action}) terkirim.`, "success");
-    }
+  }
+
+  function requestBans(page = 1) {
+    emitCef("admin:req_bans", els.bansFilterSelect.value, sanitizeSingleLine(els.bansSearchInput.value), page);
+  }
+
+  function requestLogs(page = 1) {
+    emitCef(
+      "admin:req_logs",
+      els.logsCategorySelect.value,
+      sanitizeSingleLine(els.logsActionInput.value),
+      sanitizeSingleLine(els.logsSearchInput.value),
+      page
+    );
   }
 
   function closePanel() {
@@ -698,6 +1189,8 @@ function initAdminPanelApp() {
       });
       if (nav === "dashboard") emitCef("admin:req_dashboard");
       if (nav === "players") emitCef("admin:req_players");
+      if (nav === "bans") requestBans(1);
+      if (nav === "logs") requestLogs(1);
     });
   });
 
@@ -713,10 +1206,9 @@ function initAdminPanelApp() {
       document.querySelectorAll(".sub-panel").forEach((p) => {
         p.classList.toggle("is-active", p.id === `subpanel-${sub}`);
       });
-      if (sub === "info") {
-        const target = getSelectedPlayer();
-        if (target) emitCef("admin:req_player_info", target.id, target.charId);
-      }
+      const target = getSelectedPlayer();
+      if (sub === "info" && target) emitCef("admin:req_player_info", target.id, target.charId);
+      if (sub === "history" && target) emitCef("admin:req_player_history", target.id, target.charId);
     });
   });
 
@@ -739,9 +1231,10 @@ function initAdminPanelApp() {
     });
   });
 
-  // Form listeners
   els.actionReasonInput.addEventListener("input", syncActionButtons);
   els.dmMessageInput.addEventListener("input", syncActionButtons);
+  els.banReasonInput.addEventListener("input", syncBanButton);
+  els.banCustomMinutesInput.addEventListener("input", syncBanButton);
 
   // Header & Spectate actions
   els.toggleDutyBtn.addEventListener("click", () => emitCef("admin:toggle_duty"));
@@ -752,9 +1245,7 @@ function initAdminPanelApp() {
   els.refreshPlayersBtn.addEventListener("click", () => emitCef("admin:req_players"));
   els.refreshDashBtn.addEventListener("click", () => emitCef("admin:req_dashboard"));
   els.closePanelBtn.addEventListener("click", closePanel);
-  els.stopSpectateBannerBtn.addEventListener("click", () => {
-    dispatchPlayerAction("spectate_stop", null, 0, "");
-  });
+  els.stopSpectateBannerBtn.addEventListener("click", () => dispatchPlayerAction("spectate_stop", null, 0, ""));
 
   // Player actions
   els.actGotoBtn.addEventListener("click", () => {
@@ -768,16 +1259,12 @@ function initAdminPanelApp() {
   els.actSpectateBtn.addEventListener("click", () => {
     const t = getSelectedPlayer();
     if (!t) return;
-    if (state.self.spectating && state.self.specTargetId === t.id) {
-      dispatchPlayerAction("spectate_stop", null, 0, "");
-    } else {
-      dispatchPlayerAction("spectate", t, 0, "");
-    }
+    if (state.self.spectating && state.self.specTargetId === t.id) dispatchPlayerAction("spectate_stop", null, 0, "");
+    else dispatchPlayerAction("spectate", t, 0, "");
   });
   els.actFreezeBtn.addEventListener("click", () => {
     const t = getSelectedPlayer();
-    if (!t) return;
-    dispatchPlayerAction(t.frozen ? "unfreeze" : "freeze", t, 0, sanitizeSingleLine(els.actionReasonInput.value));
+    if (t) dispatchPlayerAction(t.frozen ? "unfreeze" : "freeze", t, 0, sanitizeSingleLine(els.actionReasonInput.value));
   });
   els.actHealBtn.addEventListener("click", () => {
     const t = getSelectedPlayer();
@@ -787,10 +1274,7 @@ function initAdminPanelApp() {
     const t = getSelectedPlayer();
     if (!t) return;
     const check = validateDmMessage(els.dmMessageInput.value);
-    if (!check.ok) {
-      showFeedback(check.error, "error");
-      return;
-    }
+    if (!check.ok) return showFeedback(check.error, "error");
     dispatchPlayerAction("dm", t, 0, check.clean);
     els.dmMessageInput.value = "";
     syncActionButtons();
@@ -799,10 +1283,7 @@ function initAdminPanelApp() {
     const t = getSelectedPlayer();
     if (!t) return;
     const check = validateReason(els.actionReasonInput.value);
-    if (!check.ok) {
-      showFeedback(check.error, "error");
-      return;
-    }
+    if (!check.ok) return showFeedback(check.error, "error");
     dispatchPlayerAction("warn", t, 0, check.clean);
     els.actionReasonInput.value = "";
     syncActionButtons();
@@ -811,25 +1292,123 @@ function initAdminPanelApp() {
     const t = getSelectedPlayer();
     if (!t) return;
     const check = validateReason(els.actionReasonInput.value);
-    if (!check.ok) {
-      showFeedback(check.error, "error");
-      return;
-    }
+    if (!check.ok) return showFeedback(check.error, "error");
     dispatchPlayerAction("kick", t, 0, check.clean);
     els.actionReasonInput.value = "";
     syncActionButtons();
   });
+  els.actMuteBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    if (t.muted) {
+      const check = validateReason(els.actionReasonInput.value);
+      if (!check.ok) return showFeedback(check.error, "error");
+      dispatchPlayerAction("unmute", t, 0, check.clean);
+    } else {
+      const check = validateMuteAction({
+        minutes: els.modDurationInput.value,
+        reason: els.actionReasonInput.value,
+        maxMuteMinutes: state.capabilities.maxMuteMinutes || 60,
+      });
+      if (!check.ok) return showFeedback(check.error, "error");
+      dispatchPlayerAction("mute", t, check.minutes, check.reason);
+    }
+    els.actionReasonInput.value = "";
+    syncActionButtons();
+  });
+  els.actJailBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    if (t.jailed) {
+      const check = validateReason(els.actionReasonInput.value);
+      if (!check.ok) return showFeedback(check.error, "error");
+      dispatchPlayerAction("unjail", t, 0, check.clean);
+    } else {
+      const check = validateJailAction({
+        minutes: els.modDurationInput.value,
+        reason: els.actionReasonInput.value,
+      });
+      if (!check.ok) return showFeedback(check.error, "error");
+      dispatchPlayerAction("jail", t, check.minutes, check.reason);
+    }
+    els.actionReasonInput.value = "";
+    syncActionButtons();
+  });
 
-  // Lv 5 Destructive actions (2-step confirmation modal)
+  // Notes, IDs, History, Ban
+  els.noteAddBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    const check = validateNoteText(els.noteAddInput.value);
+    if (!check.ok) return showFeedback(check.error, "error");
+    emitCef("admin:note_action", "add", t.userId, 0, check.clean);
+    els.noteAddInput.value = "";
+  });
+
+  els.loadIdsBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    emitCef("admin:req_player_ids", t.id, t.charId);
+  });
+
+  els.refreshHistoryBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (t) emitCef("admin:req_player_history", t.id, t.charId);
+  });
+
+  els.actBanSubmitBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    const check = validateBanAction({
+      minutes: getSelectedBanMinutes(),
+      reason: els.banReasonInput.value,
+      maxBanMinutes: state.capabilities.maxBanMinutes,
+      canPermBan: state.capabilities.canPermBan,
+    });
+    if (!check.ok) return showFeedback(check.error, "error");
+
+    if (check.needsTwoStepConfirm) {
+      openConfirmDialog({
+        badge: check.minutes === 0 ? "Ban Permanen (Lv 4+)" : "Ban > 24 Jam",
+        action: "ban",
+        target: t,
+        numParam: check.minutes,
+        reason: check.reason,
+        summary: "Pemblokiran > 24 jam atau permanen wajib dikonfirmasi 2 langkah sebelum dieksekusi.",
+        targetLabel: `${t.name} (${t.account || "-"})`,
+        paramLabel: `Durasi: ${formatDurationMinutesLabel(check.minutes)}`,
+        footerNote:
+          check.minutes === 0
+            ? "Server akan membaca ulang users.role dari database sebelum mengeksekusi ban permanen."
+            : "Tindakan ini dicatat di bans & audit_logs (hanya dapat dicabut via soft-revoke UPDATE).",
+      });
+      return;
+    }
+
+    dispatchPlayerAction("ban", t, check.minutes, check.reason);
+    els.banReasonInput.value = "";
+    syncBanButton();
+  });
+
+  // Daftar Ban & Log Aksi toolbar
+  els.bansSearchBtn.addEventListener("click", () => requestBans(1));
+  els.bansFilterSelect.addEventListener("change", () => requestBans(1));
+  els.bansPrevBtn.addEventListener("click", () => requestBans(Math.max(1, state.bansPage - 1)));
+  els.bansNextBtn.addEventListener("click", () => requestBans(state.bansPage + 1));
+
+  els.logsSearchBtn.addEventListener("click", () => requestLogs(1));
+  els.logsCategorySelect.addEventListener("change", () => requestLogs(1));
+  els.logsPrevBtn.addEventListener("click", () => requestLogs(Math.max(1, state.logsPage - 1)));
+  els.logsNextBtn.addEventListener("click", () => requestLogs(state.logsPage + 1));
+
+  // Lv 5 Destructive actions (2-step confirmation)
   function startMoneyConfirm(kind) {
     const t = getSelectedPlayer();
     if (!t) return;
     const check = validateMoneyAction(kind, els.moneyAmountInput.value, els.actionReasonInput.value);
-    if (!check.ok) {
-      showFeedback(check.error, "error");
-      return;
-    }
+    if (!check.ok) return showFeedback(check.error, "error");
     openConfirmDialog({
+      badge: "Aksi Sensitif Lv 5",
       action: kind,
       target: t,
       numParam: check.amount,
@@ -840,22 +1419,20 @@ function initAdminPanelApp() {
           : "Anda akan mengubah saldo uang tunai pemain ini melalui API Ekonomi.",
       targetLabel: `${t.name} (ID: ${t.id})`,
       paramLabel: kind === "setmoney" ? `Set Tunai -> ${formatUsd(check.amount)}` : `Give Tunai ${check.amount >= 0 ? "+" : ""}${formatUsd(check.amount)}`,
+      footerNote: "Server akan membaca ulang users.role = 5 dari database sebelum mengeksekusi via Econ_* API.",
     });
   }
 
   els.actGiveMoneyBtn.addEventListener("click", () => startMoneyConfirm("givemoney"));
   els.actSetMoneyBtn.addEventListener("click", () => startMoneyConfirm("setmoney"));
-
   els.actSetAdminBtn.addEventListener("click", () => {
     const t = getSelectedPlayer();
     if (!t) return;
     const check = validateSetAdminAction(els.setAdminLevelSelect.value, els.actionReasonInput.value);
-    if (!check.ok) {
-      showFeedback(check.error, "error");
-      return;
-    }
+    if (!check.ok) return showFeedback(check.error, "error");
     const labelMap = ["Pemain (0)", "Helper (1)", "Moderator (2)", "Senior Admin (3)", "Head Admin (4)"];
     openConfirmDialog({
+      badge: "Aksi Sensitif Lv 5",
       action: "setadmin",
       target: t,
       numParam: check.level,
@@ -863,6 +1440,7 @@ function initAdminPanelApp() {
       summary: "Perubahan level admin akan menutup otomatis panel /tx milik target jika sedang terbuka.",
       targetLabel: `${t.name} (${t.account || "-"})`,
       paramLabel: `Level ${t.adminLevel || 0} -> ${labelMap[check.level]}`,
+      footerNote: "Server akan membaca ulang users.role = 5 dari database sebelum mengubah role target.",
     });
   });
 
@@ -874,16 +1452,15 @@ function initAdminPanelApp() {
     dispatchPlayerAction(p.action, p.target, p.numParam, p.reason);
     els.moneyAmountInput.value = "";
     els.actionReasonInput.value = "";
+    els.banReasonInput.value = "";
     syncActionButtons();
+    syncBanButton();
   });
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (!els.confirmOverlay.classList.contains("hidden")) {
-        closeConfirmDialog();
-      } else {
-        closePanel();
-      }
+      if (!els.confirmOverlay.classList.contains("hidden")) closeConfirmDialog();
+      else closePanel();
     }
   });
 
@@ -900,11 +1477,13 @@ function initAdminPanelApp() {
   onCef("admin:players", (jsonStr) => {
     const parsed = safeJsonParse(jsonStr, null);
     state.players = Array.isArray(parsed?.players) ? parsed.players : [];
-    // Jika target yang dipilih sudah keluar / berganti charId, bersihkan pilihan
     if (state.selectedId !== null && !getSelectedPlayer()) {
       state.selectedId = null;
       state.selectedCharId = 0;
       state.playerInfo = null;
+      state.playerNotes = [];
+      state.playerIds = null;
+      state.playerHistory = { warns: [], bans: [] };
     }
     renderPlayersList();
     renderInspector();
@@ -912,11 +1491,52 @@ function initAdminPanelApp() {
 
   onCef("admin:player_info", (jsonStr) => {
     const parsed = safeJsonParse(jsonStr, null);
-    if (!parsed) return;
-    if (parsed.id === state.selectedId && parsed.charId === state.selectedCharId) {
+    if (parsed && parsed.id === state.selectedId && parsed.charId === state.selectedCharId) {
       state.playerInfo = parsed;
       renderPlayerInfoFields();
     }
+  });
+
+  onCef("admin:player_notes", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    const t = getSelectedPlayer();
+    if (parsed && t && Number(parsed.userId) === Number(t.userId)) {
+      state.playerJoinDate = parsed.joinDate || "-";
+      state.playerNotes = Array.isArray(parsed.notes) ? parsed.notes : [];
+      renderPlayerInfoFields();
+      renderPlayerNotes();
+    }
+  });
+
+  onCef("admin:player_ids", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    const t = getSelectedPlayer();
+    if (parsed && t && Number(parsed.userId) === Number(t.userId)) {
+      state.playerIds = parsed;
+      renderPlayerIds();
+    }
+  });
+
+  onCef("admin:player_history", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    const t = getSelectedPlayer();
+    if (parsed && t && Number(parsed.userId) === Number(t.userId)) {
+      state.playerHistory = {
+        warns: Array.isArray(parsed.warns) ? parsed.warns : [],
+        bans: Array.isArray(parsed.bans) ? parsed.bans : [],
+      };
+      renderPlayerHistory();
+    }
+  });
+
+  onCef("admin:bans", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    if (parsed) renderBansTable(parsed);
+  });
+
+  onCef("admin:logs", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    if (parsed) renderLogsTable(parsed);
   });
 
   onCef("admin:dashboard", (jsonStr) => {
@@ -950,65 +1570,16 @@ function initAdminPanelApp() {
     simulateServerEvent(
       "admin:init",
       JSON.stringify({
-        self: {
-          id: 0,
-          charId: 1,
-          userId: 1,
-          name: "Raka Mahendra",
-          account: "owner_raka",
-          adminLevel: 5,
-          rankName: "Owner",
-          rankColor: "#EAB308",
-          duty: true,
-          spectating: false,
-          specTargetId: -1,
-          specTargetName: "",
-        },
-        capabilities: {
-          openPanel: true,
-          aduty: true,
-          viewDashboard: true,
-          viewPlayers: true,
-          goto: true,
-          bring: true,
-          spectate: true,
-          healPlayer: true,
-          dm: true,
-          freeze: true,
-          warn: true,
-          kick: true,
-          moneyAdjust: true,
-          setAdmin: true,
-          itemPanel: false,
-          itemActionsReady: false,
-        },
+        self: { id: 0, charId: 1, userId: 1, name: "Raka Mahendra", account: "owner_raka", adminLevel: 5, rankName: "Owner", duty: true, spectating: false, specTargetId: -1, specTargetName: "" },
+        capabilities: { openPanel: true, aduty: true, viewDashboard: true, viewPlayers: true, goto: true, bring: true, spectate: true, healPlayer: true, dm: true, freeze: true, warn: true, kick: true, mute: true, jail: true, ban24h: true, ban14d: true, banPerm: true, unwarn: true, unbanOwn: true, unbanAny: true, viewHistory: true, notesViewAdd: true, noteRevoke: true, viewBans: true, viewLogs: true, viewSecLogs: true, moneyAdjust: true, viewIdentifiers: true, setAdmin: true, maxBanMinutes: 2147483647, canPermBan: true, maxMuteMinutes: 1440, itemActionsReady: false },
       })
     );
     simulateServerEvent(
       "admin:players",
       JSON.stringify({
         players: [
-          { id: 0, charId: 1, userId: 1, name: "Raka Mahendra", account: "owner_raka", ping: 18, distance: 0, playtimeSec: 84200, sessionSec: 3200, adminLevel: 5, rankName: "Owner", duty: true, frozen: false, ko: false, spectating: false },
-          { id: 3, charId: 14, userId: 9, name: "Budi Santoso", account: "budi_rp", ping: 42, distance: 45, playtimeSec: 12600, sessionSec: 1400, adminLevel: 0, rankName: "Pemain", duty: false, frozen: false, ko: false, spectating: false },
-          { id: 7, charId: 21, userId: 15, name: "Sari Wijaya", account: "sari_mod", ping: 31, distance: 120, playtimeSec: 39600, sessionSec: 2100, adminLevel: 2, rankName: "Moderator", duty: true, frozen: false, ko: false, spectating: false },
-        ],
-      })
-    );
-    simulateServerEvent(
-      "admin:dashboard",
-      JSON.stringify({
-        online: 3,
-        maxPlayers: 100,
-        dutyAdmins: 2,
-        uptimeSec: 5400,
-        tickRate: 200,
-        dbOk: true,
-        econDbOk: true,
-        txStats: { ready: false, activeAtms: 5, note: "Fallback aman — statistik inventory menunggu verifikasi port-inventory" },
-        mod24h: { kicks: 1, warns: 2, bans: 0, dms: 4 },
-        recentLogs: [
-          { id: 42, category: "admin", action: "aduty_on", summary: "Admin Raka Mahendra (Owner) mulai On Duty", ts: "26/11 18:10" },
-          { id: 41, category: "admin", action: "admin_dm", summary: "Admin DM ke Budi Santoso (budi_rp): Mohon jaga etika roleplay", ts: "26/11 18:05" },
+          { id: 0, charId: 1, userId: 1, name: "Raka Mahendra", account: "owner_raka", ping: 18, distance: 0, playtimeSec: 84200, sessionSec: 3200, adminLevel: 5, rankName: "Owner", duty: true, jailed: false, muted: false, warns: 0, frozen: false, ko: false, spectating: false },
+          { id: 3, charId: 14, userId: 9, name: "Budi Santoso", account: "budi_rp", ping: 42, distance: 45, playtimeSec: 12600, sessionSec: 1400, adminLevel: 0, rankName: "Pemain", duty: false, jailed: false, muted: true, warns: 1, frozen: false, ko: false, spectating: false },
         ],
       })
     );
