@@ -186,7 +186,7 @@ public OnEconHistoryFetched(playerid, seq)
     }
 
     new rows = cache_num_rows();
-    new payload[3584];
+    static payload[3584];
     new entry[224];
     payload[0] = '\0';
 
@@ -658,7 +658,9 @@ public OnCefBankTransferConfirm(playerid, browserid, const token[], const target
     gEconPlayer[playerid][epLastTxTick] = now;
 
     // ECON_RS_TRANSFER = 12 (SELECT final di indeks 11); 100% dari payload token server
-    new query[2560], part2[1536];
+    static query[2560], part2[1536];
+    query[0] = '\0';
+    part2[0] = '\0';
     mysql_format(gEconDbHandle, query, sizeof(query),
         "ROLLBACK;START TRANSACTION;" \
         "SELECT id FROM characters WHERE id IN (%d, %d) ORDER BY id ASC FOR UPDATE;" \
