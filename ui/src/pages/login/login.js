@@ -1,36 +1,47 @@
 import { emitCef, isCefRuntime, onCef, simulateServerEvent } from "../../bridge/cef-bridge.js";
 
+export const DB_OFFLINE_HINT = "Koneksi database server belum aktif.";
+
 /**
  * Menentukan teks footer #playerHint setelah menerima auth:result agar tidak pernah
- * menampilkan pesan kontradiktif (mis. "Database MySQL belum aktif" bersamaan dengan "Akun ditemukan").
+ * menampilkan pesan kontradiktif (mis. "Database MySQL belum aktif" bersamaan dengan "Akun ditemukan"),
+ * sekaligus membersihkan pesan DB mati bila server kembali merespons normal.
  */
-export function resolvePlayerHintAfterResult(ok, message, currentHint = "") {
+export function resolvePlayerHintAfterResult(ok, message, currentHint = "", fallbackHint = "") {
   const msg = String(message || "");
   if (ok) {
     return "Autentikasi berhasil. Memuat daftar karakter...";
   }
   if (/database/i.test(msg)) {
-    return "Koneksi database server belum aktif.";
+    return DB_OFFLINE_HINT;
   }
-  return String(currentHint || "");
+  const cur = String(currentHint || "");
+  if (cur === DB_OFFLINE_HINT) {
+    return String(fallbackHint || "");
+  }
+  return cur;
 }
 
-function initLoginApp() {
-  const tabLogin = document.getElementById("tabLogin");
-  const tabRegister = document.getElementById("tabRegister");
-  const authForm = document.getElementById("authForm");
-  const usernameInput = document.getElementById("usernameInput");
-  const passwordInput = document.getElementById("passwordInput");
-  const confirmField = document.getElementById("confirmField");
-  const confirmInput = document.getElementById("confirmInput");
-  const submitBtn = document.getElementById("submitBtn");
-  const statusBox = document.getElementById("statusBox");
-  const playerHint = document.getElementById("playerHint");
-  const serverTitle = document.getElementById("serverTitle");
-  const mockBanner = document.getElementById("mockBanner");
+export function initLoginApp(deps = {}) {
+  const doc = deps.doc || document;
+  const bridge = deps.bridge || { emitCef, isCefRuntime, onCef, simulateServerEvent };
+
+  const tabLogin = doc.getElementById("tabLogin");
+  const tabRegister = doc.getElementById("tabRegister");
+  const authForm = doc.getElementById("authForm");
+  const usernameInput = doc.getElementById("usernameInput");
+  const passwordInput = doc.getElementById("passwordInput");
+  const confirmField = doc.getElementById("confirmField");
+  const confirmInput = doc.getElementById("confirmInput");
+  const submitBtn = doc.getElementById("submitBtn");
+  const statusBox = doc.getElementById("statusBox");
+  const playerHint = doc.getElementById("playerHint");
+  const serverTitle = doc.getElementById("serverTitle");
+  const mockBanner = doc.getElementById("mockBanner");
 
   let currentMode = "login";
   let isSubmitting = false;
+  let lastInitHint = "";
 
   function setStatus(type, message) {
     statusBox.className = `status-box ${type}`;
@@ -93,25 +104,25 @@ function initLoginApp() {
     setStatus("info", currentMode === "register" ? "Mendaftarkan akun..." : "Memverifikasi kredensial...");
 
     if (currentMode === "register") {
-      emitCef("auth:register", username, password);
+      bridge.emitCef("auth:register", username, password);
     } else {
-      emitCef("auth:login", username, password);
+      bridge.emitCef("auth:login", username, password);
     }
 
     // Simulasi respons server otomatis saat berjalan di browser lokal (Mock Mode)
-    if (!isCefRuntime()) {
+    if (!bridge.isCefRuntime()) {
       setTimeout(() => {
         if (password === "salah123") {
-          simulateServerEvent("auth:result", false, "Kata sandi salah (simulasi mock).");
+          bridge.simulateServerEvent("auth:result", false, "Kata sandi salah (simulasi mock).");
         } else {
-          simulateServerEvent("auth:result", true, `Selamat datang kembali, ${username}! (simulasi mock)`);
+          bridge.simulateServerEvent("auth:result", true, `Selamat datang kembali, ${username}! (simulasi mock)`);
         }
       }, 350);
     }
   });
 
   // Event dari Pawn -> JS
-  onCef("auth:init", (playerName, accountExists, title) => {
+  bridge.onCef("auth:init", (playerName, accountExists, title) => {
     isSubmitting = false;
     submitBtn.disabled = false;
     if (title) serverTitle.textContent = String(title);
@@ -120,17 +131,23 @@ function initLoginApp() {
     }
     const exists = Boolean(accountExists);
     setMode(exists ? "login" : "register");
-    playerHint.textContent = exists
+    lastInitHint = exists
       ? `Akun ${playerName} ditemukan. Silakan masukkan kata sandi Anda.`
       : `Akun ${playerName} belum terdaftar. Silakan buat kata sandi baru.`;
+    playerHint.textContent = lastInitHint;
   });
 
-  onCef("auth:result", (ok, message) => {
+  bridge.onCef("auth:result", (ok, message) => {
     isSubmitting = false;
     submitBtn.disabled = false;
     const msg = String(message || (ok ? "Berhasil!" : "Terjadi kesalahan."));
     setStatus(ok ? "success" : "error", msg);
-    playerHint.textContent = resolvePlayerHintAfterResult(Boolean(ok), msg, playerHint.textContent);
+    playerHint.textContent = resolvePlayerHintAfterResult(
+      Boolean(ok),
+      msg,
+      playerHint.textContent,
+      lastInitHint
+    );
     if (ok) {
       passwordInput.value = "";
       confirmInput.value = "";
@@ -138,11 +155,11 @@ function initLoginApp() {
   });
 
   // Beri tahu server bahwa halaman Login sudah siap menerima data awal
-  if (!isCefRuntime()) {
+  if (!bridge.isCefRuntime()) {
     mockBanner.classList.remove("hidden");
-    simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
+    bridge.simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
   } else {
-    emitCef("auth:ui_ready");
+    bridge.emitCef("auth:ui_ready");
   }
 }
 
