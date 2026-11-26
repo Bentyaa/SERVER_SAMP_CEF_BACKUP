@@ -13,6 +13,7 @@ import {
 import {
   BAN_DURATION_PRESETS,
   LOCKED_ITEM_LABEL,
+  LOCKED_VEH_SPAWN_LABEL,
   MAX_GIVEMONEY,
   MAX_SETMONEY,
   REASON_MIN_LEN,
@@ -28,7 +29,10 @@ import {
   renderNoteRowElement,
   renderPlayerRowElement,
   renderWarnRowElement,
+  validateAnnouncement,
   validateBanAction,
+  validateClearAreaAction,
+  validateCoordsInput,
   validateDmMessage,
   validateJailAction,
   validateMoneyAction,
@@ -369,6 +373,7 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
     "server/src/auth/auth_system.inc",
     "server/src/admin/admin_core.inc",
     "server/src/admin/admin_moderation.inc",
+    "server/src/admin/admin_world.inc",
     "server/src/admin/admin_panel.inc",
     "server/src/commands/admin_cmds.inc",
   ];
@@ -416,5 +421,57 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
         `Buffer mysql_format terlalu sempit di ${rel}:${lineNo} (${varName}[${bufSize}], fmtLen=${fmtLen}, butuh >= ${minRequired})`
       );
     }
+  }
+});
+
+test("Irisan 4 — validasi Tab Main & Pengumuman, kunci Spawn Vehicle/NoClip, & audit statis admin_world.inc", () => {
+  // Validasi Pengumuman (5..180 kar, jenis whitelist)
+  assert.equal(validateAnnouncement("info", "hai").ok, false);
+  assert.equal(validateAnnouncement("invalid_kind", "Server akan restart 10 menit lagi").ok, false);
+  assert.equal(validateAnnouncement("warning", "x".repeat(181)).ok, false);
+  assert.equal(validateAnnouncement("maintenance", "Perawatan server dimulai dalam 15 menit.").ok, true);
+
+  // Validasi Teleport Koordinat
+  assert.equal(validateCoordsInput("abc", "0", "10").ok, false);
+  assert.equal(validateCoordsInput("9999", "0", "10").ok, false);
+  assert.equal(validateCoordsInput("1481.2", "-1769.1", "18.8").ok, true);
+
+  // Validasi Clear Area (5..100m, alasan >= 10 kar)
+  assert.equal(validateClearAreaAction("2", "Alasan pembersihan kendaraan kosong").ok, false);
+  assert.equal(validateClearAreaAction("150", "Alasan pembersihan kendaraan kosong").ok, false);
+  assert.equal(validateClearAreaAction("50", "pendek").ok, false);
+  assert.equal(validateClearAreaAction("50", "Membersihkan kendaraan terbengkalai di LSPD").ok, true);
+
+  // HTML Tab Main: tombol Spawn Vehicle & NoClip tetap disabled + label sesuai desain
+  const html = fs.readFileSync(path.join(UI_SRC, "pages/adminpanel/index.html"), "utf8");
+  assert.ok(html.includes(LOCKED_VEH_SPAWN_LABEL), "Label Spawn Vehicle terkunci wajib tampil di HTML");
+  assert.match(html, /id="mainVehSpawnBtn"[^>]*disabled/);
+  assert.match(html, /id="mainModeNoclipBtn"[^>]*disabled/);
+  assert.ok(html.includes('id="mainClearAreaBtn"'), "Tombol Clear Area wajib ada di Tab Main");
+  assert.ok(html.includes('id="annSendBtn"'), "Tombol Kirim Pengumuman wajib ada di Tab Pengumuman");
+
+  // Verifikasi statis modul dunia Irisan 4
+  const world = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_world.inc"), "utf8");
+  const core = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_core.inc"), "utf8");
+  const panel = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_panel.inc"), "utf8");
+  const mainPwn = fs.readFileSync(path.join(REPO_ROOT, "server/gamemodes/main.pwn"), "utf8");
+  const rpChat = fs.readFileSync(path.join(REPO_ROOT, "server/src/commands/rp_chat.inc"), "utf8");
+
+  assert.ok(mainPwn.includes("AdminWorld_OnClickMap"), "OnPlayerClickMap wajib memanggil AdminWorld_OnClickMap");
+  assert.ok(mainPwn.includes("OnPlayerTakeDamage") && mainPwn.includes("asGodMode"), "OnPlayerTakeDamage wajib menjaga HP saat asGodMode aktif");
+  assert.ok(mainPwn.includes("AdminWorld_Tick"), "OnHudTick wajib memanggil AdminWorld_Tick");
+  assert.ok(world.includes("ADMIN_PEND_HEAL_ALL") && core.includes("ADMIN_PEND_HEAL_ALL"), "Heal All wajib melewati re-check DB async");
+  assert.ok(world.includes("IsPlayerInVehicle"), "Clear Area wajib memeriksa kendaraan berpenghuni");
+  assert.equal(/\bDestroyDynamicObject\s*\(/.test(world), false, "Clear Area tidak boleh menghapus objek dunia");
+  assert.ok(panel.includes("Menunggu modul kendaraan"), "Server harus menolak aksi veh_spawn palsu");
+  assert.ok(rpChat.includes("gAdminOocDisabled"), "/togooc wajib diterapkan pada CMD:o");
+
+  const expectedWorldCmds = [
+    "gotoco", "gotols", "gotosf", "sendto", "sendtoplayer",
+    "afix", "dveh", "healall", "ann", "annp",
+    "ntag", "settime", "setweather", "togooc", "clearallchat",
+  ];
+  for (const cmd of expectedWorldCmds) {
+    assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(world), `Command /${cmd} wajib ada di admin_world.inc`);
   }
 });
