@@ -36,11 +36,22 @@
 #define ECON_RS_PAYDAY_CLAIM        10
 #define ECON_RS_API_MUTATE          8
 #define ECON_RS_ADMIN_ADJUST        11
+#define ECON_RS_CHARGE_SHOP_ITEM    24
+
+#define ECON_SHOP_MAX_QTY           20
+#define ECON_SLOW_TX_WARN_MS        150
+#define ECON_QUEUE_WARN_DEPTH       6
 
 enum E_ECON_WALLET
 {
     ECON_WALLET_CASH = 0,
     ECON_WALLET_BANK = 1
+};
+
+// Jenis grant terstruktur untuk Econ_ChargeWithGrant (whitelist ketat, tanpa fragmen SQL mentah)
+enum E_ECON_GRANT_KIND
+{
+    ECON_GRANT_SHOP_ITEM = 1
 };
 
 enum
@@ -54,7 +65,8 @@ enum
     ECON_ACT_API_CHARGE,
     ECON_ACT_API_CREDIT,
     ECON_ACT_ADMIN_SET,
-    ECON_ACT_ADMIN_GIVE
+    ECON_ACT_ADMIN_GIVE,
+    ECON_ACT_SHOP_BUY
 };
 
 enum E_ECON_PLAYER
@@ -275,6 +287,7 @@ stock Econ_ActionToName(actionCode, dest[], maxLen)
         case ECON_ACT_API_CREDIT:    format(dest, maxLen, "credit");
         case ECON_ACT_ADMIN_SET:     format(dest, maxLen, "setmoney");
         case ECON_ACT_ADMIN_GIVE:    format(dest, maxLen, "givemoney");
+        case ECON_ACT_SHOP_BUY:      format(dest, maxLen, "shop_buy");
         default:                     format(dest, maxLen, "economy");
     }
 }

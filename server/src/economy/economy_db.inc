@@ -15,6 +15,66 @@
 new MySQL:gEconDbHandle = MYSQL_INVALID_HANDLE;
 new bool:gEconDbConnected = false;
 
+// Instrumentasi kontensi koneksi tunggal gEconDbHandle (docs/port/INVENTORY.md §5)
+new gEconQueueDepth = 0;
+new gEconMaxQueueDepth = 0;
+new gEconTxTotal = 0;
+new gEconTxSlowCount = 0;
+new gEconMaxLatencyMs = 0;
+new gEconLatBucketLt25 = 0;
+new gEconLatBucket25_100 = 0;
+new gEconLatBucket100_200 = 0;
+new gEconLatBucketGt200 = 0;
+
+stock MySQL:Econ_GetTxHandle()
+{
+    return gEconDbHandle;
+}
+
+stock Econ_TxTrackStart()
+{
+    gEconQueueDepth++;
+    if (gEconQueueDepth > gEconMaxQueueDepth)
+    {
+        gEconMaxQueueDepth = gEconQueueDepth;
+    }
+    if (gEconQueueDepth >= ECON_QUEUE_WARN_DEPTH)
+    {
+        printf("[TX][QUEUE] Antrean gEconDbHandle tinggi: depth=%d max_depth=%d", gEconQueueDepth, gEconMaxQueueDepth);
+    }
+    return GetTickCount();
+}
+
+stock Econ_TxTrackEnd(const cbName[], enqueueTick)
+{
+    if (gEconQueueDepth > 0)
+    {
+        gEconQueueDepth--;
+    }
+    new latencyMs = GetTickCount() - enqueueTick;
+    if (latencyMs < 0)
+    {
+        latencyMs = 0;
+    }
+    gEconTxTotal++;
+    if (latencyMs > gEconMaxLatencyMs)
+    {
+        gEconMaxLatencyMs = latencyMs;
+    }
+    if (latencyMs < 25) gEconLatBucketLt25++;
+    else if (latencyMs < 100) gEconLatBucket25_100++;
+    else if (latencyMs <= 200) gEconLatBucket100_200++;
+    else gEconLatBucketGt200++;
+
+    if (latencyMs >= ECON_SLOW_TX_WARN_MS)
+    {
+        gEconTxSlowCount++;
+        printf("[TX][SLOW] cb=%s latency=%dms queue_depth=%d max_depth=%d",
+            cbName, latencyMs, gEconQueueDepth, gEconMaxQueueDepth);
+    }
+    return latencyMs;
+}
+
 stock static Econ_TrimIni(str[])
 {
     new len = strlen(str);
@@ -185,6 +245,7 @@ public OnEconInitRollbackDone()
     }
 
     // Pastikan tidak ada pemain tersangkut busy saat koneksi ekonomi baru siap/reconnect
+    gEconQueueDepth = 0;
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new i = gConnectedPlayers[idx];
@@ -193,6 +254,7 @@ public OnEconInitRollbackDone()
             gEconPlayer[i][epTxBusy] = false;
         }
     }
+    CallLocalFunction("Inv_OnEconDbErrorRecovery", "");
     return 1;
 }
 
@@ -266,6 +328,7 @@ forward OnEconErrorRollbackDone();
 public OnEconErrorRollbackDone()
 {
     // Lepaskan status busy hanya sesudah ROLLBACK tuntas pada handle POOL_SIZE=1
+    gEconQueueDepth = 0;
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new i = gConnectedPlayers[idx];
@@ -282,6 +345,25 @@ public OnEconErrorRollbackDone()
             }
         }
     }
+    CallLocalFunction("Inv_OnEconDbErrorRecovery", "");
+    return 1;
+}
+
+CMD:txstats(playerid, const params[])
+{
+    #pragma unused params
+    if (!Econ_HasAdminLevel(playerid, 4))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 4+) atau RCON.");
+        return 1;
+    }
+    new msg[144];
+    format(msg, sizeof(msg), "[TXSTATS] total=%d slow(>=150ms)=%d max_lat=%dms cur_q=%d max_q=%d",
+        gEconTxTotal, gEconTxSlowCount, gEconMaxLatencyMs, gEconQueueDepth, gEconMaxQueueDepth);
+    SendClientMessage(playerid, COLOR_INFO, msg);
+    format(msg, sizeof(msg), "[TXSTATS] bucket: <25ms=%d | 25-99ms=%d | 100-200ms=%d | >200ms=%d",
+        gEconLatBucketLt25, gEconLatBucket25_100, gEconLatBucket100_200, gEconLatBucketGt200);
+    SendClientMessage(playerid, COLOR_INFO, msg);
     return 1;
 }
 
