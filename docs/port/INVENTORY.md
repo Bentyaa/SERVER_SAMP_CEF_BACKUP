@@ -1,8 +1,8 @@
 # Desain Irisan 2 (M2b) — Inventory Lanjutan, Drop/Pickup, Storage Terpadu & Warung/Toko CEF
 
 - **Branch:** `port-inventory` (berbasis `main` `8d44bcc`, mencakup `economy-verified` + branding `Kota Impian`)
-- **Status:** **TAHAP A — Revisi 1 (Desain Saja — Belum Ada SQL Migrasi maupun Kode)**
-- **Referensi Arsitektur:** [HOPE-AUDIT.md](file:///d:/SERVER_SAMP_CEF/docs/HOPE-AUDIT.md), [ECONOMY.md](file:///d:/SERVER_SAMP_CEF/docs/port/ECONOMY.md), [001_init.sql](file:///d:/SERVER_SAMP_CEF/server/sql/001_init.sql), [002_m1_core_rp.sql](file:///d:/SERVER_SAMP_CEF/server/sql/002_m1_core_rp.sql), [003a_economy.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003a_economy.sql), [inventory_system.inc](file:///d:/SERVER_SAMP_CEF/server/src/inventory/inventory_system.inc), [economy_api.inc](file:///d:/SERVER_SAMP_CEF/server/src/economy/economy_api.inc), [economy_db.inc](file:///d:/SERVER_SAMP_CEF/server/src/economy/economy_db.inc), [assets-keep.json](file:///d:/SERVER_SAMP_CEF/ui/assets-keep.json)
+- **Status:** **TAHAP B — Pra-Migrasi (Smoke Test Runtime 24/24 LULUS, Menunggu Eksekusi Manual `003b_inventory_storage_shop.sql` oleh Pemilik sebagai `root`)**
+- **Referensi Arsitektur:** [HOPE-AUDIT.md](file:///d:/SERVER_SAMP_CEF/docs/HOPE-AUDIT.md), [ECONOMY.md](file:///d:/SERVER_SAMP_CEF/docs/port/ECONOMY.md), [001_init.sql](file:///d:/SERVER_SAMP_CEF/server/sql/001_init.sql), [002_m1_core_rp.sql](file:///d:/SERVER_SAMP_CEF/server/sql/002_m1_core_rp.sql), [003a_economy.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003a_economy.sql), [003b_inventory_storage_shop.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003b_inventory_storage_shop.sql), [inventory_system.inc](file:///d:/SERVER_SAMP_CEF/server/src/inventory/inventory_system.inc), [economy_api.inc](file:///d:/SERVER_SAMP_CEF/server/src/economy/economy_api.inc), [economy_db.inc](file:///d:/SERVER_SAMP_CEF/server/src/economy/economy_db.inc), [assets-keep.json](file:///d:/SERVER_SAMP_CEF/ui/assets-keep.json)
 - **Prinsip Wajib:**
   - **Tulis ulang bersih** (mengacu pola fitur di [HOPE-AUDIT.md](file:///d:/SERVER_SAMP_CEF/docs/HOPE-AUDIT.md), **tanpa** menyalin kode lama, tanpa `YSI\y_hooks`, tanpa `easyDialog`, tanpa `mysql_query` sinkron).
   - **Seluruh nilai uang, harga, berat, dan jumlah bertipe integer bulat** (`price INT UNSIGNED`, `weight_gram INT UNSIGNED`, `quantity SMALLINT UNSIGNED` dibatasi `<= 32767` — tanpa `FLOAT`/`DOUBLE` untuk uang/berat/qty; `%f` hanya dipakai untuk koordinat dunia 3D GTA yang sudah tervalidasi finite).
@@ -12,7 +12,28 @@
 
 ---
 
-## 0. Tujuan Irisan 2 & Masalah Server Lama / M1 yang Diselesaikan
+## 0. Tujuan Irisan 2, Hasil Smoke Test Runtime & Masalah yang Diselesaikan
+
+### 0.1 Hasil Verifikasi Empiris Smoke Test Runtime (`omp-server v1.6.7.3218` + `mysql.dll R41-4` + `MariaDB 10.4.32`)
+
+Sebelum menulis migrasi `003b_inventory_storage_shop.sql`, seluruh 7 template batch multi-statement telah diuji langsung pada runtime nyata menggunakan `sampuser` pada tabel sementara InnoDB (`CREATE TEMPORARY TABLE ... ENGINE=InnoDB`, 0 modifikasi ke tabel permanen): **24/24 PASS, 0 FAIL**.
+
+| # | Template SQL | Konstanta | Jumlah RS Terverifikasi | Indeks `SELECT` Akhir | Cakupan Uji Runtime (`PASS`) |
+| :-: | :--- | :--- | :-: | :-: | :--- |
+| 1 | Move / Split / Merge / Swap | `INV_RS_MOVE` | **`20`** | `19` | Split ke kosong, merge stack, swap penuh 2 item berbeda, tolak stale cache (`ok=0, reason=1`). |
+| 2 | Drop ke Tanah | `INV_RS_DROP` | **`20`** | `19` | Drop valid (`dropped_items.item_id` dari `@s_item` terkunci), tolak stale cache tanpa kebocoran `@var`, batas drop per pemain (`reason=3`), **uji gagal tengah batch -> `ROLLBACK` -> qty tas utuh**. |
+| 3 | Pickup dari Tanah | `INV_RS_PICKUP` | **`19`** | `18` | Tolak `dstSlot` berisi item berbeda (`reason=3`, 0 korupsi), tolak stack penuh (`9+2>10`), **race 2 pemain pada `drop_id` sama (`wins=1, fails_taken=1`)**. |
+| 4 | Storage Deposit | `INV_RS_STORAGE_DEPOSIT` | **`23`** | `22` | Deposit valid, tolak kelebihan bobot akumulatif (`reason=3`). |
+| 5 | Storage Withdraw | `INV_RS_STORAGE_WITHDRAW` | **`23`** | `22` | **Race 2 pemain pada 1 item terakhir di `shared_locker` sama (`wins=1, fails=1`)**. |
+| 6 | Admin Grant (`/beriitem`) | `INV_RS_ADMIN_GRANT` | **`17`** | `16` | Grant valid ke slot kosong, tolak `dstSlot` berisi item berbeda (`reason=3`). |
+| 7 | Beli Warung 1-TX Atomik | `ECON_RS_CHARGE_SHOP_ITEM` | **`24`** | `23` | Beli tunai valid, konflik slot **0 uang terpotong** (`bank=25000`), **race 2 pemain pada `stock=1` (`wins=1 bank=24750 stock=0`, kalah `bank=25000 reason=2`)**, **uji gagal tengah batch setelah potong uang -> `ROLLBACK` -> saldo & ledger utuh (`actual_rs=7 < 24`)**. |
+| 8 | Eksklusi 2 Koneksi TCP | `gTx` vs `gConn2` | — | — | 2 koneksi terpisah (`sampuser`) berebut `SELECT ... FOR UPDATE` (`ROLLBACK` tanpa tulis): koneksi ke-2 terblokir `305 ms` (`>= 200 ms`), membuktikan eksklusi baris InnoDB lintas koneksi. |
+
+> **Dua Temuan Teknis Penting dari Smoke Test Runtime:**
+> 1. **Buffer query SQL di Pawn WAJIB memakai `static q[...]` (bukan `new q[4096]` di stack lokal):** alokasi `new q[4096]` menghabiskan seluruh stack default Pawn (`16 KB` = `4096` cell -> `estimated max. usage=4292 cells` memicu stack overflow saat `RunShopBuy`). Mengubah ke `static q[...]` menurunkan pemakaian stack menjadi `854 cells` (`3,416 byte`).
+> 2. **Pola `INSERT ... SELECT ... FROM DUAL WHERE ... AND @dst_item IS NULL` (tanpa `ON DUPLICATE KEY UPDATE`, tanpa `IGNORE`, tanpa subquery `NOT EXISTS` ke tabel sama):** menghindari `ERROR 1137 (Can't reopen table)` pada tabel sementara MariaDB sekaligus memastikan bila terjadi benturan PK tak terduga, InnoDB langsung melempar `ERROR 1062` yang membatalkan batch sebelum `COMMIT;` -> `ROLLBACK;` penuh!
+
+### 0.2 Masalah Server Lama / M1 yang Diselesaikan
 
 | Sumber Masalah | Akar Masalah Sebelumnya | Solusi pada Irisan 2 (`M2b`) |
 | :--- | :--- | :--- |
@@ -24,9 +45,9 @@
 
 ---
 
-## 1. Skema Database Migrasi `003b` *(Rancangan — Belum Ditulis ke File SQL)*
+## 1. Skema Database Migrasi `003b` ([003b_inventory_storage_shop.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003b_inventory_storage_shop.sql))
 
-> **Catatan Eksekusi & Idempotensi:** Setelah desain ini disetujui pada Tahap B, file `server/sql/003b_inventory_storage_shop.sql` dirancang idempotent untuk MariaDB `10.4.32` (`ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, seed `id` eksplisit + `ON DUPLICATE KEY UPDATE`, plus query verifikasi read-only di akhir) dan **hanya dijalankan manual oleh pemilik sebagai `root`** setelah backup `mysqldump`.
+> **Catatan Eksekusi & Idempotensi:** [003b_inventory_storage_shop.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003b_inventory_storage_shop.sql) dirancang idempotent untuk MariaDB `10.4.32` (`ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, seed `id` eksplisit + `ON DUPLICATE KEY UPDATE`, plus query verifikasi read-only di akhir) dan **hanya dijalankan manual oleh pemilik sebagai `root`** setelah backup `mysqldump --result-file`.
 
 ### 1.0 Penyelarasan Tipe FK & Kolom Eksisting (`001`–`003a`)
 
@@ -115,14 +136,17 @@ Hasil pemeriksaan langsung direktori [ui/src/pages/inventory/images/](file:///d:
   - `KEY idx_drop_expires (expires_at)` *(pembersihan berkala)*
   - `CONSTRAINT fk_drop_item FOREIGN KEY (item_id) REFERENCES items (id) ON DELETE RESTRICT`
   - `CONSTRAINT fk_drop_char FOREIGN KEY (dropped_by_char_id) REFERENCES characters (id) ON DELETE SET NULL`
-- **Siklus Hidup Drop (Batas Per Pemain, Startup Reload, Pembersihan Berkala):**
-  - **Batas per pemain:** `INV_MAX_DROPS_PER_CHAR = 10` drop aktif bersamaan per karakter (selain batas global `INV_MAX_DROPPED = 256`), ditegakkan di memori DAN diverifikasi ulang di dalam transaksi SQL (`SELECT COUNT(*) ... WHERE dropped_by_char_id = %d AND expires_at > @now_ts FOR UPDATE`).
+- **Siklus Hidup Drop (Satu Sumber Waktu = Jam DB MariaDB `NOW()`, Batas Per Pemain, Startup Reload & Pembersihan Berkala):**
+  - **Aturan satu sumber waktu (anti-clock-drift):** seluruh perhitungan kedaluwarsa drop (`insert`, validasi `pickup`, startup reload, dan pembersihan berkala) **WAJIB** menggunakan jam database MariaDB (`NOW()` / `expires_at`), **BUKAN** `GetTickCount()` atau `gettime()` di Pawn!
+  - **Batas per pemain:** `INV_MAX_DROPS_PER_CHAR = 10` drop aktif bersamaan per karakter (selain batas global `INV_MAX_DROPPED = 256`), ditegakkan di cache DAN diverifikasi ulang di dalam transaksi SQL (`SELECT COUNT(*) ... WHERE dropped_by_char_id = %d AND expires_at > @now_ts FOR UPDATE`).
   - **Startup reload (`OnGameModeInit` setelah DB + katalog `items` siap):**
-    1. Hapus drop kedaluwarsa lebih dulu: `DELETE FROM dropped_items WHERE expires_at <= NOW();` (async).
-    2. Muat drop yang masih aktif: `SELECT id, item_id, quantity, dropped_by_char_id, pos_x, pos_y, pos_z, interior, virtual_world, TIMESTAMPDIFF(SECOND, NOW(), expires_at) AS remaining_sec FROM dropped_items WHERE expires_at > NOW() ORDER BY id ASC LIMIT 256;`
-    3. Rekonstruksi array memori `gDropped[]`, objek Streamer (`items.world_model`), dan 3D Text Label sehingga seluruh drop aktif bertahan setelah restart server.
-  - **Pembersihan berkala (timer 60 detik):**
-    - Hancurkan objek Streamer & 3D Text Label entri `gDropped[]` yang `remaining_sec <= 0` (dengan syarat `!dropClaiming`), lalu kirim `DELETE FROM dropped_items WHERE expires_at <= NOW() LIMIT 64;` secara async untuk menghapus baris kedaluwarsa di DB.
+    1. Hapus drop kedaluwarsa berdasarkan waktu DB: `DELETE FROM dropped_items WHERE expires_at <= NOW();` (async).
+    2. Muat drop yang belum kedaluwarsa menurut waktu DB: `SELECT id, item_id, quantity, dropped_by_char_id, pos_x, pos_y, pos_z, interior, virtual_world FROM dropped_items WHERE expires_at > NOW() ORDER BY id ASC LIMIT 256;`
+    3. Rekonstruksi array memori `gDropped[]`, objek Streamer (`items.world_model`), dan 3D Text Label sehingga seluruh drop aktif bertahan pasca-restart server.
+  - **Pembersihan berkala (timer 60 detik berbasis waktu DB):**
+    - Server **tidak** memakai `GetTickCount()` untuk menentukan kapan drop kedaluwarsa. Setiap 60 detik, server mengirim query read ke `gDbHandle`:
+      `SELECT id FROM dropped_items WHERE expires_at <= NOW() ORDER BY id ASC LIMIT 64;`
+    - Untuk setiap `id` yang kembali dari DB dan sedang `!dropClaiming`: hancurkan objek Streamer + 3D Text Label + lepaskan slot `gDropped[]`, lalu hapus barisnya di DB dengan syarat waktu DB yang sama (`DELETE FROM dropped_items WHERE id = %d AND expires_at <= NOW();`). Konsisten 100% dengan waktu insert dan validasi pickup!
 
 ---
 
@@ -149,7 +173,34 @@ Hasil pemeriksaan langsung direktori [ui/src/pages/inventory/images/](file:///d:
 - **Semantik Tipe Loker pada Irisan 2:**
   - `shared_locker`: loker stasioner yang dapat diakses bersamaan oleh pemain yang berada dalam jarak `<= 2.5m` (mendukung pengujian skenario anti-race multi-pemain). Seed idempotent awal (`id = 1..2`): **Loker Bersama Stasiun Unity** (`owner_type = 'shared_locker', owner_id = 1`) dan **Loker Bersama Balai Kota** (`owner_type = 'shared_locker', owner_id = 2`).
   - `personal_locker`: loker pribadi per karakter (`owner_type = 'personal_locker', owner_id = charId`), dibuat otomatis on-demand secara idempotent (`INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('personal_locker', %d, 'Loker Pribadi', 20, 50000)`) ketika karakter membuka `/loker pribadi` di titik loker stasiun.
-  - `vehicle`, `property`, `faction`: dicadangkan untuk Irisan 3, 4, dan 6 tanpa perlu `ALTER TABLE` ulang.
+  - `vehicle`, `property`, `faction`: dicadangkan untuk Irisan 3, 4, dan 6 tanpa perlu `ALTER TABLE` ulang dan **tidak memiliki Foreign Key** pada `003b` karena tabel pemiliknya (`vehicles`, `properties`, `factions`) belum dibuat.
+- **Aturan Baris Yatim (*Orphan Rows*) & Cara Mendeteksinya:**
+  - **Mengapa bisa timbul baris yatim:** karena `storages.owner_id` bersifat polimorfik (tidak memakai FK ke tabel pemilik yang berbeda-beda/belum ada), penghapusan keras pada baris pemilik tidak otomatis memicu `ON DELETE CASCADE` ke `storages`.
+  - **Aturan wajib saat pemilik dihapus:**
+    1. **Karakter (`personal_locker`):** karakter tidak boleh dihapus keras (lihat [ECONOMY.md §1.3](file:///d:/SERVER_SAMP_CEF/docs/port/ECONOMY.md#L143-L144) — `bank_transactions` memakai `ON DELETE RESTRICT`, penghapusan karakter wajib soft-delete). Jika pada kasus pemeliharaan khusus karakter dihapus, `storages` terkait wajib dibersihkan dalam transaksi yang sama.
+    2. **Kendaraan / Properti / Faksi (Irisan 3, 4, 6):** setiap prosedur penghapusan permanen pemilik (`DELETE` kendaraan/properti/faksi) **WAJIB** menghapus kontainernya di dalam **transaksi atomik yang sama**:
+       `DELETE FROM storages WHERE owner_type = '<tipe>' AND owner_id = %d;` (yang otomatis memicu `ON DELETE CASCADE` ke `storage_items`) disertai pencatatan ringkasan isi ke `audit_logs`.
+    3. **Blokir akses runtime:** server tidak pernah membuka `storages` berdasarkan `storage_id` mentah saja; otorisasi selalu memverifikasi entitas pemilik masih eksis dan aktif sehingga baris yatim tidak dapat diakses pemain.
+  - **Cara mendeteksi baris yatim (query audit read-only untuk pemeriksaan rutin & rekonsiliasi):**
+    ```sql
+    -- 1. Deteksi personal_locker yatim (karakter pemilik tidak ada di tabel characters)
+    SELECT s.id, s.owner_id, s.label, COUNT(si.slot) AS occupied_slots, COALESCE(SUM(si.quantity), 0) AS total_qty
+      FROM storages s
+      LEFT JOIN characters c ON c.id = s.owner_id
+      LEFT JOIN storage_items si ON si.storage_id = s.id
+     WHERE s.owner_type = 'personal_locker' AND c.id IS NULL
+     GROUP BY s.id;
+
+    -- 2. Pada 003b (sebelum Irisan 3/4/6 aktif): pastikan belum ada baris owner_type masa depan
+    SELECT id, owner_type, owner_id, label
+      FROM storages
+     WHERE owner_type IN ('vehicle', 'property', 'faction');
+
+    -- 3. Setelah Irisan 3/4/6 hadir, jalankan LEFT JOIN sepadan ke tabel pemiliknya:
+    --    WHERE s.owner_type = 'vehicle'  AND v.id IS NULL  (LEFT JOIN vehicles v)
+    --    WHERE s.owner_type = 'property' AND p.id IS NULL  (LEFT JOIN properties p)
+    --    WHERE s.owner_type = 'faction'  AND f.id IS NULL  (LEFT JOIN factions f)
+    ```
 
 ---
 
@@ -224,7 +275,7 @@ Seluruh batch multi-statement pada `gEconDbHandle` (`MULTI_STATEMENTS = true`, `
 2. **Prasyarat Mutasi Selalu di Klausa `WHERE`:** setiap `UPDATE`, `DELETE`, dan `INSERT ... SELECT` wajib menyertakan syarat entitas (`character_id`, `slot`, `item_id`, `quantity`, `expires_at > @now_ts`, batas stack `LEAST(@max_stack, 32767)`) langsung pada klausa `WHERE`-nya, **bukan hanya mengandalkan `@flag = 1`**.
 3. **Nilai Item Bersumber dari Pembacaan DB Terkunci:** kolom seperti `dropped_items.item_id` atau `storage_items.item_id` **selalu** diisi dari variabel hasil `SELECT ... FOR UPDATE` (`@s_item`, `@d_item`) yang sebelumnya di-reset ke `NULL` dan dicocokkan dengan `item_id = %d` pada klausa `WHERE`.
 4. **Dilarang `ON DUPLICATE KEY UPDATE` untuk Penambahan Item:** penambahan item ke `character_inventory` maupun `storage_items` (pada pickup, deposit, withdraw, admin grant, maupun pembelian warung) **TIDAK BOLEH** memakai `ON DUPLICATE KEY UPDATE quantity = quantity + ...` karena bisa secara diam-diam menambah jumlah ke `item_id` berbeda bila cache slot usang. Sebagai gantinya, server memilih `dstSlot` dari cache, lalu SQL memverifikasi kondisi aktual slot terkunci dan menjalankan **tepat satu** dari 2 jalur yang saling eksklusif:
-   - **Slot kosong (`@dst_item IS NULL`):** `INSERT INTO ... SELECT ... FROM DUAL WHERE ... AND @dst_item IS NULL AND NOT EXISTS (SELECT 1 FROM ... WHERE owner = %d AND slot = %d);`
+   - **Slot kosong (`@dst_item IS NULL`):** `INSERT INTO ... SELECT ... FROM DUAL WHERE ... AND @dst_item IS NULL AND @src_item IS NOT NULL;` (tanpa `IGNORE` dan tanpa `ON DUPLICATE KEY UPDATE` — bila terjadi benturan PK tak terduga, InnoDB melempar `ERROR 1062` yang langsung membatalkan batch sebelum `COMMIT;` -> `ROLLBACK;`).
    - **Slot berisi item sama (`@dst_item = @src_item`):** `UPDATE ... SET quantity = quantity + @add_qty WHERE owner = %d AND slot = %d AND item_id = @src_item AND quantity = @dst_qty AND (quantity + @add_qty) <= LEAST(@max_stack, 32767);`
    - Jika verifikasi gagal (slot ternyata berisi item lain, stack penuh, `quantity + qty > 32767`, atau bobot akumulatif melebihi batas): **`@ok = 0`**, `@reason` terisi kode alasan jujur, **0 mutasi terjadi**, server mengirim pesan jujur ke UI, dan server **memuat ulang state otoritatif dari DB** (`inv:sync` / `inv:storage_sync`) agar cache & UI segera sinkron.
 5. **Validasi Result Set & Rollback 3 Lapis:** setiap callback wajib memanggil `Econ_AssertResultSet(cbName, INV_RS_*)` dengan konstanta jumlah result set yang terverifikasi pada smoke test runtime tabel sementara di Tahap B. Jika meleset atau terjadi `OnQueryError`, segera kirim `ROLLBACK;` sebelum melepas lock.
@@ -279,11 +330,10 @@ Seluruh batch multi-statement pada `gEconDbHandle` (`MULTI_STATEMENTS = true`, `
      AND @mode IN (1, 2) AND @s_qty > %d AND @src_ok = 0;
   SET @src_ok = @src_ok + ROW_COUNT();
 
-  -- Mode 1: sisipkan ke slot tujuan kosong (tanpa ON DUPLICATE KEY UPDATE)
+  -- Mode 1: sisipkan ke slot tujuan kosong (tanpa ON DUPLICATE KEY UPDATE / IGNORE)
   INSERT INTO character_inventory (character_id, slot, item_id, quantity)
   SELECT %d, %d, @s_item, %d FROM DUAL
-   WHERE @mode = 1 AND @src_ok = 1 AND @d_item IS NULL
-     AND NOT EXISTS (SELECT 1 FROM character_inventory WHERE character_id = %d AND slot = %d);
+   WHERE @mode = 1 AND @src_ok = 1 AND @d_item IS NULL AND @s_item IS NOT NULL;
   SET @dst_ok = ROW_COUNT();
 
   -- Mode 2: tumpuk ke slot tujuan berisi item sama + cek max_stack & 32767 di WHERE
@@ -442,12 +492,11 @@ Seluruh batch multi-statement pada `gEconDbHandle` (`MULTI_STATEMENTS = true`, `
      AND expires_at > @now_ts AND @can_fit = 1;
   SET @del_ok = ROW_COUNT();
 
-  -- Jalur 1: dstSlot kosong -> INSERT bersyarat NOT EXISTS
+  -- Jalur 1: dstSlot kosong -> INSERT bersyarat (tanpa ON DUPLICATE KEY UPDATE / IGNORE)
   INSERT INTO character_inventory (character_id, slot, item_id, quantity)
   SELECT %d, %d, @d_item, @d_qty FROM DUAL
    WHERE @del_ok = 1 AND @dst_item IS NULL AND @d_item IS NOT NULL
-     AND @d_qty >= 1 AND @d_qty <= LEAST(@max_stack, 32767)
-     AND NOT EXISTS (SELECT 1 FROM character_inventory WHERE character_id = %d AND slot = %d);
+     AND @d_qty >= 1 AND @d_qty <= LEAST(@max_stack, 32767);
   SET @ins_ok = ROW_COUNT();
 
   -- Jalur 2: dstSlot berisi item SAMA -> UPDATE dengan item_id & batas stack di klausa WHERE
@@ -551,8 +600,7 @@ Seluruh batch multi-statement pada `gEconDbHandle` (`MULTI_STATEMENTS = true`, `
   INSERT INTO storage_items (storage_id, slot, item_id, quantity)
   SELECT %d, %d, @s_item, %d FROM DUAL
    WHERE @src_ok = 1 AND @dst_item IS NULL AND @s_item IS NOT NULL
-     AND %d <= LEAST(@max_stack, 32767)
-     AND NOT EXISTS (SELECT 1 FROM storage_items WHERE storage_id = %d AND slot = %d);
+     AND %d <= LEAST(@max_stack, 32767);
   SET @ins_dst_ok = ROW_COUNT();
 
   UPDATE storage_items
@@ -700,12 +748,11 @@ stock bool:Econ_ChargeWithGrant(
    SET @stock_ok = IF(@money_ok = 1 AND (@cur_stock = -1 OR ROW_COUNT() = 1), 1, 0);
    SET @new_stock = IF(@cur_stock = -1, -1, IF(@stock_ok = 1, @cur_stock - %d, @cur_stock));
 
-   -- 3) Beri item ke character_inventory (0 ON DUPLICATE KEY UPDATE!)
+   -- 3) Beri item ke character_inventory (0 ON DUPLICATE KEY UPDATE / IGNORE!)
    INSERT INTO character_inventory (character_id, slot, item_id, quantity)
    SELECT %d, %d, @s_item, %d FROM DUAL
     WHERE @money_ok = 1 AND @stock_ok = 1 AND @dst_item IS NULL AND @s_item IS NOT NULL
-      AND %d <= LEAST(@max_stack, 32767)
-      AND NOT EXISTS (SELECT 1 FROM character_inventory WHERE character_id = %d AND slot = %d);
+      AND %d <= LEAST(@max_stack, 32767);
    SET @ins_ok = ROW_COUNT();
 
    UPDATE character_inventory
