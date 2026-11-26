@@ -144,77 +144,77 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/adveh` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Menghancurkan semua kendaraan sementara admin | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/ainv` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Menginspeksi isi inventory pemain target | Modul Inventory (`port-inventory`) | Ditunda (menunggu inventory terverifikasi; direncanakan integrasi di Admin Panel) |
 | `/ajail` | Admin Lv 1+ | `(tanpa argumen)` | Melihat daftar pemain yang sedang di admin jail | Tabel `characters` / memori | Port dengan perubahan (tampil juga via filter `Jailed` di `/tx` Tab Players) |
-| `/aka` | Admin Lv 1+ | `<ID/Name>` | Melihat akun/karakter lain milik IP/user yang sama | Tabel `users`, `characters` (tabel legacy: `player_characters`) | Port dengan perubahan (menggunakan korelasi IP/serial -> khusus Lv 5/RCON + wajib catat `view_identifiers` di `audit_logs`) |
-| `/akaip` | Admin Lv 1+ | `<IP>` | Mencari akun berdasarkan alamat IP | Tabel `users`, `bans` (tabel legacy: `player_characters`) | Port dengan perubahan (pencarian berdasarkan IP -> khusus Lv 5/RCON + wajib catat `view_identifiers` di `audit_logs`) |
+| `/aka` | Admin Lv 1+ | `<ID/Name>` | Melihat akun/karakter lain milik IP/user yang sama | Tabel `users`, `characters` (tabel legacy: `player_characters`) | Port dengan perubahan (korelasi sinyal IP/serial -> khusus Lv 5/RCON + wajib log `view_identifiers`; hanya sinyal tambahan ban evasion) |
+| `/akaip` | Admin Lv 1+ | `<IP>` | Mencari akun berdasarkan alamat IP | Tabel `users`, `bans` (tabel legacy: `player_characters`) | Port dengan perubahan (pencarian sinyal IP -> khusus Lv 5/RCON + wajib log `view_identifiers`) |
 | `/ans` | Admin Lv 1+ (+Ex Start) | `[#Ask ID] [Jawaban]` | Menjawab pertanyaan pemain dari antrean `/ask` | Tabel `admin_reports` (003c) | Port dengan perubahan (catat jawaban di `admin_reports`) |
 | `/ar` | Admin Lv 1+ (+Ex Start) | `[#Report ID] [Jawaban]` | Menerima & menjawab laporan pemain | Tabel `admin_reports` (003c) | Port dengan perubahan (tabel `admin_reports`, catat admin penangan & resolusi) |
-| `/arevive` | Admin Lv 1+ (+Ex Start) | `[name/playerid] (/arevive me - diri sendiri)` | Memulihkan pemain yang pingsan/mati & kebutuhan dasar | Modul `needs_system` + `hud_system` | Port dengan perubahan (nama `/revive`, sinkron HUD + log; tombol Heal di `/tx`) |
+| `/arevive` | Admin Lv 1+ (+Ex Start) | `[name/playerid] (/arevive me - diri sendiri)` | Memulihkan pemain yang pingsan/mati & kebutuhan dasar | Modul `needs_system` + `hud_system` | Port dengan perubahan (nama `/revive`, sinkron HUD + log; tombol Heal di `/tx` Ir. 2) |
 | `/asks` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat antrean pertanyaan pemain (`/ask`) | Tabel `admin_reports` (003c) | Port dengan perubahan (gabung antrean `admin_reports` kind=`ask`) |
-| `/astats` | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | Melihat statistik lengkap pemain online | Modul player + ekonomi | Port dengan perubahan (tanpa IP; tersedia juga di `/tx` Tab Players -> Info) |
+| `/astats` | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | Melihat statistik lengkap pemain online | Modul player + ekonomi | Port dengan perubahan (tanpa IP/serial; tersedia di `/tx` Tab Players -> Info) |
 | `/aweap` | Admin Lv 1+ | `[name/playerid]` | Melihat daftar senjata yang dibawa pemain | Sistem senjata | Ditunda (modul senjata belum dibuat) |
 | `/checkdiscorducp` *(alias: /cdu)* | Admin Lv 1+ (+Ex Start) | `[discord id]` | Mencari akun UCP berdasarkan Discord ID | Kolom `users.discord_id` (tabel legacy: `playerucp`) | Ditunda (integrasi Discord bot belum dibuat) |
 | `/checkmask` | Admin Lv 1+ | `[mask number]` | Mencari pemilik nomor masker pemain | Sistem masker (belum ada) (tabel legacy: `player_characters`) | Ditunda (modul masker/identitas belum dibuat) |
 | `/checknetwork` | Admin Lv 1+ | `(tanpa argumen)` | Melihat statistik jaringan server | Core open.mp | Port dengan perubahan (metrik tickrate, uptime, DB, dan `/txstats` di Tab Dashboard `/tx`) |
 | `/checkucp` | Admin Lv 1+ (+Ex Start) | `[ucp name]` | Melihat daftar karakter milik satu akun UCP | Tabel `users`, `characters` (tabel legacy: `player_characters`) | Port dengan perubahan (adaptasi ke `users` + `characters`, 0 `%s`) |
-| `/dveh` | Admin Lv 1+ (+Ex Start) | `[pVehID]` | Menghancurkan kendaraan sementara admin berdasarkan VID | Modul Kendaraan | Port dengan perubahan (tahap awal khusus kendaraan yang sedang dikendarai; hapus kendaraan milik pemain/DB menunggu modul kendaraan) |
+| `/dveh` | Admin Lv 1+ (+Ex Start) | `[pVehID]` | Menghancurkan kendaraan sementara admin berdasarkan VID | Modul Kendaraan | Port dengan perubahan (tahap awal khusus kendaraan yang sedang dikendarai; hapus kendaraan permanen menunggu modul kendaraan) |
 | `/entercar` | Admin Lv 1+ | `[vehicle id]` | Memasukkan admin ke dalam kendaraan berdasarkan VID | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/fixes` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Memperbaiki kamera/virtual world/bug visual diri sendiri | Core SA-MP | Port dengan perubahan (reset kamera/animasi/VW aman, tidak merusak `pAdminSpectating`) |
-| `/gethere` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Menarik pemain target ke lokasi admin | Modul admin inti | Port dengan perubahan (cek hierarki ketat & cegah tarik pemain jailed; tombol Bring di `/tx`) |
-| `/getip` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Melihat alamat IP pemain online | Modul admin inti | Port dengan perubahan (dibatasi level tertinggi Lv 5/RCON, WAJIB log `view_identifiers` ke `audit_logs`) |
-| `/goto` | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | Teleport admin ke lokasi pemain target | Modul admin inti | Port apa adanya (+integrasi tombol Go To di `/tx` Tab Players) |
-| `/gotols` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Teleport cepat ke pusat Los Santos | Modul admin inti | Port apa adanya (+simpan posisi Teleport Back) |
-| `/gotosf` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Teleport cepat ke San Fierro | Modul admin inti | Port apa adanya (+simpan posisi Teleport Back) |
-| `/jail` | Admin Lv 1+ (+Ex Start) | `[name/playerid] [minutes] [denda [0 jika tanpa denda]] [alasan]` | Memasukkan pemain ke admin jail dengan durasi & alasan | Kolom `characters.jail_until` (002/003c) (tabel legacy: `warninglogs`) | Port dengan perubahan (hapus denda `TakeMoney`, wajib durasi + alasan, `jail_expires_at DATETIME` waktu DB, hierarki ketat) |
+| `/gethere` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Menarik pemain target ke lokasi admin | Modul admin inti | Port dengan perubahan (cek hierarki ketat & cegah tarik pemain jailed; tombol Bring di `/tx` Ir. 2) |
+| `/getip` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Melihat alamat IP pemain online | Modul admin inti | Port dengan perubahan (hanya Lv 5/RCON, WAJIB log `view_identifiers` ke `audit_logs`, privasi ketat) |
+| `/goto` | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | Teleport admin ke lokasi pemain target | Modul admin inti | Port apa adanya (+integrasi tombol Go To di `/tx` Tab Players Ir. 2) |
+| `/gotols` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Teleport cepat ke pusat Los Santos | Modul admin inti | Port apa adanya (+simpan posisi `Teleport Back`) |
+| `/gotosf` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Teleport cepat ke San Fierro | Modul admin inti | Port apa adanya (+simpan posisi `Teleport Back`) |
+| `/jail` | Admin Lv 1+ (+Ex Start) | `[name/playerid] [minutes] [denda [0 jika tanpa denda]] [alasan]` | Memasukkan pemain ke admin jail dengan durasi & alasan | Kolom `characters.jail_until` (002/003c) (tabel legacy: `warninglogs`) | Port dengan perubahan (hapus denda `TakeMoney`, wajib durasi + alasan >=10 kar, `jail_expires_at DATETIME` waktu DB, hierarki ketat) |
 | `/jetpack` | Admin Lv 1+ (+Ex Start) | `[otherid]` | Memberikan jetpack ke admin/pemain | Core SA-MP | Dibuang (berbenturan dengan anti-cheat standar & diganti `/noclip`) |
 | `/joblist` | Admin Lv 1+ | `(tanpa argumen)` | Melihat daftar ID pekerjaan | Modul Job | Ditunda (modul job belum dibuat) |
-| `/kick` | Admin Lv 1+ (+Ex Start) | `[name/playerid] [reason]` | Mengeluarkan pemain online dari server dengan alasan | Modul admin + `audit_logs` | Port dengan perubahan (cek hierarki ketat `>` & alasan wajib) |
+| `/kick` | Admin Lv 1+ (+Ex Start) | `[name/playerid] [reason]` | Mengeluarkan pemain online dari server dengan alasan | Modul admin + `audit_logs` | Port dengan perubahan (cek hierarki ketat `>` & alasan wajib min 10 karakter) |
 | `/listafk` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat daftar pemain yang sedang AFK | Sistem deteksi AFK | Port dengan perubahan (badge & filter status pada Tab Players `/tx`) |
 | `/makefire` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Memunculkan objek api untuk event/damkar | Efek map lama | Dibuang (rawan penyalahgunaan / lag klien) |
 | `/masked` | Admin Lv 1+ | `(tanpa argumen)` | Melihat daftar pemain yang sedang memakai masker | Sistem masker (belum ada) | Ditunda (modul masker/identitas belum dibuat) |
 | `/near` | Admin Lv 1+ | `(tanpa argumen)` | Melihat ID entitas dinamis terdekat (ATM/Shop/Storage) | Modul dunia dinamis | Port dengan perubahan (adaptasi ke ATM/Shop/Storage server baru) |
 | `/onlinelist` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat daftar pemain online | Admin Panel CEF | Port dengan perubahan (Tab Players `/tx` dengan Search, Sort ID/Nama/Jarak/Playtime & filter) |
-| `/ostats` | Admin Lv 1+ (+Ex Start) | `[player name]` | Melihat data karakter pemain offline | Tabel `characters`, `users` (tabel legacy: `player_characters`) | Port dengan perubahan (query async 0 `%s`, tanpa IP kecuali Lv 5) |
-| `/reports` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat antrean laporan pemain (`/report`) | Tabel `admin_reports` (003c) | Port dengan perubahan (tabel `admin_reports` persisten + tab Tiket) |
+| `/ostats` | Admin Lv 1+ (+Ex Start) | `[player name]` | Melihat data karakter pemain offline | Tabel `characters`, `users` (tabel legacy: `player_characters`) | Port dengan perubahan (query async 0 `%s`, tanpa IP/serial kecuali Lv 5) |
+| `/reports` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat antrean laporan pemain (`/report`) | Tabel `admin_reports` (003c) | Port dengan perubahan (tabel `admin_reports` persisten + trigger tolak DELETE + tab Tiket) |
 | `/sendto` *(alias: /st)* | Admin Lv 1+ (+Ex Start) | `[name/playerid] (ls, lv, sf, asuransi, carnaval, bandara, rs, balkot)` | Memindahkan pemain ke lokasi preset kota | Modul admin inti | Port dengan perubahan (preset lokasi Kota Impian, cek hierarki) |
-| `/setint` | Admin Lv 1+ | `[name/playerid] [Int ID]` | Mengubah interior ID pemain target | Modul admin inti | Port dengan perubahan (naik ke Lv 2+, cek hierarki, log) |
-| `/setvw` | Admin Lv 1+ | `[name/playerid] [VWID]` | Mengubah virtual world ID pemain target | Modul admin inti | Port dengan perubahan (naik ke Lv 2+, cek hierarki, log) |
+| `/setint` | Admin Lv 1+ | `[name/playerid] [Int ID]` | Mengubah interior ID pemain target | Modul admin inti | Port dengan perubahan (cek hierarki & log) |
+| `/setvw` | Admin Lv 1+ | `[name/playerid] [VWID]` | Mengubah virtual world ID pemain target | Modul admin inti | Port dengan perubahan (cek hierarki & log) |
 | `/slap` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Mengangkat posisi pemain sedikit ke atas (unstuck/peringatan) | Modul admin inti | Port dengan perubahan (cek hierarki & log `audit_logs`) |
 | `/sound` | Admin Lv 1+ | `[sound id]` | Memainkan efek suara SA-MP untuk pengujian | Core SA-MP | Dibuang (utilitas dev lama; tidak diperlukan di produksi) |
 | `/spec` | Admin Lv 1+ (+Ex Start) | `[playerid/Name] / '/spec off' untuk berhenti spectating!` | Memantau pemain secara tersembunyi (spectate / spec off) | Modul admin + HUD spectate | Port dengan perubahan (flag `pAdminSpectating` terisolasi dari charselect, pulihkan Pos/Int/VW, tangani target DC/switchchar) |
-| `/tpm` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Teleport ke penanda waypoint peta | Modul admin inti | Port dengan perubahan (memakai `OnPlayerClickMap`, wajib mode aktif/on-duty, simpan posisi untuk Teleport Back) |
+| `/tpm` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Teleport ke penanda waypoint peta | Modul admin inti | Port dengan perubahan (memakai `OnPlayerClickMap`, wajib mode aktif/on-duty, simpan posisi `Teleport Back`) |
 | `/unjail` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Membebaskan pemain dari admin jail | Kolom `characters.jail_until` (002/003c) (tabel legacy: `warninglogs`) | Port dengan perubahan (reset `jail_expires_at = NULL`, spawn aman & log) |
 | `/veh` | Admin Lv 1+ (+Ex Start) | `[model ID/name] [pVehcolor 1] [pVehcolor 2]` | Memunculkan kendaraan sementara admin | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/vehname` | Admin Lv 1+ | `(tanpa argumen)` | Melihat daftar nama kendaraan | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/vmodels` | Admin Lv 1+ | `(tanpa argumen)` | Melihat daftar model kendaraan | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
-| `/warning` | Admin Lv 1+ | `[name/playerid] [alasan]` | Mengirim peringatan teks cepat tanpa menambah poin warn | Modul chat | Port dengan perubahan (digabung ke `/dm` untuk teguran verbal atau `/warn` untuk peringatan tercatat) |
-| `/ahelp` | Admin Lv 2+ | `(tanpa argumen)` | Menampilkan daftar bantuan command admin per level | Modul admin inti | Port dengan perubahan (daftar dari matriks terpusat, turun dari Lv 2 lama ke Lv 1+) |
-| `/ann` | Admin Lv 2+ | `<msg>` | Mengirim pengumuman global ke seluruh pemain | Modul chat / HUD CEF + `audit_logs` | Port dengan perubahan (sanitasi teks, rate limit 10d, tersedia di `/tx` Tab Main -> Send Announcement) |
-| `/areviveall` | Admin Lv 2+ | `(tanpa argumen)` | Memulihkan seluruh pemain online yang knockdown | Modul `needs_system` | Port dengan perubahan (konfirmasi 2 tahap, cooldown, log `audit_logs`; Tab Main -> Heal All Players) |
+| `/warning` | Admin Lv 1+ | `[name/playerid] [alasan]` | Mengirim peringatan teks cepat tanpa menambah poin warn | Modul chat | Port dengan perubahan (digabung ke `/dm` untuk teguran halus atau `/warn` untuk peringatan tercatat) |
+| `/ahelp` | Admin Lv 2+ | `(tanpa argumen)` | Menampilkan daftar bantuan command admin per level | Modul admin inti | Port dengan perubahan (daftar dari matriks terpusat `admin_config.inc`, turun dari Lv 2 lama ke Lv 1+) |
+| `/ann` | Admin Lv 2+ | `<msg>` | Mengirim pengumuman global ke seluruh pemain | Modul chat / HUD CEF + `audit_logs` | Port dengan perubahan (sanitasi teks, rate limit 10d, konfirmasi 2 tahap, Tab Main -> Send Announcement) |
+| `/areviveall` | Admin Lv 2+ | `(tanpa argumen)` | Memulihkan seluruh pemain online yang knockdown | Modul `needs_system` | Port dengan perubahan (aksi destruktif massal: alasan wajib >=10 kar, konfirmasi 2 tahap, cooldown 60d, log `audit_logs`) |
 | `/aunarrest` | Admin Lv 2+ | `[name/playerid]` | Membebaskan pemain dari arrest polisi | Modul Faksi Polisi | Ditunda (modul Faksi Polisi belum dibuat) |
 | `/avehall` | Admin Lv 2+ | `[seconds]` | Merespawn kendaraan tak terpakai dengan hitung mundur | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/awarn` | Admin Lv 2+ | `[name/playerid]` | Melihat riwayat peringatan pemain | Tabel `player_warns` (003c) (tabel legacy: `warninglogs`) | Port dengan perubahan (membaca `player_warns`; tampil juga di `/tx` sub-tab History) |
-| `/ban` | Admin Lv 2+ (fitur penuh Lv 3+) | `[name/playerid] [hari] [reason]` | Memblokir akun/IP pemain (temp/permanen) & kick | Tabel `bans`, `audit_logs` (tabel legacy: `player_bans, warninglogs`) | Port dengan perubahan (hapus `%s`, hierarki ketat, `DATETIME` DB, preset durasi txAdmin, cek connect & charload) |
-| `/banip` | Admin Lv 2+ | `<IP Address>` | Memblokir alamat IP secara langsung | Tabel `bans` (003c), `audit_logs` | Port dengan perubahan (simpan di tabel `bans` bukan `SendRconCommand`, alasan wajib) |
+| `/ban` | Admin Lv 2+ (fitur penuh Lv 3+) | `[name/playerid] [hari] [reason]` | Memblokir akun/IP pemain (temp/permanen) & kick | Tabel `bans`, `audit_logs` (tabel legacy: `player_bans, warninglogs`) | Port dengan perubahan (hapus `%s`, hierarki ketat, alasan min 10 kar, Lv 2 maks 24j, Lv 3 maks 14h, Lv 4+ perm, konfirmasi 2 langkah >24j) |
+| `/banip` | Admin Lv 2+ | `<IP Address>` | Memblokir alamat IP secara langsung | Tabel `bans` (003c), `audit_logs` | Port dengan perubahan (simpan di tabel `bans` bukan `SendRconCommand`, alasan >=10 kar, hanya sinyal pendukung ban evasion) |
 | `/cd` | Admin Lv 2+ | `(tanpa argumen)` | Menjalankan hitung mundur global 3-2-1 | Modul event | Ditunda (modul event belum dibuat) |
 | `/dynhelp` | Admin Lv 2+ | `(tanpa argumen)` | Menampilkan bantuan command objek/properti dinamis | Modul dunia dinamis | Ditunda (digabung ke `/ahelp` / dokumentasi seiring modul dinamis hadir) |
-| `/freeze` | Admin Lv 2+ | `[playerid/Name]` | Membekukan pergerakan pemain target | Modul admin + `audit_logs` | Port dengan perubahan (cek hierarki ketat, log `audit_logs`, tombol Freeze di `/tx`) |
+| `/freeze` | Admin Lv 2+ | `[playerid/Name]` | Membekukan pergerakan pemain target | Modul admin + `audit_logs` | Port dengan perubahan (cek hierarki ketat, log `audit_logs`, tombol Freeze di `/tx` Tab Players) |
 | `/makequiz` | Admin Lv 2+ | `[option] / question, answer, prize, end` | Membuat kuis interaktif berhadiah di chat | Modul event + ekonomi | Ditunda (modul event belum dibuat; hadiah wajib via API ekonomi) |
-| `/mute` | Admin Lv 2+ | `[playerid] [reason]` | Membungkam chat pemain dengan durasi & alasan | Kolom `characters.mute_until` (003c) | Port dengan perubahan (wajib durasi menit + alasan, simpan waktu DB `mute_expires_at DATETIME`, persisten lintas relog) |
-| `/ojail` | Admin Lv 2+ | `[name] [minutes] [reason]` | Memasukkan pemain offline ke admin jail | Tabel `characters` (003c) (tabel legacy: `player_characters`) | Port dengan perubahan (cek hierarki DB, `jail_expires_at DATETIME`, 0 `%s`) |
-| `/owarn` | Admin Lv 2+ | `[name player] [reason]` | Memberikan peringatan ke pemain offline | Tabel `player_warns` (003c) (tabel legacy: `player_characters`) | Port dengan perubahan (cek hierarki `users.role` di DB, 0 `%s`) |
+| `/mute` | Admin Lv 2+ | `[playerid] [reason]` | Membungkam chat pemain dengan durasi & alasan | Kolom `characters.mute_until` (003c) | Port dengan perubahan (wajib durasi + alasan >=10 kar, `mute_expires_at DATETIME` waktu DB, persisten lintas relog; Lv 1 maks 60m) |
+| `/ojail` | Admin Lv 2+ | `[name] [minutes] [reason]` | Memasukkan pemain offline ke admin jail | Tabel `characters` (003c) (tabel legacy: `player_characters`) | Port dengan perubahan (cek hierarki DB, `jail_expires_at DATETIME`, alasan >=10 kar, 0 `%s`) |
+| `/owarn` | Admin Lv 2+ | `[name player] [reason]` | Memberikan peringatan ke pemain offline | Tabel `player_warns` (003c) (tabel legacy: `player_characters`) | Port dengan perubahan (cek hierarki `users.role` DB, alasan >=10 kar, 0 `%s`) |
 | `/respawnjobvehicle` | Admin Lv 2+ | `(tanpa argumen)` | Merespawn kendaraan kerja/job | Modul Kendaraan & Job | Ditunda (modul kendaraan & job belum dibuat) |
-| `/respawnrad` | Admin Lv 2+ | `[radius] / respawn vehicle nearest` | Merespawn kendaraan dalam radius tertentu | Modul Kendaraan | Port dengan perubahan (HANYA kendaraan kosong dalam radius terbatas, konfirmasi 2 tahap, log) |
+| `/respawnrad` | Admin Lv 2+ | `[radius] / respawn vehicle nearest` | Merespawn kendaraan dalam radius tertentu | Modul Kendaraan | Port dengan perubahan (HANYA kendaraan kosong dalam radius <=100m, alasan >=10 kar, konfirmasi 2 tahap, cooldown 30d, log) |
 | `/respawnsidejob` | Admin Lv 2+ | `(tanpa argumen)` | Merespawn kendaraan sidejob | Modul Kendaraan & Job | Ditunda (modul kendaraan & sidejob belum dibuat) |
 | `/sendtoplayer` *(alias: /stp)* | Admin Lv 2+ | `[playerid/Name] to [playerid/name]` | Memindahkan pemain A ke lokasi pemain B | Modul admin inti | Port dengan perubahan (cek hierarki ketat & log) |
 | `/setbone` | Admin Lv 2+ | `[name/playerid] [value]` | Mengatur kondisi tulang karakter (sistem cedera bagian tubuh) | Kolom `Char_Head`..`Foot` | Ditunda (sistem cedera anatomi belum dibuat) |
 | `/setjob` | Admin Lv 2+ | `[name/playerid] [job id] / /joblist untuk melihat id job` | Mengatur pekerjaan pemain | Modul Job (`characters.job_id`) | Ditunda (modul job belum dibuat) |
 | `/togooc` | Admin Lv 2+ | `(tanpa argumen)` | Membuka/menutup akses chat OOC global `/o` | Modul `rp_chat.inc` | Port apa adanya (log `audit_logs`) |
-| `/unban` | Admin Lv 2+ | `[ban name]` | Mencabut ban akun/username/ID ban aktif | Tabel `bans` (003c), `audit_logs` (tabel legacy: `player_bans`) | Port dengan perubahan (soft-revoke `active=0`, alasan wajib, `unbanned_by_user_id`, bukan DELETE) |
-| `/unbanip` | Admin Lv 2+ | `<IP Address>` | Mencabut blokir berdasarkan alamat IP | Tabel `bans` (003c), `audit_logs` | Port dengan perubahan (soft-revoke pada tabel `bans` + alasan wajib) |
+| `/unban` | Admin Lv 2+ | `[ban name]` | Mencabut ban akun/username/ID ban aktif | Tabel `bans` (003c), `audit_logs` (tabel legacy: `player_bans`) | Port dengan perubahan (`UPDATE bans SET active=0, revoked_at=NOW(), revoked_by_user_id=..., revoke_reason=...`; alasan >=10 kar; trigger tolak DELETE) |
+| `/unbanip` | Admin Lv 2+ | `<IP Address>` | Mencabut blokir berdasarkan alamat IP | Tabel `bans` (003c), `audit_logs` | Port dengan perubahan (`UPDATE` soft-revoke pada `bans` + alasan >=10 kar) |
 | `/unfreeze` | Admin Lv 2+ | `[playerid/PartOfName]` | Melepas status beku pemain target | Modul admin + `audit_logs` | Port dengan perubahan (cek hierarki ketat & log `audit_logs`) |
 | `/unmute` | Admin Lv 2+ | `[playerid]` | Melepas status mute pemain | Kolom `characters.mute_until` (003c) | Port dengan perubahan (reset `mute_expires_at = NULL` di DB & log) |
-| `/unwarn` | Admin Lv 2+ | `[name/playerid]` | Mencabut/menonaktifkan 1 peringatan aktif pemain | Tabel `player_warns` (003c), `audit_logs` | Port dengan perubahan (soft-revoke `active=0` di `player_warns` + alasan wajib) |
-| `/warn` | Admin Lv 2+ | `[name/playerid] [reason]` | Memberikan peringatan tercatat ke pemain online | Tabel `player_warns` (003c), `audit_logs` (tabel legacy: `warninglogs`) | Port dengan perubahan (alasan wajib, tabel `player_warns`, hierarki ketat, 0 `%s`) |
+| `/unwarn` | Admin Lv 2+ | `[name/playerid]` | Mencabut/menonaktifkan 1 peringatan aktif pemain | Tabel `player_warns` (003c), `audit_logs` | Port dengan perubahan (`UPDATE player_warns SET active=0, revoked_at=NOW(), revoked_by_user_id=..., revoke_reason=...`; alasan >=10 kar) |
+| `/warn` | Admin Lv 2+ | `[name/playerid] [reason]` | Memberikan peringatan tercatat ke pemain online | Tabel `player_warns` (003c), `audit_logs` (tabel legacy: `warninglogs`) | Port dengan perubahan (alasan wajib >=10 kar, hierarki ketat, Ir. 2 ke layar target+`audit_logs`, Ir. 3 persisten di `player_warns`) |
 | `/acuff` | Admin Lv 3+ | `[playerid/PartOfName]` | Memborgol pemain secara paksa oleh admin | Modul Faksi Polisi | Ditunda (modul Faksi Polisi belum dibuat; gunakan `/freeze`) |
 | `/afactduty` | Admin Lv 3+ | `(tanpa argumen)` | Toggle status duty faksi oleh admin | Modul Faksi | Ditunda (modul faksi belum dibuat) |
 | `/afix` | Admin Lv 3+ | `[vehicle id]` | Memperbaiki kondisi kendaraan berdasarkan VID | Modul Kendaraan | Port dengan perubahan (tahap awal khusus kendaraan yang sedang dikendarai admin; full VID menunggu modul kendaraan) |
@@ -224,8 +224,8 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/auncuff` | Admin Lv 3+ | `[playerid/PartOfName]` | Melepas borgol pemain oleh admin | Modul Faksi Polisi | Ditunda (modul Faksi Polisi belum dibuat) |
 | `/blockucp` | Admin Lv 3+ | `[ucp name] [waktu [hari]] [reason]` | Memblokir akun UCP langsung di `player_bans` | Tabel `bans` (tabel legacy: `player_bans`) | Port dengan perubahan (digabung ke `/ban` & `/oban` berbasis `users.id`) |
 | `/changegender` | Admin Lv 3+ | `[playerid/Name] [gender] / 1.Laki-Laki, 2.Perempuan` | Mengubah jenis kelamin karakter | Tabel `characters.gender` (tabel legacy: `player_characters`) | Port dengan perubahan (update `characters.gender` & log) |
-| `/clearask` | Admin Lv 3+ | `(tanpa argumen)` | Menghapus semua antrean pertanyaan terbuka | Tabel `admin_reports` (003c) | Port dengan perubahan (soft-dismiss `status='dismissed'` + log) |
-| `/clearreports` | Admin Lv 3+ | `(tanpa argumen)` | Menghapus semua antrean laporan terbuka | Tabel `admin_reports` (003c) | Port dengan perubahan (soft-dismiss `status='dismissed'` + log) |
+| `/clearask` | Admin Lv 3+ | `(tanpa argumen)` | Menghapus semua antrean pertanyaan terbuka | Tabel `admin_reports` (003c) | Port dengan perubahan (`UPDATE` soft-dismiss `status='dismissed'` + log) |
+| `/clearreports` | Admin Lv 3+ | `(tanpa argumen)` | Menghapus semua antrean laporan terbuka | Tabel `admin_reports` (003c) | Port dengan perubahan (`UPDATE` soft-dismiss `status='dismissed'` + log) |
 | `/explode` | Admin Lv 3+ | `[name/playerid] (/explode me - meledakkan diri sendiri)` | Meledakkan pemain di tempat | Tidak ada (troll command) | Dibuang (berbahaya, merusak RP sekitar & fitur troll) |
 | `/fightstyle` | Admin Lv 3+ | `(tanpa argumen)` | Mengubah gaya bertarung pemain | Core SA-MP | Dibuang (fitur kosmetik tidak esensial untuk admin) |
 | `/givemoneyall` | Admin Lv 3+ | `[value]` | Memberikan uang ke semua pemain online | API Ekonomi | Dibuang (berisiko merusak ekonomi & tidak atomik untuk massal; gunakan event/payday terkontrol) |
@@ -234,7 +234,7 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/gotocarnaval` | Admin Lv 3+ | `(tanpa argumen)` | Teleport ke lokasi karnaval/event | Modul Event | Dibuang (lokasi khusus map lama) |
 | `/makewarga` | Admin Lv 3+ | `[playerid/Name]` | Menyetujui status warga / whitelist karakter | Kolom `Char_Citizen` (tabel legacy: `player_characters`) | Dibuang (server baru memakai alur auth + buat karakter CEF) |
 | `/makewargaoff` | Admin Lv 3+ | `[player name]` | Menyetujui status warga offline | Kolom `Char_Citizen` (tabel legacy: `player_characters`) | Dibuang (alur pendaftaran lama) |
-| `/oban` | Admin Lv 3+ | `[player name] [durasi (0 untuk permanent)] [reason]` | Memblokir akun pemain yang sedang offline | Tabel `users`, `bans` (003c) (tabel legacy: `player_characters`) | Port dengan perubahan (cek hierarki `users.role` di DB, `DATETIME` DB, 0 `%s`) |
+| `/oban` | Admin Lv 3+ | `[player name] [durasi (0 untuk permanent)] [reason]` | Memblokir akun pemain yang sedang offline | Tabel `users`, `bans` (003c) (tabel legacy: `player_characters`) | Port dengan perubahan (cek hierarki `users.role` DB, `DATETIME` DB, alasan >=10 kar, konfirmasi >24j, 0 `%s`) |
 | `/peject` | Admin Lv 3+ | `<ID>` | Mengeluarkan paksa pemain dari kendaraan | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/reloadweap` | Admin Lv 3+ | `[playerid/PartOfName]` | Memuat ulang data senjata pemain | Sistem senjata | Ditunda (modul senjata belum dibuat) |
 | `/resetweap` | Admin Lv 3+ | `[playerid/PartOfName]` | Menghapus semua senjata pemain online | Sistem senjata | Ditunda (modul senjata belum dibuat) |
@@ -242,19 +242,19 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/restart` | Admin Lv 3+ | `[seconds]` | Memicu `SendRconCommand("gmx")` dari in-game | RCON `gmx` | Dibuang (`gmx` tidak aman untuk state plugin CEF/MySQL; lakukan restart proses via host) |
 | `/setam` | Admin Lv 3+ | `[name/playerid] [value]` | Mengatur nilai armour pemain target | Modul admin + `hud_system` | Port dengan perubahan (nama `/setarmour`, sinkron HUD & log) |
 | `/setboneall` | Admin Lv 3+ | `[value]` | Mengatur kondisi tulang seluruh pemain | Kolom `Char_Head`..`Foot` | Dibuang (aksi massal & modul medis belum ada) |
-| `/sethbe` | Admin Lv 3+ | `[name/playerid] [value]` | Mengatur lapar/haus/energi pemain | Modul `needs_system` | Port dengan perubahan (digabung ke `/setneeds` yang sudah ada) |
+| `/sethbe` | Admin Lv 3+ | `[name/playerid] [value]` | Mengatur lapar/haus/energi pemain | Modul `needs_system` | Port dengan perubahan (digabung ke `/setneeds` yang sudah ada di M1) |
 | `/sethbeall` | Admin Lv 3+ | `[value]` | Mengatur lapar/haus seluruh pemain online | Modul `needs_system` | Dibuang (tidak esensial; gunakan `/setneeds` per pemain) |
 | `/sethp` | Admin Lv 3+ | `[name/playerid] [health]` | Mengatur nilai HP pemain target | Modul admin + `hud_system` + `audit_logs` | Port dengan perubahan (sudah ada di Lv 2+; tambah cek hierarki ketat) |
 | `/sethpall` | Admin Lv 3+ | `[health]` | Mengatur HP seluruh pemain online | Modul player + `hud_system` | Port dengan perubahan (digabung ke `/healall` di Tab Main `/tx`) |
-| `/setstress` | Admin Lv 3+ | `[name/playerid] [value]` | Mengatur tingkat stres pemain | Modul `needs_system` | Port dengan perubahan (digabung ke `/setneeds` yang sudah ada) |
+| `/setstress` | Admin Lv 3+ | `[name/playerid] [value]` | Mengatur tingkat stres pemain | Modul `needs_system` | Port dengan perubahan (digabung ke `/setneeds` yang sudah ada di M1) |
 | `/setstressall` | Admin Lv 3+ | `[value]` | Mengatur stres seluruh pemain online | Modul `needs_system` | Dibuang (tidak esensial; gunakan `/setneeds` per pemain) |
-| `/takemoney` | Admin Lv 3+ | `[name/playerid] [value]` | Mengurangi uang tunai pemain | API Ekonomi (`Econ_AdminGiveCash` negatif) | Port dengan perubahan (digabung ke `/givemoney` delta negatif via `Econ_AdminGiveCash`) |
+| `/takemoney` | Admin Lv 3+ | `[name/playerid] [value]` | Mengurangi uang tunai pemain | API Ekonomi (`Econ_AdminGiveCash` negatif) | Port dengan perubahan (digabung ke `/givemoney` delta negatif Lv 5 via `Econ_AdminGiveCash`) |
 | `/togspy` | Admin Lv 3+ | `(tanpa argumen)` | Mengaktifkan mode intip chat lokal/PM pemain | Modul chat | Dibuang (berisiko melanggar privasi chat; investigasi cukup via log moderasi teraudit) |
 | `/vsethealth` | Admin Lv 3+ | `[vehicle id] [health]` | Mengatur HP kendaraan berdasarkan VID | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/arelease` | Admin Lv 4+ | `<ID/Name>` | Membebaskan pemain dari penahanan/jail polisi | Modul Faksi Polisi | Ditunda (modul Faksi Polisi belum dibuat) |
 | `/clearallchat` *(alias: /cac, /cca)* | Admin Lv 4+ | `(tanpa argumen)` | Membersihkan layar chat semua pemain online | Modul chat | Port dengan perubahan (notif pembersih & log `audit_logs`) |
 | `/giveweap` | Admin Lv 4+ | `[playerid/PartOfName] [weaponid] [ammo]` | Memberikan senjata ke pemain target | Sistem senjata (belum ada) | Ditunda (modul senjata & anti-cheat senjata belum dibuat) |
-| `/gotoco` | Admin Lv 4+ | `[x coordinate] [y coordinate] [z coordinate] [interior]` | Teleport admin ke koordinat X Y Z [Int] [VW] | Modul admin inti | Port apa adanya (+integrasi Tab Main -> Teleport to Coords di Irisan 4) |
+| `/gotoco` | Admin Lv 4+ | `[x coordinate] [y coordinate] [z coordinate] [interior]` | Teleport admin ke koordinat X Y Z [Int] [VW] | Modul admin inti | Port apa adanya (+Tab Main -> Teleport to Coords & `Teleport Back`) |
 | `/resetdelay` | Admin Lv 4+ | `[name/playerid] [type] / mower, delivery, sweeper, forklift` | Mereset cooldown kerja sampingan pemain | Modul sidejob (belum ada) (tabel legacy: `player_characters`) | Ditunda (modul sidejob belum dibuat) |
 | `/setlevel` | Admin Lv 4+ | `[playerid id/name] <jumlah>` | Mengatur level karakter pemain | Tabel `characters` | Port dengan perubahan (validasi rentang level & log `audit_logs`) |
 | `/setskin` | Admin Lv 4+ | `[name/playerid] [skin]` | Mengubah skin model karakter pemain | Tabel `characters` | Port dengan perubahan (validasi ID skin 0–311, simpan DB, log) |
@@ -265,23 +265,23 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/playsong` | Admin Lv 5+ | `<link>` | Memutar audio stream URL ke seluruh pemain | Audio stream eksternal | Dibuang (berisiko URL tidak aman/hak cipta/kebocoran IP klien ke host pihak ketiga) |
 | `/reco` | Admin Lv 5+ | `[playerid/Name] / NOTE: Hati hati ini mereset economy menjadi $0` | Reset ekonomi pemain online secara langsung | Tabel `player_characters` | Dibuang (bypass API ekonomi & ledger) |
 | `/resetinv` | Admin Lv 5+ | `[name/playerid]` | Mereset seluruh isi inventory pemain (online/offline) | Modul Inventory (`port-inventory`) (tabel legacy: `player_characters`) | Port dengan perubahan (digabung ke `/clearinv`; menunggu inventory terverifikasi) |
-| `/setbankmoney` *(alias: /setbmoney)* | Admin Lv 5+ | `[name/playerid] [value]` | Menetapkan saldo rekening bank pemain | API Ekonomi (perlu endpoint baru jika diperlukan) (tabel legacy: `player_characters`) | Port dengan perubahan (hanya setelah ada API ekonomi bank atomik + ledger, tidak boleh UPDATE langsung) |
+| `/setbankmoney` *(alias: /setbmoney)* | Admin Lv 5+ | `[name/playerid] [value]` | Menetapkan saldo rekening bank pemain | API Ekonomi (perlu endpoint baru jika diperlukan) (tabel legacy: `player_characters`) | Port dengan perubahan (Lv 5/RCON, alasan >=10 kar, konfirmasi 2 tahap, hanya lewat API ekonomi bank atomik + ledger) |
 | `/atoggle` | Admin Lv 6+ | `(tanpa argumen)` | Toggle notifikasi chat/alert admin | Modul admin inti | Port dengan perubahan (toggle notifikasi staff di panel `/tx`) |
 | `/customnumber` | Admin Lv 6+ | `[playerid] [number]` | Mengubah nomor telepon karakter secara manual | Modul HP (belum ada) (tabel legacy: `player_characters`) | Ditunda (modul telepon/HP belum dibuat) |
 | `/customplate` | Admin Lv 6+ | `[VID] [Custom Plate]` | Mengatur plat nomor kustom kendaraan | Modul Kendaraan | Ditunda (modul kendaraan belum dibuat) |
 | `/customrek` | Admin Lv 6+ | `[name/playerid] [new rekening]` | Mengubah nomor rekening bank karakter secara manual | Kolom `characters.bank_account` (tabel legacy: `player_characters`) | Dibuang (nomor rekening otomatis unik `10000000+id` di modul Ekonomi) |
-| `/givemoney` | Admin Lv 6+ | `[name/playerid] [value]` | Menambah/mengurangi uang tunai pemain | API Ekonomi (`Econ_AdminGiveCash`) | Port dengan perubahan (WAJIB via `Econ_AdminGiveCash` + ledger + alasan wajib) |
+| `/givemoney` | Admin Lv 6+ | `[name/playerid] [value]` | Menambah/mengurangi uang tunai pemain | API Ekonomi (`Econ_AdminGiveCash`) | Port dengan perubahan (naik ke Lv 5/RCON, batas delta/aksi, alasan wajib >=10 kar, konfirmasi 2 tahap, WAJIB via `Econ_AdminGiveCash`) |
 | `/giveredmoney` *(alias: /grm)* | Admin Lv 6+ | `[name/playerid] [ammount]` | Memberikan mata uang ilegal `Red Money` | Kolom `Char_RedMoney` | Dibuang (belum ada mata uang sekunder & bypass API ekonomi) |
 | `/kickall` | Admin Lv 6+ | `(tanpa argumen)` | Mengeluarkan seluruh pemain online sekaligus | Modul kick | Dibuang (rawan abuse; maintenance cukup lewat `/schedulemt` + restart terkelola) |
 | `/osetstars` | Admin Lv 6+ | `[player name]` | Memberikan status `Ex Start` offline | Kolom `Char_TheStars` (tabel legacy: `player_characters`) | Dibuang (fitur khusus komunitas lama HOPE 3.0) |
 | `/panel` | Admin Lv 6+ (atau RCON) | `(tanpa argumen)` | Membuka panel kontrol server (legacy dialog RCON) | Admin Panel CEF (`adminpanel`) | Port dengan perubahan (ganti total dialog RCON lama -> Admin Panel CEF `/tx` ala txAdmin; buang `SendRconCommand` password lock) |
 | `/removeexstart` | Admin Lv 6+ | `[name/playerid]` | Mencabut status `Ex Start` | Kolom `Char_TheStars` (tabel legacy: `player_characters`) | Dibuang (fitur khusus komunitas lama HOPE 3.0) |
-| `/setadmin` *(alias: /setalevel)* | Admin Lv 6+ | `[name/playerid] [level]` | Mengatur level admin pemain online | Tabel `users.role`, `audit_logs` (tabel legacy: `player_characters`) | Port dengan perubahan (nama `/makeadmin`, hierarki ketat, `users.role`, auto-close `/tx`) |
+| `/setadmin` *(alias: /setalevel)* | Admin Lv 6+ | `[name/playerid] [level]` | Mengatur level admin pemain online | Tabel `users.role`, `audit_logs` (tabel legacy: `player_characters`) | Port dengan perubahan (nama `/makeadmin`, hierarki ketat, `users.role`, alasan >=10 kar, auto-close `/tx`) |
 | `/setadminname` *(alias: /setaname)* | Admin Lv 6+ | `[name/playerid] [admin name]` | Mengatur nama alias/samaran admin | Tabel `users` (opsional) (tabel legacy: `player_characters`) | Dibuang (server baru memakai nama akun/display konsisten dari `users` + rank `admin_ranks`) |
 | `/setexstart` *(alias: /setstars)* | Admin Lv 6+ | `[name/playerid]` | Memberikan status khusus legacy `Ex Start` | Kolom `Char_TheStars` (tabel legacy: `player_characters`) | Dibuang (fitur khusus komunitas lama HOPE 3.0) |
-| `/setmoney` | Admin Lv 6+ | `[name/playerid] [value]` | Menetapkan jumlah uang tunai pemain | API Ekonomi (`Econ_AdminSetCash`) (tabel legacy: `player_characters`) | Port dengan perubahan (WAJIB via `Econ_AdminSetCash` + ledger + alasan wajib) |
+| `/setmoney` | Admin Lv 6+ | `[name/playerid] [value]` | Menetapkan jumlah uang tunai pemain | API Ekonomi (`Econ_AdminSetCash`) (tabel legacy: `player_characters`) | Port dengan perubahan (naik ke Lv 5/RCON, batas nominal/aksi, alasan wajib >=10 kar, konfirmasi 2 tahap, WAJIB via `Econ_AdminSetCash`) |
 | `/setvip` | Admin Lv 6+ | `[playerid/Name] [level 0 - 3] [time (hari) 0 untuk permanent]` | Menetapkan tier & durasi VIP pemain | Sistem VIP (belum ada) | Ditunda (modul VIP/donasi belum dibuat) |
-| `/stafflist` | Admin Lv 6+ | `(tanpa argumen)` | Menampilkan daftar staff lengkap termasuk status hide | Modul admin inti | Port dengan perubahan (lihat seluruh staff termasuk hidden; skala 0..5) |
+| `/stafflist` | Admin Lv 6+ | `(tanpa argumen)` | Menampilkan daftar staff lengkap termasuk status hide | Modul admin inti | Port dengan perubahan (lihat seluruh staff termasuk `admin_hidden`) |
 | `/giveweapall` | Admin Lv 7+ | `[dimulai dari level] [weaponid] [ammo]` | Memberikan senjata ke seluruh pemain online | Sistem senjata | Dibuang (sangat berbahaya & merusak keseimbangan RP) |
 | `/kickallplayer` | Admin Lv 7+ | `(tanpa argumen)` | Duplikat `/kickall` khusus Lv 7 | Modul kick | Dibuang (duplikat destruktif massal) |
 | `/camerapos` | TANPA CEK (Bug Legacy!) | `(tanpa argumen)` | Mencetak posisi kamera ke log konsol (TANPA CEK ADMIN) | Debug dev lama | Dibuang (debug dev tanpa proteksi; bukan fitur produksi) |
@@ -296,19 +296,19 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | Command | Min Level / Hak | Argumen | Tujuan | Tabel / Dependensi | Status Usulan |
 |---|---|---|---|---|---|
 | `/vote` | Admin Lv 3+ | `(create, end)` | Membuat/mengakhiri pemungutan suara global | Modul event/polling | Ditunda (modul event/polling belum dibuat) |
-| `/schedulemt` *(alias: /smt)* | Admin Lv 4+ | `[option] (jam, menit)` | Menjadwalkan countdown maintenance server | Core server | Port dengan perubahan (countdown terkelola & notif CEF, tanpa `gmx`) |
+| `/schedulemt` *(alias: /smt)* | Admin Lv 4+ | `[option] (jam, menit)` | Menjadwalkan countdown maintenance server | Core server | Port dengan perubahan (countdown terkelola & notif CEF, alasan >=10 kar, konfirmasi 2 tahap, tanpa `gmx`) |
 | `/gmessage` *(alias: /serverann)* | Admin Lv 5+ | `[pesan]` | Mengirim pesan pengumuman banner global server | HUD CEF + `audit_logs` | Port dengan perubahan (digabung ke Send Announcement `/ann` + `/tx`) |
 | `/playnearsong` | Admin Lv 5+ | `<link>` | Memutar audio stream URL ke pemain sekitar | Audio stream eksternal | Dibuang (risiko privasi IP klien & URL eksternal) |
 | `/setfaction` *(alias: /setfact)* | Admin Lv 5+ | `[name/playerid], [faction id] [pangkat]` | Mengatur faksi dan pangkat pemain | Modul Faksi (`characters.faction_id`) (tabel legacy: `player_characters`) | Ditunda (modul faksi belum dibuat) |
 | `/setredmoney` *(alias: /srm)* | Admin Lv 5+ | `[name/playerid] [ammount]` | Menetapkan mata uang ilegal `Red Money` | Kolom `Char_RedMoney` | Dibuang (belum ada mata uang sekunder & bypass API ekonomi) |
 | `/updatedb` *(alias: /backupdb, /saveall, /saveallplayer)* | Admin Lv 5+ | `(tanpa argumen)` | Memaksa simpan massal seluruh data ke DB secara sinkron/berat | DB lama (`player_characters`) | Dibuang (arsitektur baru menulis transaksi atomik async; tidak butuh flush massal) |
 | `/achangename` | Admin Lv 6+ | `[name/playerid] [new name]` | Mengubah nama RP karakter pemain | Tabel `characters` (tabel legacy: `player_characters`) | Port dengan perubahan (validasi format & unik `uq_characters_name`, 0 `%s`, log) |
-| `/clearwarn` | Admin Lv 6+ | `[name/playerid]` | Menghapus/menonaktifkan semua warn aktif pemain | Tabel `player_warns` (003c) (tabel legacy: `warninglogs`) | Port dengan perubahan (WAJIB async `mysql_tquery`, soft-revoke, bukan `mysql_query` sinkron) |
+| `/clearwarn` | Admin Lv 6+ | `[name/playerid]` | Menghapus/menonaktifkan semua warn aktif pemain | Tabel `player_warns` (003c) (tabel legacy: `warninglogs`) | Port dengan perubahan (WAJIB async `mysql_tquery`, `UPDATE` soft-revoke + alasan >=10 kar, bukan `DELETE` / `mysql_query` sinkron) |
 | `/resetplaytime` | Admin Lv 6+ | `[name/playerid]` | Mereset counter playtime pemain | Tabel `characters.playtime_sec` | Dibuang (tidak perlu; merusak catatan aktivitas) |
 | `/resetweapoff` | Admin Lv 6+ | `[player name]` | Menghapus senjata pemain offline di DB | Sistem senjata (tabel legacy: `player_characters`) | Ditunda (modul senjata belum dibuat) |
 | `/addapoint` | Admin Lv 7+ | `[name/playerid] [amount (1 - 5)]` | Menambah poin report admin secara manual | Kolom `Char_AdminPoint` | Dibuang (diganti analitik `audit_logs` otomatis) |
 | `/aresetpoint` | Admin Lv 7+ | `[name/playerid]` | Mereset poin report admin (`Char_AdminPoint`) | Kolom `Char_AdminPoint` | Dibuang (diganti analitik `audit_logs` otomatis) |
-| `/aresign` | Admin Lv 7+ | `[ucp name]` | Menurunkan status admin offline via UCP | Tabel `player_characters` | Port dengan perubahan (demosi akun offline via `users.role = 0` + log) |
+| `/aresign` | Admin Lv 7+ | `[ucp name]` | Menurunkan status admin offline via UCP | Tabel `player_characters` | Port dengan perubahan (demosi akun offline via `users.role = 0` + alasan >=10 kar + log) |
 | `/deletechar` | Admin Lv 7+ | `[ucp name]` | Menghapus permanen data karakter dari DB | Tabel `player_characters` | Dibuang (hard-delete permanen berbahaya & rawan memutus FK ledger; gunakan soft-archive jika kelak perlu) |
 | `/forceahide` | Admin Lv 7+ | `[name/playerid]` | Memaksa toggle sembunyi admin lain | Kolom `Char_AdminHide` | Dibuang (tidak perlu; cukup `/ahide` milik sendiri) |
 | `/jailall` | Admin Lv 7+ | `[menit] [denda] [alasan]` | Memenjara seluruh pemain online sekaligus | Modul jail lama | Dibuang (sangat berbahaya & rawan penyalahgunaan massal) |
@@ -348,7 +348,7 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/gotohouse` | Admin Lv 4+ | `[id]` | Teleport ke Rumah/properti dinamis | Modul Properti Rumah | Ditunda (Modul Properti Rumah belum dibangun) |
 | `/gotointhouse` | Admin Lv 4+ | `[house id]` | Teleport ke Rumah/properti dinamis | Modul Properti Rumah | Ditunda (Modul Properti Rumah belum dibangun) |
 | `/removebutton` | Admin Lv 4+ | `[id button]` | Menghapus Tombol pintu/interaksi dinamis | Modul Pintu & Interaksi (tabel legacy: `buttons`) | Ditunda (Modul Pintu & Interaksi belum dibangun) |
-| `/addatm` | Admin Lv 5+ | `(tanpa argumen)` | Membuat titik ATM baru di lokasi admin | Tabel `atms` (Irisan 1 Ekonomi) | Port apa adanya (sudah terverifikasi di Ekonomi Irisan 1) |
+| `/addatm` | Admin Lv 5+ | `(tanpa argumen)` | Membuat titik ATM baru di lokasi admin | Tabel `atms` (Irisan 1 Ekonomi) | Port apa adanya (sudah terverifikasi di Ekonomi Irisan 1; tetap aktif selama transisi) |
 | `/addlabel` | Admin Lv 5+ | `[text]` | Membuat Label teks 3D dinamis | Modul Mapping/World (tabel legacy: `label_fivem`) | Ditunda (Modul Mapping/World belum dibangun) |
 | `/addrental` | Admin Lv 5+ | `[type] ( 1.Motocycle 2.Boat )` | Membuat Titik rental kendaraan | Modul Kendaraan & Rental (tabel legacy: `bike_rentals`) | Ditunda (Modul Kendaraan & Rental belum dibangun) |
 | `/addrusun` | Admin Lv 5+ | `[harga 30 hari] [nama rusun]` | Membuat Rumah susun/apartemen sewa | Modul Properti Rusun (tabel legacy: `dynamic_rusun`) | Ditunda (Modul Properti Rusun belum dibangun) |
@@ -442,7 +442,7 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/giveitemall` *(alias: /gim)* | Admin Lv 5+ | `[amounts] [item name]` | Memberikan item ke semua pemain online | Modul Inventory | Dibuang (berbahaya bagi keseimbangan ekonomi & beban transaksi massal) |
 | `/aremoveinv` | Admin Lv 6+ | `[name/playerid] [item name]` | Menghapus item tertentu dari inventory pemain | Modul Inventory (`port-inventory`) | Ditunda (menunggu inventory terverifikasi) |
 | `/asetitem` | Admin Lv 6+ | `[jumlah] [nama item]` | Mengatur jumlah item pada pemain | Modul Inventory (`port-inventory`) | Ditunda (menunggu inventory terverifikasi) |
-| `/clearitems` | Admin Lv 6+ | `[name/playerid]` | Mengosongkan seluruh inventory pemain | Modul Inventory (`port-inventory`) | Port dengan perubahan (nama `/clearinv`; menunggu inventory terverifikasi) |
+| `/clearitems` | Admin Lv 6+ | `[name/playerid]` | Mengosongkan seluruh inventory pemain | Modul Inventory (`port-inventory`) | Port dengan perubahan (nama `/clearinv`; saat aktif wajib 4 kontrol destruktif: rate limit, alasan >=10, konfirmasi 2 tahap, audit) |
 | `/giveitem` | Admin Lv 6+ | `[name/playerid] [amount] [item name]` | Memberikan item ke inventory pemain target | Modul Inventory (`port-inventory`) | Port dengan perubahan (nama `/beriitem`; aksi panel menunggu inventory terverifikasi) |
 | `/setitem` | Admin Lv 6+ | `[playerid/Name] [jumlah] [nama item]` | Menetapkan stok item tertentu di inventory pemain | Modul Inventory (`port-inventory`) | Ditunda (menunggu inventory terverifikasi) |
 
@@ -472,7 +472,7 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/adlog` | Admin Lv 1+ (+Ex Start) | `[playerid/Name]` | Melihat log damage pemain online | Modul Damage Log | Ditunda (modul damage log belum dibuat) |
 | `/dlogoff` | Admin Lv 1+ | `[player name]` | Melihat log damage pemain offline | Modul Damage Log (tabel legacy: `player_characters`) | Ditunda (modul damage log belum dibuat) |
 | `/ntag` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Toggle tampilan nametag/wallhack admin | Modul Nametag | Port dengan perubahan (label ID/nama/status melayang khusus admin on-duty; Tab Main -> Toggle Player IDs) |
-| `/apm` | Admin Lv 2+ | `[playerid/Name] [pesan]` | Mengirim pesan pribadi admin (bypass toggle PM) | Modul chat & admin | Port dengan perubahan (diselaraskan dengan DM txAdmin, tag `[Admin DM]`, log) |
+| `/apm` | Admin Lv 2+ | `[playerid/Name] [pesan]` | Mengirim pesan pribadi admin (bypass toggle PM) | Modul chat & admin | Port dengan perubahan (pesan pribadi resmi admin satu arah ke target; rate limit, `targetCharId`, wajib `audit_logs`) |
 | `/atakeradio` | Admin Lv 3+ | `[name/playerid]` | Fitur komunikasi/media (`/atakeradio`) | Modul Telepon/Radio/Media (tabel legacy: `player_characters`) | Ditunda (modul telepon/radio belum dibangun) |
 | `/earthquake` | Admin Lv 3+ | `[interval]` | Memicu efek gempa kamera massal | Efek visual lama | Dibuang (gimmick event lama, berpotensi mengganggu RP) |
 | `/update` | Admin Lv 3+ | `(tanpa argumen)` | Utilitas admin di `SERVER/systems/systems_update.inc` (`/update`) | Modul terkait (`SERVER/systems/systems_update.inc`) (tabel legacy: `ditampilkan`) | Ditunda (bergantung modul terkait yang belum dibangun) |
@@ -535,157 +535,141 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 
 ---
 
-## 3. Perbandingan Implementasi Saat Ini, Usulan Skema `003c`, dan Pemetaan Level
+## 3. Perbandingan Saat Ini, Pecahan Migrasi `003c1`–`003c3`, dan Pemetaan Level
 
 ### 3.1 Kondisi Saat Ini pada Repositori (`main` @ `fe2e530`)
 
-| Aspek | Server Lama (`GM-HOPE-3.0`) | Server Baru Saat Ini (`main`) | Kesenjangan yang Perlu Ditutup di `port-admin` |
+| Aspek | Server Lama (`GM-HOPE-3.0`) | Server Baru Saat Ini (`main`) | Kesenjangan yang Ditutup di `port-admin` |
 |---|---|---|---|
-| **Penyimpanan Level** | Per karakter (`player_characters.Char_Admin`, 0–7) | Per akun (`users.role TINYINT UNSIGNED`, 0–5; `002_m1_core_rp.sql:8`) | Pertahankan **per akun (`users.role`)**; tambahkan tabel referensi `admin_ranks` (0–5) agar nama rank, warna badge, dan batas durasi ban seragam di Pawn & CEF. |
-| **Daftar Level** | 0..7 + `Ex Start` + hardcode 3 UCP | 0..5 tanpa nama resmi di DB | Standarkan 6 tingkat bersih (`0=Pemain`, `1=Helper`, `2=Moderator`, `3=Senior Admin`, `4=Head Admin`, `5=Owner`), tanpa `Ex Start` dan tanpa hardcode UCP. |
-| **Matriks Hak Aksi** | Tersebar hardcode (`CheckAdmin`/`pAdmin < N`) | Tersebar hardcode (`Admin_HasLevel(playerid, N)`) | Satukan ke **matriks hak aksi terpusat** di `server/src/admin/admin_config.inc` (`E_ADMIN_ACTION` -> level minimal) yang dipakai server sekaligus pembangkit `capabilities` pada `admin:init`. |
-| **Cek Hierarki** | Parsial (`>` pada kick/ban/warn) | **Belum ada sama sekali** (Lv 1 bisa `/kick` Lv 5; Lv 2 bisa `/ban` Lv 5!) | Wajibkan cek ketat `actorLevel > targetLevel` pada seluruh aksi moderasi & promosi/demosi. |
-| **Perintah Admin (`main`)** | 309 command aktif | **16 command admin di `main`** (11 di `admin_cmds.inc`, 4 ekonomi, 1 inventory) + **8 di `port-inventory`** | Perluas bertahap dalam 5 irisan, dengan perintah panel utama **`/tx`** (alias `/ap`, `/admin`). |
-| **Keamanan SQL & Cek Ban** | `%s` di banyak query + MyISAM | `admin_cmds.inc:174` masih memakai `%s`; cek ban (`auth_system.inc:310`) baru berjalan saat login password, **belum** saat `OnPlayerConnect` & `OnCharSelectedLoaded` | Hapus semua `%s` (hanya `%d` & `%e` + `NULLIF(%d,0)` / cabang query terpisah), simpan `expires_at` sebagai `DATETIME` waktu DB, dan cek ban di **3 titik** (`OnPlayerConnect`, autentikasi akun, dan saat karakter dimuat). |
-| **Spectate vs Charselect** | `TogglePlayerSpectating` campur | Charselect memakai `TogglePlayerSpectating(playerid, true)` di `main.pwn:131,145` & `char_system.inc:502`, lalu keluar via `Player_SpawnCharacter` (`player_data.inc:235`) | Wajib pisahkan jalur Spectate Admin memakai flag **`pAdminSpectating`** + snapshot posisi/Int/VW agar tidak merusak `pLoggedIn`, `pSpawned`, maupun alur `/gantikarakter`. |
-| **Waktu Jail & Mute** | `pJailTime--` per detik, mute hilang saat relog | `characters.jail_until INT UNSIGNED DEFAULT 0` (`002_m1_core_rp.sql:31`); belum ada mute/alasan/catatan | Gunakan **satu sumber waktu DB** (`DATETIME` / `UNIX_TIMESTAMP()` di SQL, **bukan `gettime()` Pawn**); tambah `player_warns` dan `player_notes`. |
-| **Audit Log** | `adminlogs` tanpa PK/FK + SQLi `%s` | `audit_logs` terpadu aktif (`002_m1_core_rp.sql:66-80`) | Tetap pakai `audit_logs`, tambah indeks filter panel, dan pasang trigger `BEFORE UPDATE/DELETE` (oleh `root`) agar append-only di level DB. |
-| **Integrasi Ekonomi** | `GiveMoney` / `UPDATE` langsung | `/setmoney` & `/givemoney` sudah lewat `Econ_AdminSetCash` / `Econ_AdminGiveCash` | Pertahankan 100%: panel `/tx` dan command admin **hanya** mengubah uang lewat `Econ_*` API. |
+| **Penyimpanan Level** | Per karakter (`player_characters.Char_Admin`, 0–7) | Per akun (`users.role TINYINT UNSIGNED`, 0–5; `002_m1_core_rp.sql:8`) | Pertahankan **per akun (`users.role`)**; tambah tabel referensi `admin_ranks` (0–5) di **`003c1`**. |
+| **Daftar Level** | 0..7 + `Ex Start` + hardcode 3 UCP | 0..5 tanpa nama resmi di DB | Standarkan 6 tingkat bersih (`0=Pemain`, `1=Helper`, `2=Moderator`, `3=Senior Admin`, `4=Head Admin`, `5=Owner`), tanpa `Ex Start` & tanpa hardcode UCP. |
+| **Matriks Hak Aksi** | Tersebar hardcode (`CheckAdmin`/`pAdmin < N`) | Tersebar hardcode (`Admin_HasLevel(playerid, N)`) | Satukan ke **matriks terpusat** di `server/src/admin/admin_config.inc` (`E_ADMIN_ACTION` -> level minimal), dipakai oleh `Admin_HasActionPerm` di server sekaligus pembangkit `capabilities` UI. |
+| **Cek Hierarki** | Parsial (`>` pada kick/ban/warn) | **Belum ada sama sekali** (Lv 1 bisa `/kick` Lv 5; Lv 2 bisa `/ban` Lv 5!) | Wajibkan cek ketat `actorLevel > targetLevel` pada semua aksi moderasi & promosi/demosi. |
+| **Keamanan SQL & Ban** | `%s` di banyak query + MyISAM | `admin_cmds.inc:174` masih memakai `%s`; cek ban (`auth_system.inc:310`) baru saat login password | Hapus semua `%s` (hanya `%d` & `%e` + `NULLIF(%d,0)` / cabang terpisah), `expires_at DATETIME`, batas durasi bertingkat (Lv 2 <=24j, Lv 3 <=14h, Lv 4+ perm), cek ban saat connect, autentikasi, & char load. |
+| **Spectate vs Charselect** | `TogglePlayerSpectating` campur | Charselect memakai `TogglePlayerSpectating` (`main.pwn:131,145`, `char_system.inc:502`) & `Player_SpawnCharacter` (`player_data.inc:235`) | Wajib pisahkan jalur Spectate Admin memakai flag **`pAdminSpectating`** + snapshot posisi/Int/VW agar `pLoggedIn`/`pSpawned` & `/gantikarakter` tidak pernah rusak. |
+| **Waktu Jail & Mute** | `pJailTime--`, mute hilang saat relog | `characters.jail_until INT UNSIGNED DEFAULT 0` (`002_m1_core_rp.sql:31`) | Satu sumber waktu DB (`DATETIME` / `UNIX_TIMESTAMP()` di SQL, **tanpa `gettime()` Pawn**); tambah `player_warns` & `player_notes` di **`003c2`**. |
+| **Audit Log & Soft-Revoke** | `adminlogs` tanpa PK/FK + SQLi `%s` | `audit_logs` terpadu aktif (`002_m1_core_rp.sql:66-80`) | Tetap pakai `audit_logs`; pasang trigger `BEFORE UPDATE/DELETE` pada `audit_logs` (`003c1`) dan trigger `BEFORE DELETE` pada `bans`, `player_warns`, `player_notes` (`003c2`), serta `admin_reports` (`003c3`). |
+| **Integrasi Ekonomi** | `GiveMoney` / `UPDATE` langsung | `/setmoney` & `/givemoney` sudah lewat `Econ_*` (Lv 3) | Naikkan `/setmoney` & `/givemoney` ke **Lv 5 (Owner / RCON)** dengan batas nominal/aksi, alasan wajib >=10 kar, konfirmasi 2 langkah, dan 100% lewat `Econ_*` API. |
 
-### 3.2 Usulan Skema Migrasi `003c` (Rancangan Saja — Belum Menulis File `.sql`)
+### 3.2 Usulan Skema Migrasi Terpecah per Irisan (`003c1`, `003c2`, `003c3` — Rancangan Saja, Tanpa File `.sql`)
 
-Seluruh tabel menggunakan **`ENGINE=InnoDB`**, **`DEFAULT CHARSET=utf8mb4`**, **`COLLATE=utf8mb4_unicode_ci`**, FK eksplisit, dan **satu sumber waktu DB (`NOW()` / `CURRENT_TIMESTAMP` / `UNIX_TIMESTAMP()`)**. Migrasi bersifat idempoten dan dijalankan manual oleh pemilik sebagai `root` pada fase implementasi.
+Seluruh migrasi menggunakan **`ENGINE=InnoDB`**, **`DEFAULT CHARSET=utf8mb4`**, **`COLLATE=utf8mb4_unicode_ci`**, FK eksplisit, dan **satu sumber waktu DB (`NOW()` / `CURRENT_TIMESTAMP` / `UNIX_TIMESTAMP()`)**. Setiap file migrasi bersifat **idempoten** (`CREATE TABLE IF NOT EXISTS`, pengecekan kolom/indeks aman dijalankan 2x pada MariaDB 10.4, `DROP TRIGGER IF EXISTS ... CREATE TRIGGER ...`), **hanya memuat tabel/kolom yang dibutuhkan irisannya**, dan dijalankan manual oleh pemilik sebagai **`root`** sebelum Tahap B irisan terkait.
 
-#### A. Tabel Baru `admin_ranks` (Referensi Metadata Level 0–5)
-- `level TINYINT UNSIGNED NOT NULL` — `PRIMARY KEY` (`0..5`)
-- `code VARCHAR(24) NOT NULL` — `UNIQUE KEY uq_admin_ranks_code` (`player`, `helper`, `moderator`, `senior_admin`, `head_admin`, `owner`)
-- `display_name VARCHAR(32) NOT NULL` (`Pemain`, `Helper`, `Moderator`, `Senior Admin`, `Head Admin`, `Owner`)
-- `color_hex CHAR(7) NOT NULL` (`#94A3B8`, `#38BDF8`, `#22C55E`, `#F59E0B`, `#FB7185`, `#EAB308`)
-- `max_ban_minutes INT UNSIGNED NOT NULL DEFAULT 0` (`0` = tidak boleh ban; Lv 2 = `20160` [2 minggu, cocok dengan preset txAdmin]; Lv 3+ = `4294967295` / flag permanen diizinkan)
-- `can_perm_ban TINYINT UNSIGNED NOT NULL DEFAULT 0` (`1` untuk Lv 3..5)
-- `can_open_panel TINYINT UNSIGNED NOT NULL DEFAULT 0` (`1` untuk Lv 1..5)
-- `updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`
+| File Migrasi (Rencana) | Irisan Target | Isi Ringkas | Trigger DB (dibuat `root`) |
+|---|---|---|---|
+| **`003c1_admin_core.sql`** | **Irisan 1** (Rank + Matriks + 15 Command Inti) | Tabel `admin_ranks` (seed `0..5`), perluasan `users` (`admin_hidden`, indeks `idx_users_role`), indeks `audit_logs` (`idx_audit_cat_id`, `idx_audit_action_id`), inspeksi pra-migrasi `users.role`, & **Bootstrap Owner (`WHERE id = <ID>`)**. | `trg_audit_logs_no_update` (`BEFORE UPDATE`), `trg_audit_logs_no_delete` (`BEFORE DELETE`) |
+| *(Tanpa migrasi DB)* | **Irisan 2** (Panel `/tx` Tab `Players` + `Actions` + Spectate + Dashboard) | Memakai tabel dari `002` + `003c1` (`admin_ranks`, `users`, `characters`, `audit_logs`). Aksi `Warn` di Ir. 2 mencatat ke `audit_logs` & layar target lebih dulu sebelum tabel persisten `player_warns` masuk di `003c2`. | — |
+| **`003c2_admin_moderation.sql`** | **Irisan 3** (Ban, `History`, `Info`/Notes, `IDs`, Daftar Ban, Jail/Mute) | Perluasan `users` (`last_ip`, `last_serial`), perluasan `bans` (`expires_at DATETIME`, `serial`, `revoked_at`, `revoked_by_user_id`, `revoked_by_name`, `revoke_reason`), tabel `player_warns`, tabel `player_notes`, perluasan `characters` (`jail_expires_at`, `jail_reason`, `jail_by_user_id`, `mute_expires_at`, `mute_reason`, `mute_by_user_id`). | `trg_bans_no_delete`, `trg_player_warns_no_delete`, `trg_player_notes_no_delete` (semua `BEFORE DELETE`) |
+| *(Tanpa migrasi DB)* | **Irisan 4** (Tab `Main`: God Mode, Teleport, Heal All, Pengumuman, IDs, Kendaraan Dikendarai) | Memakai tabel yang sudah ada (`audit_logs`, `admin_ranks`). | — |
+| **`003c3_admin_reports.sql`** | **Irisan 5** (NoClip & Tiket Report/Ask) | Tabel `admin_reports` (`kind`, `status`, `reporter_*`, `handled_by_user_id`, `resolution_note`, `created_at`, `closed_at`). | `trg_admin_reports_no_delete` (`BEFORE DELETE`) |
 
-#### B. Perluasan Tabel `users`
-- Pertahankan `users.role TINYINT UNSIGNED NOT NULL DEFAULT 0` sebagai sumber kebenaran level admin per akun.
-- Tambah `admin_hidden TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER role` (persistensi `/ahide`, efektif untuk Lv 3+).
-- Tambah `last_ip VARCHAR(45) NULL DEFAULT NULL` dan `last_serial VARCHAR(64) NULL DEFAULT NULL` *(disimpan saat connect/login untuk inspeksi Lv 5/RCON di sub-tab IDs & cek ban offline; tidak pernah ditampilkan di log umum atau UI selain sub-tab IDs Lv 5)*.
-- Indeks: `KEY idx_users_role (role)`.
+#### A. Rincian Migrasi `003c1` (Irisan 1 — Fondasi Rank, Audit Append-Only & Bootstrap Owner)
+1. **Tabel `admin_ranks`:**
+   - `level TINYINT UNSIGNED NOT NULL` — `PRIMARY KEY` (`0..5`)
+   - `code VARCHAR(24) NOT NULL` — `UNIQUE KEY uq_admin_ranks_code` (`player`, `helper`, `moderator`, `senior_admin`, `head_admin`, `owner`)
+   - `display_name VARCHAR(32) NOT NULL` (`Pemain`, `Helper`, `Moderator`, `Senior Admin`, `Head Admin`, `Owner`)
+   - `color_hex CHAR(7) NOT NULL` (`#94A3B8`, `#38BDF8`, `#22C55E`, `#F59E0B`, `#FB7185`, `#EAB308`)
+   - `max_ban_minutes INT UNSIGNED NOT NULL DEFAULT 0`:
+     - `Lv 0` & `Lv 1`: `0` (tidak boleh ban)
+     - `Lv 2 (Moderator)`: **`1440`** (maks **24 jam**)
+     - `Lv 3 (Senior Admin)`: **`20160`** (maks **14 hari**)
+     - `Lv 4 (Head Admin)` & `Lv 5 (Owner)`: `4294967295` + **`can_perm_ban = 1`** (permanen & kustom diizinkan)
+   - `can_perm_ban TINYINT UNSIGNED NOT NULL DEFAULT 0` (`1` untuk Lv 4–5)
+   - `can_open_panel TINYINT UNSIGNED NOT NULL DEFAULT 0` (`1` untuk Lv 1–5)
+   - `updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`
+   - Seed awal memakai `INSERT ... ON DUPLICATE KEY UPDATE` agar 100% idempoten.
+2. **Perluasan `users`:**
+   - `users.role TINYINT UNSIGNED NOT NULL DEFAULT 0` dipertahankan sebagai sumber kebenaran level admin per akun.
+   - Tambah kolom `admin_hidden TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER role` & indeks `KEY idx_users_role (role)`.
+3. **Indeks & Trigger Append-Only `audit_logs`:**
+   - Indeks `KEY idx_audit_cat_id (category, id)` dan `KEY idx_audit_action_id (action, id)`.
+   - Trigger `trg_audit_logs_no_update` (`BEFORE UPDATE ON audit_logs`) dan `trg_audit_logs_no_delete` (`BEFORE DELETE ON audit_logs`) -> `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs bersifat append-only';`.
+4. **Prosedur Pra-Migrasi & Bootstrap Owner (`role = 5`) — Dijalankan Pemilik Sebagai `root` di Akhir `003c1`:**
+   - **Langkah 1 — Inspeksi Pra-Migrasi:**
+     ```sql
+     SELECT id, username, role FROM users ORDER BY role DESC, id ASC;
+     SELECT id, username, role FROM users WHERE role > 5;
+     ```
+     Pastikan tidak ada nilai `role` di luar rentang `0..5` (jika ada sisa uji dengan `role > 5`, normalkan terlebih dahulu sebelum menetapkan pemilik). Catat `id` akun milik pemilik dari hasil query pertama.
+   - **Langkah 2 — Bootstrap Owner (ganti `<ID>` dengan ID akun pemilik):**
+     ```sql
+     UPDATE users SET role = 5 WHERE id = <ID> LIMIT 1;
+     ```
+   - **Langkah 3 — Verifikasi Wajib:**
+     ```sql
+     SELECT id, username, role FROM users WHERE role = 5;
+     ```
+     Pastikan tepat akun pemilik yang berstatus `role = 5` (dan hanya akun yang dikehendaki).
+   - **Syarat `rcon_password` Server Baru:** Nilai `rcon_password` pada konfigurasi server baru (`server/config.json`) **wajib kuat (acak, panjang >= 24 karakter), unik (tidak dipakai di proyek lama/layanan lain), dan disimpan di luar repositori Git** (file lokal ter-ignore / variabel host, tidak pernah di-commit).
 
-#### C. Perluasan Tabel `bans` (Sudah Ada di `002` — Soft-Revoke, Durasi Menit/Preset & `DATETIME`)
-- Ubah `expires_at` dari `TIMESTAMP NULL` -> **`DATETIME NULL DEFAULT NULL`** (mendukung durasi melampaui 2038 dan dihitung 100% di SQL: `DATE_ADD(NOW(), INTERVAL %d MINUTE)`, atau `NULL` untuk permanen).
-- Tambah `serial VARCHAR(64) NULL DEFAULT NULL AFTER ip` (opsional untuk pencocokan `GPCI` saat connect).
-- Tambah `unbanned_by_user_id INT UNSIGNED NULL DEFAULT NULL AFTER active`
-- Tambah `unbanned_by_name VARCHAR(24) NULL DEFAULT NULL AFTER unbanned_by_user_id`
-- Tambah `unban_reason VARCHAR(160) NULL DEFAULT NULL AFTER unbanned_by_name`
-- Tambah `unbanned_at DATETIME NULL DEFAULT NULL AFTER unban_reason`
-- FK & Indeks: `fk_bans_unbanned_by -> users(id) ON DELETE SET NULL`, `KEY idx_bans_active_created (active, created_at)`, `KEY idx_bans_serial_active (serial, active)`.
-- **Pengecekan ban di 3 titik:**
-  1. **`OnPlayerConnect`:** cek `WHERE active=1 AND (expires_at IS NULL OR expires_at > NOW()) AND (ip='%e' OR (serial IS NOT NULL AND serial='%e')) LIMIT 1` -> bila cocok, tampilkan alasan/durasi lalu jadwalkan kick lebih awal.
-  2. **Autentikasi Akun (`OnAuthPasswordChecked`):** cek berdasarkan `user_id`, `ip`, dan `serial`.
-  3. **Saat Karakter Dimuat (`OnCharSelectedLoaded`):** cek ulang berdasarkan `user_id` sebelum `Player_SpawnCharacter` agar akun yang diban ketika sedang berada di layar pilih karakter tetap diblokir masuk kota.
+#### B. Rincian Migrasi `003c2` (Irisan 3 — Ban, Warn, Notes, Jail/Mute, Identifiers)
+1. **Perluasan `users`:**
+   - Tambah `last_ip VARCHAR(45) NULL DEFAULT NULL`, `last_serial VARCHAR(64) NULL DEFAULT NULL` *(hanya dibaca di sub-tab `IDs` oleh Lv 5 / RCON + cek sinyal ban evasion; tidak tampil di log umum/UI lain)*.
+2. **Perluasan `bans` (Soft-Revoke Seragam + `DATETIME`):**
+   - Ubah `expires_at` dari `TIMESTAMP NULL` -> **`DATETIME NULL DEFAULT NULL`** (ditulis via `DATE_ADD(NOW(), INTERVAL %d MINUTE)` atau `NULL` untuk permanen).
+   - Tambah `serial VARCHAR(64) NULL DEFAULT NULL AFTER ip`.
+   - Tambah kolom soft-revoke seragam: `revoked_at DATETIME NULL DEFAULT NULL`, `revoked_by_user_id INT UNSIGNED NULL DEFAULT NULL`, `revoked_by_name VARCHAR(24) NULL DEFAULT NULL`, `revoke_reason VARCHAR(160) NULL DEFAULT NULL`.
+   - FK `fk_bans_revoked_by -> users(id) ON DELETE SET NULL`; indeks `KEY idx_bans_active_created (active, created_at)` dan `KEY idx_bans_serial_active (serial, active)`.
+   - **Trigger `trg_bans_no_delete` (`BEFORE DELETE ON bans`):** `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Gunakan soft-revoke UPDATE pada bans (DELETE ditolak)';`.
+   - **Pengecekan ban di 3 titik:** (1) `OnPlayerConnect` (sinyal IP/serial bila entri ban aktif menandainya), (2) autentikasi akun (`OnAuthPasswordChecked`), dan (3) saat karakter dimuat (`OnCharSelectedLoaded`, sebelum `Player_SpawnCharacter`).
+3. **Tabel `player_warns` (Riwayat Peringatan — Tab `History`):**
+   - `id INT UNSIGNED PK AI`, `user_id INT UNSIGNED NOT NULL` (FK `users.id` `ON DELETE RESTRICT`), `char_id INT UNSIGNED NULL` (FK `characters.id` `ON DELETE SET NULL`), `admin_user_id INT UNSIGNED NULL` (FK `users.id` `ON DELETE SET NULL`), `admin_name VARCHAR(24) NOT NULL`, `reason VARCHAR(160) NOT NULL`, `active TINYINT UNSIGNED NOT NULL DEFAULT 1`, `revoked_at DATETIME NULL`, `revoked_by_user_id INT UNSIGNED NULL` (FK `users.id` `ON DELETE SET NULL`), `revoke_reason VARCHAR(160) NULL`, `created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`.
+   - Indeks: `KEY idx_warns_user_active (user_id, active, id)`, `KEY idx_warns_char_active (char_id, active)`.
+   - **Trigger `trg_player_warns_no_delete` (`BEFORE DELETE ON player_warns`):** `SIGNAL SQLSTATE '45000'`.
+   - *(Catatan FK `ON DELETE RESTRICT` pada `user_id` memastikan tidak ada penghapusan kaskade diam-diam yang memicu error trigger `BEFORE DELETE`.)*
+4. **Tabel `player_notes` (Catatan Internal Admin — Sub-tab `Info`):**
+   - `id INT UNSIGNED PK AI`, `user_id INT UNSIGNED NOT NULL` (FK `users.id` `ON DELETE RESTRICT`), `author_user_id INT UNSIGNED NULL` (FK `users.id` `ON DELETE SET NULL`), `author_name VARCHAR(24) NOT NULL`, `note VARCHAR(255) NOT NULL`, `active TINYINT UNSIGNED NOT NULL DEFAULT 1`, `revoked_at DATETIME NULL`, `revoked_by_user_id INT UNSIGNED NULL` (FK `users.id` `ON DELETE SET NULL`), `revoke_reason VARCHAR(160) NULL`, `created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`, `updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`.
+   - Indeks: `KEY idx_notes_user_active (user_id, active, id)`.
+   - **Trigger `trg_player_notes_no_delete` (`BEFORE DELETE ON player_notes`):** `SIGNAL SQLSTATE '45000'`.
+5. **Perluasan `characters` — Satu Sumber Waktu DB (Jail & Mute):**
+   - **Aturan Wajib:** **DILARANG** memakai `gettime()` Pawn untuk menulis atau mengecek kadaluarsa jail/mute. Seluruh perhitungan memakai jam DB (`DATE_ADD(NOW(), INTERVAL %d MINUTE)` dan `TIMESTAMPDIFF(SECOND, NOW(), ...)` / `UNIX_TIMESTAMP()` di SQL).
+   - Kolom baru: `jail_expires_at DATETIME NULL`, `jail_reason VARCHAR(160) NULL`, `jail_by_user_id INT UNSIGNED NULL`, `mute_expires_at DATETIME NULL`, `mute_reason VARCHAR(160) NULL`, `mute_by_user_id INT UNSIGNED NULL`.
+   - Kolom lama `jail_until INT UNSIGNED DEFAULT 0` dari `002` disinkronkan hanya dari SQL (`UNIX_TIMESTAMP(jail_expires_at)`) atau dipensiunkan; saat `OnCharSelectedLoaded`, sisa detik diambil lewat `GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), jail_expires_at))` dan `GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), mute_expires_at))`.
 
-#### D. Tabel Baru `player_warns` (Riwayat Peringatan — Tab `History`)
-- `id INT UNSIGNED NOT NULL AUTO_INCREMENT` — `PRIMARY KEY`
-- `user_id INT UNSIGNED NOT NULL` (FK `users.id` `ON DELETE CASCADE`)
-- `char_id INT UNSIGNED NULL DEFAULT NULL` (FK `characters.id` `ON DELETE SET NULL`)
-- `admin_user_id INT UNSIGNED NULL DEFAULT NULL` (FK `users.id` `ON DELETE SET NULL`)
-- `admin_name VARCHAR(24) NOT NULL`
-- `reason VARCHAR(160) NOT NULL`
-- `active TINYINT UNSIGNED NOT NULL DEFAULT 1`
-- `revoked_by_user_id INT UNSIGNED NULL DEFAULT NULL` (FK `users.id` `ON DELETE SET NULL`)
-- `revoke_reason VARCHAR(160) NULL DEFAULT NULL`
-- `revoked_at DATETIME NULL DEFAULT NULL`
-- `created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`
-- Indeks: `KEY idx_warns_user_active (user_id, active, id)`, `KEY idx_warns_char_active (char_id, active)`.
+#### C. Rincian Migrasi `003c3` (Irisan 5 — Tiket Report & Ask)
+- Tabel `admin_reports`: `id INT UNSIGNED PK AI`, `kind ENUM('report','ask')`, `reporter_user_id INT UNSIGNED NOT NULL` (FK `users.id` `ON DELETE RESTRICT`), `reporter_char_id INT UNSIGNED NULL`, `target_char_id INT UNSIGNED NULL`, `message VARCHAR(200) NOT NULL`, `status ENUM('open','claimed','resolved','dismissed') DEFAULT 'open'`, `handled_by_user_id INT UNSIGNED NULL`, `resolution_note VARCHAR(200) NULL`, `created_at DATETIME DEFAULT CURRENT_TIMESTAMP`, `closed_at DATETIME NULL`.
+- Indeks: `(status, created_at)` dan `(reporter_user_id, status)`.
+- **Trigger `trg_admin_reports_no_delete` (`BEFORE DELETE ON admin_reports`):** `SIGNAL SQLSTATE '45000'`.
 
-#### E. Tabel Baru `player_notes` (Catatan Internal Admin — Sub-tab `Info` -> Player Notes)
-- `id INT UNSIGNED NOT NULL AUTO_INCREMENT` — `PRIMARY KEY`
-- `user_id INT UNSIGNED NOT NULL` (FK `users.id` `ON DELETE CASCADE`)
-- `author_user_id INT UNSIGNED NULL DEFAULT NULL` (FK `users.id` `ON DELETE SET NULL`)
-- `author_name VARCHAR(24) NOT NULL`
-- `note VARCHAR(255) NOT NULL`
-- `active TINYINT UNSIGNED NOT NULL DEFAULT 1` *(soft-archive `active=0`, tanpa `DELETE`)*
-- `archived_by_user_id INT UNSIGNED NULL DEFAULT NULL` (FK `users.id` `ON DELETE SET NULL`)
-- `archived_at DATETIME NULL DEFAULT NULL`
-- `created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`
-- `updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`
-- Indeks: `KEY idx_notes_user_active (user_id, active, id)`.
-
-#### F. Perluasan Tabel `characters` — Aturan Satu Sumber Waktu DB (Jail & Mute)
-- **Aturan Wajib (Konsisten dengan Ekonomi):** **DILARANG** memakai `gettime()` Pawn untuk menghitung atau menyimpan waktu akhir jail/mute. Seluruh penulisan dan perhitungan sisa durasi WAJIB berasal dari jam database MariaDB (`NOW()` / `UNIX_TIMESTAMP()` / `TIMESTAMPDIFF()`).
-- **Kolom tambahan pada `characters`:**
-  - `jail_expires_at DATETIME NULL DEFAULT NULL AFTER jail_until`
-  - `jail_reason VARCHAR(160) NULL DEFAULT NULL AFTER jail_expires_at`
-  - `jail_by_user_id INT UNSIGNED NULL DEFAULT NULL AFTER jail_reason`
-  - `mute_expires_at DATETIME NULL DEFAULT NULL AFTER jail_by_user_id`
-  - `mute_reason VARCHAR(160) NULL DEFAULT NULL AFTER mute_expires_at`
-  - `mute_by_user_id INT UNSIGNED NULL DEFAULT NULL AFTER mute_reason`
-- **Alur waktu DB:**
-  - Saat menjail/mute `M` menit: `UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d MINUTE)), jail_reason = '%e', jail_by_user_id = %d WHERE id = %d` *(kolom lama `jail_until` dari `002` hanya diisi nilai `UNIX_TIMESTAMP(...)` dari SQL bila dibutuhkan kompatibilitas, sedangkan sumber kebenaran adalah `jail_expires_at DATETIME`)*.
-  - Saat unjail/unmute: `SET jail_expires_at = NULL, jail_until = 0, jail_reason = NULL`.
-  - Saat karakter dimuat (`OnCharSelectedLoaded`): query mengambil `IF(jail_expires_at IS NOT NULL, GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), jail_expires_at)), 0) AS jail_rem_sec` dan `IF(mute_expires_at IS NOT NULL, GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), mute_expires_at)), 0) AS mute_rem_sec`. Server hanya menghitung mundur sisa detik tersebut selama sesi berjalan dan memverifikasi ulang saat habis.
-- FK & Indeks: `fk_char_jail_by -> users(id) ON DELETE SET NULL`, `fk_char_mute_by -> users(id) ON DELETE SET NULL`, `KEY idx_characters_jail_exp (jail_expires_at)`, `KEY idx_characters_mute_exp (mute_expires_at)`.
-
-#### G. `audit_logs` + Trigger Append-Only (`BEFORE UPDATE` / `BEFORE DELETE`)
-- Tetap memakai tabel `audit_logs` yang sudah ada (`002_m1_core_rp.sql:66-80`) dengan indeks tambahan `KEY idx_audit_cat_id (category, id)` dan `KEY idx_audit_action_id (action, id)`.
-- **Kategori konvensi:** `admin` (aksi moderasi/panel), `admin_sec` (penolakan hak, pelanggaran hierarki, rate limit, dan **setiap akses `view_identifiers`**), `economy` (perubahan uang via `Econ_*`), `auth` (login/ban).
-- **Trigger Append-Only di `003c` (dibuat oleh pemilik sebagai `root`):**
-  - `trg_audit_logs_no_update` (`BEFORE UPDATE ON audit_logs FOR EACH ROW`): `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs bersifat append-only (UPDATE ditolak)';`
-  - `trg_audit_logs_no_delete` (`BEFORE DELETE ON audit_logs FOR EACH ROW`): `SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs bersifat append-only (DELETE ditolak)';`
-- **Dampak Operasional Trigger (Wajib Dipahami):**
-  - Melindungi jejak audit secara nyata di mesin MariaDB dari modifikasi/penghapusan oleh akun aplikasi `sampuser` maupun bug kode.
-  - **Pembersihan/arsip log lama (*retention pruning*)** tidak bisa dijalankan lewat `DELETE` biasa; pemilik harus menjalankannya secara sadar sebagai **`root`** pada jendela maintenance (ekspor arsip -> `DROP TRIGGER trg_audit_logs_no_delete;` -> hapus baris di bawah tanggal retensi -> `CREATE TRIGGER` kembali; atau memigrasikan `audit_logs` ke tabel berpartisi bulanan bila volume sudah besar).
-
-#### H. Tabel Baru `admin_reports` (Irisan 5 — Report & Ask)
-- `id INT UNSIGNED PK AI`, `kind ENUM('report','ask')`, `reporter_user_id INT UNSIGNED NOT NULL`, `reporter_char_id INT UNSIGNED NULL`, `target_char_id INT UNSIGNED NULL`, `message VARCHAR(200) NOT NULL`, `status ENUM('open','claimed','resolved','dismissed') DEFAULT 'open'`, `handled_by_user_id INT UNSIGNED NULL`, `resolution_note VARCHAR(200) NULL`, `created_at DATETIME DEFAULT CURRENT_TIMESTAMP`, `closed_at DATETIME NULL`.
-- FK ke `users(id)` & `characters(id)`, indeks `(status, created_at)` dan `(reporter_user_id, status)`.
-
-#### I. Hak `sampuser` dan Penegakan Kebijakan Tanpa `DELETE`
-- **Fakta Teknis MariaDB/MySQL:** Pada sistem hak akses MariaDB/MySQL, **hak tingkat tabel (`GRANT ... ON samp_cef_rp.tbl`) bersifat *additive* (union) dan TIDAK dapat mempersempit hak tingkat database (`GRANT SELECT, INSERT, UPDATE, DELETE ON samp_cef_rp.*`)** yang sudah dimiliki `sampuser`. Oleh karena itu, skema ini **tidak mengklaim** pembatasan `DELETE` per tabel lewat `GRANT` semata.
-- **Penegakan Nyata Berlapis:**
-  1. **Tanpa DDL untuk `sampuser`:** `sampuser` tetap hanya memiliki DML (tanpa `CREATE`, `ALTER`, `DROP`, `TRIGGER`, `GRANT`). Seluruh migrasi `003c` dijalankan pemilik sebagai `root`.
-  2. **Kebijakan Kode + Uji Statis Otomatis:** Seluruh kode di `server/src/` **dilarang** memuat `DELETE FROM` pada 5 tabel (`bans`, `player_warns`, `player_notes`, `admin_reports`, `audit_logs`) — seluruh pembatalan memakai soft-revoke (`active = 0` / `status = 'dismissed'`). Diverifikasi otomatis lewat pencarian kode (`git grep`) + skrip uji statis (Kasus Uji **A-20**).
-  3. **Penegakan Mesin DB pada `audit_logs`:** Trigger `trg_audit_logs_no_update` dan `trg_audit_logs_no_delete` (bagian G) menolak mutasi/hapus secara keras di level MariaDB (`SQLSTATE 45000`).
-
-#### J. Bootstrap Owner (`role = 5`) & Keamanan `rcon_password`
-Prosedur dijalankan manual oleh pemilik sebagai **`root`** (tidak dijalankan oleh server/agen):
-1. **Pemeriksaan Pra-Migrasi (sebelum menjalankan `003c`):**
-   - Jalankan query inspeksi pada tabel `users`:
-     - `SELECT id, username, role FROM users WHERE role > 0 ORDER BY role DESC, id ASC;`
-     - `SELECT id, username, role FROM users WHERE role > 5;`
-   - Pastikan tidak ada nilai `role` di luar `0..5` (jika ada sisa uji dengan `role > 5`, normalkan terlebih dahulu ke `0..5` sebelum mengaktifkan referensi `admin_ranks`).
-2. **Bootstrap Akun Pemilik di Akhir `003c`:**
-   - Pastikan akun pemilik sudah terdaftar melalui alur pendaftaran normal (sehingga hash kata sandi bcrypt/argon valid).
-   - Tetapkan akun pemilik menjadi Owner (`role = 5`):
-     - `UPDATE users SET role = 5 WHERE username = '<NAMA_AKUN_PEMILIK>' LIMIT 1;`
-   - Verifikasi hasil:
-     - `SELECT id, username, role FROM users WHERE role = 5;` *(pastikan hanya akun pemilik yang terdaftar sebagai `role = 5`)*.
-3. **Keamanan `rcon_password` Server Baru:**
-   - Nilai `rcon_password` pada konfigurasi server baru (`server/config.json`) **wajib unik, acak dan kuat, berbeda dari seluruh password lama di `GM-HOPE-3.0`, dan TIDAK BOLEH pernah di-commit ke repositori** (disimpan lokal di luar pelacakan Git / file konfigurasi ter-ignore).
+#### D. Hak `sampuser`, Penegakan Tanpa `DELETE`, dan Prosedur Pembersihan Data Lama (`root`)
+- **Fakta Teknis MariaDB/MySQL:** `GRANT` tingkat tabel **tidak dapat mempersempit** `GRANT` tingkat database (`samp_cef_rp.*`) karena izin MariaDB bersifat *additive* (union). Karena itu kita tidak mengandalkan `GRANT` per tabel untuk melarang `DELETE`.
+- **Penegakan Nyata 3 Lapis:**
+  1. `sampuser` tetap tanpa hak DDL (`CREATE`, `ALTER`, `DROP`, `TRIGGER`, `GRANT`).
+  2. **Kebijakan Kode + Uji Statis (`A-20`):** `git grep -E "DELETE\s+FROM\s+(bans|player_warns|player_notes|admin_reports|audit_logs)" server/src/` wajib **0 hasil**. Semua unban/cabut warn/arsip note memakai `UPDATE ... SET active=0, revoked_at=NOW(), revoked_by_user_id=..., revoke_reason=...`.
+  3. **Trigger Mesin DB (`BEFORE DELETE` pada 5 tabel + `BEFORE UPDATE` pada `audit_logs`):** Setiap percobaan `DELETE` (termasuk bug aplikasi atau query nyasar dari `sampuser`) langsung ditolak oleh MariaDB (`SQLSTATE 45000`).
+- **Prosedur Pembersihan / Retensi Data Lama oleh Pemilik (`root`):**
+  1. Buat backup penuh di luar repositori (`D:\DB_BACKUPS`).
+  2. Ekspor/arsip baris lama yang akan dipangkas (`SELECT ... WHERE created_at < '<TANGGAL_BATAS>'`).
+  3. Masuk MariaDB sebagai **`root`** pada jendela maintenance dan lepas trigger target secara sadar: `DROP TRIGGER IF EXISTS trg_<tabel>_no_delete;` (khusus `audit_logs`, trigger `no_update` tetap dibiarkan terpasang).
+  4. Jalankan penghapusan bertahap dengan syarat tanggal retensi & `LIMIT` (mis. `DELETE FROM audit_logs WHERE created_at < '<TANGGAL_BATAS>' ORDER BY id ASC LIMIT 5000;`).
+  5. Segera buat ulang trigger (`CREATE TRIGGER trg_<tabel>_no_delete ...`), lalu verifikasi dengan `SHOW TRIGGERS LIKE '<tabel>';` dan uji 1 query `DELETE ... WHERE id = 0` yang harus ditolak `SQLSTATE 45000`.
 
 ### 3.3 Tabel Pemetaan Level Lama (`0..7`) -> Level Baru (`0..5`) untuk Semua Command yang Diport
 
-Tabel berikut memetakan seluruh **101 command admin lama** yang diport (termasuk yang sudah ada di `main` / `port-inventory` dan yang direncanakan pada Irisan 1–5) dari skala lama **`0..7`** ke skala baru **`0..5`**, ditambah **3 command pemain** (`/id`, `/report`, `/ask`). Item bertanda **`[KEPUTUSAN]`** mengalami perubahan tingkat wewenang signifikan dan memerlukan persetujuan pemilik.
+Tabel berikut memetakan seluruh **101 command admin lama** yang diport (termasuk command M1/Ekonomi yang dipertahankan selama transisi, command `port-inventory`, serta command Irisan 1–5) dari skala lama **`0..7`** ke skala baru **`0..5`**, ditambah **3 command pemain** (`/id`, `/report`, `/ask`).
 
 | Command Lama | Level Lama (`0..7`) | Command / Fitur Baru | Level Baru (`0..5`) | Irisan | Perubahan Level & Alasan |
 |---|---|---|---|---|---|
-| `/arevive` | Admin Lv 1+ (+Ex Start) | /revive | Lv 1+ | Sudah ada (+Heal Ir. 2) | Sama (Lv 1+ -> Lv 1+) |
-| `/gethere` | Admin Lv 1+ (+Ex Start) | /gethere | Lv 1+ | Sudah ada (diperketat Ir. 1, +Bring Ir. 2) | Sama (Lv 1+ -> Lv 1+) |
-| `/goto` | Admin Lv 1+ (+Ex Start) | /goto | Lv 1+ | Sudah ada (+Tab Players Ir. 2) | Sama (Lv 1+ -> Lv 1+) |
-| `/kick` | Admin Lv 1+ (+Ex Start) | /kick | Lv 1+ | Sudah ada (diperketat Ir. 1) | Sama (Lv 1+ -> Lv 1+) |
-| `/ahelp` | Admin Lv 2+ | /ahelp | Lv 1+ | Sudah ada (diperbarui Ir. 1) | Turun (Lv 2 -> Lv 1+): Helper wajib bisa melihat daftar perintahnya sendiri |
-| `/ban` | Admin Lv 2+ (fitur penuh Lv 3+) | /ban | Lv 2+ (temp <=14h) / Lv 3+ (perm) | Sudah ada (diperbaiki Ir. 1 & Ir. 3) | Sama (Lv 2+ temp / Lv 3+ perm) |
+| `/admins` | Pemain (Lv 0) | /admins | Lv 0 (publik) | Irisan 1 | Sama (Lv 0 -> Lv 0, detail tambahan Lv 3+) |
+| `/a` | Admin Lv 1+ (+Ex Start) | /a | Lv 1+ | Irisan 1 | Sama (Lv 1+ -> Lv 1+) |
+| `/aduty` | Admin Lv 1+ | /aduty | Lv 1+ | Irisan 1 | Sama (Lv 1+ -> Lv 1+) |
+| `/arevive` | Admin Lv 1+ (+Ex Start) | /revive | Lv 1+ | Irisan 1 (M1; +Heal Ir. 2) | Sama (Lv 1+ -> Lv 1+) |
+| `/gethere` | Admin Lv 1+ (+Ex Start) | /gethere | Lv 1+ | Irisan 1 (M1 diperkeras; +Bring Ir. 2) | Sama (Lv 1+ -> Lv 1+) |
+| `/goto` | Admin Lv 1+ (+Ex Start) | /goto | Lv 1+ | Irisan 1 (M1; +`/tx` Ir. 2) | Sama (Lv 1+ -> Lv 1+) |
+| `/kick` | Admin Lv 1+ (+Ex Start) | /kick | Lv 1+ | Irisan 1 (M1 diperkeras) | Sama (Lv 1+ -> Lv 1+) |
+| `/ahelp` | Admin Lv 2+ | /ahelp | Lv 1+ | Irisan 1 (M1 diperbarui) | Turun (Lv 2 -> Lv 1+): Helper wajib melihat daftar perintahnya sendiri |
+| `/apm` | Admin Lv 2+ | /dm (alias `/apm`) | Lv 1+ *(opsi Lv 2+)* | Irisan 1 (+`/tx` Ir. 2) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: lihat analisis arti & risiko `dm` di §5.3 |
+| `/ban` | Admin Lv 2+ (fitur penuh Lv 3+) | /ban | Lv 2+ (<=24j) / Lv 3+ (<=14h) / Lv 4+ (perm) | Irisan 1 (M1 diperbaiki; +`003c2` Ir. 3) | Diperketat (Lv 2 maks 10h -> maks 24j; perm Lv 3 -> Lv 4+) |
+| `/sethbe` | Admin Lv 3+ | /setneeds | Lv 2+ | Irisan 1 (M1 dipertahankan) | Turun (Lv 3 -> Lv 2+): digabung ke `/setneeds` |
+| `/sethp` | Admin Lv 3+ | /sethp | Lv 2+ | Irisan 1 (M1 diperkeras) | Turun (Lv 3 -> Lv 2+): selaras wewenang Moderator saat ini |
+| `/setstress` | Admin Lv 3+ | /setneeds | Lv 2+ | Irisan 1 (M1 dipertahankan) | Turun (Lv 3 -> Lv 2+): digabung ke `/setneeds` |
+| `/takemoney` | Admin Lv 3+ | /givemoney (-) | Lv 5 / RCON | Irisan 1 (digabung `/givemoney`) | Naik (Lv 3 -> Lv 5 / RCON): digabung ke `/givemoney` |
+| `/givemoney` | Admin Lv 6+ | /givemoney | Lv 5 / RCON | Irisan 1 (M1 naik Lv 3 -> Lv 5) | Diperketat (Lv 6 lama / Lv 3 M1 -> Lv 5 / RCON): kontrol risiko inflasi ekonomi |
+| `/setadmin` | Admin Lv 6+ | /makeadmin | Lv 5 / RCON | Irisan 1 (M1 diperkeras) | Turun skala (Lv 6 -> Lv 5 / RCON): puncak skala baru 0..5 |
+| `/setmoney` | Admin Lv 6+ | /setmoney | Lv 5 / RCON | Irisan 1 (M1 naik Lv 3 -> Lv 5) | Diperketat (Lv 6 lama / Lv 3 M1 -> Lv 5 / RCON): kontrol risiko inflasi ekonomi |
 | `/gotoatm` | Admin Lv 3+ | /gotoatm | Lv 2+ | Sudah ada (Ekonomi Ir. 1) | Turun (Lv 3 -> Lv 2+): navigasi inspeksi ATM |
-| `/sethbe` | Admin Lv 3+ | /setneeds | Lv 2+ | Sudah ada (M1) | Turun (Lv 3 -> Lv 2+): digabung ke `/setneeds` |
-| `/sethp` | Admin Lv 3+ | /sethp | Lv 2+ | Sudah ada (diperketat Ir. 1) | Turun (Lv 3 -> Lv 2+): selaras dengan wewenang Moderator saat ini |
-| `/setstress` | Admin Lv 3+ | /setneeds | Lv 2+ | Sudah ada (M1) | Turun (Lv 3 -> Lv 2+): digabung ke `/setneeds` |
-| `/takemoney` | Admin Lv 3+ | /givemoney (-) | Lv 3+ | Sudah ada (Ekonomi Ir. 1) | Sama (Lv 3+ -> Lv 3+) |
-| `/addatm` | Admin Lv 5+ | /addatm | Lv 4+ | Sudah ada (Ekonomi Ir. 1) | Turun (Lv 5 -> Lv 4+): skala 0..5, Head Admin |
-| `/removeatm` | Admin Lv 5+ | /delatm | Lv 4+ | Sudah ada (Ekonomi Ir. 1) | Turun (Lv 5 -> Lv 4+): skala 0..5, Head Admin |
-| `/givemoney` | Admin Lv 6+ | /givemoney | Lv 3+ | Sudah ada (Ekonomi Ir. 1) | Turun (Lv 6 -> Lv 3+): skala baru 0..5, Senior Admin + audit ledger penuh |
-| `/setadmin` | Admin Lv 6+ | /makeadmin | Lv 5 / RCON | Sudah ada (diperketat Ir. 1) | Turun skala (Lv 6 -> Lv 5 / RCON): puncak skala baru 0..5 |
-| `/setmoney` | Admin Lv 6+ | /setmoney | Lv 3+ | Sudah ada (Ekonomi Ir. 1) | Turun (Lv 6 -> Lv 3+): skala baru 0..5, Senior Admin + audit ledger penuh |
+| `/addatm` | Admin Lv 5+ | /addatm | Lv 4+ | Sudah ada (Ekonomi Ir. 1) | Turun skala (Lv 5 -> Lv 4+): Head Admin |
+| `/removeatm` | Admin Lv 5+ | /delatm | Lv 4+ | Sudah ada (Ekonomi Ir. 1) | Turun skala (Lv 5 -> Lv 4+): Head Admin |
 | `/resetinv` | Admin Lv 5+ | /clearinv | Lv 3+ | Menunggu `port-inventory` | Turun (Lv 5 -> Lv 3+): digabung ke `/clearinv` |
 | `/addgudang` | Admin Lv 6+ | /addstorage | Lv 4+ | Menunggu `port-inventory` | Turun (Lv 6 -> Lv 4+): skala 0..5 |
 | `/addwarung` | Admin Lv 6+ | /addshop | Lv 4+ | Menunggu `port-inventory` | Turun (Lv 6 -> Lv 4+): skala 0..5 |
@@ -695,284 +679,285 @@ Tabel berikut memetakan seluruh **101 command admin lama** yang diport (termasuk
 | `/gotowarung` | Admin Lv 6+ | /gotoshop | Lv 2+ | Menunggu `port-inventory` | Turun (Lv 6 -> Lv 2+): navigasi inspeksi toko |
 | `/removegudang` | Admin Lv 6+ | /delstorage | Lv 4+ | Menunggu `port-inventory` | Turun (Lv 6 -> Lv 4+): skala 0..5 |
 | `/removewarung` | Admin Lv 6+ | /delshop | Lv 4+ | Menunggu `port-inventory` | Turun (Lv 6 -> Lv 4+): skala 0..5 |
-| `/admins` | Pemain (Lv 0) | /admins | Lv 0 (publik) | Irisan 1 | Sama (Lv 0 -> Lv 0, detail tambahan Lv 3+) |
-| `/a` | Admin Lv 1+ (+Ex Start) | /a | Lv 1+ | Irisan 1 | Sama (Lv 1+ -> Lv 1+) |
-| `/aduty` | Admin Lv 1+ | /aduty | Lv 1+ | Irisan 1 | Sama (Lv 1+ -> Lv 1+) |
-| `/astats` | Admin Lv 1+ (+Ex Start) | /astats | Lv 1+ | Irisan 1 (+Ir. 2 `/tx`) | Sama (Lv 1+ -> Lv 1+) |
-| `/setint` | Admin Lv 1+ | /setint | Lv 2+ | Irisan 1 | Naik (Lv 1 -> Lv 2+): cegah Helper memindahkan pemain ke interior acak |
-| `/setvw` | Admin Lv 1+ | /setvw | Lv 2+ | Irisan 1 | Naik (Lv 1 -> Lv 2+): cegah Helper memindahkan pemain ke VW terisolasi |
-| `/slap` | Admin Lv 1+ (+Ex Start) | /slap | Lv 1+ | Irisan 1 | Sama (Lv 1+ -> Lv 1+) |
-| `/apm` | Admin Lv 2+ | /dm (alias `/apm`) | Lv 1+ | Irisan 1 (+Ir. 2 `/tx`) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: Helper butuh kirim DM bantuan ke pemain |
-| `/freeze` | Admin Lv 2+ | /freeze | Lv 1+ | Irisan 1 (+Ir. 2 `/tx`) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: agar Helper bisa menahan pelaku pelanggaran sementara menunggu Moderator |
-| `/togooc` | Admin Lv 2+ | /togooc | Lv 2+ | Irisan 1 | Sama (Lv 2+ -> Lv 2+) |
-| `/unfreeze` | Admin Lv 2+ | /unfreeze | Lv 1+ | Irisan 1 (+Ir. 2 `/tx`) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: pasangan `/freeze` |
-| `/ahide` | Admin Lv 3+ | /ahide | Lv 3+ | Irisan 1 | Sama (Lv 3+ -> Lv 3+) |
-| `/setam` | Admin Lv 3+ | /setarmour | Lv 2+ | Irisan 1 | Turun (Lv 3 -> Lv 2+): setara `/sethp` |
-| `/clearallchat` | Admin Lv 4+ | /clearallchat | Lv 3+ | Irisan 1 | Turun (Lv 4 -> Lv 3+): skala 0..5 |
-| `/gotoco` | Admin Lv 4+ | /gotoco | Lv 2+ | Irisan 1 (+Ir. 4 `/tx`) | Turun (Lv 4 -> Lv 2+): koordinat teleport Moderator+ |
-| `/setskin` | Admin Lv 4+ | /setskin | Lv 2+ | Irisan 1 | Turun (Lv 4 -> Lv 2+): skala 0..5, koreksi skin karakter |
-| `/settime` | Admin Lv 4+ | /settime | Lv 3+ | Irisan 1 | Turun (Lv 4 -> Lv 3+): skala 0..5 |
-| `/setweather` | Admin Lv 4+ | /setweather | Lv 3+ | Irisan 1 | Turun (Lv 4 -> Lv 3+): skala 0..5 |
-| `/stafflist` | Admin Lv 6+ | /stafflist | Lv 3+ | Irisan 1 | Turun (Lv 6 -> Lv 3+): skala baru 0..5 |
+| `/astats` | Admin Lv 1+ (+Ex Start) | /astats (dan `/tx` Info) | Lv 1+ | Irisan 2 | Sama (Lv 1+ -> Lv 1+) |
 | `/checknetwork` | Admin Lv 1+ | `/tx` Tab Dashboard | Lv 1+ | Irisan 2 | Sama (Lv 1+ -> Lv 1+) |
 | `/listafk` | Admin Lv 1+ (+Ex Start) | `/tx` Tab Players (filter) | Lv 1+ | Irisan 2 | Sama (Lv 1+ -> Lv 1+) |
 | `/onlinelist` | Admin Lv 1+ (+Ex Start) | `/tx` Tab Players | Lv 1+ | Irisan 2 | Sama (Lv 1+ -> Lv 1+) |
 | `/spec` | Admin Lv 1+ (+Ex Start) | /spec (dan `/tx` Spectate) | Lv 1+ | Irisan 2 | Sama (Lv 1+ -> Lv 1+) |
 | `/warning` | Admin Lv 1+ | /warn / `/dm` | Lv 1+ | Irisan 2 | Sama (Lv 1+ -> Lv 1+) |
-| `/warn` | Admin Lv 2+ | /warn (dan `/tx` Warn) | Lv 1+ | Irisan 2 (+History Ir. 3) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: selaras alur txAdmin agar Helper dapat memberi peringatan tercatat |
+| `/freeze` | Admin Lv 2+ | /freeze (dan `/tx` Freeze) | Lv 1+ | Irisan 2 | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: menahan pelaku sementara menunggu Moderator |
+| `/unfreeze` | Admin Lv 2+ | /unfreeze (dan `/tx` Unfreeze) | Lv 1+ | Irisan 2 | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: pasangan `/freeze` |
+| `/warn` | Admin Lv 2+ | /warn (dan `/tx` Warn) | Lv 1+ | Irisan 2 (+`003c2` Ir. 3) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: selaras alur txAdmin |
 | `/atoggle` | Admin Lv 6+ | `/tx` Pengaturan Notif | Lv 1+ | Irisan 2 | Turun (Lv 6 -> Lv 1+): preferensi pribadi tiap staff |
-| `/panel` | Admin Lv 6+ (atau RCON) | /tx (alias `/ap`, `/admin`) | Lv 1+ | Irisan 2 | Turun (Lv 6 -> Lv 1+): panel berbasis matriks hak aksi, tiap tab/tombol disaring sesuai level |
-| `/ajail` | Admin Lv 1+ | /ajail | Lv 1+ | Irisan 3 | Sama (Lv 1+ -> Lv 1+) |
-| `/aka` | Admin Lv 1+ | /aka | Lv 5 / RCON | Irisan 3 | Naik signifikan (Lv 1 -> Lv 5/RCON) [KEPUTUSAN]: membuka korelasi IP/alt-account |
-| `/akaip` | Admin Lv 1+ | /akaip | Lv 5 / RCON | Irisan 3 | Naik signifikan (Lv 1 -> Lv 5/RCON) [KEPUTUSAN]: privasi data IP |
-| `/checkucp` | Admin Lv 1+ (+Ex Start) | /checkakun | Lv 2+ | Irisan 3 | Naik (Lv 1 -> Lv 2+) |
-| `/getip` | Admin Lv 1+ (+Ex Start) | /getip (dan `/tx` IDs) | Lv 5 / RCON | Irisan 3 | Naik signifikan (Lv 1 -> Lv 5/RCON) [KEPUTUSAN]: privasi data IP & serial, hanya level tertinggi + audit wajib |
-| `/jail` | Admin Lv 1+ (+Ex Start) | /jail | Lv 2+ | Irisan 3 | Naik (Lv 1 -> Lv 2+) [KEPUTUSAN]: pemenjaraan karakter mengganggu alur RP penuh, ditetapkan mulai Moderator |
-| `/ostats` | Admin Lv 1+ (+Ex Start) | /ostats | Lv 2+ | Irisan 3 | Naik (Lv 1 -> Lv 2+): inspeksi data offline mulai Moderator |
-| `/unjail` | Admin Lv 1+ (+Ex Start) | /unjail | Lv 2+ | Irisan 3 | Naik (Lv 1 -> Lv 2+): pasangan `/jail` |
-| `/awarn` | Admin Lv 2+ | /awarn (dan `/tx` History) | Lv 1+ | Irisan 3 | Turun (Lv 2 -> Lv 1+): Helper perlu melihat riwayat warn sebelum menindak |
-| `/banip` | Admin Lv 2+ | /banip | Lv 4+ | Irisan 3 | Naik (Lv 2 -> Lv 4+): ban IP berdampak luas (shared NAT/warnet) |
-| `/mute` | Admin Lv 2+ | /mute | Lv 1+ | Irisan 3 | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: Helper menangani spam chat ringan dengan durasi terbatas (maks 60m di Lv 1) |
-| `/ojail` | Admin Lv 2+ | /ojail | Lv 2+ | Irisan 3 | Sama (Lv 2+ -> Lv 2+) |
-| `/owarn` | Admin Lv 2+ | /owarn | Lv 2+ | Irisan 3 | Sama (Lv 2+ -> Lv 2+) |
-| `/unban` | Admin Lv 2+ | /unban (dan `/tx` Daftar Ban) | Lv 2+ (ban sendiri) / Lv 3+ (semua) | Irisan 3 | Sama/diperketat (Lv 2+ -> Lv 2+ ban sendiri / Lv 3+ semua ban) |
-| `/unbanip` | Admin Lv 2+ | /unbanip | Lv 4+ | Irisan 3 | Naik (Lv 2 -> Lv 4+): pasangan `/banip` |
-| `/unmute` | Admin Lv 2+ | /unmute | Lv 1+ | Irisan 3 | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: pasangan `/mute` |
-| `/unwarn` | Admin Lv 2+ | /unwarn | Lv 2+ | Irisan 3 | Sama (Lv 2+ -> Lv 2+) |
-| `/blockucp` | Admin Lv 3+ | /ban / `/oban` | Lv 2+ / Lv 3+ | Irisan 3 | Sama (Lv 3+ -> Lv 2+ temp / Lv 3+ offline & perm) |
-| `/oban` | Admin Lv 3+ | /oban | Lv 3+ | Irisan 3 | Sama (Lv 3+ -> Lv 3+) |
-| `/clearwarn` | Admin Lv 6+ | /clearwarn | Lv 4+ | Irisan 3 | Turun (Lv 6 -> Lv 4+): skala 0..5, Head Admin |
-| `/dveh` | Admin Lv 1+ (+Ex Start) | `/tx` Delete Vehicle (dikendarai) | Lv 2+ | Irisan 4 | Naik (Lv 1 -> Lv 2+): cegah penghapusan kendaraan tak sengaja oleh Helper |
+| `/panel` | Admin Lv 6+ (atau RCON) | /tx (alias `/ap`, `/admin`) | Lv 1+ | Irisan 2 | Turun (Lv 6 -> Lv 1+): panel berbasis matriks hak aksi, tiap tab/tombol disaring server |
+| `/ajail` | Admin Lv 1+ | /ajail | Lv 1+ | Irisan 3 (`003c2`) | Sama (Lv 1+ -> Lv 1+) |
+| `/aka` | Admin Lv 1+ | /aka | Lv 5 / RCON | Irisan 3 (`003c2`) | Naik signifikan (Lv 1 -> Lv 5/RCON): privasi data korelasi akun |
+| `/akaip` | Admin Lv 1+ | /akaip | Lv 5 / RCON | Irisan 3 (`003c2`) | Naik signifikan (Lv 1 -> Lv 5/RCON): privasi data IP |
+| `/checkucp` | Admin Lv 1+ (+Ex Start) | /checkakun | Lv 2+ | Irisan 3 (`003c2`) | Naik (Lv 1 -> Lv 2+) |
+| `/getip` | Admin Lv 1+ (+Ex Start) | /getip (dan `/tx` IDs) | Lv 5 / RCON | Irisan 3 (`003c2`) | Naik signifikan (Lv 1 -> Lv 5/RCON): privasi IP & serial GPCI |
+| `/jail` | Admin Lv 1+ (+Ex Start) | /jail | Lv 2+ | Irisan 3 (`003c2`) | Naik (Lv 1 -> Lv 2+) [KEPUTUSAN]: pemenjaraan karakter mengganggu RP penuh |
+| `/ostats` | Admin Lv 1+ (+Ex Start) | /ostats | Lv 2+ | Irisan 3 (`003c2`) | Naik (Lv 1 -> Lv 2+) |
+| `/unjail` | Admin Lv 1+ (+Ex Start) | /unjail | Lv 2+ | Irisan 3 (`003c2`) | Naik (Lv 1 -> Lv 2+): pasangan `/jail` |
+| `/awarn` | Admin Lv 2+ | /awarn (dan `/tx` History) | Lv 1+ | Irisan 3 (`003c2`) | Turun (Lv 2 -> Lv 1+): Helper perlu melihat riwayat warn |
+| `/banip` | Admin Lv 2+ | /banip | Lv 4+ | Irisan 3 (`003c2`) | Naik (Lv 2 -> Lv 4+): ban IP berisiko CGNAT/warnet |
+| `/mute` | Admin Lv 2+ | /mute | Lv 1+ | Irisan 3 (`003c2`) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: spam chat ringan (Lv 1 maks 60m) |
+| `/ojail` | Admin Lv 2+ | /ojail | Lv 2+ | Irisan 3 (`003c2`) | Sama (Lv 2+ -> Lv 2+) |
+| `/owarn` | Admin Lv 2+ | /owarn | Lv 2+ | Irisan 3 (`003c2`) | Sama (Lv 2+ -> Lv 2+) |
+| `/unban` | Admin Lv 2+ | /unban (dan `/tx` Daftar Ban) | Lv 2+ (ban sendiri) / Lv 3+ (semua) | Irisan 3 (`003c2`) | Sama/diperketat (Lv 2+ ban sendiri / Lv 3+ semua ban) |
+| `/unbanip` | Admin Lv 2+ | /unbanip | Lv 4+ | Irisan 3 (`003c2`) | Naik (Lv 2 -> Lv 4+): pasangan `/banip` |
+| `/unmute` | Admin Lv 2+ | /unmute | Lv 1+ | Irisan 3 (`003c2`) | Turun (Lv 2 -> Lv 1+) [KEPUTUSAN]: pasangan `/mute` |
+| `/unwarn` | Admin Lv 2+ | /unwarn | Lv 2+ | Irisan 3 (`003c2`) | Sama (Lv 2+ -> Lv 2+) |
+| `/blockucp` | Admin Lv 3+ | /ban / `/oban` | Lv 2+..Lv 4+ | Irisan 3 (`003c2`) | Selaras batas durasi `/ban` baru |
+| `/oban` | Admin Lv 3+ | /oban | Lv 3+ (<=14h) / Lv 4+ (perm) | Irisan 3 (`003c2`) | Diperketat (Lv 3 maks 14h; permanen naik ke Lv 4+) |
+| `/clearwarn` | Admin Lv 6+ | /clearwarn | Lv 4+ | Irisan 3 (`003c2`) | Turun skala (Lv 6 -> Lv 4+): Head Admin |
+| `/dveh` | Admin Lv 1+ (+Ex Start) | `/tx` Delete Vehicle (dikendarai) | Lv 2+ | Irisan 4 | Naik (Lv 1 -> Lv 2+): cegah penghapusan tak sengaja oleh Helper |
 | `/gotols` | Admin Lv 1+ (+Ex Start) | /gotols | Lv 1+ | Irisan 4 | Sama (Lv 1+ -> Lv 1+) |
 | `/gotosf` | Admin Lv 1+ (+Ex Start) | /gotosf | Lv 1+ | Irisan 4 | Sama (Lv 1+ -> Lv 1+) |
 | `/ntag` | Admin Lv 1+ (+Ex Start) | `/tx` Toggle Player IDs | Lv 1+ | Irisan 4 | Sama (Lv 1+ -> Lv 1+) |
-| `/sendto` | Admin Lv 1+ (+Ex Start) | /sendto | Lv 2+ | Irisan 4 | Naik (Lv 1 -> Lv 2+): memindahkan pemain lain ke lokasi preset |
+| `/sendto` | Admin Lv 1+ (+Ex Start) | /sendto | Lv 2+ | Irisan 4 | Naik (Lv 1 -> Lv 2+) |
 | `/tpm` | Admin Lv 1+ (+Ex Start) | OnPlayerClickMap (`/tx` Waypoint) | Lv 1+ (wajib duty) | Irisan 4 | Sama (Lv 1+ -> Lv 1+) |
 | `/ann` | Admin Lv 2+ | /ann (dan `/tx` Tab Main) | Lv 2+ | Irisan 4 | Sama (Lv 2+ -> Lv 2+) |
-| `/areviveall` | Admin Lv 2+ | /healall (dan `/tx` Heal All) | Lv 4+ | Irisan 4 | Naik (Lv 2 -> Lv 4+) [KEPUTUSAN]: aksi massal ke seluruh server dibatasi Head Admin+ |
-| `/respawnrad` | Admin Lv 2+ | `/tx` Clear Area (kendaraan kosong) | Lv 3+ | Irisan 4 | Naik (Lv 2 -> Lv 3+): aksi area berdampak ke banyak kendaraan |
+| `/areviveall` | Admin Lv 2+ | /healall (dan `/tx` Heal All) | Lv 4+ | Irisan 4 | Naik (Lv 2 -> Lv 4+): aksi massal ke seluruh server |
+| `/respawnrad` | Admin Lv 2+ | `/tx` Clear Area (kendaraan kosong) | Lv 3+ | Irisan 4 | Naik (Lv 2 -> Lv 3+): aksi area berdampak banyak kendaraan |
 | `/sendtoplayer` | Admin Lv 2+ | /sendtoplayer | Lv 2+ | Irisan 4 | Sama (Lv 2+ -> Lv 2+) |
-| `/afix` | Admin Lv 3+ | `/tx` Fix Vehicle (dikendarai) | Lv 2+ | Irisan 4 | Turun (Lv 3 -> Lv 2+): perbaikan kendaraan dikendarai |
+| `/togooc` | Admin Lv 2+ | /togooc | Lv 2+ | Irisan 4 | Sama (Lv 2+ -> Lv 2+) |
+| `/afix` | Admin Lv 3+ | `/tx` Fix Vehicle (dikendarai) | Lv 2+ | Irisan 4 | Turun (Lv 3 -> Lv 2+): kendaraan yang sedang dikendarai |
 | `/annp` | Admin Lv 3+ | /annp | Lv 2+ | Irisan 4 | Turun (Lv 3 -> Lv 2+): selaras `/ann` |
 | `/sethpall` | Admin Lv 3+ | /healall | Lv 4+ | Irisan 4 | Naik (Lv 3 -> Lv 4+): aksi massal |
+| `/clearallchat` | Admin Lv 4+ | /clearallchat | Lv 3+ | Irisan 4 | Turun skala (Lv 4 -> Lv 3+) |
+| `/gotoco` | Admin Lv 4+ | /gotoco (dan `/tx` Coords) | Lv 2+ | Irisan 4 | Turun (Lv 4 -> Lv 2+): koordinat teleport Moderator+ |
+| `/settime` | Admin Lv 4+ | /settime | Lv 3+ | Irisan 4 | Turun skala (Lv 4 -> Lv 3+) |
+| `/setweather` | Admin Lv 4+ | /setweather | Lv 3+ | Irisan 4 | Turun skala (Lv 4 -> Lv 3+) |
 | `/gmessage` | Admin Lv 5+ | /ann (banner global) | Lv 2+ | Irisan 4 | Turun (Lv 5 -> Lv 2+): disatukan dengan `/ann` |
-| `/ans` | Admin Lv 1+ (+Ex Start) | /ans | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
-| `/ar` | Admin Lv 1+ (+Ex Start) | /ar | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
-| `/asks` | Admin Lv 1+ (+Ex Start) | /asks (dan `/tx` Tiket) | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
+| `/ans` | Admin Lv 1+ (+Ex Start) | /ans | Lv 1+ | Irisan 5 (`003c3`) | Sama (Lv 1+ -> Lv 1+) |
+| `/ar` | Admin Lv 1+ (+Ex Start) | /ar | Lv 1+ | Irisan 5 (`003c3`) | Sama (Lv 1+ -> Lv 1+) |
+| `/asks` | Admin Lv 1+ (+Ex Start) | /asks (dan `/tx` Tiket) | Lv 1+ | Irisan 5 (`003c3`) | Sama (Lv 1+ -> Lv 1+) |
 | `/fixes` | Admin Lv 1+ (+Ex Start) | /fixes | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
 | `/near` | Admin Lv 1+ | /near | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
-| `/reports` | Admin Lv 1+ (+Ex Start) | /reports (dan `/tx` Tiket) | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
+| `/reports` | Admin Lv 1+ (+Ex Start) | /reports (dan `/tx` Tiket) | Lv 1+ | Irisan 5 (`003c3`) | Sama (Lv 1+ -> Lv 1+) |
+| `/setint` | Admin Lv 1+ | /setint | Lv 2+ | Irisan 5 | Naik (Lv 1 -> Lv 2+) |
+| `/setvw` | Admin Lv 1+ | /setvw | Lv 2+ | Irisan 5 | Naik (Lv 1 -> Lv 2+) |
+| `/slap` | Admin Lv 1+ (+Ex Start) | /slap | Lv 1+ | Irisan 5 | Sama (Lv 1+ -> Lv 1+) |
+| `/ahide` | Admin Lv 3+ | /ahide | Lv 3+ | Irisan 5 | Sama (Lv 3+ -> Lv 3+) |
 | `/changegender` | Admin Lv 3+ | /changegender | Lv 3+ | Irisan 5 | Sama (Lv 3+ -> Lv 3+) |
-| `/clearask` | Admin Lv 3+ | /clearask | Lv 3+ | Irisan 5 | Sama (Lv 3+ -> Lv 3+) |
-| `/clearreports` | Admin Lv 3+ | /clearreports | Lv 3+ | Irisan 5 | Sama (Lv 3+ -> Lv 3+) |
+| `/clearask` | Admin Lv 3+ | /clearask | Lv 3+ | Irisan 5 (`003c3`) | Sama (Lv 3+ -> Lv 3+) |
+| `/clearreports` | Admin Lv 3+ | /clearreports | Lv 3+ | Irisan 5 (`003c3`) | Sama (Lv 3+ -> Lv 3+) |
+| `/setam` | Admin Lv 3+ | /setarmour | Lv 2+ | Irisan 5 | Turun (Lv 3 -> Lv 2+) |
 | `/schedulemt` | Admin Lv 4+ | /schedulemt | Lv 4+ | Irisan 5 | Sama (Lv 4+ -> Lv 4+) |
 | `/setlevel` | Admin Lv 4+ | /setlevel | Lv 4+ | Irisan 5 | Sama (Lv 4+ -> Lv 4+) |
-| `/noclip` | Admin Lv 5+ | /noclip (dan `/tx` Mode NoClip) | Lv 3+ (wajib duty) | Irisan 5 | Turun (Lv 5 -> Lv 3+): skala 0..5, Senior Admin on-duty |
-| `/setbankmoney` | Admin Lv 5+ | /setbankmoney | Lv 4+ | Irisan 5 | Turun (Lv 5 -> Lv 4+): skala 0..5, Head Admin |
-| `/achangename` | Admin Lv 6+ | /achangename | Lv 4+ | Irisan 5 | Turun (Lv 6 -> Lv 4+): skala 0..5, Head Admin |
-| `/aresign` | Admin Lv 7+ | /makeadmin 0 (offline) | Lv 5 / RCON | Irisan 5 | Turun skala (Lv 7 -> Lv 5 / RCON): puncak skala baru 0..5 |
-| `/ask` | Pemain (Lv 0) | /ask | Lv 0 (Pemain) | Irisan 5 | Sama (Lv 0 -> Lv 0): perintah pemain umum |
-| `/id` | Pemain (Lv 0) | /id | Lv 0 (Pemain) | Irisan 1 | Sama (Lv 0 -> Lv 0): perintah pemain umum |
-| `/report` | Pemain (Lv 0) | /report | Lv 0 (Pemain) | Irisan 5 | Sama (Lv 0 -> Lv 0): perintah pemain umum |
+| `/setskin` | Admin Lv 4+ | /setskin | Lv 2+ | Irisan 5 | Turun (Lv 4 -> Lv 2+) |
+| `/noclip` | Admin Lv 5+ | /noclip (dan `/tx` Mode NoClip) | Lv 3+ (wajib duty) | Irisan 5 | Turun skala (Lv 5 -> Lv 3+): Senior Admin on-duty |
+| `/setbankmoney` | Admin Lv 5+ | /setbankmoney | Lv 5 / RCON | Irisan 5 | Sama skala puncak (Lv 5 lama -> Lv 5 / RCON) |
+| `/achangename` | Admin Lv 6+ | /achangename | Lv 4+ | Irisan 5 | Turun skala (Lv 6 -> Lv 4+) |
+| `/stafflist` | Admin Lv 6+ | /stafflist | Lv 3+ | Irisan 5 | Turun skala (Lv 6 -> Lv 3+) |
+| `/aresign` | Admin Lv 7+ | /makeadmin 0 (offline) | Lv 5 / RCON | Irisan 5 | Turun skala (Lv 7 -> Lv 5 / RCON) |
+| `/ask` | Pemain (Lv 0) | /ask | Lv 0 (Pemain) | Irisan 5 (`003c3`) | Sama (Lv 0 -> Lv 0): perintah pemain umum |
+| `/id` | Pemain (Lv 0) | /id | Lv 0 (Pemain) | Irisan 5 | Sama (Lv 0 -> Lv 0): perintah pemain umum |
+| `/report` | Pemain (Lv 0) | /report | Lv 0 (Pemain) | Irisan 5 (`003c3`) | Sama (Lv 0 -> Lv 0): perintah pemain umum |
 
 ---
 
 ## 4. Pemetaan Fitur txAdmin (`docs/reference/txadmin-menu.md`) -> open.mp / SA-MP
 
-Acuan lengkap fitur disalin di [`docs/reference/txadmin-menu.md`](../reference/txadmin-menu.md). Seluruh item dari dokumen referensi dipetakan satu per satu di bawah ini.
+> **Audit File Referensi:** [`docs/reference/txadmin-menu.md`](../reference/txadmin-menu.md) terverifikasi hanya berisi daftar ringkas fitur menu in-game txAdmin dalam bahasa Indonesia (`96` baris; **0 baris kode dan 0 salinan teks berhak cipta**).
 
 ### 4.1 Tabel Pemetaan Lengkap Setiap Fitur Referensi txAdmin
 
 | No | Tab / Bagian txAdmin | Fitur Referensi txAdmin | Padanan Teknis open.mp / SA-MP | Bisa / Tidak | Risiko Utama | Irisan Pengerjaan |
 |---:|---|---|---|---|---|---|
-| 1 | Pembukaan Menu | Perintah `/tx` & keybind FiveM (`Settings > Key Bindings`) | Perintah utama **`/tx`** (alias **`/ap`**, **`/admin`**) membuka `BROWSER_ID_ADMIN` (CEF). Keybind global kustom ala FiveM tidak ada secara native di SA-MP (`OnPlayerKeyStateChange` hanya menangkap tombol aksi GTA terbatas). | **Bisa (via `/tx`, `/ap`, `/admin`)**; keybind bebas **Tidak native** | Konflik tombol aksi GTA jika memaksa keybind `OnPlayerKeyStateChange` | **Irisan 2** |
-| 2 | Tab Main — Player Mode | **Normal** (matikan NoClip, God Mode, Super Jump) | Reset flag `pAdminGodMode = false`, hentikan NoClip bila aktif, pulihkan `SetPlayerHealth(playerid, 100.0)` & `SetPlayerArmour` normal. | **Bisa** | Lupa pulihkan HP dari nilai tinggi (godmode) saat off-duty/normal | **Irisan 4** *(reset NoClip ditambah di Ir. 5)* |
-| 3 | Tab Main — Player Mode | **NoClip** (terbang menembus dinding & invisible) | Kamera terbang kustom (`AttachCameraToPlayerObject` + kontrol arah WASD/mouse) + sembunyikan/pindah posisi tubuh admin dengan aman (`pAdminNoClip`). | **Bisa (implementasi kustom)** | Sinkronisasi posisi, anticheat false-positive, dan konflik dengan spectate/charselect | **Irisan 5** *(irisan terpisah di akhir)* |
-| 4 | Tab Main — Player Mode | **God Mode** (kebal segala damage) | Flag `pAdminGodMode` + blokir/pulihkan HP pada `OnPlayerTakeDamage` / `SetPlayerHealth` tinggi terkontrol (hanya saat on-duty; otomatis mati bila off-duty atau level turun). | **Bisa (parsial — jatuh ekstrim/ledakan perlu guard `OnPlayerTakeDamage`)** | Penyalahgunaan saat RP jika lupa dimatikan -> wajib badge `[GOD]` + wajib on-duty + log | **Irisan 4** |
-| 5 | Tab Main — Player Mode | **Super Jump** (tinggi lompatan & lari drastis) | Tidak ada native SA-MP untuk *jump multiplier* atau *sprint speed*; emulasi via `SetPlayerVelocity` berisiko konflik anti-cheat & tidak mulus. | **Tidak (native) -> Ditunda / Dibuang** | Desync klien & false-positive anti-cheat speed/airbreak | **Dibuang / Ditunda** |
-| 6 | Tab Main — Teleport | **Teleport to Waypoint** | Callback native **`OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)`** (aktif saat admin on-duty / toggle waypoint aktif) -> simpan posisi sebelumnya (`Teleport Back`), lalu `SetPlayerPosFindZ` / `SetVehiclePos`. | **Bisa** | `fZ` dari peta sering `0.0` di area belum ter-stream -> perlu `SetPlayerPosFindZ` + pengaman tinggi Z | **Irisan 4** |
-| 7 | Tab Main — Teleport | **Teleport to Coords** (`X, Y, Z`) | Input `X, Y, Z` (+ opsional `Int`, `VW`) di panel `/tx` & command `/gotoco`; validasi batas koordinat map (`-3000..3000` dsb.), simpan posisi sebelumnya, lalu `SetPlayerPos`. | **Bisa** | Koordinat NaN/ekstrim bikin jatuh ke void -> validasi rentang di server | **Irisan 1** (`/gotoco`) + **Irisan 4** (UI Tab Main) |
-| 8 | Tab Main — Teleport | **Teleport Back** | Simpan stack/slot posisi terakhir (`pLastTpX/Y/Z/A/Int/VW`) setiap kali admin menjalankan Go To, Waypoint, atau Teleport Coords -> tombol **Teleport Back** mengembalikan posisi tsb. | **Bisa** | State kosong jika belum pernah teleport -> tampilkan feedback rapi | **Irisan 4** |
-| 9 | Tab Main — Vehicle | **Spawn Vehicle** (berdasarkan nama model) | `CreateVehicle` / `AddStaticVehicleEx` — membutuhkan manajemen ID kendaraan, cleanup, ownership, dan anti-abuse modul kendaraan resmi. | **Ditunda** *(menunggu modul kendaraan)* | Kebocoran slot kendaraan & tabrakan dengan sistem kepemilikan/bahan bakar kelak | **Ditunda** *(sampai modul kendaraan)* |
-| 10 | Tab Main — Vehicle | **Fix Vehicle** | `RepairVehicle(vid)` + `SetVehicleHealth(vid, 1000.0)` **khusus untuk kendaraan yang sedang dikendarai admin** (`IsPlayerInAnyVehicle`). | **Bisa** | Penyalahgunaan memperbaiki kendaraan RP -> catat ke `audit_logs` | **Irisan 4** *(kendaraan dikendarai dulu)* |
-| 11 | Tab Main — Vehicle | **Delete Vehicle** | `DestroyVehicle(vid)` **khusus kendaraan yang sedang dikendarai admin** pada tahap awal *(bukan kendaraan permanen milik pemain begitu modul kendaraan hadir)*. | **Bisa (terbatas kendaraan dikendarai)** | Menghapus kendaraan yang sedang ditumpangi pemain lain atau kendaraan DB kelak -> cek penumpang & log | **Irisan 4** *(kendaraan dikendarai dulu)* |
-| 12 | Tab Main — Vehicle | **Boost Vehicle** | `SetVehicleVelocity` multiplier pada kendaraan yang dikendarai. | **Bisa secara teknis -> Ditunda / Dibuang** | Rawan memicu anti-cheat speedhack & merusak RP; tidak esensial bagi moderasi | **Dibuang / Ditunda** |
-| 13 | Tab Main — Heal | **Heal Self** | Memanggil alur `/revive` pada diri sendiri (HP 100, lapar/haus 100, stres 0, cabut knockdown, sinkron HUD CEF + `audit_logs`). | **Bisa** | Penyalahgunaan saat baku tembak/RP -> catat ke `audit_logs` | **Irisan 1** (`/revive`) + **Irisan 4** (UI Tab Main) |
-| 14 | Tab Main — Heal | **Heal All Players** | Iterasi semua pemain `pLoggedIn` -> pulihkan HP/needs/knockdown + sinkron HUD; wajib konfirmasi 2 tahap, cooldown, dan log. | **Bisa** | Dampak luas ke seluruh skenario RP aktif -> batasi **Lv 4+** + konfirmasi 2 tahap | **Irisan 4** |
-| 15 | Tab Main — Server & World | **Send Announcement** | Broadcast ke semua pemain (chat berwarna + toast banner HUD CEF) via `/ann` dan form di `/tx`, sanitasi teks, cooldown 10 detik, log `audit_logs`. | **Bisa** | Spam / injeksi kode warna GTA `~x~` -> sanitasi ketat & rate limit | **Irisan 4** |
-| 16 | Tab Main — Server & World | **Clear Area** (kendaraan kosong, NPC, prop) | Iterasi kendaraan dalam radius terpilih (`10–100m`), **HANYA menghapus kendaraan kosong** (tidak ada driver/penumpang & bukan kendaraan terproteksi). Di SA-MP tidak ada traffic ped NPC bebas seperti FiveM, dan objek mapping tidak dihapus massal. | **Bisa (terbatas kendaraan kosong)** | Salah hapus kendaraan yang sedang dipakai atau milik pemain -> wajib cek penumpang, radius maks 100m, konfirmasi 2 tahap, log | **Irisan 4** |
-| 17 | Tab Main — Server & World | **Toggle Player IDs** (label melayang ID, nama, status) | `CreateDynamic3DTextLabel` / per-player label melayang di atas kepala pemain dalam radius stream khusus untuk admin yang mengaktifkan mode ini (`pAdminSeeIds`, wajib on-duty). | **Bisa** | Metagaming (melihat posisi pemain di balik tembok) -> wajib on-duty, jarak dibatasi (mis. 40m), catat toggle di log | **Irisan 4** |
-| 18 | Tab Main — Server & World | **Copy Coords** (`vec3`/`vec4` + heading) | Server mengirim koordinat aktual admin (`X, Y, Z, Angle, Int, VW` + format Pawn `SetPlayerPos`) untuk **ditampilkan sebagai teks siap-pilih di panel CEF**; tombol salin otomatis (`navigator.clipboard`) hanya diaktifkan jika terbukti berfungsi di WebView CEF in-game saat uji manual. | **Bisa (tampil teks pasti bisa; clipboard otomatis perlu verifikasi CEF)** | Browser CEF in-game kerap membatasi Clipboard API tanpa gesture/secure-origin -> sediakan teks selectable sebagai standar | **Irisan 4** |
-| 19 | Tab Players — Daftar | **Daftar Pemain + Search + Sort** (ID, Nama, Jarak, Playtime) | Server mengirim snapshot pemain online (termasuk jarak relatif terhadap admin & `playtime_sec`); UI menyediakan Search (ID/Nama RP/Akun), Sort (`ID`, `Nama`, `Jarak terdekat`, `Playtime`), serta filter badge (`Admin`, `Jailed`, `Muted`, `Frozen`, `KO`). | **Bisa** | Payload besar bila pemain >100 -> ringkas field JSON & rate limit refresh 1/detik | **Irisan 2** |
-| 20 | Tab Players — Actions | **Go To** & **Bring** | Memanggil alur `/goto` & `/gethere` (Interior + VW + posisi + simpan posisi `Teleport Back`); `Bring` wajib cek hierarki `actorLevel > targetLevel` & cegah tarik pemain jailed. | **Bisa** | Memindahkan target menembus interior / keluar penjara -> cek status jail & hierarki | **Irisan 2** |
-| 21 | Tab Players — Actions | **Spectate** | Mode pantau diam-diam dengan **flag terpisah `pAdminSpectating`** (terisolasi total dari jalur charselect!), simpan & pulihkan Pos/Angle/Int/VW/HP/Armour, tangani target disconnect/ganti karakter/pindah kendaraan. | **Bisa (wajib isolasi ketat)** | Merusak state `pLoggedIn`/`pSpawned` atau alur `/gantikarakter` bila bercampur dengan spectate charselect | **Irisan 2** |
-| 22 | Tab Players — Actions | **Freeze / Unfreeze** | `TogglePlayerControllable(targetid, 0/1)` + flag `pAdminFrozen` (termasuk saat target di kendaraan); cek hierarki ketat & log. | **Bisa** | Target tetap beku jika admin DC sebelum unfreeze -> tampilkan badge `[FREEZE]` & bisa dilepas admin lain | **Irisan 1** (cmd) + **Irisan 2** (UI) |
-| 23 | Tab Players — Actions | **Heal** | Memanggil alur `/revive` ke target (HP 100, needs pulih, cabut knockdown, sinkron HUD + log). | **Bisa** | Abuse saat konflik RP -> catat ke `audit_logs` | **Irisan 2** |
-| 24 | Tab Players — Actions | **DM (Direct Message)** | Pesan pribadi resmi admin ke target (`/dm` / `/apm`, bypass toggle PM, tampil mencolok di chat/toast target, catat `audit_logs`). | **Bisa** | — | **Irisan 1** (cmd) + **Irisan 2** (UI) |
-| 25 | Tab Players — Actions | **Warn** | Alasan wajib -> `INSERT INTO player_warns` + notifikasi jelas ke layar/chat target + `audit_logs`, cek hierarki ketat. | **Bisa** | Spam / alasan kosong -> validasi server wajib 3–120 karakter | **Irisan 2** (aksi) + **Irisan 3** (History/Unwarn) |
-| 26 | Tab Players — Actions | **Kick** | Alasan wajib -> `audit_logs` + broadcast moderasi + `Admin_ScheduleKick`, cek hierarki ketat. | **Bisa** | Salah target akibat slot reuse -> validasi `targetCharId` cocok | **Irisan 1** (hierarki) + **Irisan 2** (UI) |
-| 27 | Tab Players — Actions *(tambahan server)* | **Mute / Jail / Give-Set Money / Set Admin / Item** | Mute & Jail (`DATETIME` waktu DB, Ir. 3); Give/Set Money **WAJIB lewat `Econ_AdminGiveCash`/`Econ_AdminSetCash`** (Ir. 2); Set Admin sesuai hierarki (Ir. 2); Aksi Item terkunci **"Menunggu inventory terverifikasi"** (Ir. 5). | **Bisa** *(Item menunggu inventory)* | Bypass ledger ekonomi -> mutlak hanya lewat `Econ_*` API | **Irisan 2** (Money/Rank) & **Irisan 3** (Mute/Jail) |
-| 28 | Tab Players — Info | **Playtime, Durasi Sesi, Join Date, Player Notes** | Ambil `characters.playtime_sec`, durasi sesi sejak `pSessionStartTick`, `users.created_at` (Join Date), dan daftar **Player Notes** dari tabel `player_notes` (tambah & arsip soft-revoke). | **Bisa** | XSS pada isi catatan admin -> sanitasi & render `textContent` saja | **Irisan 2** (Info dasar) + **Irisan 3** (Player Notes DB) |
-| 29 | Tab Players — IDs | **Identifiers** (`license`, `discord`, `steam`, dll. -> padanan SA-MP) | Padanan open.mp/SA-MP: `user_id`, `char_id`, `username`, `discord_id` (bila tertaut), serta **IP (`GetPlayerIp`) & Client Serial (`GPCI`) HANYA untuk level tertinggi (Lv 5 / Owner & RCON)**, dan **WAJIB dicatat ke `audit_logs` setiap kali dilihat**. | **Bisa (padanan SA-MP; tanpa steam/fivem/xbl)** | Kebocoran data privasi (IP/serial) -> kunci ke Lv 5/RCON, audit setiap akses, larang tampil di log umum/UI lain | **Irisan 3** |
-| 30 | Tab Players — History | **Riwayat Warn & Ban** | Gabungan query async dari `player_warns` dan `bans` milik `user_id` target (termasuk status aktif/dicabut/kadaluarsa, admin pelaku, alasan, waktu DB). | **Bisa** | Query berat bila tanpa indeks -> gunakan `idx_warns_user_active` & `idx_bans_user_active` | **Irisan 3** |
-| 31 | Tab Players — Ban | **Ban (Reason + Preset Durasi & Kustom)** | Alasan wajib + durasi **2 jam, 8 jam, 1 hari, 2 hari, 1 minggu, 2 minggu, Permanen, Kustom** -> `DATE_ADD(NOW(), INTERVAL %d MINUTE)` ke `bans.expires_at DATETIME`, cek hierarki ketat, konfirmasi 2 tahap, cek saat connect, login & char load. | **Bisa** | Salah blokir IP warnet atau blokir admin setara/lebih tinggi -> hierarki ketat & batas durasi per level (`admin_ranks`) | **Irisan 3** |
-| 32 | Navigasi & Keybind | Panah, Enter, Tab, Backspace/Esc di dalam menu | Di CEF panel `/tx`, navigasi mouse penuh + shortcut keyboard di dalam jendela CEF (`Esc` tutup, `Tab` pindah tab, `Enter` konfirmasi form, panah di daftar pemain). Keybind global saat panel tertutup tidak didukung native seperti FiveM. | **Bisa di dalam CEF** | Konflik input chat SA-MP saat fokus CEF -> `CEF_FocusBrowser(playerid, BROWSER_ID_ADMIN, true)` | **Irisan 2** |
+| 1 | Pembukaan Menu | Perintah `/tx` & keybind FiveM | Perintah **`/tx`** (alias **`/ap`**, **`/admin`**) membuka `BROWSER_ID_ADMIN` (CEF). Keybind global bebas ala FiveM tidak native di SA-MP. | **Bisa (`/tx`, `/ap`, `/admin`)**; keybind bebas **Tidak native** | Konflik tombol aksi GTA bila memaksa keybind `OnPlayerKeyStateChange` | **Irisan 2** |
+| 2 | Tab Main — Player Mode | **Normal** (matikan NoClip, God Mode, Super Jump) | Reset `pAdminGodMode = false`, hentikan NoClip bila aktif, pulihkan `SetPlayerHealth(playerid, 100.0)` normal. | **Bisa** | Lupa pulihkan HP dari godmode saat kembali normal/off-duty | **Irisan 4** *(reset NoClip ditambah di Ir. 5)* |
+| 3 | Tab Main — Player Mode | **NoClip** (terbang menembus dinding & invisible) | Kamera terbang kustom (`AttachCameraToPlayerObject` + baca arah WASD/mouse) + flag `pAdminNoClip` terpisah dari spectate. | **Bisa (implementasi kustom)** | Desync posisi, false-positive anti-cheat, konflik dengan spectate/charselect | **Irisan 5** *(irisan terpisah di akhir)* |
+| 4 | Tab Main — Player Mode | **God Mode** (kebal segala damage) | Flag `pAdminGodMode` + guard `OnPlayerTakeDamage` / HP terjaga (hanya saat on-duty; otomatis mati saat off-duty atau level turun). | **Bisa** | Penyalahgunaan saat RP -> wajib on-duty + badge `[GOD]` + log | **Irisan 4** |
+| 5 | Tab Main — Player Mode | **Super Jump** (tinggi lompatan & kecepatan lari drastis) | Tidak ada modifier lompat/lari native di SA-MP; hack `SetPlayerVelocity` konflik dengan anti-cheat. | **Tidak (native) -> Ditunda / Dibuang** | Desync & false-positive anti-cheat airbreak/speedhack | **Dibuang / Ditunda** |
+| 6 | Tab Main — Teleport | **Teleport to Waypoint** | Callback **`OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)`** (khusus admin on-duty / toggle waypoint aktif) -> simpan posisi `Teleport Back` -> `SetPlayerPosFindZ`. | **Bisa** | `fZ` dari peta bisa `0.0` di area belum ter-stream -> pakai `SetPlayerPosFindZ` + guard Z | **Irisan 4** |
+| 7 | Tab Main — Teleport | **Teleport to Coords** (`X, Y, Z`) | Input `X, Y, Z` (+ `Int`, `VW`) di Tab `Main` & `/gotoco`; validasi batas koordinat map, simpan posisi `Teleport Back`, `SetPlayerPos`. | **Bisa** | Koordinat ekstrem jatuh ke void -> validasi rentang di server | **Irisan 4** |
+| 8 | Tab Main — Teleport | **Teleport Back** | Simpan snapshot posisi terakhir (`pLastTpX/Y/Z/A/Int/VW`) setiap teleport admin -> kembalikan ke lokasi sebelumnya. | **Bisa** | Belum ada riwayat teleport -> tampilkan pesan informatif | **Irisan 4** |
+| 9 | Tab Main — Vehicle | **Spawn Vehicle** | Membutuhkan manajemen slot, ownership, cleanup, dan bahan bakar dari modul kendaraan resmi. | **Ditunda** *(sampai modul kendaraan)* | Kebocoran slot kendaraan & tabrakan dengan modul kendaraan kelak | **Ditunda** *(menunggu modul kendaraan)* |
+| 10 | Tab Main — Vehicle | **Fix Vehicle** | `RepairVehicle(vid)` + `SetVehicleHealth(vid, 1000.0)` **khusus kendaraan yang sedang dikendarai admin**. | **Bisa (kendaraan dikendarai)** | Penyalahgunaan saat RP -> catat ke `audit_logs` | **Irisan 4** |
+| 11 | Tab Main — Vehicle | **Delete Vehicle** | `DestroyVehicle(vid)` **khusus kendaraan yang sedang dikendarai admin** (pastikan tidak ada penumpang lain). | **Bisa (terbatas kendaraan dikendarai)** | Menghapus kendaraan yang ditumpangi pemain lain -> cek penumpang & log | **Irisan 4** |
+| 12 | Tab Main — Vehicle | **Boost Vehicle** | `SetVehicleVelocity` multiplier pada kendaraan. | **Ditunda / Dibuang** | Memicu anti-cheat speedhack & tidak esensial untuk moderasi | **Dibuang / Ditunda** |
+| 13 | Tab Main — Heal | **Heal Self** | Menjalankan alur `/revive` ke diri sendiri (HP 100, needs pulih, cabut knockdown, sinkron HUD + log). | **Bisa** | Abuse saat konflik RP -> catat `audit_logs` | **Irisan 1** (`/revive`) + **Irisan 4** (Tab Main) |
+| 14 | Tab Main — Heal | **Heal All Players** | Pulihkan seluruh pemain `pLoggedIn` + sinkron HUD; **aksi destruktif massal**: Lv 4+, alasan wajib >=10 kar, konfirmasi 2 langkah, cooldown 60d, log. | **Bisa** | Mengganggu skenario RP seluruh server -> wajib 4 kontrol aksi destruktif | **Irisan 4** |
+| 15 | Tab Main — Server & World | **Send Announcement** | Broadcast global (chat + banner toast CEF) via `/ann` & Tab `Main`/`Pengumuman`, sanitasi teks, konfirmasi 2 tahap, cooldown 10d, log. | **Bisa** | Spam / injeksi kode tilde `~x~` -> sanitasi ketat & rate limit | **Irisan 4** |
+| 16 | Tab Main — Server & World | **Clear Area** | **Hanya menghapus kendaraan kosong** (0 driver & 0 penumpang) dalam radius <=100m; di SA-MP tidak ada NPC traffic bebas & mapping permanen tidak disentuh. | **Bisa (hanya kendaraan kosong)** | Salah hapus kendaraan aktif -> cek penumpang, radius <=100m, alasan >=10 kar, konfirmasi 2 tahap, cooldown 30d | **Irisan 4** |
+| 17 | Tab Main — Server & World | **Toggle Player IDs** | Label melayang 3D (ID, nama, status) khusus untuk admin on-duty (`pAdminSeeIds`, jarak dibatasi <=40m). | **Bisa** | Potensi metagaming tembus dinding -> wajib on-duty, jarak terbatas, log | **Irisan 4** |
+| 18 | Tab Main — Server & World | **Copy Coords** | Tampilkan teks koordinat terformat (`X, Y, Z, A, Int, VW`) di panel CEF; tombol salin clipboard **hanya diaktifkan jika terbukti jalan di CEF in-game**. | **Bisa (tampil teks pasti; tombol salin bersyarat uji CEF)** | Clipboard API WebView CEF sering dibatasi -> teks selectable sebagai standar | **Irisan 4** |
+| 19 | Tab Players — Daftar | **Daftar Pemain + Search + Sort** (ID, Nama, Jarak, Playtime) | Snapshot online dari server (termasuk `distance` & `playtimeSec`, tanpa IP/serial); Search (ID/Nama/Akun), Sort (`ID`, `Nama`, `Jarak`, `Playtime`), Filter chip. | **Bisa** | Payload besar jika >100 pemain -> ringkas JSON & rate limit 1/detik | **Irisan 2** |
+| 20 | Tab Players — Actions | **Go To** & **Bring** | Alur `/goto` & `/gethere` (Int + VW + posisi + simpan `Teleport Back`); `Bring` cek hierarki ketat & cegah tarik pemain jailed. | **Bisa** | Tarik pemain keluar penjara -> cek status jail & hierarki | **Irisan 2** |
+| 21 | Tab Players — Actions | **Spectate** | Flag terpisah **`pAdminSpectating`** (terisolasi penuh dari jalur charselect!), simpan/pulihkan Pos/Int/VW/HP/Armour, tangani target DC/switchchar. | **Bisa (wajib isolasi ketat)** | Merusak `pLoggedIn`/`pSpawned` atau alur `/gantikarakter` bila bercampur charselect | **Irisan 2** |
+| 22 | Tab Players — Actions | **Freeze / Unfreeze** | `TogglePlayerControllable(targetid, 0/1)` + flag `pAdminFrozen`; cek hierarki ketat & log. | **Bisa** | Target tetap beku jika admin DC -> tampilkan badge `[FREEZE]` agar admin lain bisa unfreeze | **Irisan 2** |
+| 23 | Tab Players — Actions | **Heal** | Alur `/revive` ke target + sinkron HUD + `audit_logs`. | **Bisa** | Abuse saat konflik RP -> log `audit_logs` | **Irisan 2** |
+| 24 | Tab Players — Actions | **DM (Direct Message)** | Pesan pribadi resmi satu arah admin -> target (`/dm` / `/apm`, menembus toggle PM, tag `[ADMIN DM]`, rate limit, log). | **Bisa** | Spam / bocoran IC / salah target -> rate limit 3d, `targetCharId`, wajib `audit_logs` | **Irisan 1** (cmd) + **Irisan 2** (UI) |
+| 25 | Tab Players — Actions | **Warn** | Alasan wajib >=10 kar + hierarki ketat -> Ir. 2 layar target & `audit_logs`; Ir. 3 (`003c2`) persisten di `player_warns` + `History`. | **Bisa** | Spam / alasan kosong -> validasi server >=10 kar | **Irisan 2** (aksi) + **Irisan 3** (DB `003c2`) |
+| 26 | Tab Players — Actions | **Kick** | Alasan wajib >=10 kar + hierarki ketat + `audit_logs` + `Admin_ScheduleKick`. | **Bisa** | Slot reuse -> validasi `targetCharId` | **Irisan 1** (cmd) + **Irisan 2** (UI) |
+| 27 | Tab Players — Actions *(tambahan server)* | **Mute / Jail / Give-Set Money / Set Admin / Item** | Mute & Jail (`DATETIME` waktu DB, Ir. 3); Give/Set Money **Lv 5** via `Econ_*` + batas nominal + alasan >=10 kar + konfirmasi 2 tahap (Ir. 2 UI); Set Admin Lv 5 (Ir. 2); Item terkunci **"Menunggu inventory terverifikasi"**. | **Bisa** *(Item menunggu inventory)* | Inflasi ekonomi -> kunci di Lv 5 + batas nominal + `Econ_*` API | **Irisan 2** (Money/Rank) & **Irisan 3** (Mute/Jail) |
+| 28 | Tab Players — Info | **Playtime, Durasi Sesi, Join Date, Player Notes** | `characters.playtime_sec`, durasi sesi, `users.created_at`, serta **Player Notes** dari `player_notes` (`003c2`, soft-revoke tanpa `DELETE`). | **Bisa** | XSS pada isi note -> sanitasi & render `textContent` | **Irisan 2** (Info dasar) + **Irisan 3** (Notes `003c2`) |
+| 29 | Tab Players — IDs | **Identifiers** (padanan SA-MP) | `user_id`, `char_id`, `username`, `discord_id`, serta **IP & Serial `GPCI` HANYA untuk Lv 5 / RCON**, wajib log `view_identifiers` ke `audit_logs` tiap dilihat. | **Bisa (padanan SA-MP)** | Kebocoran data privasi IP/serial -> Lv 5/RCON saja, audit wajib, larang di log umum/UI lain | **Irisan 3** (`003c2`) |
+| 30 | Tab Players — History | **Riwayat Warn & Ban** | Gabungan kronologis `player_warns` + `bans` (`003c2`) milik `user_id` target. | **Bisa** | Query lambat -> gunakan indeks `(user_id, active, id)` | **Irisan 3** (`003c2`) |
+| 31 | Tab Players — Ban | **Ban (Reason + Preset Durasi & Kustom)** | Alasan wajib >=10 kar + durasi `2j`, `8j`, `1h` (Lv 2 maks 24j), `2h`, `1mgg`, `2mgg` (Lv 3 maks 14h), `Permanen` & kustom >14h (Lv 4+); ban >24j wajib konfirmasi 2 langkah; `DATETIME` DB; cek connect, login & char load. | **Bisa** | Salah ban / ban evasion false-positive -> hierarki, batas durasi per level, IP/serial hanya sinyal tambahan | **Irisan 3** (`003c2`) |
+| 32 | Navigasi & Keybind | Panah, Enter, Tab, Backspace/Esc | Mouse penuh + shortcut keyboard di dalam jendela CEF (`Esc` tutup, `Tab` pindah tab, `Enter` kirim, panah di daftar). | **Bisa di dalam CEF** | Konflik input chat SA-MP -> `CEF_FocusBrowser(..., true)` | **Irisan 2** |
 
-### 4.2 Ringkasan "Yang Bisa dan Tidak Bisa" (Pegangan Teknis Kritis)
+### 4.2 Sub-bagian Khusus "Yang Bisa dan Tidak Bisa" (Pegangan Teknis Kritis)
 
-1. **Super Jump — Ditunda / Dibuang:** SA-MP/open.mp tidak memiliki *modifier* lompatan/kecepatan lari bawaan. Meniru lewat manipulasi vektor kecepatan berisiko konflik dengan anti-cheat dan merusak sinkronisasi klien.
-2. **NoClip — Irisan Terpisah di Akhir (Irisan 5):** Memerlukan implementasi kamera terbang kustom berbasis `AttachCameraToPlayerObject` / pembacaan tombol gerakan tanpa melanggar state spawn karakter maupun meninggalkan command debug terbuka (`/cameraposn`).
-3. **Teleport Waypoint — Memakai `OnPlayerClickMap`:** Hanya aktif bagi admin berizin yang mengaktifkan mode waypoint / sedang on-duty, menyimpan posisi asal untuk **Teleport Back**, serta menggunakan `SetPlayerPosFindZ` + validasi Z aman.
-4. **Clear Area — Hanya Kendaraan Kosong:** Tidak menghapus NPC (tidak ada traffic ped bebas di SA-MP) maupun objek mapping permanen; hanya menghapus kendaraan tanpa pengemudi/penumpang dalam radius terbatas (`10–100m`) setelah konfirmasi 2 tahap.
-5. **Copy Coords — Tampilkan Teks Dulu:** Panel menampilkan koordinat terformat siap-salin (`X, Y, Z, A, Int, VW`). Tombol salin clipboard otomatis hanya diaktifkan jika terbukti berfungsi pada WebView `omp-cef` in-game saat verifikasi Irisan 4.
-6. **Spawn / Fix / Delete Vehicle:** **Spawn Vehicle ditunda** sampai modul kendaraan resmi dibangun. **Fix Vehicle** dan **Delete Vehicle** untuk **kendaraan yang sedang dikendarai admin** diizinkan lebih awal pada **Irisan 4** (keduanya dicatat ke `audit_logs`).
+1. **Super Jump — Ditunda / Dibuang:** Tidak ada native SA-MP untuk tinggi lompatan/kecepatan lari; manipulasi velocity berbenturan dengan anti-cheat.
+2. **NoClip — Irisan Terpisah di Akhir (Irisan 5):** Memerlukan kamera terbang kustom (`AttachCameraToPlayerObject` / pembacaan tombol gerakan), wajib on-duty, terpisah dari spectate, tanpa command debug terbuka (`/cameraposn`).
+3. **Teleport Waypoint — `OnPlayerClickMap`:** Memakai `OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)` saat admin on-duty / toggle aktif, menyimpan posisi asal (`Teleport Back`), dan memakai `SetPlayerPosFindZ` + validasi Z aman.
+4. **Clear Area — Hanya Kendaraan Kosong:** Hanya menghapus kendaraan kosong (0 penumpang/pengemudi) dalam radius <=100m setelah konfirmasi 2 tahap & alasan >=10 karakter; tidak menghapus NPC maupun objek mapping permanen.
+5. **Copy Coords — Tampilkan Teks Dulu:** Menampilkan koordinat terformat siap-pilih di panel CEF; tombol salin otomatis hanya diaktifkan jika terbukti jalan pada `omp-cef` in-game saat uji Irisan 4.
+6. **Spawn / Fix / Delete Vehicle:** **Spawn Vehicle ditunda** sampai modul kendaraan resmi dibangun. **Fix Vehicle** dan **Delete Vehicle** untuk **kendaraan yang sedang dikendarai** boleh masuk di **Irisan 4** (keduanya tercatat di `audit_logs`).
 7. **Spectate Terisolasi Penuh dari Charselect (`pAdminSpectating`):**
-   - **Latar Belakang Risiko di Kode Saat Ini:** Jalur login/charselect menggunakan `TogglePlayerSpectating(playerid, true)` pada `main.pwn:131` (`OnPlayerRequestClass`), `main.pwn:145` (`OnPlayerSpawn`), dan `char_system.inc:502` (`/gantikarakter`), lalu keluar lewat `Player_SpawnCharacter` (`player_data.inc:235`) yang memicu `OnPlayerSpawn`.
-   - **Kontrak Isolasi Wajib:**
-     - Gunakan flag terpisah pada state admin: `bool:pAdminSpectating`, `pAdminSpecTarget`, `bool:pAdminSpecRestoring`, dan snapshot `pAdminSpecOrigX/Y/Z/A`, `pAdminSpecOrigInt`, `pAdminSpecOrigVw`, `pAdminSpecOrigHp`, `pAdminSpecOrigArmour`.
-     - **DILARANG** menyentuh `pCharSelectOpen`, memanggil `Player_ResetCharacterState`, atau mengubah `pLoggedIn` / `pSpawned` (keduanya **wajib tetap `true`** selama spectate berlangsung!).
-     - Saat mulai spectate: simpan posisi/angle/Int/VW/HP/Armour admin -> set `pAdminSpectating = true` -> sinkronkan `SetPlayerInterior` & `SetPlayerVirtualWorld` mengikuti target -> `TogglePlayerSpectating(adminid, true)` -> `PlayerSpectateVehicle` (jika target di kendaraan) atau `PlayerSpectatePlayer`.
-     - Saat berhenti spectate: set `pAdminSpectating = false`, `pAdminSpecRestoring = true`, `pAdminSpecTarget = INVALID_PLAYER_ID` -> `SetSpawnInfo` ke koordinat snapshot -> `TogglePlayerSpectating(adminid, false)` -> di `OnPlayerSpawn(adminid)` periksa `if (gPlayer[playerid][pAdminSpecRestoring])` untuk memulihkan **persis** `Interior`, `VirtualWorld`, `Pos`, `FacingAngle`, `Health`, `Armour`, `CameraBehindPlayer`, lalu matikan `pAdminSpecRestoring = false` tanpa mereset HUD/inventory/needs!
-     - **Pengaman Event Samping:**
-       - `Player_Save(adminid)`: jika `pAdminSpectating == true`, simpan koordinat snapshot (`pAdminSpecOrig*`), bukan `GetPlayerPos` kamera!
-       - `CMD:gantikarakter`: tolak bila `pAdminSpectating == true` (atau hentikan spectate lebih dulu secara sinkron) agar alur charselect tidak pernah bercampur.
-       - Target `OnPlayerDisconnect` & target `CMD:gantikarakter`: panggil `Admin_StopSpectatorsOf(targetid)` agar setiap admin yang memantau otomatis keluar spectate dan kembali ke posisi semula dengan notifikasi jelas.
-       - Target pindah kendaraan (`OnPlayerStateChange`) atau pindah Int/VW: timer/hook ringan menyinkronkan ulang `PlayerSpectateVehicle` / `PlayerSpectatePlayer` & Int/VW admin.
-8. **Identifiers (`IP` & Serial `GPCI`) — Privasi Ketat:**
-   - Hanya ditampilkan pada sub-tab **`IDs`** di `/tx` (dan command `/getip`, `/aka`, `/akaip`) khusus untuk **level tertinggi (`Lv 5 / Owner` dan `RCON`)**.
-   - **Setiap kali sub-tab `IDs` dibuka atau query IP/serial dipanggil**, server WAJIB mencatat baris audit ke `audit_logs` (`category='admin_sec'`, `action='view_identifiers'`, mencatat `actor_user_id` dan `target_user_id`, **TANPA menuliskan nilai IP/serial di kolom `summary`!**).
-   - IP dan serial **dilarang keras** tampil di log umum (`Tab Log Aksi`), chat publik/staff, daftar pemain, maupun UI lain.
+   - Charselect saat ini memakai `TogglePlayerSpectating(playerid, true)` di `main.pwn:131,145` dan `char_system.inc:502`, lalu keluar via `Player_SpawnCharacter` (`player_data.inc:235`).
+   - **Kontrak Wajib Spectate Admin:**
+     - Gunakan flag terpisah `bool:pAdminSpectating`, `pAdminSpecTarget`, `bool:pAdminSpecRestoring`, dan snapshot `pAdminSpecOrigX/Y/Z/A`, `pAdminSpecOrigInt`, `pAdminSpecOrigVw`, `pAdminSpecOrigHp`, `pAdminSpecOrigArmour`.
+     - **DILARANG** menyentuh `pCharSelectOpen`, memanggil `Player_ResetCharacterState`, atau mengubah `pLoggedIn` / `pSpawned` (keduanya **wajib tetap `true`**).
+     - Saat berhenti spectate: `pAdminSpectating = false`, `pAdminSpecRestoring = true` -> `SetSpawnInfo` ke snapshot -> `TogglePlayerSpectating(adminid, false)` -> `OnPlayerSpawn` mendeteksi `pAdminSpecRestoring == true` untuk memulihkan persis Pos/Angle/Int/VW/HP/Armour/Kamera tanpa menyentuh HUD/inventory/needs.
+     - `Player_Save(adminid)` menyimpan koordinat snapshot bila admin disconnect saat spectate; `CMD:gantikarakter` menolak saat `pAdminSpectating == true`; target `OnPlayerDisconnect` & target `/gantikarakter` memanggil `Admin_StopSpectatorsOf(targetid)`.
+   - Diverifikasi khusus oleh **Kasus Uji Regresi Charselect (`A-21`)**.
+8. **Identifiers (`IP` & Serial `GPCI`) — Hanya Level Tertinggi + Audit Wajib:** Hanya tersedia di sub-tab `IDs` (dan `/getip`, `/aka`, `/akaip`) bagi **Lv 5 (Owner) / RCON**, wajib menulis `audit_logs` (`admin_sec`, `view_identifiers`) setiap kali dibuka, dan dilarang tampil di log umum maupun UI lain.
 
 ---
 
-## 5. Desain Admin Panel CEF (`/tx`) & Matriks Hak Per Aksi Terpusat
+## 5. Desain Panel `/tx`, Matriks Hak Aksi Terpusat, Keamanan & Privasi
 
-### 5.1 Identitas Teknis, Pola Bridge, dan Kepatuhan Tema
+### 5.1 Identitas Teknis, Pola Bridge, dan Struktur Tab `/tx`
 
-- **Perintah Pembuka:** **`/tx`** (alias **`/ap`** dan **`/admin`** -> `alias:tx("ap", "admin")`), memerlukan `pLoggedIn == true`, `!pKnockedDown`, dan `Admin_HasLevel(playerid, 1)`.
-- **Lokasi Frontend:** `ui/src/pages/adminpanel/` (`index.html`, `adminpanel.css`, `adminpanel.js`, unit test di `ui/tests/adminpanel.test.mjs`).
-- **Konstanta `server/src/core/config.inc`:**
-  - `CEF_URL_ADMIN = "http://cef/rp_ui/pages/adminpanel/index.html"`
-  - `BROWSER_ID_ADMIN = 1008` *(tidak bentrok dengan `BROWSER_ID_BANK = 1006` maupun `BROWSER_ID_SHOP = 1007` di `port-inventory`)*.
-  - Layer CEF: `75` (di atas HUD `10`, Inventory `50`, Bank `60`; di bawah Login `100` & Loading `200`).
-- **Tema 3D Glass Opsi A (`ui/src/shared/theme.css`):**
-  - `html, body { background: transparent !important; }`.
-  - Palet resmi Navy–Emas–Perak.
-  - **Maksimal 1 `backdrop-filter: blur(14px)`** hanya pada shell utama `.tx-shell` (0 `backdrop-filter` pada sidebar, tabel, sub-tab, kartu, dan modal).
-  - **Zero `innerHTML`** untuk data dinamis (semua nama, catatan, alasan, dan log memakai `textContent` / DOM builder aman).
-- **Pola Event Bridge Identik dengan Bank/Inventory:** Server 100% otoritatif, semua input CEF divalidasi ulang di server, payload besar memakai JSON string terstruktur (`admin:init`, `admin:players`, dll.), dan penutupan paksa dikendalikan server.
+- **Perintah Pembuka:** **`/tx`** (alias **`/ap`**, **`/admin`** -> `alias:tx("ap", "admin")`), syarat: `pLoggedIn && !pKnockedDown && Admin_HasActionPerm(playerid, ACT_OPEN_PANEL)`.
+- **Konstanta `server/src/core/config.inc`:** `CEF_URL_ADMIN = "http://cef/rp_ui/pages/adminpanel/index.html"`, **`BROWSER_ID_ADMIN = 1008`** *(bebas konflik terhadap `BROWSER_ID_BANK = 1006` & `BROWSER_ID_SHOP = 1007`)*, layer `75`.
+- **Tema 3D Glass Opsi A (`ui/src/pages/adminpanel/`):** `html, body` transparan, **maksimal 1 `backdrop-filter`** pada shell utama `.tx-shell`, **0 `innerHTML`** untuk data dinamis, pola event bridge identik dengan Bank/Inventory (server otoritatif penuh).
+- **Struktur Tab Panel `/tx`:**
+  1. **Tab `Main`** *(Ir. 4; NoClip di Ir. 5)*: Player Mode (`Normal`, `God Mode`, `NoClip`), Teleport (`Waypoint`, `Coords`, `Back`), Vehicle (`Fix`/`Delete` kendaraan dikendarai; `Spawn` terkunci *Menunggu modul kendaraan*), Heal (`Self`, `All`), World Tools (`Send Announcement`, `Clear Area` kendaraan kosong, `Toggle Player IDs`, `Copy Coords`).
+  2. **Tab `Players`** *(Ir. 2; sub-tab penuh di Ir. 3)*: Daftar online + Search (ID/Nama/Akun) + Sort (`ID`, `Nama`, `Jarak`, `Playtime`) + Filter chip + **5 sub-tab ala txAdmin**: **`Actions`** (Go To, Bring, Freeze, Heal, DM, Kick, Warn, Spectate, Mute/Jail [Ir. 3], Money via `Econ_*` [Lv 5], Set Admin [Lv 5], Item terkunci *"Menunggu inventory terverifikasi"*), **`Info`** (Playtime, Sesi, Join Date, **Player Notes**), **`IDs`** (IP & Serial `GPCI` khusus Lv 5/RCON), **`History`** (Warn & Ban), **`Ban`** (preset `2j/8j/1h/2h/1mgg/2mgg/Permanen/Kustom`).
+  3. **Tab `Dashboard`** *(Ir. 2)*: Online/max, admin duty, uptime/tickrate, status DB & `/txstats` *(fallback aman jika `port-inventory` belum merge)*, ringkasan 24 jam, 10 log terbaru.
+  4. **Tab `Daftar Ban`** *(Ir. 3)*: Pencarian ban aktif/riwayat, unban soft-revoke (`UPDATE`).
+  5. **Tab `Log Aksi`** *(Ir. 3)*: Viewer `audit_logs` + filter & paginasi *(tanpa IP/serial)*.
+  6. **Tab `Pengumuman`** *(Ir. 4)*: Kirim & riwayat pengumuman global, terhubung cepat dari Tab `Main`.
 
-### 5.2 Struktur Tab Panel `/tx` (Ala txAdmin + Operasional Server)
+### 5.2 Arti, Risiko, dan Usulan Level Aksi `dm` (Direct Message Admin)
 
-| Tab Utama | Posisi / Kapan Hadir | Isi & Sub-tab |
-|---|---|---|
-| **1. `Main`** *(ala txAdmin)* | Irisan 4 *(NoClip di Ir. 5)* | **Player Mode** (`Normal`, `God Mode`, `NoClip [Ir. 5]`), **Teleport** (`Waypoint [OnPlayerClickMap]`, `Coords`, `Teleport Back`), **Vehicle** (`Fix Vehicle [dikendarai]`, `Delete Vehicle [dikendarai]`; `Spawn Vehicle` ditandai *Menunggu modul kendaraan*), **Heal** (`Heal Self`, `Heal All`), **World & Server Tools** (`Send Announcement`, `Clear Area [kendaraan kosong]`, `Toggle Player IDs`, `Copy Coords [teks tampil dulu]`). |
-| **2. `Players`** *(ala txAdmin)* | Irisan 2 *(Info Notes/IDs/History/Ban penuh di Ir. 3)* | Daftar pemain online dengan **Search** (ID/Nama RP/Akun), **Sort** (`ID`, `Nama`, `Jarak terdekat`, `Playtime`), dan **Filter chip** (`Semua`, `Admin`, `Jailed`, `Muted`, `Frozen`, `KO`). Memilih pemain membuka panel kanan dengan **5 sub-tab ala txAdmin**:<br>• **`Actions`**: Go To, Bring, Spectate, Freeze/Unfreeze, Heal, DM, Warn, Kick, Mute/Jail *(Ir. 3)*, Give/Set Money *(via `Econ_*`)*, Set Level Admin *(Lv 5)*, serta blok Item terkunci *"Menunggu inventory terverifikasi"*.<br>• **`Info`**: Playtime total, durasi sesi, Join Date, statistik karakter (HP/needs/saldo read-only), dan **Player Notes** (tambah & arsip catatan internal).<br>• **`IDs`**: `user_id`, `char_id`, `username`, `discord_id`, serta **IP & Serial `GPCI` khusus Lv 5 / RCON** *(dicatat ke `audit_logs` setiap dibuka)*.<br>• **`History`**: Riwayat kronologis **Warn & Ban** dari DB (`player_warns` + `bans`).<br>• **`Ban`**: Form ban dengan **Reason wajib** + pilihan durasi (**2 jam, 8 jam, 1 hari, 2 hari, 1 minggu, 2 minggu, Permanen, Kustom**) + konfirmasi 2 tahap. |
-| **3. `Dashboard`** | Irisan 2 | Online/max players, admin on-duty, uptime & tickrate, status DB utama & pool ekonomi, **statistik `/txstats`** *(dengan fallback aman bila `port-inventory` belum merge)*, ringkasan moderasi 24 jam, dan 10 log terbaru. |
-| **4. `Daftar Ban`** | Irisan 3 | Daftar ban aktif & riwayat (`bans`), pencarian username/ID ban *(IP hanya tampil/bisa dicari Lv 5/RCON)*, aksi **Unban** soft-revoke dengan alasan wajib. |
-| **5. `Log Aksi`** | Irisan 3 | Viewer `audit_logs` dengan filter kategori (`admin`, `economy`, `admin_sec` [Lv 4+]), filter aksi/pelaku/target, paginasi 25 baris/halaman *(tanpa pernah menampilkan IP/serial)*. |
-| **6. `Pengumuman`** | Irisan 4 | Form kirim pengumuman global (`Info` / `Peringatan` / `Maintenance`) dengan pratinjau, konfirmasi 2 tahap, cooldown 10 detik, dan riwayat pengumuman terakhir *(terhubung cepat dari tombol Send Announcement di Tab `Main`)*. |
+- **Arti:** Aksi `dm` (`/dm [id/nama] [pesan]`, alias `/apm`, serta tombol **DM** pada sub-tab `Actions`) mengirim pesan pribadi resmi **satu arah** dari admin ke layar/chat satu pemain target (menembus toggle PM pemain, berlabel jelas `[ADMIN DM]`). Dipakai untuk teguran halus OOC, arahan perbaikan RP, atau tindak lanjut laporan tanpa mengganggu pemain sekitar.
+- **Risiko:**
+  1. Penyalahgunaan untuk memberi bocoran informasi IC (*metagaming*) atau spam/intimidasi pesan ke pemain oleh staf baru.
+  2. Salah sasaran akibat *slot reuse* jika target logout tepat sebelum pengiriman.
+  3. Sulit diaudit bila terjadi laporan penyalahgunaan wewenang oleh staf.
+- **Mitigasi Wajib:** Validasi `targetCharId`, panjang pesan `5..160` karakter (sanitasi kontrol/newline), rate limit maks **1 DM / 3 detik** per admin, dan **100% DM dicatat ke `audit_logs`** (`category='admin'`, `action='admin_dm'`, menyimpan pelaku, target, dan ringkasan isi).
+- **Usulan Level:** **Lv 1 (Helper)** agar Helper dapat membimbing pemain baru & menangani laporan ringan secara privat; *(alternatif lebih ketat bila pemilik menghendaki: **Lv 2 / Moderator**, ditandai `[KEPUTUSAN]` pada matriks di bawah)*.
 
 ### 5.3 Matriks Hak Aksi Terpusat (`Aksi -> Level Minimal`) — Single Source of Truth
 
-**Lokasi Konfigurasi:** Disimpan terpusat di **`server/src/admin/admin_config.inc`** dalam bentuk `enum E_ADMIN_ACTION` + array konstan `gAdminActionMinLevel[E_ADMIN_ACTION]` (tidak tersebar hardcode angka di puluhan command/callback). Fungsi tunggal **`Admin_HasActionPerm(playerid, E_ADMIN_ACTION:action)`** menegakkan izin di server, sekaligus fungsi **`Admin_BuildCapabilitiesJson(playerid, ...)`** membaca array yang **sama persis** untuk mengisi objek `capabilities` pada event `admin:init`.
+**Lokasi Konfigurasi:** Satu tabel terpusat pada **`server/src/admin/admin_config.inc`** (`enum E_ADMIN_ACTION` + array konstan `gAdminActionMinLevel[E_ADMIN_ACTION]`).
+- **Otorisasi Server:** **SETIAP** command admin dan **SETIAP** callback event `admin:*` WAJIB memanggil pengecekan level dan **`Admin_HasActionPerm(playerid, action)`** yang membaca `gAdminActionMinLevel`.
+- **UI Only (`capabilities`):** Fungsi `Admin_BuildCapabilitiesJson(playerid, ...)` membaca tabel yang sama untuk menentukan tab/tombol yang ditampilkan di CEF. `capabilities` **hanya untuk tampilan UI** dan **tidak pernah dipercaya server**.
 
-> **Tanda `[BERBEDA]`** menandai aksi yang level minimalnya berbeda dibanding server lama (`GM-HOPE-3.0`) beserta alasannya agar pemilik dapat langsung meninjau dan memutuskan.
-
-| Kode Aksi (`E_ADMIN_ACTION`) | Aksi di `/tx` / Command | Level Min Baru (`0..5`) | Level Lama (`0..7`) | Beda? | Alasan / Batasan Khusus |
+| Kode Aksi (`E_ADMIN_ACTION`) | Aksi di `/tx` / Command | Level Min Baru (`0..5`) | Level Lama (`0..7`) | Beda? | Alasan & Batasan Khusus |
 |---|---|---:|---:|---|---|
-| `ACT_OPEN_PANEL` | Buka panel `/tx` (`/ap`, `/admin`) | **1** | 6 (`/panel`) | **`[BERBEDA]`** | Panel baru berbasis matriks hak; tiap tab & tombol disaring per level. |
-| `ACT_ADUTY` | Toggle On/Off Duty (`/aduty`) | **1** | 1 | Sama | Wajib untuk fitur tertentu (God Mode, Waypoint, Player IDs, NoClip). |
-| `ACT_ADMIN_CHAT` | Chat staff (`/a`) | **1** | 1 | Sama | — |
-| `ACT_VIEW_DASHBOARD` | Lihat Tab `Dashboard` & metrik dasar | **1** | 1 (`/checknetwork`) | Sama | `/txstats` detail tetap baca-saja. |
+| `ACT_OPEN_PANEL` | Buka panel `/tx` (`/ap`, `/admin`) | **1** | 6 (`/panel`) | **`[BERBEDA]`** | Panel baru berbasis matriks; setiap aksi divalidasi server per level. |
+| `ACT_ADUTY` | Toggle On/Off Duty (`/aduty`) | **1** | 1 | Sama | Syarat wajib untuk God Mode, Waypoint, Player IDs, NoClip. |
+| `ACT_ADMIN_CHAT` | Chat staff internal (`/a`) | **1** | 1 | Sama | — |
+| `ACT_VIEW_DASHBOARD` | Lihat Tab `Dashboard` | **1** | 1 (`/checknetwork`) | Sama | Baca-saja. |
 | `ACT_VIEW_PLAYERS` | Lihat Tab `Players`, Search, Sort, Info dasar | **1** | 1 (`/onlinelist`, `/astats`) | Sama | Tanpa IP/serial. |
 | `ACT_GOTO` | `Go To` (`/goto`, `/gotols`, `/gotosf`) | **1** | 1 | Sama | — |
-| `ACT_BRING` | `Bring` (`/gethere`) | **1** | 1 | Sama | Cek hierarki ketat & cegah tarik pemain jailed. |
-| `ACT_SPECTATE` | `Spectate` (`/spec`, flag `pAdminSpectating`) | **1** | 1 | Sama | Terisolasi dari charselect; wajib catat log. |
+| `ACT_BRING` | `Bring` (`/gethere`) | **1** | 1 | Sama | Hierarki ketat `>` & cegah tarik pemain jailed. |
+| `ACT_SPECTATE` | `Spectate` (`/spec`, `pAdminSpectating`) | **1** | 1 | Sama | Terisolasi dari charselect; catat log. |
 | `ACT_HEAL_PLAYER` | `Heal` / `Revive` target (`/revive`) | **1** | 1 (`/arevive`) | Sama | Catat `audit_logs`. |
 | `ACT_HEAL_SELF` | `Heal Self` (Tab `Main`) | **1** | 1 (`/arevive me`) | Sama | Catat `audit_logs`. |
-| `ACT_DM_PLAYER` | `DM` target (`/dm`, alias `/apm`) | **1** | 2 (`/apm`) | **`[BERBEDA]`** | Helper perlu mengirim DM resmi bantuan ke pemain. |
-| `ACT_FREEZE` | `Freeze / Unfreeze` (`/freeze`, `/unfreeze`) | **1** | 2 | **`[BERBEDA]`** | Helper dapat menahan pelaku sementara menunggu Moderator; tetap terikat hierarki ketat. |
-| `ACT_WARN` | `Warn` target (`/warn`) | **1** | 2 | **`[BERBEDA]`** | Selaras alur txAdmin agar Helper memberi peringatan tercatat (alasan wajib + hierarki ketat). |
-| `ACT_MUTE` | `Mute / Unmute` (`/mute`, `/unmute`) | **1** | 2 | **`[BERBEDA]`** | Helper menangani spam chat; dibatasi maks **60 menit** untuk Lv 1, hingga 1440 menit untuk Lv 2+. |
-| `ACT_KICK` | `Kick` target (`/kick`) | **1** | 1 | Sama | Alasan wajib + hierarki ketat. |
-| `ACT_VIEW_HISTORY` | Sub-tab `History` (riwayat Warn & Ban) | **1** | 2 (`/awarn`) | **`[BERBEDA]`** | Helper perlu melihat rekam jejak pelanggaran sebelum memberi warn/kick. |
-| `ACT_NOTES_VIEW_ADD` | Lihat & tambah `Player Notes` (Sub-tab `Info`) | **1** | *(baru)* | Baru | Catatan koordinasi antar-staff; arsip catatan lama butuh Lv 3+. |
-| `ACT_TOGGLE_IDS` | `Toggle Player IDs` (Tab `Main`) | **1** | 1 (`/ntag`) | Sama | Wajib on-duty, jarak dibatasi (40m), catat log. |
+| `ACT_DM_PLAYER` | `DM` target (`/dm`, alias `/apm`) | **1** *(opsi 2)* | 2 (`/apm`) | **`[BERBEDA]`** | Lihat §5.2 (`[KEPUTUSAN]`): rate limit 3d + wajib `audit_logs`. |
+| `ACT_FREEZE` | `Freeze / Unfreeze` (`/freeze`, `/unfreeze`) | **1** | 2 | **`[BERBEDA]`** | Helper dapat menahan pelaku sementara menunggu Moderator; hierarki ketat. |
+| `ACT_WARN` | `Warn` target (`/warn`) | **1** | 2 | **`[BERBEDA]`** | Alasan wajib >=10 kar + hierarki ketat; selaras alur txAdmin. |
+| `ACT_MUTE` | `Mute / Unmute` (`/mute`, `/unmute`) | **1** | 2 | **`[BERBEDA]`** | Alasan wajib >=10 kar, waktu DB; Lv 1 maks **60 menit**, Lv 2+ maks 1440 menit. |
+| `ACT_KICK` | `Kick` target (`/kick`) | **1** | 1 | Sama | Alasan wajib >=10 kar + hierarki ketat. |
+| `ACT_VIEW_HISTORY` | Sub-tab `History` (Warn & Ban) | **1** | 2 (`/awarn`) | **`[BERBEDA]`** | Helper melihat rekam jejak sebelum warn/kick. |
+| `ACT_NOTES_VIEW_ADD` | Lihat & tambah `Player Notes` (Sub-tab `Info`) | **1** | *(baru)* | Baru | Arsip note butuh Lv 3+ (`UPDATE` soft-revoke). |
+| `ACT_TOGGLE_IDS` | `Toggle Player IDs` (Tab `Main`) | **1** | 1 (`/ntag`) | Sama | Wajib on-duty, jarak <=40m, log. |
 | `ACT_TP_WAYPOINT` | `Teleport to Waypoint` (`OnPlayerClickMap`) | **1** | 1 (`/tpm`) | Sama | Wajib on-duty + simpan posisi `Teleport Back`. |
-| `ACT_COPY_COORDS` | `Copy Coords` (tampil koordinat di Tab `Main`) | **1** | *(baru)* | Baru | Read-only koordinat sendiri; aman untuk Lv 1+. |
+| `ACT_COPY_COORDS` | `Copy Coords` (tampil koordinat di Tab `Main`) | **1** | *(baru)* | Baru | Read-only koordinat sendiri. |
 | `ACT_REPORTS_HANDLE` | Tangani `/reports`, `/ar`, `/asks`, `/ans` (Ir. 5) | **1** | 1 | Sama | — |
-| `ACT_JAIL` | `Jail / Unjail` (`/jail`, `/unjail`, `/ojail`) | **2** | 1 (`/jail`), 2 (`/ojail`) | **`[BERBEDA]`** | Pemenjaraan memutus RP penuh -> dinaikkan ke Moderator (Lv 2+) untuk mencegah salah jail oleh Helper. |
-| `ACT_UNWARN` | Cabut 1 warn aktif (`/unwarn`) | **2** | 2 | Sama | Soft-revoke + alasan wajib. |
-| `ACT_BAN_TEMP` | `Ban` sementara (2j, 8j, 1h, 2h, 1mgg, 2mgg / <=14h) | **2** | 2 (maks 10h) | **`[BERBEDA]`** | Batas dinaikkan tipis 10h -> **14 hari (2 minggu)** agar pas dengan preset txAdmin; konfirmasi 2 tahap. |
-| `ACT_UNBAN_OWN` | `Unban` atas ban yang dibuat sendiri / level di bawahnya | **2** | 2 | Sama | Soft-revoke + alasan wajib. |
-| `ACT_VIEW_BANS` | Lihat Tab `Daftar Ban` | **2** | 2 | Sama | Tanpa menampilkan IP untuk Lv < 5. |
-| `ACT_VIEW_LOGS` | Lihat Tab `Log Aksi` (`admin` & `economy`) | **2** | *(baru)* | Baru | Kategori `admin_sec` dikunci untuk Lv 4+. |
-| `ACT_ANNOUNCE` | `Send Announcement` (`/ann`, Tab `Main`/`Pengumuman`) | **2** | 2 (`/ann`), 5 (`/gmessage`) | Sama | Rate limit 10 detik + konfirmasi 2 tahap. |
-| `ACT_TP_COORDS` | `Teleport to Coords` (`/gotoco`, Tab `Main`) & `Teleport Back` | **2** | 4 (`/gotoco`) | **`[BERBEDA]`** | Mempermudah penanganan laporan di titik koordinat spesifik oleh Moderator+. |
-| `ACT_SET_HP_NEEDS` | `/sethp`, `/setarmour`, `/setneeds`, `/setskin`, `/setint`, `/setvw` | **2** | 1–4 (bervariasi) | **`[BERBEDA]`** | Diseragamkan di Moderator (Lv 2+) agar konsisten dengan `admin_cmds.inc` saat ini. |
-| `ACT_GOD_MODE` | `God Mode` (Tab `Main` -> Player Mode) | **2** | 1 (`/aduty` auto-god) | **`[BERBEDA]`** | Dipisah dari `/aduty` biasa agar Helper tidak otomatis kebal tanpa kebutuhan; wajib on-duty + badge `[GOD]`. |
-| `ACT_VEH_FIX_DEL` | `Fix Vehicle` & `Delete Vehicle` (kendaraan dikendarai) | **2** | 3 (`/afix`), 1 (`/dveh`) | **`[BERBEDA]`** | Diseragamkan di Lv 2+ khusus kendaraan yang sedang dikendarai (Ir. 4). |
-| `ACT_BAN_PERM` | `Ban` permanen, ban >14 hari & `/oban` offline | **3** | 3 | Sama | Konfirmasi 2 tahap + cek hierarki DB. |
-| `ACT_UNBAN_ANY` | `Unban` seluruh ban aktif di Tab `Daftar Ban` | **3** | 2 | **`[BERBEDA]`** | Mencabut ban buatan admin lain dibatasi Senior Admin (Lv 3+). |
-| `ACT_MONEY_ADJUST` | `Give Money` & `Set Money` (WAJIB via `Econ_*` API) | **3** | 6 (`/setmoney`, `/givemoney`) | **`[BERBEDA]`** | Skala baru 0..5, selaras `admin_cmds.inc` saat ini; wajib via `Econ_*` + ledger + konfirmasi 2 tahap. |
-| `ACT_CLEAR_AREA` | `Clear Area` (kendaraan kosong dalam radius) | **3** | 2 (`/respawnrad`) | **`[BERBEDA]`** | Aksi area berdampak ke banyak entitas -> Senior Admin+ + konfirmasi 2 tahap. |
-| `ACT_AHIDE_STAFF` | `/ahide`, `/stafflist`, arsip `Player Notes`, `/clearallchat`, `/settime`, `/setweather` | **3** | 3–6 | **`[BERBEDA]`** | Disesuaikan skala 0..5 (Senior Admin). |
-| `ACT_NOCLIP` | `NoClip` (`/noclip`, Tab `Main` -> Mode NoClip, Ir. 5) | **3** | 5 | **`[BERBEDA]`** | Skala 0..5 (Senior Admin on-duty); irisan terakhir. |
-| `ACT_HEAL_ALL` | `Heal All Players` (`/healall`, Tab `Main`) | **4** | 2 (`/areviveall`), 3 (`/sethpall`) | **`[BERBEDA]`** | Aksi massal seluruh server dibatasi Head Admin (Lv 4+) + konfirmasi 2 tahap. |
-| `ACT_VIEW_SEC_LOGS` | Lihat log keamanan (`category='admin_sec'`) di Tab `Log Aksi` | **4** | *(baru)* | Baru | Audit percobaan eskalasi & akses identifiers. |
-| `ACT_CLEAR_WARN_BANIP` | `/clearwarn`, `/banip`, `/unbanip`, `/achangename`, `/setlevel`, `/schedulemt` | **4** | 2–6 | **`[BERBEDA]`** | Aksi berdampak luas (ban IP, ganti nama, hapus semua warn) dibatasi Head Admin (Lv 4+). |
-| `ACT_VIEW_IDENTIFIERS` | Sub-tab **`IDs`** (IP & Serial `GPCI`) + `/getip`, `/aka`, `/akaip` | **5** *(atau RCON)* | 1 (`/getip`, `/aka`, `/akaip`) | **`[BERBEDA]`** | **Pegangan pemilik:** IP & serial hanya level tertinggi + WAJIB catat `view_identifiers` ke `audit_logs` tiap dilihat. |
-| `ACT_SET_ADMIN` | `/makeadmin` & Set Level Admin di `/tx` | **5** *(atau RCON)* | 6 (`/setadmin`) | **`[BERBEDA]`** | Puncak skala 0..5 (Owner / RCON); Owner Lv 5 mengatur `0..4`, RCON mengatur `0..5`. |
-| `ACT_ITEM_PANEL` | Aksi Item (`Give Item` / `Clear Inv`) di `/tx` | **Terkunci** | 6 | — | **Ditandai "Menunggu inventory terverifikasi"** (disabled di UI & ditolak server sampai `port-inventory` terverifikasi & merge). |
+| `ACT_JAIL` | `Jail / Unjail` (`/jail`, `/unjail`, `/ojail`) | **2** | 1 (`/jail`), 2 (`/ojail`) | **`[BERBEDA]`** | Alasan wajib >=10 kar, waktu DB, hierarki ketat; dinaikkan ke Moderator. |
+| `ACT_UNWARN` | Cabut 1 warn aktif (`/unwarn`) | **2** | 2 | Sama | `UPDATE` soft-revoke + alasan >=10 kar. |
+| `ACT_BAN_24H` | `Ban` sementara **maks 24 jam** (`2j`, `8j`, `1h`) | **2** | 2 (maks 10h) | **`[BERBEDA]`** | **Diperketat:** Moderator maks **24 jam**; alasan wajib >=10 kar + hierarki ketat. |
+| `ACT_UNBAN_OWN` | `Unban` atas ban sendiri / level di bawahnya | **2** | 2 | Sama | `UPDATE` soft-revoke + alasan >=10 kar. |
+| `ACT_VIEW_BANS` | Lihat Tab `Daftar Ban` | **2** | 2 | Sama | Tanpa IP/serial bagi Lv < 5. |
+| `ACT_VIEW_LOGS` | Lihat Tab `Log Aksi` (`admin` & `economy`) | **2** | *(baru)* | Baru | `admin_sec` dikunci untuk Lv 4+. |
+| `ACT_ANNOUNCE` | `Send Announcement` (`/ann`, Tab `Main`/`Pengumuman`) | **2** | 2 (`/ann`), 5 (`/gmessage`) | Sama | Rate limit 10d + konfirmasi 2 langkah + log. |
+| `ACT_TP_COORDS` | `Teleport to Coords` (`/gotoco`) & `Teleport Back` | **2** | 4 (`/gotoco`) | **`[BERBEDA]`** | Koordinat teleport Moderator+. |
+| `ACT_SET_HP_NEEDS` | `/sethp`, `/setneeds`, `/setarmour`, `/setskin`, `/setint`, `/setvw` | **2** | 1–4 | **`[BERBEDA]`** | Diseragamkan di Moderator (selaras `admin_cmds.inc`). |
+| `ACT_GOD_MODE` | `God Mode` (Tab `Main`) | **2** | 1 (`/aduty` auto-god) | **`[BERBEDA]`** | Dipisah dari `/aduty` biasa; wajib on-duty + badge `[GOD]`. |
+| `ACT_VEH_FIX_DEL` | `Fix Vehicle` & `Delete Vehicle` (kendaraan dikendarai) | **2** | 3 (`/afix`), 1 (`/dveh`) | **`[BERBEDA]`** | Khusus kendaraan yang sedang dikendarai admin (Ir. 4). |
+| `ACT_BAN_14D` | `Ban` sementara **maks 14 hari** (`2h`, `1mgg`, `2mgg`, `/oban <=14h`) | **3** | 3 (perm) | **`[BERBEDA]`** | **Diperketat:** Senior Admin maks **14 hari**; ban >24j **WAJIB konfirmasi 2 langkah** + alasan >=10 kar. |
+| `ACT_UNBAN_ANY` | `Unban` seluruh ban aktif | **3** | 2 | **`[BERBEDA]`** | Mencabut ban buatan admin lain mulai Senior Admin; `UPDATE` soft-revoke + alasan >=10 kar. |
+| `ACT_CLEAR_AREA` | `Clear Area` (kendaraan kosong <=100m) | **3** | 2 (`/respawnrad`) | **`[BERBEDA]`** | Aksi destruktif area: alasan >=10 kar, konfirmasi 2 langkah, cooldown 30d, log. |
+| `ACT_AHIDE_STAFF` | `/ahide`, `/stafflist`, arsip `Player Notes`, `/clearallchat`, `/settime`, `/setweather` | **3** | 3–6 | **`[BERBEDA]`** | Disesuaikan skala 0..5. |
+| `ACT_NOCLIP` | `NoClip` (`/noclip`, Ir. 5) | **3** | 5 | **`[BERBEDA]`** | Skala 0..5 (Senior Admin on-duty); irisan terakhir. |
+| `ACT_BAN_PERM` | **Ban permanen**, ban >14 hari, `/oban` permanen, `/banip`, `/unbanip` | **4** | 3 (`/ban`), 2 (`/banip`) | **`[BERBEDA]`** | **Diperketat:** Ban permanen & ban IP dinaikkan ke **Head Admin (Lv 4+)**; wajib konfirmasi 2 langkah + alasan >=10 kar. |
+| `ACT_HEAL_ALL` | `Heal All Players` (`/healall`, Tab `Main`) | **4** | 2 (`/areviveall`), 3 (`/sethpall`) | **`[BERBEDA]`** | **Aksi destruktif massal:** Head Admin+, alasan >=10 kar, konfirmasi 2 langkah, cooldown 60d, log. |
+| `ACT_VIEW_SEC_LOGS` | Lihat log keamanan (`category='admin_sec'`) | **4** | *(baru)* | Baru | Audit bypass, hierarki, & akses identifiers. |
+| `ACT_CLEAR_WARN_TOOLS` | `/clearwarn`, `/achangename`, `/setlevel`, `/schedulemt` | **4** | 4–6 | **`[BERBEDA]`** | Aksi berdampak tinggi di Head Admin+. |
+| `ACT_MONEY_ADJUST` | **`/setmoney` & `/givemoney`** (WAJIB via `Econ_*` API) | **5** *(atau RCON)* | 6 (lama) / 3 (M1) | **`[BERBEDA]`** | **Diperketat ke Lv 5 / RCON:** batas nominal per aksi (`givemoney` `±$10.000.000`, `setmoney` `$0..$50.000.000`), alasan wajib >=10 kar, konfirmasi 2 langkah, cooldown 5d, 100% lewat `Econ_AdminSetCash`/`Econ_AdminGiveCash`. |
+| `ACT_VIEW_IDENTIFIERS` | Sub-tab **`IDs`** (IP & Serial `GPCI`) + `/getip`, `/aka`, `/akaip` | **5** *(atau RCON)* | 1 | **`[BERBEDA]`** | Hanya level tertinggi + WAJIB catat `view_identifiers` ke `audit_logs` tiap dilihat. |
+| `ACT_SET_ADMIN` | `/makeadmin` & Set Level Admin di `/tx` | **5** *(atau RCON)* | 6 (`/setadmin`) | **`[BERBEDA]`** | Owner Lv 5 mengatur `0..4`; RCON mengatur `0..5`; alasan wajib >=10 kar + konfirmasi 2 langkah. |
+| `ACT_ITEM_PANEL` | Aksi Item (`Give Item` / `Clear Inv`) di `/tx` | **Terkunci** | 6 | — | **Menunggu inventory terverifikasi** (`clearinv` kelak wajib 4 kontrol aksi destruktif). |
 
-### 5.4 Keamanan, Hierarki Ketat, Rate Limit, dan Penutupan Otomatis
+### 5.4 Kontrol Wajib Aksi Destruktif, Validasi Server & Penutupan Otomatis
 
-1. **Hierarki Ketat (`Admin_CanActOn`):**
-   - `actorLevel = IsPlayerAdmin(actorid) ? 6 : gPlayer[actorid][pAdminLevel]`; `targetLevel = IsPlayerAdmin(targetid) ? 6 : gPlayer[targetid][pAdminLevel]`.
-   - Aksi moderasi & kontrol target WAJIB memenuhi **`actorLevel > targetLevel`** dan `actorid != targetid`. Aksi offline (`oban`/`ojail`/`owarn`) WAJIB membaca `users.role` target dari DB terlebih dahulu.
-   - Pelanggaran ditolak server dan dicatat ke `audit_logs` (`category='admin_sec'`, `action='hierarchy_denied'`).
-2. **Validasi 100% di Server & Zero `%s`:**
-   - Setiap callback event `admin:*` memeriksa: `browserid == BROWSER_ID_ADMIN`, `pLoggedIn`, `!pKnockedDown`, `pAdminPanelOpen`, `Admin_HasActionPerm(playerid, action)`, kecocokan `targetCharId` (anti *slot reuse*), hierarki, alasan wajib (`3..120` karakter setelah trim untuk kick/warn/mute/jail/ban/unban/setmoney/givemoney/makeadmin), dan batas numerik.
-   - 100% query async (`mysql_tquery`), **0 `%s`** di `mysql_format`, **0 `mysql_query` sinkron**.
-3. **Rate Limiting & Konfirmasi 2 Tahap:**
-   - Refresh list/tab: maks 1 req/detik; aksi cepat pemain: maks 1 aksi/detik (burst maks 10/30 detik); aksi berat (`ban`, `unban`, `setmoney`, `givemoney`, `makeadmin`, `clear_area`, `heal_all`): maks 1 aksi/3 detik + **modal konfirmasi 2 tahap**; pengumuman global: maks 1 pesan/10 detik + konfirmasi 2 tahap.
-4. **Penutupan Otomatis (`AdminPanel_ForceClose`):**
-   - Panel `/tx` otomatis ditutup (browser dihancurkan, fokus dilepas, mode duty/god/noclip/ids dibersihkan bila relevan) ketika:
-     1. **Level admin berubah/turun** (`Admin_OnLevelChanged`: turun ke `0` -> tutup paksa + cabut duty/god/spectate/noclip; turun parsial mis. Lv 4 -> Lv 1 -> perbarui `admin:init` capabilities & tolak request in-flight di atas level baru).
-     2. **Admin mengalami knockdown (`pKnockedDown == true`)** — termasuk dicek saat membuka `/tx` maupun saat `Needs_SetKnockdown(playerid, true)` dipanggil.
-     3. **`OnPlayerDisconnect`** atau **`CMD:gantikarakter`** (jika sedang spectate, hentikan spectate/tolak ganti karakter agar charselect bersih).
+#### A. Standar 4 Kontrol Wajib pada Seluruh Aksi Destruktif
+Setiap aksi destruktif WAJIB memenuhi keempat pagar berikut secara serentak di server:
+
+| Aksi Destruktif | Level Min | Batas Laju (Rate Limit) | Alasan Wajib | Konfirmasi 2 Langkah | Baris `audit_logs` Wajib |
+|---|---:|---|---|---|---|
+| **Ban (`<=24j` / `<=14h` / Perm)** | Lv 2 / 3 / 4+ | 1 aksi / 3 detik | **Min 10 karakter** (maks 120) | **Wajib untuk ban >24 jam & permanen** | `actor`, `target`, durasi, alasan |
+| **Kick Massal (`/kickall`)** | **Dibuang** | — | — | — | Tidak disediakan; maintenance memakai `/schedulemt` (Lv 4+, alasan >=10, konfirmasi 2 langkah, log) |
+| **`Clear Inventory` (`/clearinv`)** | Lv 3+ *(saat aktif pasca-inventory)* | 1 aksi / 5 detik | **Min 10 karakter** | **Wajib** | `actor`, `target`, jumlah slot dikosongkan, alasan |
+| **`Heal All Players` (`/healall`)** | Lv 4+ | 1 aksi / **60 detik** | **Min 10 karakter** | **Wajib** | `actor`, jumlah pemain terdampak, alasan |
+| **`Set Money` / `Give Money`** | **Lv 5 / RCON** | 1 aksi / **5 detik** | **Min 10 karakter** | **Wajib** | `actor`, `target`, nominal/delta + batas cap, alasan (+ ledger `bank_transactions` via `Econ_*`) |
+| **`Clear Area` (kendaraan kosong)** | Lv 3+ | 1 aksi / **30 detik** | **Min 10 karakter** | **Wajib** | `actor`, radius, jumlah kendaraan kosong dihapus, alasan |
+| **Set Admin Level (`/makeadmin`)** | **Lv 5 / RCON** | 1 aksi / 5 detik | **Min 10 karakter** | **Wajib** | `actor`, `target`, level lama -> baru, alasan |
+
+#### B. Hierarki Ketat, Validasi Server & Penutupan Otomatis
+1. **Hierarki (`Admin_CanActOn`):** `actorLevel = IsPlayerAdmin(a) ? 6 : pAdminLevel`; aksi moderasi & kontrol wajib **`actorLevel > targetLevel`** dan `actor != target` (aksi offline mengecek `users.role` di DB lebih dulu). Pelanggaran masuk `audit_logs` (`admin_sec`, `hierarchy_denied`).
+2. **Validasi Setiap Event `admin:*`:** Cek `browserid == BROWSER_ID_ADMIN`, `pLoggedIn`, `!pKnockedDown`, `pAdminPanelOpen`, level & **`Admin_HasActionPerm(playerid, action)`**, kecocokan `targetCharId`, hierarki, alasan min 10 karakter (bila wajib), batas nominal/durasi, rate limit. **0 `%s` di SQL, 0 `mysql_query` sinkron.**
+3. **Penutupan Otomatis (`AdminPanel_ForceClose`):** Panel otomatis ditutup + fokus dilepas saat: (a) **level admin turun/berubah** (turun ke `0` -> tutup paksa + cabut duty/god/spectate/noclip; turun parsial -> tutup paksa atau paksa refresh `admin:init` & tolak request in-flight di atas level baru), (b) **admin knockdown (`pKnockedDown`)**, (c) **disconnect / `/gantikarakter`**.
+
+### 5.5 Kebijakan Ban Evasion & Privasi IP / GPCI
+
+- **Ban Evasion (Sinyal Tambahan, Bukan Dasar Tunggal):**
+  - Alamat IP (berubah pada ISP dinamis/CGNAT/hotspot dan dipakai bersama di warnet/kos) dan serial `GPCI` (hash klien SA-MP yang dapat berbenturan pada lingkungan tertentu atau dimanipulasi klien modifikasi) **HANYA menjadi sinyal investigasi tambahan (*supporting signal*), BUKAN dasar tunggal penjatuhan ban otomatis atau permanen**.
+  - Penindakan atas dugaan *ban evasion* wajib melalui peninjauan admin (menggabungkan kecocokan IP/serial, riwayat akun, pola waktu, dan perilaku in-game) serta menyertakan alasan tertulis minimal 10 karakter. Jika suatu blokir IP/serial berdampak ke pengguna lain di jaringan bersama (*false positive*), admin Lv 4+ dapat mencabut blokir tersebut via soft-revoke (`UPDATE`) dengan alasan terdokumentasi.
+- **Privasi IP & Serial `GPCI`:**
+  - IP dan serial `GPCI` diperlakukan sebagai data sensitif:
+    1. Hanya dapat dilihat oleh **Lv 5 (Owner) & RCON** pada sub-tab `IDs` atau `/getip`, `/aka`, `/akaip`.
+    2. **Setiap kali dilihat/diminta**, server WAJIB mencatat baris audit ke `audit_logs` (`category='admin_sec'`, `action='view_identifiers'`, mencatat `actor_user_id` & `target_user_id`, **tanpa menuliskan nilai IP/serial mentah di kolom `summary`**).
+    3. **Dilarang muncul** di log umum (`Tab Log Aksi`), chat publik/staff, payload `admin:players`, payload `admin:bans` bagi Lv `< 5`, maupun UI lain.
 
 ---
 
-## 6. Wireframe (`/tx`), Event Bridge, Kasus Uji, dan Rencana 5 Irisan
+## 6. Wireframe, Event Bridge, Kasus Uji, 5 Irisan & Hubungan Branch
 
 ### 6.1 Wireframe Antarmuka `/tx` (1280x720, 3D Glass Opsi A)
 
-#### A. Tab `Main` (Ala txAdmin — Irisan 4, NoClip di Irisan 5)
+#### A. Tab `Main` (Irisan 4; NoClip di Irisan 5)
 ```text
 +---------------------------------------------------------------------------------------------------+
 |  [KOTA IMPIAN] /tx ADMIN PANEL         Rank: [Head Admin Lv 4]  [ON DUTY ●]  [Refresh]      [ X ] |
 +--------------------+------------------------------------------------------------------------------+
 |  NAVIGASI          |  MAIN — KONTROL UTAMA                                                        |
 |  > Main            |  PLAYER MODE                                                                 |
-|    Players (42)    |  [ (●) Normal ]   [ ( ) God Mode ]   [ ( ) NoClip (Ir.5) ]                   |
+|    Players (42)    |  [ (●) Normal ]   [ ( ) God Mode (Lv2+) ]   [ ( ) NoClip (Ir.5, Lv3+) ]      |
 |    Dashboard       |  --------------------------------------------------------------------------  |
 |    Daftar Ban      |  TELEPORT                                                                    |
-|    Log Aksi        |  [ Waypoint (Klik Peta) ]  [ Teleport Back ]                                 |
+|    Log Aksi        |  [ Waypoint (OnPlayerClickMap) ]  [ Teleport Back ]                          |
 |    Pengumuman      |  Coords: X [ 1715.2 ] Y [ -1912.2 ] Z [ 13.5 ] Int [0] VW [0] [ Teleport ]   |
 |                    |  --------------------------------------------------------------------------  |
 |                    |  VEHICLE (Kendaraan Dikendarai)                                              |
 |                    |  [ Fix Vehicle ]  [ Delete Vehicle ]  [ Spawn Vehicle (Menunggu Modul Veh) ] |
 |                    |  --------------------------------------------------------------------------  |
 |                    |  HEAL & SERVER / WORLD TOOLS                                                 |
-|                    |  [ Heal Self ]  [ Heal All Players (Lv 4+) ]  [ Toggle Player IDs: OFF ]     |
-|                    |  [ Send Announcement ]  Clear Area Radius [30m v] [ Hapus Kendaraan Kosong ] |
+|                    |  [ Heal Self ]  [ Heal All (Lv4+, Alasan>=10 + Konfirm) ] [ Player IDs:OFF ] |
+|                    |  [ Send Announcement ]  Clear Area [30m v] [ Hapus Kendaraan Kosong (Lv3+) ] |
 |                    |  Koordinat Anda: 1715.27, -1912.23, 13.57, A:0.0 | Int:0 VW:0  [Teks Siap]   |
 +--------------------+------------------------------------------------------------------------------+
 ```
 
-#### B. Tab `Players` dengan Search, Sort & 5 Sub-tab (`Actions | Info | IDs | History | Ban`)
+#### B. Tab `Players` + Search + Sort + 5 Sub-tab (`Actions | Info | IDs | History | Ban`)
 ```text
 +--------------------+---------------------------------------------+--------------------------------+
 |  NAVIGASI          |  PLAYERS ONLINE (42)                        |  Budi_Santoso (ID: 12)         |
@@ -982,11 +967,12 @@ Acuan lengkap fitur disalin di [`docs/reference/txadmin-menu.md`](../reference/t
 |    Daftar Ban      |  +----+---------------+-------+-----------+ |  [ Go To ]  [ Bring ]          |
 |    Log Aksi        |  | ID | Nama Karakter | Jarak | Status    | |  [ Spectate ]  [ Freeze ]      |
 |    Pengumuman      |  +----+---------------+-------+-----------+ |  [ Heal ]  [ DM ]              |
-|                    |  |  3 | Sari_Wijaya   |  12m  | [DUTY]    | |  Alasan: [__________________]  |
-|                    |  | 12 | Budi_Santoso* |  45m  | [WARN:1]  | |  [ Warn ]  [ Kick ]            |
-|                    |  | 19 | Riko_Saputra  | 210m  | [JAIL]    | |  Durasi(m): [30] [Mute][Jail]  |
-|                    |  | 27 | Andi_Pratama  | 340m  | [MUTE]    | |  ----------------------------  |
-|                    |  +----+---------------+-------+-----------+ |  EKONOMI (Econ_* API, Lv 3+)   |
+|                    |  |  3 | Sari_Wijaya   |  12m  | [DUTY]    | |  Alasan (min 10 kar):        |
+|                    |  | 12 | Budi_Santoso* |  45m  | [WARN:1]  | |  [________________________]  |
+|                    |  | 19 | Riko_Saputra  | 210m  | [JAIL]    | |  [ Warn ]  [ Kick ]            |
+|                    |  | 27 | Andi_Pratama  | 340m  | [MUTE]    | |  Durasi(m): [30] [Mute][Jail]  |
+|                    |  +----+---------------+-------+-----------+ |  ----------------------------  |
+|                    |                                             |  EKONOMI (Lv 5, Econ_* API)    |
 |                    |                                             |  [ Give Money ]  [ Set Money ] |
 |                    |                                             |  ITEM (Terkunci)               |
 |                    |                                             |  *Menunggu inventory           |
@@ -995,91 +981,106 @@ Acuan lengkap fitur disalin di [`docs/reference/txadmin-menu.md`](../reference/t
 |                    |                                             |  [ Set Level Admin (0-5) ]     |
 +--------------------+---------------------------------------------+--------------------------------+
 ```
-*(Saat sub-tab `Info` aktif: tampil Playtime, Sesi, Join Date, Profil, dan daftar/input **Player Notes**; saat `IDs` aktif [Lv 5/RCON]: tampil `user_id`, `char_id`, `username`, `discord_id`, `IP`, `Serial GPCI` dengan catatan audit; saat `History` aktif: tabel riwayat Warn & Ban; saat `Ban` aktif: form Reason wajib + tombol preset durasi `2j | 8j | 1h | 2h | 1mgg | 2mgg | Permanen | Kustom` + tombol `Ban Pemain` berkonfirmasi 2 tahap.)*
-
-#### C. Tab `Dashboard`, `Daftar Ban`, dan `Log Aksi`
-```text
-+--------------------+------------------------------------------------------------------------------+
-|  Dashboard         |  [Online: 42/100]  [Uptime: 06j 42m | 198t]  [/txstats: 1240 tx, max 18ms]  |
-|                    |  [Moderasi 24j: Kick 3 | Warn 5 | Ban 1]   + 10 Log Terbaru (audit_logs)    |
-+--------------------+------------------------------------------------------------------------------+
-|  Daftar Ban        |  [Aktif] [Riwayat]  [Cari username / ID ban...]                              |
-|                    |  Tabel: #ID | Akun | Admin | Alasan | Kadaluarsa (DATETIME) | [Unban]        |
-+--------------------+------------------------------------------------------------------------------+
-|  Log Aksi          |  Filter: [Kategori v] [Aksi v] [Cari...]  (Tanpa IP/Serial)                  |
-|                    |  Tabel audit_logs (25/hal): Waktu | Kategori | Aksi | Pelaku | Ringkasan     |
-+--------------------+------------------------------------------------------------------------------+
-```
+*(Sub-tab `Info`: Playtime, Sesi, Join Date, Statistik, **Player Notes**; `IDs` [Lv 5/RCON]: `user_id`, `char_id`, `username`, `discord_id`, `IP`, `Serial GPCI` + catatan audit; `History`: riwayat Warn & Ban; `Ban`: Reason wajib min 10 kar + durasi `2j | 8j | 1h` [Lv 2] / `2h | 1mgg | 2mgg` [Lv 3] / `Permanen | Kustom` [Lv 4+] + konfirmasi 2 langkah untuk >24j.)*
 
 ### 6.2 Daftar Lengkap Event Bridge (`admin:*`)
 
-| Event | Arah | Izin (`E_ADMIN_ACTION`) | Payload | Validasi Server & Catatan |
+**Aturan Universal:** Setiap handler event `admin:*` di bawah ini **wajib** memverifikasi level dan **`Admin_HasActionPerm(playerid, action)`** di server; `capabilities` pada `admin:init` hanya mengatur tampilan UI.
+
+| Event | Arah | Izin Server (`E_ADMIN_ACTION`) | Payload | Validasi Server |
 |---|---|---|---|---|
-| `admin:ready` | CEF -> Server | `ACT_OPEN_PANEL` | *(kosong)* | Cek `browserid == BROWSER_ID_ADMIN`, `pAdminPanelOpen`, `!pKnockedDown`; kirim `admin:init` + `admin:players` + `admin:dashboard`. |
+| `admin:ready` | CEF -> Server | `ACT_OPEN_PANEL` | *(kosong)* | Cek `browserid == BROWSER_ID_ADMIN`, `pAdminPanelOpen`, `!pKnockedDown`, `Admin_HasActionPerm`; kirim `admin:init`, `admin:players`, `admin:dashboard`. |
 | `admin:close` | CEF -> Server | `ACT_OPEN_PANEL` | *(kosong)* | Tutup `BROWSER_ID_ADMIN`, lepas fokus kursor. |
-| `admin:init` | Server -> CEF | — | JSON `{self: {id, name, account, level, rankName, colorHex, duty, hidden, godMode, noClip, showIds, spectatingTarget}, capabilities: {...dari gAdminActionMinLevel..., maxBanMinutes, canPermBan, itemActionsReady: false}}` | Dibangkitkan langsung dari matriks terpusat `admin_config.inc`. |
-| `admin:req_dashboard` | CEF -> Server | `ACT_VIEW_DASHBOARD` | *(kosong)* | Rate limit 1/detik; balas `admin:dashboard` (termasuk metrik `/txstats` dengan fallback aman). |
+| `admin:init` | Server -> CEF | — | JSON `{self: {...}, capabilities: {...dari gAdminActionMinLevel..., maxBanMinutes, canPermBan, itemActionsReady: false}}` | UI-only; diperbarui/ditutup paksa saat level berubah. |
+| `admin:req_dashboard` | CEF -> Server | `ACT_VIEW_DASHBOARD` | *(kosong)* | Rate limit 1/detik; balas `admin:dashboard` (termasuk `/txstats` fallback aman). |
 | `admin:dashboard` | Server -> CEF | — | JSON `{online, maxPlayers, dutyAdmins, uptimeSec, tickRate, dbOk, econDbOk, txStats, mod24h, recentLogs}` | Async dari memori + `audit_logs`. |
-| `admin:req_players` | CEF -> Server | `ACT_VIEW_PLAYERS` | *(kosong)* | Rate limit 1/detik; balas `admin:players` (termasuk `distance`, `playtimeSec`, badge status; **tanpa IP/serial**). |
-| `admin:players` | Server -> CEF | — | JSON `{players: [{id, charId, userId, name, account, ping, distance, playtimeSec, adminLevel, rankName, duty, jailed, muted, frozen, ko}]}` | Search & Sort dilakukan responsif di UI atas snapshot server. |
-| `admin:req_player_info` | CEF -> Server | `ACT_VIEW_PLAYERS` | `int targetId, int targetCharId` | Cocokkan `targetCharId`; balas `admin:player_info` (Playtime, Sesi, Join Date, HP/needs/saldo read-only, `Player Notes` dari `player_notes`). |
-| `admin:req_player_ids` | CEF -> Server | `ACT_VIEW_IDENTIFIERS` | `int targetId, int targetCharId` | **Khusus Lv 5 / RCON**; cocokan `targetCharId`, **WAJIB tulis `audit_logs` (`admin_sec`, `view_identifiers`)**, balas `admin:player_ids` (`userId`, `charId`, `username`, `discordId`, `ip`, `serial`). |
+| `admin:req_players` | CEF -> Server | `ACT_VIEW_PLAYERS` | *(kosong)* | Rate limit 1/detik; balas `admin:players` (tanpa IP/serial). |
+| `admin:players` | Server -> CEF | — | JSON `{players: [{id, charId, userId, name, account, ping, distance, playtimeSec, adminLevel, rankName, duty, jailed, muted, frozen, ko}]}` | Search & Sort di UI atas snapshot server. |
+| `admin:req_player_info` | CEF -> Server | `ACT_VIEW_PLAYERS` | `int targetId, int targetCharId` | Cocokkan `targetCharId`; balas `admin:player_info` (Playtime, Sesi, Join Date, profil, `Player Notes`). |
+| `admin:req_player_ids` | CEF -> Server | `ACT_VIEW_IDENTIFIERS` *(Lv 5/RCON)* | `int targetId, int targetCharId` | Cek Lv 5/RCON + `targetCharId`, **WAJIB catat `audit_logs` (`admin_sec`, `view_identifiers`)**, balas `admin:player_ids`. |
 | `admin:req_player_history` | CEF -> Server | `ACT_VIEW_HISTORY` | `int targetId, int targetCharId` | Query async `player_warns` + `bans` untuk `user_id` target; balas `admin:player_history`. |
-| `admin:note_action` | CEF -> Server | `ACT_NOTES_VIEW_ADD` / `ACT_AHIDE_STAFF` | `string mode, int targetUserId, int noteId, string text` | `mode='add'` (Lv 1+, teks 3–250, `%e`) atau `mode='archive'` (Lv 3+, soft-archive `active=0`, tanpa DELETE); catat `audit_logs`. |
-| `admin:player_action` | CEF -> Server | Sesuai `E_ADMIN_ACTION` | `string action, int targetId, int targetCharId, int numParam, string reason` | Whitelist `goto`, `bring`, `spectate`, `spectate_stop`, `freeze`, `unfreeze`, `heal`, `dm`, `warn`, `kick`, `mute`, `unmute`, `jail`, `unjail`, `ban`, `givemoney`, `setmoney`, `setadmin`. Cek izin matriks, `targetCharId`, hierarki ketat, alasan wajib, batas durasi (`ban` dalam menit sesuai preset/kustom & batas level), rate limit; uang HANYA via `Econ_*`; item ditolak (*"Menunggu inventory terverifikasi"*). |
-| `admin:main_action` | CEF -> Server | Sesuai `E_ADMIN_ACTION` | `string action, string paramJson` | Whitelist `mode_normal`, `mode_god`, `mode_noclip`, `tp_waypoint_toggle`, `tp_coords`, `tp_back`, `veh_fix`, `veh_delete`, `heal_self`, `heal_all`, `clear_area`, `toggle_ids`, `req_coords`, `toggle_duty`, `toggle_hide`. Semua divalidasi server & dicatat `audit_logs`. |
-| `admin:req_bans` | CEF -> Server | `ACT_VIEW_BANS` | `string filterMode, string search, int page` | `%e`, paginasi 20/hal; kolom `ip`/`serial` dikosongkan (`null`) bila `actorLevel < 5`. |
-| `admin:unban` | CEF -> Server | `ACT_UNBAN_OWN` / `ACT_UNBAN_ANY` | `int banId, string reason` | Alasan wajib (3–120), rate limit 3s, soft-revoke `UPDATE bans SET active=0 ...`, catat `audit_logs`. |
-| `admin:req_logs` | CEF -> Server | `ACT_VIEW_LOGS` / `ACT_VIEW_SEC_LOGS` | `string category, string actionFilter, string search, int page` | Whitelist kategori (`admin_sec` khusus Lv 4+), paginasi 25/hal, `ORDER BY id DESC`. |
-| `admin:announce` | CEF -> Server | `ACT_ANNOUNCE` | `string kind, string message` | Whitelist `info`/`warning`/`maintenance`, panjang 5–180, sanitasi tilde/newline, rate limit 10s, `audit_logs`. |
-| `admin:feedback` | Server -> CEF | — | `bool ok, string message` | Toast feedback (dirender via `textContent`). |
-| `admin:force_close` | Server -> CEF | — | `string reason` | Dikirim sebelum menghancurkan browser saat level berubah, knockdown, atau disconnect. |
+| `admin:note_action` | CEF -> Server | `ACT_NOTES_VIEW_ADD` / `ACT_AHIDE_STAFF` | `string mode, int targetUserId, int noteId, string text` | `mode='add'` (Lv 1+, teks 5–250, `%e`) atau `mode='revoke'` (Lv 3+, `UPDATE` soft-revoke + alasan >=10 kar); catat `audit_logs`. |
+| `admin:player_action` | CEF -> Server | Sesuai `E_ADMIN_ACTION` | `string action, int targetId, int targetCharId, int numParam, string reason` | Whitelist `goto`, `bring`, `spectate`, `spectate_stop`, `freeze`, `unfreeze`, `heal`, `dm`, `warn`, `kick`, `mute`, `unmute`, `jail`, `unjail`, `ban`, `givemoney`, `setmoney`, `setadmin`. Cek `Admin_HasActionPerm`, `targetCharId`, hierarki ketat, alasan >=10 kar (wajib pada aksi moderasi/destruktif), batas durasi ban (Lv 2 <=1440m, Lv 3 <=20160m, Lv 4+ perm) & batas nominal uang (Lv 5), rate limit; uang HANYA via `Econ_*`; item ditolak (*"Menunggu inventory terverifikasi"*). |
+| `admin:main_action` | CEF -> Server | Sesuai `E_ADMIN_ACTION` | `string action, string paramJson` | Whitelist `mode_normal`, `mode_god`, `mode_noclip`, `tp_waypoint_toggle`, `tp_coords`, `tp_back`, `veh_fix`, `veh_delete`, `heal_self`, `heal_all`, `clear_area`, `toggle_ids`, `req_coords`, `toggle_duty`, `toggle_hide`. Cek `Admin_HasActionPerm`, rate limit, alasan >=10 kar untuk `heal_all`/`clear_area`, log `audit_logs`. |
+| `admin:req_bans` | CEF -> Server | `ACT_VIEW_BANS` | `string filterMode, string search, int page` | `%e`, paginasi 20/hal; `ip`/`serial` bernilai `null` jika `actorLevel < 5`. |
+| `admin:unban` | CEF -> Server | `ACT_UNBAN_OWN` / `ACT_UNBAN_ANY` | `int banId, string reason` | Alasan wajib >=10 kar, rate limit 3s, `UPDATE bans SET active=0, revoked_at=NOW(), revoked_by_user_id=..., revoke_reason=...`, log `audit_logs`. |
+| `admin:req_logs` | CEF -> Server | `ACT_VIEW_LOGS` / `ACT_VIEW_SEC_LOGS` | `string category, string actionFilter, string search, int page` | Whitelist kategori (`admin_sec` Lv 4+), paginasi 25/hal, `ORDER BY id DESC`. |
+| `admin:announce` | CEF -> Server | `ACT_ANNOUNCE` | `string kind, string message` | Whitelist `info`/`warning`/`maintenance`, panjang 5–180, sanitasi, rate limit 10s, `audit_logs`. |
+| `admin:feedback` | Server -> CEF | — | `bool ok, string message` | Toast feedback via `textContent`. |
+| `admin:force_close` | Server -> CEF | — | `string reason` | Dikirim sebelum menghancurkan browser saat level turun/berubah, knockdown, atau disconnect. |
 
 ### 6.3 Daftar Kasus Uji Wajib (`A-01` s.d. `A-22`)
 
 | ID | Skenario Uji | Prasyarat | Hasil yang Diharapkan |
 |---|---|---|---|
 | **A-01** | Non-admin mencoba `/tx`, `/ap`, atau `/admin` | Pemain Lv 0 login | Ditolak; browser `BROWSER_ID_ADMIN` tidak dibuat. |
-| **A-02** | **Percobaan eskalasi hak dari klien non-admin** | Pemain Lv 0 menembakkan event CEF palsu `admin:player_action`, `admin:main_action`, `admin:unban`, `admin:req_player_ids` | Server menolak total (`Admin_HasActionPerm` gagal), 0 perubahan state/DB, tercatat di `audit_logs` (`admin_sec`, `auth_denied`). |
-| **A-03** | **Admin level rendah menindak level lebih tinggi** | Helper (Lv 1) menindak Moderator (Lv 2) / Owner (Lv 5) | Ditolak `Admin_CanActOn`; tercatat `hierarchy_denied` di `audit_logs`. |
+| **A-02a** | **Bypass event `admin:*` oleh pemain non-admin** | Pemain Lv 0 menembakkan langsung event `admin:player_action`, `admin:main_action`, `admin:unban`, `admin:req_player_ids`, `admin:announce` | Server menolak semua event via cek level + `Admin_HasActionPerm`, 0 perubahan state/DB, tercatat `audit_logs` (`admin_sec`, `auth_denied`). |
+| **A-02b** | **Bypass event `admin:*` oleh admin yang baru diturunkan** | Admin Lv 4 diturunkan ke Lv 1 (atau Lv 0) oleh Owner, lalu klien yang belum ditutup/dimodifikasi menembakkan event `ban` (permanen), `heal_all`, atau `setmoney` | Panel tertutup otomatis (`admin:force_close`), seluruh event susulan/in-flight ditolak `Admin_HasActionPerm` di server, 0 perubahan state/DB, tercatat `audit_logs` (`admin_sec`, `auth_denied`). |
+| **A-03** | **Admin level rendah menindak level lebih tinggi** | Helper (Lv 1) menindak Moderator (Lv 2) / Owner (Lv 5) | Ditolak `Admin_CanActOn`; tercatat `hierarchy_denied`. |
 | **A-04** | **Admin level setara menindak sesama level** | Moderator (Lv 2) mencoba ban/freeze/jail/warn/mute Moderator (Lv 2) lain | Ditolak ketat (`actorLevel > targetLevel` gagal); tercatat `hierarchy_denied`. |
-| **A-05** | Eskalasi fitur di dalam panel | Helper (Lv 1) mengirim event `ban`, `setmoney`, `heal_all`, atau `req_player_ids` | Ditolak matriks `gAdminActionMinLevel`; tercatat `auth_denied`. |
-| **A-06** | **Penutupan otomatis saat level turun ke 0** | Admin Lv 2 membuka `/tx` & On-Duty/GodMode, lalu Owner menurunkan ke `0` | Panel langsung ditutup (`admin:force_close` + destroy browser), duty & godmode dicabut, event lanjutan ditolak. |
-| **A-07** | Demosi parsial saat panel terbuka | Head Admin (Lv 4) diturunkan ke Helper (Lv 1) saat membuka tab Daftar Ban/Log | `admin:init` menyegarkan `capabilities` (tab/tombol Lv 2+ hilang); request in-flight Lv 2+ ditolak server. |
-| **A-08** | Alasan kosong / hanya spasi | Kick/Warn/Mute/Jail/Ban/Unban dengan alasan `""` atau `"   "` | Ditolak `Admin_ValidateReason`; tidak ada perubahan DB. |
-| **A-09** | Preset durasi Ban, batas level & cek 3 titik | Moderator (Lv 2) coba ban Permanen & 2 minggu; Senior Admin (Lv 3) ban 2 jam & Permanen | Lv 2 ditolak untuk Permanen/ >14 hari, sukses untuk preset `2j..2mgg`; Lv 3 sukses Permanen (`expires_at IS NULL`); target diblokir saat `OnPlayerConnect` (IP/serial), saat login akun, **dan** saat `OnCharSelectedLoaded` (bila diban ketika di charselect). |
-| **A-10** | Soft-revoke Unban & Tab `History` | Unban akun dengan alasan wajib, lalu buka sub-tab `History` & coba login ulang | Baris `bans` tetap ada (`active=0`, `unbanned_by_user_id`, `unban_reason`, `unbanned_at` terisi); riwayat tampil di `History`; akun bisa login kembali. |
-| **A-11** | Satu sumber waktu DB untuk Jail & Mute lintas relog | Admin menjail & mute target 5 menit -> target relog setelah 1 menit | DB menyimpan `DATETIME` dari `DATE_ADD(NOW(), INTERVAL 5 MINUTE)` (tanpa `gettime()`); saat relog sisa waktu diambil via `TIMESTAMPDIFF(SECOND, NOW(), ...)` ~240 detik; mute memblokir chat IC/OOC/PM sampai habis. |
-| **A-12** | Warn, Unwarn, & `Player Notes` | Beri 2 warn, cabut 1 warn, tambah & arsip 1 Player Note | `player_warns` & `player_notes` menyimpan soft-revoke (`active=0`) tanpa `DELETE`; tampil rapi di sub-tab `History` & `Info`. |
-| **A-13** | Pemberian uang lewat `/tx` -> `Econ_*` API | Senior Admin (Lv 3) jalankan Give/Set Money dari Tab `Players` | Memanggil `Econ_AdminGiveCash`/`Econ_AdminSetCash`; baris ledger masuk `bank_transactions`, saldo DB = HUD GTA = HUD CEF, tercatat `audit_logs`. |
-| **A-14** | Aksi item terkunci | Admin membuka sub-tab `Actions` / menembakkan event item palsu | UI menampilkan badge *"Menunggu inventory terverifikasi"* (disabled); server menolak event item palsu. |
-| **A-15** | Proteksi *slot reuse* (`targetCharId`) | Target ID 5 logout & pemain baru masuk slot ID 5 sebelum tombol aksi diklik | Server mendeteksi mismatch `pCharId`, menolak aksi agar tidak salah sasaran. |
-| **A-16** | Uji SQL Injection & XSS | Alasan/Notes/Pengumuman berisi payload SQL (`' OR 1=1; --`) & HTML (`<img src=x onerror=...>`) | Query hanya memakai `%d`/`%e` (tersimpan literal aman); UI merender via `textContent` tanpa eksekusi script. |
-| **A-17** | Rate limiting | Spam refresh/aksi/pengumuman melampaui batas | Request berlebih ditolak dengan toast rate limit; pelanggaran berulang masuk `audit_logs`. |
-| **A-18** | Offline moderation hierarchy | Admin Lv 2 coba `/ojail` / `/owarn` terhadap akun offline `users.role = 4` | Callback DB mengecek `users.role`, menolak & mencatat `hierarchy_denied`. |
-| **A-19** | Unit test Node UI (`ui/tests/adminpanel.test.mjs`) | `node --test` | Memverifikasi: 0 `innerHTML`, maks 1 `backdrop-filter`, `html/body` transparan, struktur Tab `Main`/`Players` + 5 sub-tab, Search/Sort, konfirmasi 2 tahap, badge item terkunci, dan `admin:force_close`. |
-| **A-20** | **Kebijakan `sampuser`, 0 `DELETE` di kode, & Trigger `audit_logs`** | Cek runtime sebagai `sampuser`, jalankan `git grep` statis, & uji mutasi `audit_logs` | (1) Seluruh fitur berjalan normal sebagai `sampuser` tanpa DDL; (2) `git grep -E "DELETE\s+FROM\s+(bans\|player_warns\|player_notes\|admin_reports\|audit_logs)" server/src/` mengembalikan **0 baris**; (3) percobaan `UPDATE` atau `DELETE` pada `audit_logs` sebagai `sampuser` ditolak MariaDB oleh trigger (`SQLSTATE 45000`). |
-| **A-21** | **Regresi Charselect Setelah Spectate (`pAdminSpectating`)** | Admin Lv 1+ spectate target -> target pindah kendaraan & pindah Int/VW -> stop spectate -> cek posisi/HUD -> jalankan `/gantikarakter` -> pilih karakter sama & karakter lain; plus uji target disconnect saat sedang di-spectate | (1) Selama spectate `pLoggedIn` & `pSpawned` tetap `true`, `Player_Save` tidak menimpa posisi dengan koordinat target; (2) Saat berhenti spectate (atau target DC/switchchar), admin kembali persis ke Pos/Angle/Int/VW/HP/Armour pra-spectate tanpa glitch; (3) `/gantikarakter` ditolak saat masih spectate, dan setelah stop spectate `/gantikarakter` membuka kamera charselect normal, spawn karakter berikutnya tepat di posisi tersimpan, tidak nyangkut spectate, dan tidak ada duplikasi HUD. |
-| **A-22** | **Audit Identifiers (`IDs`) & Auto-Close Saat Knockdown** | (a) Lv 4 vs Lv 5 membuka sub-tab `IDs`; (b) Admin membuka `/tx` lalu terkena knockdown (`Needs_SetKnockdown(..., true)`) | (a) Lv 4 ditolak lihat IP/serial; Lv 5 melihat IP & serial `GPCI` dan baris `audit_logs` (`admin_sec`, `view_identifiers`, tanpa nilai IP/serial di `summary`) langsung tercatat; IP/serial tidak muncul di Tab `Log Aksi` atau UI lain; (b) Saat admin knockdown, panel `/tx` otomatis tertutup dan tidak bisa dibuka lagi sampai pulih. |
+| **A-05** | Eskalasi fitur di dalam panel | Helper (Lv 1) yang sah membuka `/tx` mengirim event `ban`, `jail`, `setmoney`, `heal_all`, atau `req_player_ids` | Ditolak matriks `gAdminActionMinLevel`; tercatat `auth_denied`. |
+| **A-06** | **Penutupan otomatis saat level turun ke 0** | Admin Lv 2 membuka `/tx` & On-Duty/GodMode, lalu Owner menurunkan ke `0` | Panel langsung tertutup (`admin:force_close` + destroy browser), duty/god/spectate dicabut. |
+| **A-07** | Demosi parsial saat panel terbuka | Head Admin (Lv 4) diturunkan ke Moderator (Lv 2) saat panel terbuka | Panel ditutup paksa atau `admin:init` menyegarkan `capabilities` baru; event Lv 3+ langsung ditolak server. |
+| **A-08** | Alasan kosong / terlalu pendek (`< 10` karakter) | Kick/Warn/Mute/Jail/Ban/Unban/SetMoney/HealAll dengan alasan `""`, `"   "`, atau `"spam"` (4 kar) | Ditolak `Admin_ValidateReason` (wajib minimal **10 karakter**); 0 perubahan DB. |
+| **A-09** | Batas durasi Ban bertingkat & cek 3 titik | Lv 2 coba ban 48j & 24j; Lv 3 coba ban Permanen & 14h; Lv 4 ban Permanen | Lv 2 tolak >24j & terima <=24j; Lv 3 tolak >14h/Perm & terima <=14h (konfirmasi 2 langkah >24j); Lv 4 terima Permanen (`expires_at IS NULL`); target diblokir saat `OnPlayerConnect`, autentikasi, & `OnCharSelectedLoaded`. |
+| **A-10** | Soft-revoke Unban (`UPDATE`) & Tab `History` | Unban dengan alasan >=10 kar -> cek DB, Tab `History`, & login ulang | Baris `bans` tetap ada (`active=0`, `revoked_at`, `revoked_by_user_id`, `revoke_reason` terisi); riwayat tampil di `History`; akun bisa login lagi. |
+| **A-11** | Satu sumber waktu DB untuk Jail & Mute lintas relog | Jail & Mute 5 menit -> target relog setelah 1 menit | DB memakai `DATE_ADD(NOW(), INTERVAL 5 MINUTE)` (tanpa `gettime()`); relog mengambil `TIMESTAMPDIFF(SECOND, NOW(), ...)` ~240 detik; mute blokir chat sampai habis. |
+| **A-12** | Warn, Unwarn, & `Player Notes` soft-revoke | Beri 2 warn, cabut 1 warn, tambah & arsip 1 note | `player_warns` & `player_notes` memakai `UPDATE` (`active=0`, `revoked_at`, `revoked_by_user_id`, `revoke_reason`) tanpa `DELETE`. |
+| **A-13** | `/setmoney` & `/givemoney` Lv 5 + batas nominal + `Econ_*` | Lv 3 & Lv 4 coba `givemoney` -> ditolak; Lv 5 coba nominal di atas cap -> ditolak; Lv 5 nominal sah + alasan >=10 kar + konfirmasi | Hanya Lv 5/RCON lulus dalam batas nominal; memanggil `Econ_AdminGiveCash`/`Econ_AdminSetCash`; ledger masuk `bank_transactions`; saldo DB = HUD GTA = HUD CEF; `audit_logs` memuat actor, target, nominal, alasan. |
+| **A-14** | Aksi item terkunci | Admin membuka sub-tab `Actions` / kirim event item palsu | UI menampilkan badge *"Menunggu inventory terverifikasi"* (disabled); server menolak event item palsu. |
+| **A-15** | Proteksi *slot reuse* (`targetCharId`) | Target ID 5 logout & pemain baru masuk slot ID 5 sebelum aksi dieksekusi | Mismatch `pCharId` terdeteksi server; aksi ditolak. |
+| **A-16** | Uji SQL Injection & XSS | Alasan/Notes/Pengumuman berisi `' OR 1=1; --` & `<img src=x onerror=...>` | Hanya `%d`/`%e` (tersimpan literal aman); UI render `textContent`. |
+| **A-17** | Rate limiting aksi & destruktif | Spam aksi/pengumuman/`heal_all`/`clear_area` melewati batas laju | Request berlebih ditolak; pelanggaran berulang masuk `audit_logs`. |
+| **A-18** | Offline moderation hierarchy | Admin Lv 2 coba `/ojail` / `/owarn` terhadap akun offline `users.role = 4` | Callback DB cek `users.role`, menolak & mencatat `hierarchy_denied`. |
+| **A-19** | Unit test Node UI (`ui/tests/adminpanel.test.mjs`) | `node --test` | Verifikasi 0 `innerHTML`, maks 1 `backdrop-filter`, `html/body` transparan, Tab `Main`/`Players` + 5 sub-tab, Search/Sort, konfirmasi 2 langkah, alasan >=10 kar, badge item terkunci, `admin:force_close`. |
+| **A-20** | **Kebijakan `sampuser`, 0 `DELETE` di kode, & Trigger `BEFORE DELETE` di 5 Tabel** | Runtime `sampuser`, `git grep` statis, & uji trigger | (1) Runtime jalan normal sebagai `sampuser` tanpa DDL; (2) `git grep -E "DELETE\s+FROM\s+(bans\|player_warns\|player_notes\|admin_reports\|audit_logs)" server/src/` mengembalikan **0 baris**; (3) Percobaan `DELETE` pada `audit_logs`, `bans`, `player_warns`, `player_notes`, `admin_reports` serta `UPDATE` pada `audit_logs` ditolak MariaDB (`SQLSTATE 45000`). |
+| **A-21** | **Regresi Charselect Setelah Spectate (`pAdminSpectating`)** | Admin spectate target -> target pindah kendaraan & Int/VW -> stop spectate -> cek posisi/HUD -> `/gantikarakter` -> pilih karakter sama & lain; + target DC saat di-spectate | (1) `pLoggedIn` & `pSpawned` tetap `true`, `Player_Save` tidak menimpa posisi dengan koordinat target; (2) Setelah stop spectate / target DC, admin kembali persis ke snapshot Pos/Angle/Int/VW/HP/Armour; (3) `/gantikarakter` ditolak saat spectate, dan sesudah stop spectate charselect bekerja normal tanpa nyangkut spectate atau duplikasi HUD. |
+| **A-22** | **Audit Identifiers (`IDs`), Privasi & Auto-Close Saat Knockdown** | (a) Lv 4 vs Lv 5 buka `IDs`; (b) Admin buka `/tx` lalu knockdown | (a) Lv 4 ditolak; Lv 5 menerima IP & serial `GPCI` + baris `audit_logs` (`view_identifiers`, tanpa nilai IP/serial di `summary`) tercipta; IP/serial tidak muncul di Tab `Log Aksi` atau UI lain; (b) Saat knockdown, `/tx` langsung ditutup & tidak bisa dibuka sampai pulih. |
 
-### 6.4 Rencana 5 Irisan Pengerjaan Bertahap (Sesuai Pegangan Pemilik)
+### 6.4 Rencana 5 Irisan Bertahap (Irisan 1 Dibatasi 15 Command Inti)
 
-| Irisan | Ruang Lingkup Utama | Modul / File Target (Usulan) | Kriteria Selesai |
+#### Daftar Tepat 15 Command Inti Irisan 1 (Plus Jaminan Transisi Command M1)
+
+| No | Command | Level Minimal (Irisan 1) | Status di Irisan 1 |
+|---:|---|---|---|
+| 1 | `/ahelp` | **Lv 1+** | M1 dipertahankan & diperbarui membaca matriks `admin_config.inc` |
+| 2 | `/aduty` | **Lv 1+** | **Baru** — toggle mode tugas (label/warna aman, log `audit_logs`) |
+| 3 | `/a` | **Lv 1+** | **Baru** — chat internal staff dengan nama rank `admin_ranks` |
+| 4 | `/admins` | **Lv 0 (publik)** | **Baru** — daftar admin online (menghormati `admin_hidden`) |
+| 5 | `/dm` *(alias `/apm`)* | **Lv 1+** *(opsi Lv 2+)* | **Baru** — pesan pribadi resmi admin (rate limit 3d, wajib `audit_logs`) |
+| 6 | `/kick` | **Lv 1+** | M1 diperkeras (hierarki ketat `>`, alasan wajib >=10 kar) |
+| 7 | `/goto` | **Lv 1+** | M1 dipertahankan (Int/VW + log) |
+| 8 | `/gethere` | **Lv 1+** | M1 diperkeras (hierarki ketat `>`) |
+| 9 | `/revive` | **Lv 1+** | M1 dipertahankan (+ log `audit_logs`) |
+| 10 | `/sethp` | **Lv 2+** | M1 diperkeras (hierarki ketat) |
+| 11 | `/setneeds` | **Lv 2+** | M1 dipertahankan (hierarki ketat) |
+| 12 | `/ban` | **Lv 2+ (<=24j) / Lv 3+ (<=14h) / Lv 4+ (perm)** | M1 diperbaiki (hapus `%s`, batas durasi bertingkat, alasan >=10 kar, hierarki ketat) |
+| 13 | `/setmoney` | **Lv 5 / RCON** *(naik dari Lv 3 M1)* | M1 diperkeras (Lv 5, cap `$50.000.000`, alasan >=10 kar, tetap via `Econ_AdminSetCash`) |
+| 14 | `/givemoney` | **Lv 5 / RCON** *(naik dari Lv 3 M1)* | M1 diperkeras (Lv 5, cap `±$10.000.000`, alasan >=10 kar, tetap via `Econ_AdminGiveCash`) |
+| 15 | `/makeadmin` | **Lv 5 / RCON** | M1 diperkeras (hierarki ketat, alasan >=10 kar, `Admin_OnLevelChanged`) |
+
+> **Jaminan Transisi M1 & Ekonomi:** Seluruh command admin modul lain yang sudah ada di `main` (`/gotoatm` Lv 2, `/addatm` Lv 4, `/delatm` Lv 4, `/paydaynow` Lv 4, `/beriitem` Lv 2) **tetap berfungsi normal tanpa regresi** selama transisi Irisan 1–5.
+
+#### Ringkasan Tahap B per Irisan (5 Irisan)
+
+| Irisan | Migrasi DB | Ruang Lingkup Tahap B | Modul Target (Usulan) | Kriteria Selesai |
+|---|---|---|---|---|
+| **Irisan 1 — Fondasi Rank, Matriks Hak & 15 Command Inti** | **`003c1`** *(idempoten, oleh `root`)* | `admin_ranks`, `users.admin_hidden`, trigger append-only `audit_logs`, bootstrap Owner (`WHERE id=<ID>`), matriks terpusat `admin_config.inc`, helper `Admin_HasActionPerm`/`Admin_CanActOn`/`Admin_ValidateReason` (min 10 kar), 15 command inti di atas, dan jaminan transisi M1. | `server/sql/003c1_admin_core.sql`, `server/src/admin/admin_config.inc`, `server/src/admin/admin_core.inc`, `server/src/commands/admin_cmds.inc` | Kompilasi 0 warning; `003c1` lulus 2x idempoten; trigger `audit_logs` aktif; bootstrap Owner terverifikasi; 15 command + 5 command M1/Ekonomi berfungsi. |
+| **Irisan 2 — Panel `/tx` Tab `Players` + `Actions` + Spectate + Dashboard** | *(Tanpa migrasi DB)* | UI CEF `ui/src/pages/adminpanel/` (`BROWSER_ID_ADMIN = 1008`, 3D Glass Opsi A, maks 1 `backdrop-filter`, 0 `innerHTML`), `/tx` (`/ap`, `/admin`), Tab `Players` (Search, Sort ID/Nama/Jarak/Playtime, Filter), sub-tab `Actions` (**Go To, Bring, Freeze, Heal, DM, Kick, Warn, Spectate** dengan `pAdminSpectating` terisolasi), Tab `Dashboard` (`/txstats` fallback aman), Money Lv 5 via `Econ_*`, tombol item terkunci *"Menunggu inventory terverifikasi"*, auto-close, unit test Node. | `server/src/admin/admin_panel.inc`, `server/src/admin/admin_spectate.inc`, `ui/src/pages/adminpanel/*`, `ui/tests/adminpanel.test.mjs` | `node --test` lulus; uji A-01, A-02a/b, A-03..A-08, A-13..A-17, A-19, **A-21 (regresi charselect)**, A-22b lulus in-game. |
+| **Irisan 3 — Ban, `History`, `Info` (Notes), `IDs`, Daftar Ban, Log & Jail/Mute** | **`003c2`** *(idempoten, oleh `root`)* | `bans` (`DATETIME` + soft-revoke + trigger `BEFORE DELETE`), `player_warns` (+ trigger), `player_notes` (+ trigger), `characters` (`jail_expires_at`/`mute_expires_at` waktu DB), `users.last_ip`/`last_serial`, cek ban 3 titik (`OnPlayerConnect`, login, `OnCharSelectedLoaded`), sub-tab `Ban`/`History`/`Info` (Notes)/`IDs` (Lv 5 + audit `view_identifiers`), Tab `Daftar Ban` & `Log Aksi`, command `/unban`, `/oban`, `/banip`, `/unbanip`, `/unwarn`, `/awarn`, `/owarn`, `/clearwarn`, `/mute`, `/unmute`, `/jail`, `/unjail`, `/ojail`, `/ajail`, `/ostats`, `/checkakun`, `/getip`, `/aka`, `/akaip`. | `server/sql/003c2_admin_moderation.sql`, `server/src/admin/admin_moderation.inc`, `auth_system.inc`, `char_system.inc`, `main.pwn`, perluasan `admin_panel.inc` & UI | `003c2` lulus 2x idempoten; uji A-09..A-12, A-18, **A-20 (0 DELETE + trigger 5 tabel)**, **A-22a (audit IDs)** lulus in-game. |
+| **Irisan 4 — Tab `Main` (God Mode, Teleport, Heal All, Pengumuman, Player IDs, Kendaraan Dikendarai)** | *(Tanpa migrasi DB)* | Tab `Main` ala txAdmin: `Normal`/`God Mode`, `Waypoint` (`OnPlayerClickMap`), `Coords` (`/gotoco`), `Teleport Back`, `Heal Self`, `Heal All` (Lv 4+ destruktif), `Send Announcement` + Tab `Pengumuman`, `Toggle Player IDs` (on-duty <=40m), `Clear Area` (kendaraan kosong saja, Lv 3+ destruktif), `Copy Coords` (tampil teks dulu; uji clipboard CEF), `Fix Vehicle` & `Delete Vehicle` (khusus kendaraan dikendarai), plus `/gotols`, `/gotosf`, `/sendto`, `/sendtoplayer`, `/ann`, `/annp`, `/settime`, `/setweather`, `/togooc`, `/clearallchat`. | `server/src/admin/admin_world.inc`, perluasan `admin_panel.inc` & UI | Seluruh fitur Tab `Main` teruji in-game; kendaraan berpenumpang & mapping aman; semua aksi masuk `audit_logs`. |
+| **Irisan 5 — NoClip, Tiket Report/Ask & Utilitas Lanjutan** | **`003c3`** *(idempoten, oleh `root`)* | `admin_reports` (+ trigger `BEFORE DELETE`), **NoClip** kustom (wajib on-duty, terpisah dari spectate), sistem tiket `/report`/`/ask` + Tab Tiket, utilitas lanjutan (`/stafflist`, `/ahide`, `/slap`, `/setint`, `/setvw`, `/setarmour`, `/setskin`, `/setlevel`, `/changegender`, `/achangename`, `/schedulemt`, `/near`, `/fixes`, `/id`, `/setbankmoney` Lv 5 via perluasan API ekonomi, demosi offline). *(Tombol item di `/tx` & Spawn Vehicle diaktifkan setelah `port-inventory` terverifikasi / modul kendaraan dibangun.)* | `server/sql/003c3_admin_reports.sql`, `server/src/admin/admin_noclip.inc`, `server/src/admin/admin_reports.inc`, `server/src/admin/admin_tools.inc` | `003c3` lulus 2x idempoten; NoClip tidak konflik dengan spectate/charselect; tiket & audit penuh lulus. |
+
+### 6.5 Hubungan Branch `port-admin` dengan `main`, `port-inventory`, dan `rename-launcher`
+
+| Branch | Basis / Status | Konflik File dengan `port-admin` Saat Ini (Fase Dokumen) | Catatan Integrasi Tahap B (Kode) |
 |---|---|---|---|
-| **Irisan 1 — Rank Admin, Skema `003c`, Matriks Hak & Command Inti** | Migrasi `003c` (dijalankan pemilik sebagai `root`, termasuk `admin_ranks`, perluasan `users`/`bans`/`characters`, `player_warns`, `player_notes`, trigger append-only `audit_logs`, bootstrap Owner `role=5`), matriks hak terpusat di `admin_config.inc`, helper `Admin_HasActionPerm` & `Admin_CanActOn`, perbaikan `%s` di `/ban`, cek hierarki semua command `admin_cmds.inc`, serta command inti (`/aduty`, `/a`, `/admins`, `/stafflist`, `/ahide`, `/freeze`, `/unfreeze`, `/dm` [`/apm`], `/slap`, `/astats`, `/setarmour`, `/setskin`, `/setint`, `/setvw`, `/gotoco`, `/togooc`, `/clearallchat`, `/settime`, `/setweather`, `/id`). | `server/sql/003c_admin.sql`, `server/src/admin/admin_config.inc`, `server/src/admin/admin_core.inc`, `server/src/commands/admin_cmds.inc` | Kompilasi 0 warning/error; migrasi `003c` 2x idempoten; trigger `audit_logs` aktif; bootstrap Owner terverifikasi; uji hierarki & command inti lulus. |
-| **Irisan 2 — Panel `/tx` Tab `Players` + Aksi Inti + Spectate + Dashboard** | Halaman CEF `ui/src/pages/adminpanel/` (`BROWSER_ID_ADMIN = 1008`, 3D Glass Opsi A, maks 1 `backdrop-filter`, 0 `innerHTML`), perintah `/tx` (alias `/ap`, `/admin`), **Tab `Players`** (daftar, Search, Sort ID/Nama/Jarak/Playtime, Filter) + sub-tab **`Actions`** (**Go To, Bring, Freeze, Heal, DM, Kick, Warn, Spectate** dengan `pAdminSpectating` terisolasi penuh dari charselect), **Tab `Dashboard`** (online, uptime, `/txstats` fallback aman, ringkasan log), Give/Set Money via `Econ_*`, tombol item terkunci *"Menunggu inventory terverifikasi"*, auto-close saat level berubah/knockdown/DC, unit test Node. | `server/src/admin/admin_panel.inc`, `server/src/admin/admin_spectate.inc`, `ui/src/pages/adminpanel/*`, `ui/tests/adminpanel.test.mjs` | `node --test` lulus; uji A-01 s.d. A-08, A-13 s.d. A-17, A-19, **A-21 (regresi charselect)**, A-22b lulus in-game. |
-| **Irisan 3 — Ban, `History`, `Info` (Notes), `IDs`, Daftar Ban, Log & Moderasi Persisten** | Sub-tab **`Ban`** (preset `2j/8j/1h/2h/1mgg/2mgg/Permanen/Kustom`, `DATETIME` waktu DB, cek ban 3 titik: `OnPlayerConnect`, autentikasi, & `OnCharSelectedLoaded`), sub-tab **`History`** (Warn & Ban), sub-tab **`Info`** (Playtime, Sesi, Join Date, **Player Notes**), sub-tab **`IDs`** (IP & Serial `GPCI` khusus Lv 5/RCON + wajib catat `view_identifiers` ke `audit_logs`), **Tab `Daftar Ban`** & unban soft-revoke, **Tab `Log Aksi`** (`audit_logs`), plus command `/unban`, `/oban`, `/banip`, `/unbanip`, `/unwarn`, `/awarn`, `/owarn`, `/clearwarn` (async), `/mute`, `/unmute`, `/jail`, `/unjail`, `/ojail`, `/ajail` (waktu DB), `/ostats`, `/checkakun`, `/getip`, `/aka`, `/akaip`. | `server/src/admin/admin_moderation.inc`, perluasan `admin_panel.inc`, `auth_system.inc`, `char_system.inc`, `main.pwn`, `ui/src/pages/adminpanel/*` | Uji A-09 s.d. A-12, A-18, **A-20 (static 0 DELETE + trigger)**, **A-22a (audit IDs)** lulus in-game. |
-| **Irisan 4 — Tab `Main` (God Mode, Teleport, Heal All, Pengumuman, Player IDs, Kendaraan Dikendarai)** | **Tab `Main`** ala txAdmin: **Player Mode** (`Normal`, `God Mode`), **Teleport** (`Waypoint` via `OnPlayerClickMap`, `Coords`, `Teleport Back`), **Heal** (`Heal Self`, `Heal All Players`), **Send Announcement** + **Tab `Pengumuman`**, **Toggle Player IDs** (label melayang on-duty), **Clear Area** (hanya kendaraan kosong), **Copy Coords** (tampilkan teks dulu; uji clipboard CEF), serta **Fix Vehicle & Delete Vehicle** khusus kendaraan yang sedang dikendarai. | `server/src/admin/admin_world.inc`, perluasan `admin_panel.inc` & `ui/src/pages/adminpanel/*` | Seluruh fitur Tab `Main` teruji in-game tanpa merusak kendaraan berpenumpang / state RP; seluruh aksi tercatat `audit_logs`. |
-| **Irisan 5 — NoClip & Fitur Lanjutan** | **NoClip** (kamera terbang kustom terpisah, wajib on-duty), sistem tiket **Report & Ask** (`admin_reports`, `/report`, `/reports`, `/ar`, `/clearreports`, `/ask`, `/asks`, `/ans`, `/clearask`), utilitas lanjutan (`/achangename`, `/setlevel`, `/changegender`, `/schedulemt`, `/near`, `/fixes`, `/setbankmoney` via perluasan API ekonomi, demosi offline). *(Aktivasi tombol item di `/tx` dan Spawn Vehicle dilakukan setelah `port-inventory` terverifikasi / modul kendaraan dibangun.)* | `server/src/admin/admin_noclip.inc`, `server/src/admin/admin_reports.inc`, `server/src/admin/admin_tools.inc` | NoClip tidak konflik dengan spectate/charselect; antrean tiket & audit penuh lulus uji in-game. |
+| **`main`** (`fe2e530`) | `port-admin` bercabang langsung dari `main` terbaru (`merge-base = fe2e530`) | **0 konflik** (`port-admin` hanya menambah 3 file di `docs/`) | Siap untuk Tahap B setelah persetujuan. |
+| **`rename-launcher`** (`a0bc7ac`) | **Sudah di-merge ke `main`** pada `2fe7a55` (`merge: rename launcher ke Kota Impian`) | **0 konflik** (sudah menjadi bagian dari basis `port-admin`) | Tidak ada pekerjaan merge tersisa. |
+| **`port-inventory`** (`00e07d7`) | Bercabang paralel dari `main` (`fe2e530`), sedang menunggu uji manual in-game | **0 konflik file** (`port-admin` hanya menyentuh `docs/COMMANDS.md`, `docs/port/ADMIN.md`, `docs/reference/txadmin-menu.md`) | Pada Tahap B kode nanti, terdapat **file bersama** yang juga diubah `port-inventory`: `server/gamemodes/main.pwn`, `server/src/core/config.inc` *(ID browser sudah diamankan: `BROWSER_ID_SHOP=1007` vs `BROWSER_ID_ADMIN=1008`)*, `cef_bridge.inc`, `player_data.inc`, `admin_cmds.inc`, `auth_system.inc`, `char_system.inc`, `ui/package.json`. Disarankan `port-inventory` di-merge ke `main` terlebih dahulu lalu `port-admin` di-rebase, atau tetap disiplin menjaga perubahan minimal pada file bersama. |
 
 ---
 
-### Poin yang Memerlukan Persetujuan Pemilik Sebelum Implementasi Irisan 1
-1. **Urutan 5 irisan** di Bagian 6.4 (1: Rank+Matriks+Core -> 2: `/tx` Players+Actions+Spectate -> 3: Ban+History+Notes+IDs+Daftar Ban+Log -> 4: Tab Main -> 5: NoClip & sisanya).
-2. **Item bertanda `[BERBEDA]` pada Matriks Hak Aksi (§5.3) & Pemetaan Level (§3.3)** — terutama keputusan untuk:
-   - `warn`, `mute` (maks 60m di Lv 1), `freeze`, `dm` di **Lv 1 (Helper)** vs Lv 2 di server lama;
-   - `jail` di **Lv 2 (Moderator)** vs Lv 1 di server lama;
-   - `ban` sementara Lv 2 maks **14 hari (2 minggu)** agar cocok preset txAdmin (permanen tetap mulai Lv 3);
-   - `getip` / `aka` / `akaip` / sub-tab `IDs` (IP & Serial) dikunci di **Lv 5 (Owner) / RCON** + audit wajib;
-   - `heal_all` di **Lv 4 (Head Admin)** vs Lv 2 di server lama.
-3. **Skema `003c`** (penambahan `player_notes`, `jail_expires_at`/`mute_expires_at DATETIME`, trigger append-only pada `audit_logs`, dan prosedur bootstrap Owner `role=5`).
+### Ringkasan Akhir Menunggu Konfirmasi Pemilik Sebelum Tahap B Irisan 1
+1. Konfirmasi seluruh penyesuaian Revisi 2: pecahan migrasi `003c1`/`003c2`/`003c3`, batas ban (`Lv 2 <=24j`, `Lv 3 <=14h`, `Lv 4+ perm`), alasan minimal **10 karakter**, `/setmoney`/`/givemoney` di **Lv 5**, trigger `BEFORE DELETE` di 5 tabel, bootstrap Owner `WHERE id=<ID>`, dan ruang lingkup **15 command inti Irisan 1**.
+2. Pilihan level untuk aksi **`dm`** (§5.2): tetap **Lv 1 (Helper)** dengan rate limit 3d + wajib `audit_logs`, atau dinaikkan ke **Lv 2 (Moderator)**.

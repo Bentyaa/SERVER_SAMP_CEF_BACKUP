@@ -174,7 +174,7 @@
 | `/ar` | - | Admin Lv 1+ (+Ex Start) | `[#Report ID] [Jawaban]` | `SERVER/reports/systems_reports.inc:81` | Akan diport di Irisan Admin 5 |
 | `/arevive` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid] (/arevive me - diri sendiri)` | `commands/cmds_admin.inc:1967` | Sudah ada di server baru sebagai `/revive` (`admin_cmds.inc`) |
 | `/asks` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `SERVER/reports/systems_ask.inc:99` | Akan diport di Irisan Admin 5 |
-| `/astats` | - | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | `commands/cmds_admin.inc:2120` | Akan diport di Irisan Admin 1 & Panel Irisan 2 |
+| `/astats` | - | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | `commands/cmds_admin.inc:2120` | Akan diport di Irisan Admin 2 |
 | `/aweap` | - | Admin Lv 1+ | `[name/playerid]` | `commands/cmds_admin.inc:196` | Ditunda — bergantung modul senjata |
 | `/checkdiscorducp` | alias: `/cdu` | Admin Lv 1+ (+Ex Start) | `[discord id]` | `commands/cmds_admin.inc:172` | Ditunda — bergantung modul integrasi Discord |
 | `/checkmask` | - | Admin Lv 1+ | `[mask number]` | `commands/cmds_admin.inc:611` | Ditunda — bergantung modul masker |
@@ -183,7 +183,7 @@
 | `/dveh` | - | Admin Lv 1+ (+Ex Start) | `[pVehID]` | `commands/cmds_admin.inc:3742` | Akan diport di Irisan Admin 4 (khusus kendaraan dikendarai) |
 | `/entercar` | - | Admin Lv 1+ | `[vehicle id]` | `commands/cmds_admin.inc:45` | Ditunda — bergantung modul kendaraan |
 | `/fixes` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:4182` | Akan diport di Irisan Admin 5 |
-| `/gethere` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:1873` | Sudah ada di server baru (`admin_cmds.inc`, diperketat Irisan 1) |
+| `/gethere` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:1873` | Sudah ada di server baru (`admin_cmds.inc`, diperkeras Irisan 1) |
 | `/getip` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:2247` | Akan diport di Irisan Admin 3 (khusus Lv 5/RCON) |
 | `/goto` | - | Admin Lv 1+ (+Ex Start) | `[playerid/PartOfName]` | `commands/cmds_admin.inc:1649` | Sudah ada di server baru (`admin_cmds.inc`, integrasi `/tx` Irisan 2) |
 | `/gotols` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:1597` | Akan diport di Irisan Admin 4 |
@@ -191,7 +191,7 @@
 | `/jail` | duplikat dgn file non-aktif | Admin Lv 1+ (+Ex Start) | `[name/playerid] [minutes] [denda [0 jika tanpa denda]] [alasan]` | `commands/cmds_admin.inc:2517` | Akan diport di Irisan Admin 3 |
 | `/jetpack` | - | Admin Lv 1+ (+Ex Start) | `[otherid]` | `commands/cmds_admin.inc:2226` | Dibuang — konflik anti-cheat, diganti `/noclip` |
 | `/joblist` | - | Admin Lv 1+ | `(tanpa argumen)` | `commands/cmds_admin.inc:4110` | Ditunda — bergantung modul job |
-| `/kick` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid] [reason]` | `commands/cmds_admin.inc:2600` | Sudah ada di server baru (`admin_cmds.inc`, diperketat Irisan 1) |
+| `/kick` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid] [reason]` | `commands/cmds_admin.inc:2600` | Sudah ada di server baru (`admin_cmds.inc`, diperkeras Irisan 1) |
 | `/listafk` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:467` | Akan diport di Irisan Admin 2 (filter di `/tx` Tab Players) |
 | `/makefire` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:1385` | Dibuang — rawan lag & penyalahgunaan |
 | `/masked` | - | Admin Lv 1+ | `(tanpa argumen)` | `commands/cmds_admin.inc:632` | Ditunda — bergantung modul masker |
@@ -200,9 +200,9 @@
 | `/ostats` | - | Admin Lv 1+ (+Ex Start) | `[player name]` | `commands/cmds_admin.inc:2139` | Akan diport di Irisan Admin 3 |
 | `/reports` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `SERVER/reports/systems_reports.inc:122` | Akan diport di Irisan Admin 5 |
 | `/sendto` | alias: `/st` | Admin Lv 1+ (+Ex Start) | `[name/playerid] (ls, lv, sf, asuransi, carnaval, bandara, rs, balkot)` | `commands/cmds_admin.inc:1689` | Akan diport di Irisan Admin 4 |
-| `/setint` | - | Admin Lv 1+ | `[name/playerid] [Int ID]` | `commands/cmds_admin.inc:3978` | Akan diport di Irisan Admin 1 |
-| `/setvw` | - | Admin Lv 1+ | `[name/playerid] [VWID]` | `commands/cmds_admin.inc:3961` | Akan diport di Irisan Admin 1 |
-| `/slap` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:2072` | Akan diport di Irisan Admin 1 |
+| `/setint` | - | Admin Lv 1+ | `[name/playerid] [Int ID]` | `commands/cmds_admin.inc:3978` | Akan diport di Irisan Admin 5 |
+| `/setvw` | - | Admin Lv 1+ | `[name/playerid] [VWID]` | `commands/cmds_admin.inc:3961` | Akan diport di Irisan Admin 5 |
+| `/slap` | - | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | `commands/cmds_admin.inc:2072` | Akan diport di Irisan Admin 5 |
 | `/sound` | - | Admin Lv 1+ | `[sound id]` | `commands/cmds_admin.inc:1149` | Dibuang — utilitas dev lama |
 | `/spec` | - | Admin Lv 1+ (+Ex Start) | `[playerid/Name] / '/spec off' untuk berhenti spectating!` | `commands/cmds_admin.inc:2004` | Akan diport di Irisan Admin 2 (command + `/tx` Tab Players) |
 | `/tpm` | - | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | `commands/cmds_admin.inc:421` | Akan diport di Irisan Admin 4 |
@@ -221,7 +221,7 @@
 | `/banip` | - | Admin Lv 2+ | `<IP Address>` | `commands/cmds_admin.inc:3342` | Akan diport di Irisan Admin 3 |
 | `/cd` | - | Admin Lv 2+ | `(tanpa argumen)` | `commands/cmds_admin.inc:3292` | Ditunda — bergantung modul event |
 | `/dynhelp` | - | Admin Lv 2+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1120` | Ditunda — bergantung modul dunia dinamis |
-| `/freeze` | - | Admin Lv 2+ | `[playerid/Name]` | `commands/cmds_admin.inc:1894` | Akan diport di Irisan Admin 1 & Panel Irisan 2 |
+| `/freeze` | - | Admin Lv 2+ | `[playerid/Name]` | `commands/cmds_admin.inc:1894` | Akan diport di Irisan Admin 2 |
 | `/makequiz` | - | Admin Lv 2+ | `[option] / question, answer, prize, end` | `commands/cmds_admin.inc:1187` | Ditunda — bergantung modul event |
 | `/mute` | - | Admin Lv 2+ | `[playerid] [reason]` | `SERVER/chat/chat_functions.inc:63` | Akan diport di Irisan Admin 3 |
 | `/ojail` | duplikat dgn file non-aktif | Admin Lv 2+ | `[name] [minutes] [reason]` | `commands/cmds_admin.inc:2445` | Akan diport di Irisan Admin 3 |
@@ -232,18 +232,18 @@
 | `/sendtoplayer` | alias: `/stp` | Admin Lv 2+ | `[playerid/Name] to [playerid/name]` | `commands/cmds_admin.inc:1669` | Akan diport di Irisan Admin 4 |
 | `/setbone` | - | Admin Lv 2+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3029` | Ditunda — bergantung modul medis/cedera anatomi |
 | `/setjob` | - | Admin Lv 2+ | `[name/playerid] [job id] / /joblist untuk melihat id job` | `commands/cmds_admin.inc:4130` | Ditunda — bergantung modul job |
-| `/togooc` | - | Admin Lv 2+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1518` | Akan diport di Irisan Admin 1 |
+| `/togooc` | - | Admin Lv 2+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1518` | Akan diport di Irisan Admin 4 |
 | `/unban` | - | Admin Lv 2+ | `[ban name]` | `commands/cmds_admin.inc:2725` | Akan diport di Irisan Admin 3 |
 | `/unbanip` | - | Admin Lv 2+ | `<IP Address>` | `commands/cmds_admin.inc:3366` | Akan diport di Irisan Admin 3 |
-| `/unfreeze` | - | Admin Lv 2+ | `[playerid/PartOfName]` | `commands/cmds_admin.inc:1913` | Akan diport di Irisan Admin 1 & Panel Irisan 2 |
+| `/unfreeze` | - | Admin Lv 2+ | `[playerid/PartOfName]` | `commands/cmds_admin.inc:1913` | Akan diport di Irisan Admin 2 |
 | `/unmute` | - | Admin Lv 2+ | `[playerid]` | `SERVER/chat/chat_functions.inc:78` | Akan diport di Irisan Admin 3 |
 | `/unwarn` | duplikat dgn file non-aktif | Admin Lv 2+ | `[name/playerid]` | `commands/cmds_admin.inc:2895` | Akan diport di Irisan Admin 3 |
-| `/warn` | duplikat dgn file non-aktif | Admin Lv 2+ | `[name/playerid] [reason]` | `commands/cmds_admin.inc:2855` | Akan diport di Irisan Admin 2 (command + `/tx` Tab Players) |
+| `/warn` | duplikat dgn file non-aktif | Admin Lv 2+ | `[name/playerid] [reason]` | `commands/cmds_admin.inc:2855` | Akan diport di Irisan Admin 2 & persisten `003c2` Irisan 3 |
 | `/acuff` | - | Admin Lv 3+ | `[playerid/PartOfName]` | `commands/cmds_admin.inc:2165` | Ditunda — bergantung modul Faksi Polisi (pakai `/freeze`) |
 | `/afactduty` | - | Admin Lv 3+ | `(tanpa argumen)` | `commands/cmds_admin.inc:68` | Ditunda — bergantung modul faksi |
 | `/afix` | - | Admin Lv 3+ | `[vehicle id]` | `commands/cmds_admin.inc:3108` | Akan diport di Irisan Admin 4 (khusus kendaraan dikendarai) |
 | `/ahealth` | - | Admin Lv 3+ | `[name/playerid]` | `commands/cmds_admin.inc:125` | Ditunda — bergantung modul medis |
-| `/ahide` | - | Admin Lv 3+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1285` | Akan diport di Irisan Admin 1 |
+| `/ahide` | - | Admin Lv 3+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1285` | Akan diport di Irisan Admin 5 |
 | `/annp` | - | Admin Lv 3+ | `[name/playerid] [message]` | `commands/cmds_admin.inc:3178` | Akan diport di Irisan Admin 4 |
 | `/auncuff` | - | Admin Lv 3+ | `[playerid/PartOfName]` | `commands/cmds_admin.inc:2197` | Ditunda — bergantung modul Faksi Polisi |
 | `/blockucp` | - | Admin Lv 3+ | `[ucp name] [waktu [hari]] [reason]` | `commands/cmds_admin.inc:2618` | Digabung ke `/ban` & `/oban` pada Irisan Admin 3 |
@@ -264,37 +264,37 @@
 | `/resetweap` | - | Admin Lv 3+ | `[playerid/PartOfName]` | `commands/cmds_admin.inc:3402` | Ditunda — bergantung modul senjata |
 | `/respawnallveh` | - | Admin Lv 3+ | `(tanpa argumen)` | `commands/cmds_admin.inc:585` | Ditunda — bergantung modul kendaraan |
 | `/restart` | - | Admin Lv 3+ | `[seconds]` | `commands/cmds_admin.inc:944` | Dibuang — `gmx` berbahaya bagi state plugin CEF/DB |
-| `/setam` | - | Admin Lv 3+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3068` | Akan diport di Irisan Admin 1 (sebagai `/setarmour`) |
+| `/setam` | - | Admin Lv 3+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3068` | Akan diport di Irisan Admin 5 (sebagai `/setarmour`) |
 | `/setboneall` | - | Admin Lv 3+ | `[value]` | `commands/cmds_admin.inc:3048` | Dibuang — aksi massal & modul medis belum ada |
 | `/sethbe` | - | Admin Lv 3+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3520` | Sudah tercakup `/setneeds` di server baru (`admin_cmds.inc`) |
 | `/sethbeall` | - | Admin Lv 3+ | `[value]` | `commands/cmds_admin.inc:3539` | Dibuang — tidak esensial |
-| `/sethp` | - | Admin Lv 3+ | `[name/playerid] [health]` | `commands/cmds_admin.inc:2994` | Sudah ada di server baru (`admin_cmds.inc`) |
+| `/sethp` | - | Admin Lv 3+ | `[name/playerid] [health]` | `commands/cmds_admin.inc:2994` | Sudah ada di server baru (`admin_cmds.inc`, diperkeras Irisan 1) |
 | `/sethpall` | - | Admin Lv 3+ | `[health]` | `commands/cmds_admin.inc:3012` | Digabung ke `/healall` pada Irisan Admin 4 |
 | `/setstress` | - | Admin Lv 3+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3444` | Sudah tercakup `/setneeds` di server baru (`admin_cmds.inc`) |
 | `/setstressall` | - | Admin Lv 3+ | `[value]` | `commands/cmds_admin.inc:3485` | Dibuang — tidak esensial |
-| `/takemoney` | - | Admin Lv 3+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3673` | Sudah tercakup `/givemoney` negatif via `Econ_AdminGiveCash` |
+| `/takemoney` | - | Admin Lv 3+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3673` | Sudah tercakup `/givemoney` negatif (Lv 5) via `Econ_AdminGiveCash` |
 | `/togspy` | - | Admin Lv 3+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1950` | Dibuang — risiko privasi & tanpa audit akses |
 | `/vsethealth` | - | Admin Lv 3+ | `[vehicle id] [health]` | `commands/cmds_admin.inc:3086` | Ditunda — bergantung modul kendaraan |
 | `/arelease` | - | Admin Lv 4+ | `<ID/Name>` | `commands/cmds_admin.inc:1161` | Ditunda — bergantung modul Faksi Polisi |
-| `/clearallchat` | alias: `/cac`, `/cca` | Admin Lv 4+ | `(tanpa argumen)` | `commands/cmds_admin.inc:4153` | Akan diport di Irisan Admin 1 |
+| `/clearallchat` | alias: `/cac`, `/cca` | Admin Lv 4+ | `(tanpa argumen)` | `commands/cmds_admin.inc:4153` | Akan diport di Irisan Admin 4 |
 | `/giveweap` | - | Admin Lv 4+ | `[playerid/PartOfName] [weaponid] [ammo]` | `commands/cmds_admin.inc:3640` | Ditunda — bergantung modul senjata |
-| `/gotoco` | - | Admin Lv 4+ | `[x coordinate] [y coordinate] [z coordinate] [interior]` | `commands/cmds_admin.inc:3279` | Akan diport di Irisan Admin 1 & Panel Irisan 4 |
+| `/gotoco` | - | Admin Lv 4+ | `[x coordinate] [y coordinate] [z coordinate] [interior]` | `commands/cmds_admin.inc:3279` | Akan diport di Irisan Admin 4 |
 | `/resetdelay` | - | Admin Lv 4+ | `[name/playerid] [type] / mower, delivery, sweeper, forklift` | `commands/cmds_admin.inc:313` | Ditunda — bergantung modul sidejob |
 | `/setlevel` | - | Admin Lv 4+ | `[playerid id/name] <jumlah>` | `commands/cmds_admin.inc:3419` | Akan diport di Irisan Admin 5 |
-| `/setskin` | - | Admin Lv 4+ | `[name/playerid] [skin]` | `commands/cmds_admin.inc:3165` | Akan diport di Irisan Admin 1 |
-| `/settime` | - | Admin Lv 4+ | `[time]` | `commands/cmds_admin.inc:3245` | Akan diport di Irisan Admin 1 |
-| `/setweather` | - | Admin Lv 4+ | `[weather id]` | `commands/cmds_admin.inc:3262` | Akan diport di Irisan Admin 1 |
+| `/setskin` | - | Admin Lv 4+ | `[name/playerid] [skin]` | `commands/cmds_admin.inc:3165` | Akan diport di Irisan Admin 5 |
+| `/settime` | - | Admin Lv 4+ | `[time]` | `commands/cmds_admin.inc:3245` | Akan diport di Irisan Admin 4 |
+| `/setweather` | - | Admin Lv 4+ | `[weather id]` | `commands/cmds_admin.inc:3262` | Akan diport di Irisan Admin 4 |
 | `/noclip` | - | Admin Lv 5+ | `(tanpa argumen)` | `commands/NoClip.inc:68` | Akan diport di Irisan Admin 5 (irisan terpisah) |
 | `/oreco` | - | Admin Lv 5+ | `[player name] [reason]` | `commands/cmds_admin.inc:2412` | Dibuang — destruktif & bypass API ekonomi |
 | `/playsong` | - | Admin Lv 5+ | `<link>` | `commands/cmds_admin.inc:4078` | Dibuang — risiko privasi IP klien & URL eksternal |
 | `/reco` | - | Admin Lv 5+ | `[playerid/Name] / NOTE: Hati hati ini mereset economy menjadi $0` | `commands/cmds_admin.inc:3459` | Dibuang — destruktif & bypass API ekonomi |
 | `/resetinv` | - | Admin Lv 5+ | `[name/playerid]` | `commands/cmds_admin.inc:4368` | Digabung ke `/clearinv` di `port-inventory` (menunggu verifikasi) |
-| `/setbankmoney` | alias: `/setbmoney` | Admin Lv 5+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3937` | Akan diport di Irisan Admin 5 (via perluasan API ekonomi) |
+| `/setbankmoney` | alias: `/setbmoney` | Admin Lv 5+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3937` | Akan diport di Irisan Admin 5 (Lv 5 via perluasan API ekonomi) |
 | `/atoggle` | - | Admin Lv 6+ | `(tanpa argumen)` | `commands/cmds_admin.inc:152` | Akan diport di Irisan Admin 2 (toggle di `/tx`) |
 | `/customnumber` | - | Admin Lv 6+ | `[playerid] [number]` | `commands/cmds_admin.inc:485` | Ditunda — bergantung modul telepon/HP |
 | `/customplate` | - | Admin Lv 6+ | `[VID] [Custom Plate]` | `commands/cmds_admin.inc:3778` | Ditunda — bergantung modul kendaraan |
 | `/customrek` | - | Admin Lv 6+ | `[name/playerid] [new rekening]` | `commands/cmds_admin.inc:500` | Dibuang — rekening bank dikelola otomatis oleh Ekonomi |
-| `/givemoney` | - | Admin Lv 6+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3893` | Sudah ada di server baru (`admin_cmds.inc` via `Econ_AdminGiveCash`) |
+| `/givemoney` | - | Admin Lv 6+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3893` | Sudah ada di server baru (`admin_cmds.inc` via `Econ_AdminGiveCash`, naik ke Lv 5 di Irisan 1) |
 | `/giveredmoney` | alias: `/grm` | Admin Lv 6+ | `[name/playerid] [ammount]` | `commands/cmds_admin.inc:686` | Dibuang — fitur ekonomi lama & bypass API ekonomi |
 | `/kickall` | - | Admin Lv 6+ | `(tanpa argumen)` | `commands/cmds_admin.inc:4045` | Dibuang — aksi destruktif massal, ganti `/schedulemt` |
 | `/osetstars` | - | Admin Lv 6+ | `[player name]` | `commands/cmds_admin.inc:248` | Dibuang — fitur khusus server lama (`Ex Start`) |
@@ -303,9 +303,9 @@
 | `/setadmin` | alias: `/setalevel` | Admin Lv 6+ | `[name/playerid] [level]` | `commands/cmds_admin.inc:4023` | Sudah ada di server baru sebagai `/makeadmin` (`admin_cmds.inc`) |
 | `/setadminname` | alias: `/setaname` | Admin Lv 6+ | `[name/playerid] [admin name]` | `commands/cmds_admin.inc:3854` | Dibuang — diganti identitas akun & rank terstruktur |
 | `/setexstart` | alias: `/setstars` | Admin Lv 6+ | `[name/playerid]` | `commands/cmds_admin.inc:229` | Dibuang — fitur khusus server lama (`Ex Start`) |
-| `/setmoney` | - | Admin Lv 6+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3868` | Sudah ada di server baru (`admin_cmds.inc` via `Econ_AdminSetCash`) |
+| `/setmoney` | - | Admin Lv 6+ | `[name/playerid] [value]` | `commands/cmds_admin.inc:3868` | Sudah ada di server baru (`admin_cmds.inc` via `Econ_AdminSetCash`, naik ke Lv 5 di Irisan 1) |
 | `/setvip` | - | Admin Lv 6+ | `[playerid/Name] [level 0 - 3] [time (hari) 0 untuk permanent]` | `commands/cmds_admin.inc:3558` | Ditunda — bergantung modul VIP |
-| `/stafflist` | - | Admin Lv 6+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1267` | Akan diport di Irisan Admin 1 |
+| `/stafflist` | - | Admin Lv 6+ | `(tanpa argumen)` | `commands/cmds_admin.inc:1267` | Akan diport di Irisan Admin 5 |
 | `/giveweapall` | - | Admin Lv 7+ | `[dimulai dari level] [weaponid] [ammo]` | `commands/cmds_admin.inc:3604` | Dibuang — aksi massal berbahaya |
 | `/kickallplayer` | - | Admin Lv 7+ | `(tanpa argumen)` | `commands/cmds_admin.inc:4062` | Dibuang — duplikat destruktif massal |
 | `/camerapos` | - | TANPA CEK (Bug Legacy!) | `(tanpa argumen)` | `commands/cmds_admin.inc:29` | Dibuang — utilitas debug dev tanpa proteksi |
@@ -563,7 +563,7 @@
 | `/hidekta` | alias: `/hkta` | Pemain (Lv 0) | `(tanpa argumen)` | `commands/cmds_player.inc:1548` | Ditunda — evaluasi di irisan RP/fitur pemain berikutnya |
 | `/hktp` | - | Pemain (Lv 0) | `(tanpa argumen)` | `commands/cmds_player.inc:1537` | Ditunda — evaluasi di irisan RP/fitur pemain berikutnya |
 | `/hunt` | - | Pemain (Lv 0) | `(tanpa argumen)` | `SERVER/Dynamic/Dynamic_Hunting/hunting_functions.inc:216` | Ditunda — bergantung Modul Job Berburu |
-| `/id` | - | Pemain (Lv 0) | `[playerid/Name]` | `commands/cmds_admin.inc:1568` | Akan diport di Irisan Admin 1 (pemain umum) |
+| `/id` | - | Pemain (Lv 0) | `[playerid/Name]` | `commands/cmds_admin.inc:1568` | Akan diport di Irisan Admin 5 (pemain umum) |
 | `/invis` | - | Pemain (Lv 0) | `(tanpa argumen)` | `commands/cmds_player.inc:134` | Ditunda — evaluasi di irisan RP/fitur pemain berikutnya |
 | `/klaimkompensasi` | - | Pemain (Lv 0) | `(tanpa argumen)` | `SERVER/voucher/voucher_functions.inc:74` | Ditunda — evaluasi di irisan RP/fitur pemain berikutnya |
 | `/livemode` | - | Pemain (Lv 0) | `[judul]` | `commands/cmds_player.inc:80` | Ditunda — evaluasi di irisan RP/fitur pemain berikutnya |
