@@ -1,7 +1,11 @@
 <!--
-  Inventory & Storage UI — Kota Impian Roleplay (Tema 3D Glass Opsi A)
-  Halaman in-game: transparan penuh, maks 1 backdrop-filter (.inv-panel), 0 blur di seluruh slot/kartu.
-  Seluruh ID elemen M1 dipertahankan utuh; data server dirender aman melalui textContent (0 innerHTML).
+  Inventory, Tanah & Loker CEF UI — Kota Impian Roleplay (Tema 3D Glass Navy-Emas-Perak Opsi A)
+  - Tata letak 2-kolom terbuka (karakter terlihat jelas di tengah):
+    Kiri: HOTBAR (slot 1–5) + TAS PRIBADI (slot 6–20)
+    Kanan: TANAH / SEKITAR atau LOKER / STORAGE (drag & drop dua arah)
+    Bawah-Tengah: Dock aksi [Pakai | Jumlah (0=Semua) | Berikan] + tombol pintasan (i)
+  - Menu klik kanan (RMB) ala folder + modal Berikan ke Pemain Sekitar (ID) + panduan pintasan.
+  - 0 backdrop-filter di inventory.css, 0 innerHTML, 0 <select> native.
 -->
 <!doctype html>
 <html lang="id">
@@ -16,103 +20,253 @@
 <body>
   <div id="mockBanner" class="mock-banner hidden">MODE MOCK INVENTORY</div>
 
-  <main class="inv-backdrop">
-    <div class="inv-shell">
-      <!-- Backdrop-Filter Layer #1 (seluruh slot tas, slot loker, daftar sekitar & hotbar = 0 blur) -->
-      <section class="inv-panel glass-card glass-card--strong" aria-label="Tas Karakter">
-        <header class="inv-header">
-          <div class="inv-title-row">
-            <div class="inv-logo-wrap">
-              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+  <main class="inv-viewport" aria-label="Antarmuka Tas Karakter">
+    <!-- Top-Center Inspector Pill (kompak, hanya menampilkan ringkasan item aktif/hover) -->
+    <div id="inspectorPill" class="inspector-pill hidden" aria-live="polite">
+      <div class="inspector-icon-wrap">
+        <img id="previewIcon" class="preview-icon hidden" src="" alt="" />
+        <span id="previewPlaceholder" class="preview-placeholder">?</span>
+      </div>
+      <div class="inspector-text">
+        <strong id="selectedName" class="ki-heading">Belum Ada Item</strong>
+        <p id="selectedMeta" class="selected-meta">Klik kanan item untuk menu aksi, atau seret untuk memindah/buang.</p>
+      </div>
+    </div>
+
+    <!-- Kolom Kiri: HOTBAR (slot 0..4) + TAS PRIBADI (slot 5..19) -->
+    <section class="inv-column inv-column--left" aria-label="Hotbar dan Tas Pribadi">
+      <!-- Kartu Hotbar -->
+      <div class="inv-card inv-card--hotbar">
+        <header class="card-head">
+          <div class="card-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5" />
+              <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+              <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-6.4-3.2L3.8 16a2 2 0 0 1 2.9-2.7L8 14.5" />
+            </svg>
+          </div>
+          <div class="card-head-right">
+            <h2 class="ki-heading card-title">HOTBAR</h2>
+            <p class="card-sub">Akses cepat slot 1–5</p>
+          </div>
+        </header>
+        <div id="hotbar" class="slot-grid slot-grid--hotbar" aria-label="Hotbar Slot 1 sampai 5"></div>
+      </div>
+
+      <!-- Kartu Tas Pribadi -->
+      <div id="playerBagCard" class="inv-card inv-card--bag">
+        <header class="card-head card-head--split">
+          <div class="card-head-left">
+            <div class="card-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
             </div>
-            <div>
-              <h1 class="ki-heading ki-heading--gold">TAS KARAKTER</h1>
-              <p id="slotSummary">0 / 20 slot terisi</p>
+            <div class="weight-meta">
+              <span class="weight-label">Berat</span>
+              <strong id="weightSummary" class="weight-value">0,00 / 20,00 kg</strong>
             </div>
           </div>
-
-          <div class="header-right">
-            <span id="weightSummary" class="weight-pill ki-well">Berat: 0,00 / 20,00 kg</span>
-            <span class="hint-key ki-badge">Seret / Klik 2x Pakai</span>
-            <button id="closeBtn" class="btn-close ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
+          <div class="card-head-right">
+            <h1 id="playerNameHeading" class="ki-heading ki-heading--gold card-title">TAS KARAKTER</h1>
+            <p id="slotSummary" class="card-sub">0 / 20 slot terisi</p>
           </div>
         </header>
 
-        <nav class="inv-mode-tabs ki-tabs" role="tablist" aria-label="Panel Samping Inventory">
-          <button id="tabMainBtn" class="ki-tab is-active" type="button" role="tab" aria-selected="true">Detail &amp; Sekitar</button>
-          <button id="tabStorageBtn" class="ki-tab hidden" type="button" role="tab" aria-selected="false">Loker / Storage</button>
-        </nav>
-
-        <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
-
-        <div class="inv-body">
-          <div class="inv-left-col">
-            <div class="col-head">
-              <span class="ki-heading">TAS ANDA (20 SLOT)</span>
-              <span id="moveHintBadge" class="move-hint hidden">Pilih slot tujuan untuk memindah/pisah...</span>
-            </div>
-            <div id="grid" class="inv-grid"></div>
-          </div>
-
-          <aside class="inv-controls" aria-label="Kontrol Item">
-            <!-- Panel Tab 1: Detail Item + Item Sekitar -->
-            <div id="detailTabPanel" class="side-tab-panel is-active">
-              <div class="preview-card">
-                <div class="preview-icon-wrap">
-                  <img id="previewIcon" class="preview-icon hidden" src="" alt="" />
-                  <span id="previewPlaceholder" class="preview-placeholder">?</span>
-                </div>
-                <h2 id="selectedName" class="ki-heading">Belum Ada Item</h2>
-                <p id="selectedMeta" class="selected-meta">Pilih salah satu slot di kiri untuk melihat detail &amp; aksi.</p>
-              </div>
-
-              <label class="qty-field ki-field">
-                <span class="ki-label">Jumlah</span>
-                <input id="qtyInput" class="ki-input" type="number" min="1" max="20" value="1" />
-              </label>
-
-              <div class="action-grid">
-                <button id="useBtn" class="btn-action btn-use ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Pakai Item</button>
-                <button id="moveModeBtn" class="btn-action ki-btn ki-btn--secondary ki-btn--sm" type="button" disabled>Pindah / Pisah</button>
-                <button id="dropBtn" class="btn-action btn-drop ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Buang ke Tanah</button>
-                <button id="storageDepositBtn" class="btn-action ki-btn ki-btn--secondary ki-btn--sm hidden" type="button" disabled>Simpan ke Loker</button>
-              </div>
-
-              <section id="nearbySection" class="nearby-box ki-well" aria-label="Item di Sekitar">
-                <div class="nearby-head">
-                  <span class="ki-heading">SEKITAR (&le; 2.5m)</span>
-                </div>
-                <div id="nearbyList" class="nearby-list"></div>
-              </section>
-            </div>
-
-            <!-- Panel Tab 2: Storage / Loker -->
-            <div id="storagePanel" class="side-tab-panel hidden" aria-label="Isi Loker">
-              <div class="storage-head">
-                <div>
-                  <h2 id="storageLabel" class="ki-heading ki-heading--gold">Loker Penyimpanan</h2>
-                  <p id="storageWeightSummary" class="selected-meta">0,00 / 50,00 kg</p>
-                </div>
-              </div>
-              <div id="storageGrid" class="storage-grid"></div>
-              <div class="storage-actions">
-                <button id="storageWithdrawBtn" class="btn-action ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Ambil ke Tas</button>
-              </div>
-            </div>
-
-            <div class="credit-tiny">Ikon item: yaroph (free-use)</div>
-          </aside>
+        <div class="weight-bar" aria-hidden="true">
+          <div id="playerWeightFill" class="weight-bar-fill"></div>
         </div>
 
-        <footer class="hotbar-strip" aria-label="Hotbar Slot 1 sampai 5">
-          <span class="hotbar-label ki-heading">HOTBAR (SLOT 1–5)</span>
-          <div id="hotbar" class="hotbar-slots"></div>
+        <div id="grid" class="slot-grid slot-grid--bag" aria-label="Slot Tas Pribadi"></div>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan: TANAH / SEKITAR atau LOKER / STORAGE -->
+    <section class="inv-column inv-column--right" aria-label="Panel Sekitar dan Loker">
+      <div id="secondaryCard" class="inv-card inv-card--secondary">
+        <header class="card-head card-head--split">
+          <div class="card-head-left-text">
+            <h2 id="secondaryTitle" class="ki-heading ki-heading--gold card-title">TANAH / SEKITAR</h2>
+            <p id="secondarySub" class="card-sub">Seret item ke sini untuk buang, atau seret keluar untuk ambil</p>
+          </div>
+          <div class="card-head-right-row">
+            <div class="weight-meta weight-meta--right">
+              <span id="secondaryWeightLabel" class="weight-label">Sekitar</span>
+              <strong id="secondaryWeightSummary" class="weight-value">0 item</strong>
+            </div>
+            <div class="card-icon-badge card-icon-badge--accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </div>
+          </div>
+        </header>
+
+        <!-- Toggle cepat saat loker terbuka (Tanah vs Loker) -->
+        <nav id="secondaryTabs" class="secondary-tabs hidden" role="tablist" aria-label="Mode Panel Kanan">
+          <button id="tabStorageBtn" class="sec-tab is-active" type="button" role="tab" aria-selected="true">Loker</button>
+          <button id="tabMainBtn" class="sec-tab" type="button" role="tab" aria-selected="false">Tanah</button>
+        </nav>
+
+        <div id="secondaryWeightBar" class="weight-bar hidden" aria-hidden="true">
+          <div id="secondaryWeightFill" class="weight-bar-fill"></div>
+        </div>
+
+        <!-- Grid Tanah (Item Sekitar + Drop Zone) -->
+        <div id="groundGrid" class="slot-grid slot-grid--secondary" aria-label="Item di Tanah Sekitar"></div>
+
+        <!-- Grid Loker / Storage -->
+        <div id="storageGrid" class="slot-grid slot-grid--secondary hidden" aria-label="Isi Loker Penyimpanan"></div>
+
+        <footer class="secondary-footer">
+          <span id="dropZoneHint" class="secondary-hint">Masukkan jumlah di bawah (0 = semua) lalu seret &amp; lepas item.</span>
         </footer>
-      </section>
+      </div>
+    </section>
+
+    <!-- Dock Bawah-Tengah: Feedback + Tombol (i) Pintasan + [Pakai | Jumlah | Berikan] -->
+    <div class="bottom-dock-wrap">
+      <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
+
+      <div class="dock-meta-row">
+        <button id="shortcutInfoBtn" class="info-circle-btn" type="button" title="Panduan Pintasan Inventory" aria-label="Panduan Pintasan Inventory">i</button>
+        <button id="closeBtn" class="close-pill-btn" type="button" title="Tutup Tas (ESC)">Tutup (ESC)</button>
+      </div>
+
+      <div class="action-dock" role="toolbar" aria-label="Aksi Cepat Inventory">
+        <button id="useBtn" class="dock-btn dock-btn--use" type="button" title="Klik untuk pakai item terpilih, atau seret item ke tombol ini">Pakai</button>
+        <div class="dock-qty-wrap" title="Jumlah item saat drag & drop / pisah / buang / berikan (0 = semua tumpukan)">
+          <input id="qtyInput" class="dock-qty-input" type="number" min="0" max="32767" value="0" placeholder="0" aria-label="Jumlah item (0 berarti semua)" />
+        </div>
+        <button id="giveBtn" class="dock-btn dock-btn--give" type="button" title="Klik untuk berikan ke pemain di sekitar, atau seret item ke tombol ini">Berikan</button>
+      </div>
     </div>
   </main>
 
-  <script defer src="../../shared/glass-tilt.js"></script>
+  <!-- Menu Konteks Klik Kanan (RMB) ala Folder -->
+  <div id="contextMenu" class="ctx-menu hidden" role="menu" aria-label="Menu Aksi Item">
+    <div class="ctx-header">
+      <strong id="ctxTitle" class="ctx-title">Nama Item</strong>
+      <span id="ctxSub" class="ctx-sub">1x • 250g</span>
+    </div>
+    <p id="ctxDesc" class="ctx-desc"></p>
+    <div class="ctx-divider"></div>
+    <button id="ctxUseBtn" class="ctx-item" type="button" role="menuitem">Pakai Item</button>
+    <button id="ctxGiveBtn" class="ctx-item" type="button" role="menuitem">
+      <span>Berikan ke Pemain...</span>
+      <span id="ctxNearbyBadge" class="ctx-badge">0 dekat</span>
+    </button>
+    <button id="ctxSplitBtn" class="ctx-item" type="button" role="menuitem">Pisah Tumpukan (Split)</button>
+    <button id="ctxMoveStorageBtn" class="ctx-item hidden" type="button" role="menuitem">Simpan ke Loker</button>
+    <button id="ctxWithdrawBtn" class="ctx-item hidden" type="button" role="menuitem">Ambil ke Tas</button>
+    <button id="ctxWithdrawHalfBtn" class="ctx-item hidden" type="button" role="menuitem">Ambil Separuh ke Tas</button>
+    <button id="ctxPickupBtn" class="ctx-item hidden" type="button" role="menuitem">Ambil dari Tanah</button>
+    <div id="ctxDangerDivider" class="ctx-divider"></div>
+    <button id="dropBtn" class="ctx-item ctx-item--danger" type="button" role="menuitem">Buang ke Tanah</button>
+  </div>
+
+  <!-- Modal Berikan Item ke Pemain Sekitar (menampilkan ID + Nama + Jarak) -->
+  <div id="giveModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="giveModalTitle">
+    <div class="modal-card modal-card--give">
+      <header class="modal-head">
+        <div>
+          <h3 id="giveModalTitle" class="ki-heading ki-heading--gold">BERIKAN ITEM KE PEMAIN SEKITAR</h3>
+          <p id="giveItemSummary" class="modal-sub">Pilih pemain tujuan dalam jarak 3,0 meter</p>
+        </div>
+        <button id="giveCloseBtn" class="modal-close-btn" type="button" aria-label="Tutup">×</button>
+      </header>
+
+      <div class="give-qty-row">
+        <label class="give-qty-label" for="giveQtyInput">Jumlah yang diberikan:</label>
+        <div class="give-qty-controls">
+          <input id="giveQtyInput" class="give-qty-input" type="number" min="1" max="32767" value="1" />
+          <button id="giveHalfBtn" class="mini-pill-btn" type="button">1/2</button>
+          <button id="giveAllBtn" class="mini-pill-btn" type="button">Semua</button>
+        </div>
+      </div>
+
+      <div class="give-list-head">
+        <span>PEMAIN DI SEKITAR (&le; 3,0m)</span>
+        <button id="giveRefreshBtn" class="mini-pill-btn" type="button">Muat Ulang</button>
+      </div>
+
+      <div id="nearbyPlayersList" class="nearby-players-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Pintasan Inventory (referensi gambar 2) -->
+  <div id="shortcutsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
+    <div class="modal-card modal-card--shortcuts">
+      <header class="modal-head">
+        <p id="shortcutsTitle" class="shortcuts-lead">Kuasai tas Anda dengan pintasan cepat berikut</p>
+        <button id="shortcutsCloseBtn" class="modal-close-btn" type="button" aria-label="Tutup">×</button>
+      </header>
+
+      <div class="shortcut-section">
+        <h4 class="shortcut-sec-title">AKSI DASAR</h4>
+        <div class="shortcut-row">
+          <div class="shortcut-icon" aria-hidden="true">🖱</div>
+          <div class="shortcut-body">
+            <div class="kbd-combo"><kbd>Klik Kanan (RMB)</kbd></div>
+            <p class="shortcut-desc">Buka menu aksi item (Pakai, Berikan, Pisah, Buang / Loker)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="shortcut-section">
+        <h4 class="shortcut-sec-title">PERGERAKAN &amp; PEMISAHAN</h4>
+        <div class="shortcut-row">
+          <div class="shortcut-icon" aria-hidden="true">⚡</div>
+          <div class="shortcut-body">
+            <div class="kbd-combo"><kbd>ALT</kbd><span>+</span><kbd>Klik Kiri</kbd></div>
+            <p class="shortcut-desc">Pakai item dengan cepat</p>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <div class="shortcut-icon" aria-hidden="true">✂</div>
+          <div class="shortcut-body">
+            <div class="kbd-combo"><kbd>SHIFT</kbd><span>+</span><kbd>Seret (Drag)</kbd></div>
+            <p class="shortcut-desc">Pisah setengah tumpukan item ke slot tujuan, tanah, atau loker</p>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <div class="shortcut-icon" aria-hidden="true">⇄</div>
+          <div class="shortcut-body">
+            <div class="kbd-combo"><kbd>CTRL</kbd><span>+</span><kbd>SHIFT</kbd><span>+</span><kbd>Klik Kiri</kbd></div>
+            <p class="shortcut-desc">Pindahkan setengah tumpukan cepat ke panel sebelah (Tas ↔ Loker / Tanah)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="shortcut-section">
+        <h4 class="shortcut-sec-title">MANAJEMEN TUMPUKAN</h4>
+        <div class="shortcut-row">
+          <div class="shortcut-icon" aria-hidden="true">⇄</div>
+          <div class="shortcut-body">
+            <div class="kbd-combo"><kbd>CTRL</kbd><span>+</span><kbd>Klik Kiri</kbd></div>
+            <p class="shortcut-desc">Pindahkan seluruh tumpukan cepat ke panel sebelah (Tas ↔ Loker / Tanah)</p>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <div class="shortcut-icon" aria-hidden="true">#</div>
+          <div class="shortcut-body">
+            <div class="kbd-combo"><kbd>Isi Jumlah</kbd><span>+</span><kbd>Seret (Drag)</kbd></div>
+            <p class="shortcut-desc">Pindah, pisah, buang ke tanah, atau simpan ke loker sesuai jumlah (0 = semua)</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="shortcuts-footer">
+        <span>⌨ PINTASAN INVENTORY</span>
+        <span class="shortcuts-brand">KOTA IMPIAN ROLEPLAY</span>
+      </footer>
+    </div>
+  </div>
+
   <script type="module" src="./inventory.js"></script>
 </body>
 </html>

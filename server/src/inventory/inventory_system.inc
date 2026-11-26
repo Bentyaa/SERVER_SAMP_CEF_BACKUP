@@ -16,9 +16,14 @@ public OnCefInvUiReady(playerid, browserid)
     {
         return 1;
     }
+    new rpName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:player_meta", CEF_STR(rpName), CEF_INT(playerid));
+
     Inv_SendCatalogToCef(playerid);
     Inv_SyncToCef(playerid);
     Drop_SendNearbyToCef(playerid);
+    Inv_SendNearbyPlayersToCef(playerid);
 
     if (gInvPlayer[playerid][invOpenStorageId] > 0)
     {
@@ -323,6 +328,356 @@ public OnCefInvPickup(playerid, browserid, dropId)
     return 1;
 }
 
+// =========================================================================
+// Daftar Pemain di Sekitar & Beri Item Antar-Pemain Atomik (`inv:give` — INV_RS_GIVE = 22)
+// =========================================================================
+public Inv_SendNearbyPlayersToCef(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    {
+        return 0;
+    }
+
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new pint = GetPlayerInterior(playerid);
+    new pvw = GetPlayerVirtualWorld(playerid);
+
+    new foundPids[12];
+    new foundDistCm[12];
+    new foundCount = 0;
+
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new other = gConnectedPlayers[idx];
+        if (other == playerid || !IsPlayerConnected(other) || !gPlayer[other][pLoggedIn] || gPlayer[other][pCharId] <= 0)
+        {
+            continue;
+        }
+        if (gPlayer[other][pKnockedDown] || GetPlayerState(other) == PLAYER_STATE_SPECTATING)
+        {
+            continue;
+        }
+        if (GetPlayerInterior(other) != pint || GetPlayerVirtualWorld(other) != pvw)
+        {
+            continue;
+        }
+        new Float:ox, Float:oy, Float:oz;
+        GetPlayerPos(other, ox, oy, oz);
+        new Float:dx = px - ox;
+        new Float:dy = py - oy;
+        new Float:dz = pz - oz;
+        new Float:dist = floatsqroot(dx * dx + dy * dy + dz * dz);
+        if (dist > INV_GIVE_RANGE)
+        {
+            continue;
+        }
+        new distCm = floatround(dist * 100.0, floatround_round);
+
+        // Insertion sort (jarak terdekat di atas, maks 12 pemain)
+        new pos = foundCount;
+        if (pos >= 12)
+        {
+            if (distCm >= foundDistCm[11]) continue;
+            pos = 11;
+        }
+        else
+        {
+            foundCount++;
+        }
+        while (pos > 0 && foundDistCm[pos - 1] > distCm)
+        {
+            foundPids[pos] = foundPids[pos - 1];
+            foundDistCm[pos] = foundDistCm[pos - 1];
+            pos--;
+        }
+        foundPids[pos] = other;
+        foundDistCm[pos] = distCm;
+    }
+
+    static payload[1024];
+    new entry[96];
+    new rawName[MAX_PLAYER_NAME + 1];
+    new cleanName[MAX_PLAYER_NAME + 1];
+    payload[0] = '\0';
+
+    for (new i = 0; i < foundCount; i++)
+    {
+        new p = foundPids[i];
+        Player_GetRpName(p, rawName, sizeof(rawName));
+        Inv_SanitizeText(rawName, cleanName, sizeof(cleanName));
+        format(entry, sizeof(entry), "%s%d~%d~%s~%d",
+            payload[0] == '\0' ? "" : "|",
+            p,
+            gPlayer[p][pCharId],
+            cleanName,
+            foundDistCm[i]
+        );
+        strcat(payload, entry, sizeof(payload));
+    }
+
+    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:nearby_players", CEF_STR(payload));
+    return 1;
+}
+
+forward OnCefInvReqNearbyPlayers(playerid, browserid);
+public OnCefInvReqNearbyPlayers(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    {
+        return 1;
+    }
+    Inv_SendNearbyPlayersToCef(playerid);
+    Drop_SendNearbyToCef(playerid);
+    return 1;
+}
+
+forward OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount);
+public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCharId] <= 0)
+    {
+        return 1;
+    }
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        Inv_SendFeedback(playerid, false, "Tidak dapat memberikan item saat pingsan.");
+        return 1;
+    }
+    if (Inv_IsTxBusy(playerid))
+    {
+        Inv_SendFeedback(playerid, false, "Tunggu transaksi item sebelumnya selesai.");
+        return 1;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        Inv_SendFeedback(playerid, false, "Koneksi database transaksi sedang tidak aktif.");
+        return 1;
+    }
+
+    new nowTick = GetTickCount();
+    if (nowTick - gInvPlayer[playerid][invLastGiveTick] < INV_GIVE_COOLDOWN_MS)
+    {
+        Inv_SendFeedback(playerid, false, "Terlalu cepat memberikan item. Tunggu sesaat.");
+        return 1;
+    }
+
+    if (slot < 0 || slot >= INV_MAX_SLOTS)
+    {
+        Inv_SendFeedback(playerid, false, "Slot asal tidak valid.");
+        return 1;
+    }
+    if (targetid < 0 || targetid >= MAX_PLAYERS || targetid == playerid
+        || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn]
+        || gPlayer[targetid][pCharId] <= 0 || gPlayer[targetid][pCharId] != targetCharId)
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan sudah tidak tersedia atau berganti sesi.");
+        Inv_SendNearbyPlayersToCef(playerid);
+        return 1;
+    }
+    if (gPlayer[targetid][pKnockedDown] || GetPlayerState(targetid) == PLAYER_STATE_SPECTATING)
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan sedang tidak dapat menerima item.");
+        Inv_SendNearbyPlayersToCef(playerid);
+        return 1;
+    }
+    if (Inv_IsTxBusy(targetid))
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan sedang memproses transaksi lain. Coba sesaat lagi.");
+        return 1;
+    }
+
+    new Float:txPos, Float:tyPos, Float:tzPos;
+    GetPlayerPos(targetid, txPos, tyPos, tzPos);
+    if (GetPlayerInterior(playerid) != GetPlayerInterior(targetid)
+        || GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetid)
+        || !IsPlayerInRangeOfPoint(playerid, INV_GIVE_RANGE, txPos, tyPos, tzPos))
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan terlalu jauh (maksimal 3.0 meter).");
+        Inv_SendNearbyPlayersToCef(playerid);
+        return 1;
+    }
+
+    new itemId = gPlayerInv[playerid][slot][invItemId];
+    new srcQty = gPlayerInv[playerid][slot][invQty];
+    if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists] || srcQty <= 0)
+    {
+        Inv_SendFeedback(playerid, false, "Slot asal kosong atau berubah.");
+        Inv_LoadFromDb(playerid);
+        return 1;
+    }
+    if (!gItemCatalog[itemId][eItemDroppable])
+    {
+        Inv_SendFeedback(playerid, false, "Item ini tidak dapat diberikan ke pemain lain.");
+        return 1;
+    }
+    if (amount < 1 || amount > srcQty || amount > INV_MAX_SLOT_QTY)
+    {
+        Inv_SendFeedback(playerid, false, "Jumlah item yang diberikan tidak valid.");
+        return 1;
+    }
+    if (Inv_CalcPlayerWeight(targetid) + (amount * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
+    {
+        Inv_SendFeedback(playerid, false, "Tas penerima akan melebihi batas berat 20,00 kg.");
+        return 1;
+    }
+    new dstSlot = Inv_PickBestSlotForItem(targetid, itemId, amount);
+    if (dstSlot == -1)
+    {
+        Inv_SendFeedback(playerid, false, "Tas penerima penuh atau tidak ada slot stack yang muat.");
+        return 1;
+    }
+
+    new srcCharId = gPlayer[playerid][pCharId];
+    new dstCharId = gPlayer[targetid][pCharId];
+    new firstLockId = (srcCharId < dstCharId) ? srcCharId : dstCharId;
+    new secondLockId = (srcCharId < dstCharId) ? dstCharId : srcCharId;
+
+    new srcName[MAX_PLAYER_NAME + 1], dstName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(playerid, srcName, sizeof(srcName));
+    Player_GetRpName(targetid, dstName, sizeof(dstName));
+    new summary[160];
+    format(summary, sizeof(summary), "%s memberi %dx %s (#%d) ke %s (slot %d->%d)",
+        srcName, amount, gItemCatalog[itemId][eItemName], itemId, dstName, slot, dstSlot);
+
+    new srcSeq = gInvPlayer[playerid][invSessionSeq];
+    new dstSeq = gInvPlayer[targetid][invSessionSeq];
+    gInvPlayer[playerid][invLastGiveTick] = nowTick;
+    gInvPlayer[playerid][invTxBusy] = true;
+    gInvPlayer[targetid][invTxBusy] = true;
+    new enqueueTick = Econ_TxTrackStart();
+
+    static q[3072];
+    new MySQL:tx = Econ_GetTxHandle();
+    mysql_format(tx, q, sizeof(q),
+        "ROLLBACK;START TRANSACTION;" \
+        "SET @la=NULL,@lb=NULL,@s_item=NULL,@s_qty=0,@iw=0,@ms=0,@dw=0,@d_item=NULL,@d_qty=0,@can=0,@reason=0,@src_ok=0,@ins_ok=0,@upd_ok=0,@ok=0;" \
+        "SELECT id INTO @la FROM characters WHERE id=%d FOR UPDATE;" \
+        "SELECT id INTO @lb FROM characters WHERE id=%d FOR UPDATE;" \
+        "SELECT ci.item_id,ci.quantity,i.weight_gram,i.max_stack INTO @s_item,@s_qty,@iw,@ms FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
+        "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @dw FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
+        "SELECT item_id,quantity INTO @d_item,@d_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
+        "SET @can=IF(@la IS NOT NULL AND @lb IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND %d>=1 AND (@dw+(%d*@iw))<=%d AND ((@d_item IS NULL AND %d<=LEAST(@ms,32767)) OR (@d_item=@s_item AND (@d_qty+%d)<=LEAST(@ms,32767))),1,0);" \
+        "SET @reason=IF(@can=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF((@dw+(%d*@iw))>%d,2,3)));" \
+        "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @can=1 AND @s_qty=%d;" \
+        "SET @src_ok=ROW_COUNT();" \
+        "UPDATE character_inventory SET quantity=quantity-%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @can=1 AND @s_qty>%d AND @src_ok=0;" \
+        "SET @src_ok=@src_ok+ROW_COUNT();" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @can=1 AND @src_ok=1 AND @d_item IS NULL AND @s_item IS NOT NULL;" \
+        "SET @ins_ok=ROW_COUNT();" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @can=1 AND @src_ok=1 AND @ins_ok=0 AND @d_item=@s_item AND (quantity+%d)<=LEAST(@ms,32767);" \
+        "SET @upd_ok=ROW_COUNT();" \
+        "SET @ok=IF(@src_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
+        "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','give_item',NULLIF(%d,0),%d,NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @ok=1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok,@reason AS reason;",
+        firstLockId, secondLockId,
+        srcCharId, slot,
+        dstCharId,
+        dstCharId, dstSlot,
+        itemId, amount, amount, amount, INV_MAX_WEIGHT_GRAM, amount, amount,
+        itemId, amount, amount, INV_MAX_WEIGHT_GRAM,
+        srcCharId, slot, amount,
+        amount, srcCharId, slot, amount,
+        dstCharId, dstSlot, amount,
+        amount, dstCharId, dstSlot, amount,
+        gPlayer[playerid][pUserId], srcCharId, gPlayer[targetid][pUserId], dstCharId, summary
+    );
+
+    mysql_tquery(tx, q, "OnInvGiveTxDone", "iiiiiiiii",
+        srcCharId, playerid, srcSeq, dstCharId, targetid, dstSeq, enqueueTick, itemId, amount);
+    return 1;
+}
+
+forward OnInvGiveTxDone(srcCharId, srcPid, srcSeq, dstCharId, dstPid, dstSeq, enqueueTick, itemId, amount);
+public OnInvGiveTxDone(srcCharId, srcPid, srcSeq, dstCharId, dstPid, dstSeq, enqueueTick, itemId, amount)
+{
+    Econ_TxTrackEnd("OnInvGiveTxDone", enqueueTick);
+
+    new liveSrc = Econ_FindOnlineByCharId(srcCharId);
+    new liveDst = Econ_FindOnlineByCharId(dstCharId);
+
+    if (!Econ_AssertResultSet("OnInvGiveTxDone", INV_RS_GIVE))
+    {
+        if (dstPid != INVALID_PLAYER_ID && IsPlayerConnected(dstPid) && gInvPlayer[dstPid][invSessionSeq] == dstSeq)
+        {
+            gInvPlayer[dstPid][invTxBusy] = false;
+        }
+        if (liveDst != INVALID_PLAYER_ID)
+        {
+            gInvPlayer[liveDst][invTxBusy] = false;
+            Inv_LoadFromDb(liveDst);
+        }
+        Inv_IssueRollback(srcPid, srcSeq, "Gagal memberikan item karena kesalahan database.");
+        return 1;
+    }
+
+    new ok = 0, reason = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "reason", reason);
+
+    if (srcPid != INVALID_PLAYER_ID && IsPlayerConnected(srcPid) && gInvPlayer[srcPid][invSessionSeq] == srcSeq)
+    {
+        gInvPlayer[srcPid][invTxBusy] = false;
+    }
+    if (dstPid != INVALID_PLAYER_ID && IsPlayerConnected(dstPid) && gInvPlayer[dstPid][invSessionSeq] == dstSeq)
+    {
+        gInvPlayer[dstPid][invTxBusy] = false;
+    }
+    if (liveSrc != INVALID_PLAYER_ID) gInvPlayer[liveSrc][invTxBusy] = false;
+    if (liveDst != INVALID_PLAYER_ID) gInvPlayer[liveDst][invTxBusy] = false;
+
+    if (ok == 1)
+    {
+        new itemName[49];
+        if (itemId > 0 && itemId < INV_MAX_CATALOG && gItemCatalog[itemId][eItemExists])
+        {
+            format(itemName, sizeof(itemName), "%s", gItemCatalog[itemId][eItemName]);
+        }
+        else
+        {
+            format(itemName, sizeof(itemName), "Item #%d", itemId);
+        }
+
+        new srcName[MAX_PLAYER_NAME + 1], dstName[MAX_PLAYER_NAME + 1];
+        if (liveSrc != INVALID_PLAYER_ID) Player_GetRpName(liveSrc, srcName, sizeof(srcName));
+        else format(srcName, sizeof(srcName), "Pemain #%d", srcCharId);
+        if (liveDst != INVALID_PLAYER_ID) Player_GetRpName(liveDst, dstName, sizeof(dstName));
+        else format(dstName, sizeof(dstName), "Pemain #%d", dstCharId);
+
+        if (liveSrc != INVALID_PLAYER_ID)
+        {
+            new msg[128];
+            format(msg, sizeof(msg), "Memberikan %dx %s kepada %s [ID %d].", amount, itemName, dstName, liveDst != INVALID_PLAYER_ID ? liveDst : -1);
+            Inv_SendFeedback(liveSrc, true, msg);
+            Inv_LoadFromDb(liveSrc);
+            Inv_SendNearbyPlayersToCef(liveSrc);
+        }
+        if (liveDst != INVALID_PLAYER_ID)
+        {
+            new msg[128];
+            format(msg, sizeof(msg), "Anda menerima %dx %s dari %s.", amount, itemName, srcName);
+            Hud_Notify(liveDst, "success", "Item Diterima", msg, 4200);
+            Inv_LoadFromDb(liveDst);
+        }
+    }
+    else
+    {
+        if (liveSrc != INVALID_PLAYER_ID)
+        {
+            if (reason == 2) Inv_SendFeedback(liveSrc, false, "Gagal: tas penerima melebihi batas berat 20,00 kg.");
+            else if (reason == 3) Inv_SendFeedback(liveSrc, false, "Gagal: slot tas penerima penuh atau berubah.");
+            else Inv_SendFeedback(liveSrc, false, "Gagal: isi slot tas berubah. Memuat ulang...");
+            Inv_LoadFromDb(liveSrc);
+        }
+        if (liveDst != INVALID_PLAYER_ID)
+        {
+            Inv_LoadFromDb(liveDst);
+        }
+    }
+    return 1;
+}
+
 forward OnCefInvStorageDeposit(playerid, browserid, invSlot, dstStSlot, amount);
 public OnCefInvStorageDeposit(playerid, browserid, invSlot, dstStSlot, amount)
 {
@@ -363,6 +718,15 @@ stock Inv_CheckPlayerProximity(playerid)
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
     {
         return;
+    }
+    if (gPlayer[playerid][pInvOpen])
+    {
+        gInvPlayer[playerid][invNearbyTickCount]++;
+        if (gInvPlayer[playerid][invNearbyTickCount] >= 3)
+        {
+            gInvPlayer[playerid][invNearbyTickCount] = 0;
+            Inv_SendNearbyPlayersToCef(playerid);
+        }
     }
     if (gPlayer[playerid][pInvOpen] && gInvPlayer[playerid][invOpenStorageId] > 0)
     {

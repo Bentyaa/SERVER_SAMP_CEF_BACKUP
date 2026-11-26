@@ -223,7 +223,12 @@ stock Inv_SendCatalogToCef(playerid)
         {
             continue;
         }
-        format(entry, sizeof(entry), "%s%d~%s~%s~%s~%d~%d~%s~%s~%d~%d",
+        new bool:isUsable = (gItemCatalog[id][eItemHeal] > 0.0
+            || gItemCatalog[id][eItemArmour] > 0.0
+            || gItemCatalog[id][eItemHunger] > 0
+            || gItemCatalog[id][eItemThirst] > 0
+            || gItemCatalog[id][eItemStressRelief] > 0);
+        format(entry, sizeof(entry), "%s%d~%s~%s~%s~%d~%d~%s~%s~%d~%d~%d",
             payload[0] == '\0' ? "" : "|",
             id,
             gItemCatalog[id][eItemCode],
@@ -234,7 +239,8 @@ stock Inv_SendCatalogToCef(playerid)
             gItemCatalog[id][eItemIconFile],
             gItemCatalog[id][eItemDesc],
             gItemCatalog[id][eItemDroppable] ? 1 : 0,
-            gItemCatalog[id][eItemStorable] ? 1 : 0
+            gItemCatalog[id][eItemStorable] ? 1 : 0,
+            isUsable ? 1 : 0
         );
         strcat(payload, entry, sizeof(payload));
     }

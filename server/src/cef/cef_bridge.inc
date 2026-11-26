@@ -38,6 +38,8 @@ stock CefBridge_Init()
     CEF_RegisterEvent("inv:move", "OnCefInvMove", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer);
+    CEF_RegisterEvent("inv:req_nearby_players", "OnCefInvReqNearbyPlayers");
+    CEF_RegisterEvent("inv:give", "OnCefInvGive", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:storage_deposit", "OnCefInvStorageDeposit", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:storage_withdraw", "OnCefInvStorageWithdraw", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:close", "OnCefInvClose");

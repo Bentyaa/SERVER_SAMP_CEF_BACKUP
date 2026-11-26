@@ -11,6 +11,7 @@
 #define INV_MAX_SLOT_QTY            32767
 #define INV_MAX_CATALOG             MAX_ITEM_CATALOG
 #define INV_INTERACT_RANGE          2.5
+#define INV_GIVE_RANGE              3.0
 
 #define INV_DROP_EXPIRE_MIN         30
 #define INV_MAX_DROPS_PER_CHAR      10
@@ -25,6 +26,7 @@
 
 #define INV_MOVE_COOLDOWN_MS        300
 #define INV_DROP_COOLDOWN_MS        800
+#define INV_GIVE_COOLDOWN_MS        800
 #define INV_STORAGE_COOLDOWN_MS     500
 #define INV_SHOP_COOLDOWN_MS        1200
 
@@ -34,6 +36,7 @@
 #define INV_RS_MOVE                 20
 #define INV_RS_DROP                 20
 #define INV_RS_PICKUP               19
+#define INV_RS_GIVE                 22
 #define INV_RS_STORAGE_DEPOSIT      23
 #define INV_RS_STORAGE_WITHDRAW     23
 #define INV_RS_ADMIN_GRANT          17
@@ -44,8 +47,10 @@ enum E_INV_PLAYER
     bool:invTxBusy,
     invLastMoveTick,
     invLastDropTick,
+    invLastGiveTick,
     invLastStorageTick,
     invLastShopTick,
+    invNearbyTickCount,
     invOpenStorageId,
     bool:invOpenStorageIsPersonal,
     invOpenStorageAnchorIdx,
@@ -58,6 +63,7 @@ new gInvPlayer[MAX_PLAYERS][E_INV_PLAYER];
 forward Inv_OnEconDbErrorRecovery();
 forward Inv_LoadFromDb(playerid);
 forward Inv_SendFeedback(playerid, bool:ok, const message[]);
+forward Inv_SendNearbyPlayersToCef(playerid);
 forward Drop_SendNearbyToCef(playerid);
 forward Storage_BroadcastRefresh(storageId);
 forward Shop_SendState(playerid);
@@ -77,8 +83,10 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invTxBusy] = false;
     gInvPlayer[playerid][invLastMoveTick] = 0;
     gInvPlayer[playerid][invLastDropTick] = 0;
+    gInvPlayer[playerid][invLastGiveTick] = 0;
     gInvPlayer[playerid][invLastStorageTick] = 0;
     gInvPlayer[playerid][invLastShopTick] = 0;
+    gInvPlayer[playerid][invNearbyTickCount] = 0;
     gInvPlayer[playerid][invOpenStorageId] = 0;
     gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
