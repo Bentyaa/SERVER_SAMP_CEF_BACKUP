@@ -87,7 +87,7 @@ stock bool:AdminTools_ToggleHide(playerid, bool:fromPanel = false)
     if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
     {
         Admin_LogAuthDenied(playerid, "ahide");
-        SendClientMessage(playerid, COLOR_ERROR, "Mode sembunyi (/ahide) khusus Senior Admin (Level 3+).");
+        Hud_Notify(playerid, "error", "Mode Sembunyi", "Mode sembunyi (/ahide) khusus Senior Admin (Level 3+).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Mode sembunyi khusus Senior Admin (Level 3+).");
         return false;
     }
@@ -107,9 +107,9 @@ stock bool:AdminTools_ToggleHide(playerid, bool:fromPanel = false)
         hiddenVal ? "Mengaktifkan status sembunyi dari /admins publik" : "Menonaktifkan status sembunyi (/admins)");
 
     new msg[128];
-    format(msg, sizeof(msg), "[ADMIN] Status sembunyi (/ahide): %s (staf Lv 3+ tetap melihat di /stafflist).",
+    format(msg, sizeof(msg), "Status sembunyi (/ahide): %s (staf Lv 3+ tetap melihat di /stafflist).",
         hiddenVal ? "AKTIF" : "NONAKTIF");
-    SendClientMessage(playerid, COLOR_INFO, msg);
+    Hud_Notify(playerid, "info", "Mode Sembunyi", msg, 4500);
     if (fromPanel)
     {
         AdminPanel_SendInit(playerid);
@@ -125,13 +125,13 @@ CMD:id(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke karakter terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Cari Pemain", "Anda harus masuk ke karakter terlebih dahulu.", 3500);
         return 1;
     }
     new token[32];
     if (sscanf(params, "s[32]", token))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /id [ID pemain atau sebagian nama karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/id [ID pemain atau sebagian nama karakter]", 4000);
         return 1;
     }
 
@@ -173,7 +173,7 @@ CMD:id(playerid, const params[])
 
     if (found == 0)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Tidak ditemukan pemain online yang cocok.");
+        Hud_Notify(playerid, "warning", "Cari Pemain", "Tidak ditemukan pemain online yang cocok.", 3500);
     }
     return 1;
 }
@@ -188,17 +188,17 @@ CMD:fixes(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_OPEN_PANEL))
     {
         Admin_LogAuthDenied(playerid, "cmd:fixes");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin menggunakan /fixes (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Fixes", "Anda tidak memiliki izin menggunakan /fixes (min. Helper / Level 1).", 4000);
         return 1;
     }
     if (Admin_IsSpectating(playerid) || AdminNoClip_IsActive(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Hentikan mode Spectate/NoClip terlebih dahulu sebelum menggunakan /fixes.");
+        Hud_Notify(playerid, "error", "Fixes", "Hentikan mode Spectate/NoClip terlebih dahulu sebelum menggunakan /fixes.", 4000);
         return 1;
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat menggunakan /fixes saat pingsan.");
+        Hud_Notify(playerid, "error", "Fixes", "Tidak dapat menggunakan /fixes saat pingsan.", 4000);
         return 1;
     }
 
@@ -212,7 +212,7 @@ CMD:fixes(playerid, const params[])
     SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(playerid));
     Hud_SyncPlayer(playerid, true);
 
-    SendClientMessage(playerid, COLOR_SUCCESS, "[ADMIN] Kamera, animasi, dan sinkronisasi tampilan Anda telah diperbaiki.");
+    Hud_Notify(playerid, "success", "Fixes", "Kamera, animasi, dan sinkronisasi tampilan Anda telah diperbaiki.", 4000);
     return 1;
 }
 
@@ -223,7 +223,7 @@ CMD:near(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_OPEN_PANEL))
     {
         Admin_LogAuthDenied(playerid, "cmd:near");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin menggunakan /near (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Entitas Terdekat", "Anda tidak memiliki izin menggunakan /near (min. Helper / Level 1).", 4000);
         return 1;
     }
 
@@ -306,25 +306,25 @@ CMD:slap(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_FREEZE))
     {
         Admin_LogAuthDenied(playerid, "cmd:slap");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin menggunakan /slap (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Slap", "Anda tidak memiliki izin menggunakan /slap (min. Helper / Level 1).", 4000);
         return 1;
     }
 
     new targetid;
     if (sscanf(params, "u", targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /slap [id/nama]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/slap [id/nama]", 3500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Slap", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, false))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "slap");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat menindak admin dengan level setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Slap", "Tidak dapat menindak admin dengan level setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "slap")) return 1;
@@ -340,9 +340,9 @@ CMD:slap(playerid, const params[])
     Db_AuditLog("admin", "slap", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Anda melakukan slap kepada %s.", targetName);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
-    SendClientMessage(targetid, COLOR_WARNING, "[ADMIN] Anda di-slap oleh staff.");
+    format(msg, sizeof(msg), "Anda melakukan slap kepada %s.", targetName);
+    Hud_Notify(playerid, "success", "Slap", msg, 3500);
+    Hud_Notify(targetid, "warning", "Slap Admin", "Anda di-slap oleh staff.", 3500);
     return 1;
 }
 
@@ -355,30 +355,30 @@ CMD:setint(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_SET_HP_NEEDS))
     {
         Admin_LogAuthDenied(playerid, "cmd:setint");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setint khusus Moderator (Level 2+).");
+        Hud_Notify(playerid, "error", "Set Interior", "Perintah /setint khusus Moderator (Level 2+).", 4000);
         return 1;
     }
 
     new targetid, interior;
     if (sscanf(params, "ud", targetid, interior))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setint [id/nama] [interior 0-255]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/setint [id/nama] [interior 0-255]", 4000);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Set Interior", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "setint");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah interior admin dengan level setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Set Interior", "Tidak dapat mengubah interior admin dengan level setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (interior < 0 || interior > 255)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "ID Interior harus 0 hingga 255.");
+        Hud_Notify(playerid, "error", "Set Interior", "ID Interior harus 0 hingga 255.", 4000);
         return 1;
     }
 
@@ -391,8 +391,8 @@ CMD:setint(playerid, const params[])
     Db_AuditLog("admin", "setint", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Interior %s diatur ke %d.", targetName, interior);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Interior %s diatur ke %d.", targetName, interior);
+    Hud_Notify(playerid, "success", "Set Interior", msg, 3500);
     return 1;
 }
 
@@ -402,30 +402,30 @@ CMD:setvw(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_SET_HP_NEEDS))
     {
         Admin_LogAuthDenied(playerid, "cmd:setvw");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setvw khusus Moderator (Level 2+).");
+        Hud_Notify(playerid, "error", "Set Virtual World", "Perintah /setvw khusus Moderator (Level 2+).", 4000);
         return 1;
     }
 
     new targetid, vw;
     if (sscanf(params, "ud", targetid, vw))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setvw [id/nama] [virtual world 0-1000000]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/setvw [id/nama] [virtual world 0-1000000]", 4000);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Set Virtual World", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "setvw");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah virtual world admin dengan level setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Set Virtual World", "Tidak dapat mengubah virtual world admin dengan level setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (vw < 0 || vw > 1000000)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Virtual World harus 0 hingga 1000000.");
+        Hud_Notify(playerid, "error", "Set Virtual World", "Virtual World harus 0 hingga 1000000.", 4000);
         return 1;
     }
 
@@ -438,8 +438,8 @@ CMD:setvw(playerid, const params[])
     Db_AuditLog("admin", "setvw", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Virtual World %s diatur ke %d.", targetName, vw);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Virtual World %s diatur ke %d.", targetName, vw);
+    Hud_Notify(playerid, "success", "Set Virtual World", msg, 3500);
     return 1;
 }
 
@@ -449,30 +449,30 @@ CMD:setarmour(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_SET_HP_NEEDS))
     {
         Admin_LogAuthDenied(playerid, "cmd:setarmour");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setarmour khusus Moderator (Level 2+).");
+        Hud_Notify(playerid, "error", "Set Armour", "Perintah /setarmour khusus Moderator (Level 2+).", 4000);
         return 1;
     }
 
     new targetid, Float:armour;
     if (sscanf(params, "uf", targetid, armour))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setarmour [id/nama] [0-100]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/setarmour [id/nama] [0-100]", 4000);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Set Armour", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "setarmour");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah armour admin dengan level setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Set Armour", "Tidak dapat mengubah armour admin dengan level setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (armour < 0.0 || armour > 100.0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Nilai armour harus antara 0 hingga 100.");
+        Hud_Notify(playerid, "error", "Set Armour", "Nilai armour harus antara 0 hingga 100.", 4000);
         return 1;
     }
 
@@ -486,8 +486,8 @@ CMD:setarmour(playerid, const params[])
     Db_AuditLog("admin", "setarmour", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Armour %s diatur ke %.1f.", targetName, armour);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Armour %s diatur ke %.1f.", targetName, armour);
+    Hud_Notify(playerid, "success", "Set Armour", msg, 3500);
     return 1;
 }
 alias:setarmour("setam")
@@ -498,30 +498,30 @@ CMD:setskin(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_SET_HP_NEEDS))
     {
         Admin_LogAuthDenied(playerid, "cmd:setskin");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setskin khusus Moderator (Level 2+).");
+        Hud_Notify(playerid, "error", "Set Skin", "Perintah /setskin khusus Moderator (Level 2+).", 4000);
         return 1;
     }
 
     new targetid, skinId;
     if (sscanf(params, "ud", targetid, skinId))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setskin [id/nama] [skin ID 0-311]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/setskin [id/nama] [skin ID 0-311]", 4000);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Set Skin", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "setskin");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah skin admin dengan level setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Set Skin", "Tidak dapat mengubah skin admin dengan level setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (skinId < 0 || skinId > 311 || skinId == 74)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "ID Skin tidak valid (harus 0-311, kecuali 74).");
+        Hud_Notify(playerid, "error", "Set Skin", "ID Skin tidak valid (harus 0-311, kecuali 74).", 4000);
         return 1;
     }
 
@@ -542,8 +542,8 @@ CMD:setskin(playerid, const params[])
     Db_AuditLog("admin", "setskin", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Skin %s diatur ke #%d.", targetName, skinId);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Skin %s diatur ke #%d.", targetName, skinId);
+    Hud_Notify(playerid, "success", "Set Skin", msg, 3500);
     return 1;
 }
 
@@ -565,7 +565,7 @@ CMD:stafflist(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
     {
         Admin_LogAuthDenied(playerid, "cmd:stafflist");
-        SendClientMessage(playerid, COLOR_ERROR, "Daftar staff lengkap (/stafflist) khusus Senior Admin (Level 3+).");
+        Hud_Notify(playerid, "error", "Daftar Staff", "Daftar staff lengkap (/stafflist) khusus Senior Admin (Level 3+).", 4000);
         return 1;
     }
 
@@ -606,30 +606,30 @@ CMD:changegender(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
     {
         Admin_LogAuthDenied(playerid, "cmd:changegender");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /changegender khusus Senior Admin (Level 3+).");
+        Hud_Notify(playerid, "error", "Ubah Gender", "Perintah /changegender khusus Senior Admin (Level 3+).", 4000);
         return 1;
     }
 
     new targetid, gender;
     if (sscanf(params, "ud", targetid, gender))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /changegender [id/nama] [1=Laki-laki | 2=Perempuan]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/changegender [id/nama] [1=Laki-laki | 2=Perempuan]", 4000);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Ubah Gender", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "changegender");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah data admin dengan level setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Ubah Gender", "Tidak dapat mengubah data admin dengan level setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (gender != 1 && gender != 2)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Gender hanya 1 (Laki-laki) atau 2 (Perempuan).");
+        Hud_Notify(playerid, "error", "Ubah Gender", "Gender hanya 1 (Laki-laki) atau 2 (Perempuan).", 4000);
         return 1;
     }
 
@@ -648,8 +648,8 @@ CMD:changegender(playerid, const params[])
     Db_AuditLog("admin", "changegender", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Jenis kelamin %s diubah menjadi %s.", targetName, (gender == 1) ? "Laki-laki" : "Perempuan");
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Jenis kelamin %s diubah menjadi %s.", targetName, (gender == 1) ? "Laki-laki" : "Perempuan");
+    Hud_Notify(playerid, "success", "Ubah Gender", msg, 3500);
     return 1;
 }
 
@@ -666,7 +666,7 @@ public AdminTools_ExecuteSetLevelNow(adminid, targetid, targetUserId, targetChar
     if (!Admin_CanActOn(adminid, targetid, true))
     {
         Admin_LogHierarchyDenied(adminid, targetid, "setlevel");
-        SendClientMessage(adminid, COLOR_ERROR, "Tidak dapat mengubah level admin setara/lebih tinggi.");
+        Hud_Notify(adminid, "error", "Set Level", "Tidak dapat mengubah level admin setara/lebih tinggi.", 4500);
         return 0;
     }
 
@@ -688,9 +688,9 @@ public AdminTools_ExecuteSetLevelNow(adminid, targetid, targetUserId, targetChar
     Db_AuditLog("admin", "setlevel", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         targetUserId, targetCharId, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Level karakter %s diubah dari %d ke %d.", targetName, oldLvl, newLevel);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
-    SendClientMessage(targetid, COLOR_INFO, msg);
+    format(msg, sizeof(msg), "Level karakter %s diubah dari %d ke %d.", targetName, oldLvl, newLevel);
+    Hud_Notify(adminid, "success", "Set Level", msg, 4500);
+    Hud_Notify(targetid, "info", "Level Karakter", msg, 4500);
     return 1;
 }
 
@@ -700,36 +700,36 @@ CMD:setlevel(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_CLEAR_WARN_TOOLS))
     {
         Admin_LogAuthDenied(playerid, "cmd:setlevel");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setlevel khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Set Level", "Perintah /setlevel khusus Head Admin (Level 4+).", 4000);
         return 1;
     }
 
     new targetid, newLvl, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "uds[121]", targetid, newLvl, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setlevel [id/nama] [level 1-100] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/setlevel [id/nama] [level 1-100] [alasan min 10 karakter]", 4500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Set Level", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "setlevel");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah level admin setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Set Level", "Tidak dapat mengubah level admin setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (newLvl < 1 || newLvl > ADMIN_MAX_CHAR_LEVEL)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Level karakter harus 1 hingga 100.");
+        Hud_Notify(playerid, "error", "Set Level", "Level karakter harus 1 hingga 100.", 4000);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Set Level", "Alasan wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "setlevel")) return 1;
@@ -749,7 +749,7 @@ public AdminTools_ExecuteChangeNameNow(adminid, targetid, targetUserId, targetCh
     if (!Admin_CanActOn(adminid, targetid, true))
     {
         Admin_LogHierarchyDenied(adminid, targetid, "achangename");
-        SendClientMessage(adminid, COLOR_ERROR, "Tidak dapat mengubah nama admin setara/lebih tinggi.");
+        Hud_Notify(adminid, "error", "Ganti Nama", "Tidak dapat mengubah nama admin setara/lebih tinggi.", 4500);
         return 0;
     }
     if (!Db_IsConnected()) return 0;
@@ -767,12 +767,12 @@ public OnAdminChangeNameChecked(adminid, adminSeq, targetid, targetCharId, const
     if (!IsPlayerConnected(adminid) || gAdminState[adminid][asSessionSeq] != adminSeq) return 1;
     if (!IsPlayerConnected(targetid) || gPlayer[targetid][pCharId] != targetCharId)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Target sudah keluar/berganti sesi; ganti nama dibatalkan.");
+        Hud_Notify(adminid, "error", "Ganti Nama", "Target sudah keluar/berganti sesi; ganti nama dibatalkan.", 4500);
         return 1;
     }
     if (cache_num_rows() > 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Nama karakter tersebut sudah digunakan di database.");
+        Hud_Notify(adminid, "error", "Ganti Nama", "Nama karakter tersebut sudah digunakan di database.", 4500);
         return 1;
     }
 
@@ -791,9 +791,9 @@ public OnAdminChangeNameChecked(adminid, adminSeq, targetid, targetCharId, const
     Db_AuditLog("admin", "achangename", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], targetCharId, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Nama karakter diubah: %s -> %s.", oldName, newName);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
-    SendClientMessage(targetid, COLOR_ADMIN_DM, msg);
+    format(msg, sizeof(msg), "Nama karakter diubah: %s -> %s.", oldName, newName);
+    Hud_Notify(adminid, "success", "Ganti Nama", msg, 4500);
+    Hud_Notify(targetid, "info", "Nama Karakter Diubah", msg, 5500);
     return 1;
 }
 
@@ -803,36 +803,36 @@ CMD:achangename(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_CLEAR_WARN_TOOLS))
     {
         Admin_LogAuthDenied(playerid, "cmd:achangename");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /achangename khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Ganti Nama", "Perintah /achangename khusus Head Admin (Level 4+).", 4000);
         return 1;
     }
 
     new targetid, newName[MAX_PLAYER_NAME + 1], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "us[25]s[121]", targetid, newName, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /achangename [id/nama] [Nama_Baru] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/achangename [id/nama] [Nama_Baru] [alasan min 10 karakter]", 4500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Ganti Nama", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (!Admin_CanActOn(playerid, targetid, true))
     {
         Admin_LogHierarchyDenied(playerid, targetid, "achangename");
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat mengubah nama admin setara atau lebih tinggi.");
+        Hud_Notify(playerid, "error", "Ganti Nama", "Tidak dapat mengubah nama admin setara atau lebih tinggi.", 4500);
         return 1;
     }
     if (!Char_IsValidRpName(newName))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Format nama wajib Roleplay 'Nama_Belakang' (5-24 huruf, awalan kapital).");
+        Hud_Notify(playerid, "error", "Ganti Nama", "Format nama wajib Roleplay 'Nama_Belakang' (5-24 huruf, awalan kapital).", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Ganti Nama", "Alasan wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "achangename")) return 1;
@@ -903,20 +903,20 @@ CMD:schedulemt(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_CLEAR_WARN_TOOLS))
     {
         Admin_LogAuthDenied(playerid, "cmd:schedulemt");
-        SendClientMessage(playerid, COLOR_ERROR, "Jadwal maintenance (/schedulemt) khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Jadwal Maintenance", "Jadwal maintenance (/schedulemt) khusus Head Admin (Level 4+).", 4000);
         return 1;
     }
 
     new tok[16], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[16]s[121]", tok, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /schedulemt [menit 1-60 | cancel] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/schedulemt [menit 1-60 | cancel] [alasan min 10 karakter]", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Jadwal Maintenance", "Alasan wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
 
@@ -925,7 +925,7 @@ CMD:schedulemt(playerid, const params[])
     {
         if (!gAdminMtActive)
         {
-            SendClientMessage(playerid, COLOR_INFO, "Tidak ada jadwal maintenance yang sedang aktif.");
+            Hud_Notify(playerid, "info", "Jadwal Maintenance", "Tidak ada jadwal maintenance yang sedang aktif.", 4000);
             return 1;
         }
         mins = 0;
@@ -935,7 +935,7 @@ CMD:schedulemt(playerid, const params[])
         mins = strval(tok);
         if (mins < 1 || mins > ADMIN_MAX_MT_MINUTES)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "Durasi countdown maintenance harus 1 hingga 60 menit (atau 'cancel').");
+            Hud_Notify(playerid, "error", "Jadwal Maintenance", "Durasi countdown maintenance harus 1 hingga 60 menit (atau 'cancel').", 4500);
             return 1;
         }
     }
@@ -972,30 +972,30 @@ CMD:setbankmoney(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_MONEY_ADJUST))
     {
         Admin_LogAuthDenied(playerid, "cmd:setbankmoney");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /setbankmoney khusus Owner terautentikasi (users.role = 5). RCON polos tidak diizinkan.");
+        Hud_Notify(playerid, "error", "Set Bank Money", "Perintah /setbankmoney khusus Owner terautentikasi (users.role = 5). RCON polos tidak diizinkan.", 4500);
         return 1;
     }
 
     new targetid, amount, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "uds[121]", targetid, amount, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /setbankmoney [id/nama] [jumlah 0..50000000] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/setbankmoney [id/nama] [jumlah 0..50000000] [alasan min 10 karakter]", 4500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Set Bank Money", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
     if (amount < 0 || amount > ADMIN_MAX_SETMONEY_CAP)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Batas nominal /setbankmoney per aksi adalah $0 hingga $50.000.000.");
+        Hud_Notify(playerid, "error", "Set Bank Money", "Batas nominal /setbankmoney per aksi adalah $0 hingga $50.000.000.", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Set Bank Money", "Alasan wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "setbankmoney")) return 1;
@@ -1031,7 +1031,7 @@ public OnAdminDemoteOfflineLoaded(adminid, seq, const username[], const reason[]
     if (!IsPlayerConnected(adminid) || gAdminState[adminid][asSessionSeq] != seq) return 1;
     if (cache_num_rows() <= 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Akun pengguna tidak ditemukan di database.");
+        Hud_Notify(adminid, "error", "Demosi Offline", "Akun pengguna tidak ditemukan di database.", 4000);
         return 1;
     }
 
@@ -1042,18 +1042,18 @@ public OnAdminDemoteOfflineLoaded(adminid, seq, const username[], const reason[]
 
     if (targetUserId == gPlayer[adminid][pUserId])
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Anda tidak dapat mendemosi akun Anda sendiri.");
+        Hud_Notify(adminid, "error", "Demosi Offline", "Anda tidak dapat mendemosi akun Anda sendiri.", 4000);
         return 1;
     }
     if (targetRole <= 0)
     {
-        SendClientMessage(adminid, COLOR_INFO, "[ADMIN] Akun tersebut sudah berstatus Pemain (Level 0).");
+        Hud_Notify(adminid, "info", "Demosi Offline", "Akun tersebut sudah berstatus Pemain (Level 0).", 4000);
         return 1;
     }
     if (targetRole >= ADMIN_MAX_LEVEL)
     {
         Admin_LogAuthDenied(adminid, "demote_offline_owner");
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Tidak dapat mendemosi akun Owner (Level 5) dari dalam game.");
+        Hud_Notify(adminid, "error", "Demosi Offline", "Tidak dapat mendemosi akun Owner (Level 5) dari dalam game.", 4500);
         return 1;
     }
 
@@ -1082,9 +1082,9 @@ public OnAdminDemoteOfflineLoaded(adminid, seq, const username[], const reason[]
     Db_AuditLog("admin", "demote_offline", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         targetUserId, 0, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Akun %s (sebelumnya Lv %d) berhasil didemosi ke Level 0 (Pemain).",
+    format(msg, sizeof(msg), "Akun %s (sebelumnya Lv %d) berhasil didemosi ke Level 0 (Pemain).",
         dbUsername, targetRole);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    Hud_Notify(adminid, "success", "Demosi Offline", msg, 4500);
     return 1;
 }
 
@@ -1094,20 +1094,20 @@ CMD:aresign(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_SET_ADMIN))
     {
         Admin_LogAuthDenied(playerid, "cmd:aresign");
-        SendClientMessage(playerid, COLOR_ERROR, "Demosi admin offline (/aresign) khusus Owner terautentikasi (users.role = 5).");
+        Hud_Notify(playerid, "error", "Demosi Offline", "Demosi admin offline (/aresign) khusus Owner terautentikasi (users.role = 5).", 4500);
         return 1;
     }
 
     new username[32], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[32]s[121]", username, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /aresign [username_akun] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/aresign [username_akun] [alasan min 10 karakter]", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Demosi Offline", "Alasan wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "aresign")) return 1;

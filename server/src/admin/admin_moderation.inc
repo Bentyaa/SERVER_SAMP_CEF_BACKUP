@@ -453,7 +453,7 @@ stock bool:AdminMod_DoUnjail(adminid, targetid, const rawReason[], bool:fromPane
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
     format(msg, sizeof(msg), "%s dibebaskan dari penjara admin.", targetName);
-    if (!fromPanel) Hud_Notify(adminid, "success", "Unjail", msg, 4000);
+    Hud_Notify(adminid, "success", "Unjail", msg, 4000);
     Hud_Notify(targetid, "success", "Bebas Penjara", "Anda dibebaskan lebih awal dari penjara admin.", 4500);
     if (fromPanel) AdminPanel_SendFeedback(adminid, true, msg);
     return true;
@@ -589,7 +589,7 @@ stock bool:AdminMod_DoUnmute(adminid, targetid, const rawReason[], bool:fromPane
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
     format(msg, sizeof(msg), "Pembisuan %s telah dicabut.", targetName);
-    if (!fromPanel) Hud_Notify(adminid, "success", "Unmute", msg, 4000);
+    Hud_Notify(adminid, "success", "Unmute", msg, 4000);
     Hud_Notify(targetid, "success", "Mute Dicabut", "Pembisuan chat Anda telah dicabut oleh admin.", 4500);
     if (fromPanel) AdminPanel_SendFeedback(adminid, true, msg);
     return true;
@@ -603,19 +603,20 @@ stock bool:AdminMod_BeginUnbanById(adminid, banId, const rawReason[], bool:fromP
     if (!Admin_HasActionPerm(adminid, ACT_UNBAN_OWN))
     {
         Admin_LogAuthDenied(adminid, "unban");
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin unban (min. Moderator / Level 2).");
+        Hud_Notify(adminid, "error", "Unban", "Anda tidak memiliki izin unban (min. Moderator / Level 2).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Izin unban minimal Moderator (Level 2+).");
         return false;
     }
     if (banId <= 0 || !Db_IsConnected())
     {
+        Hud_Notify(adminid, "error", "Unban", "ID ban tidak valid atau database offline.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "ID ban tidak valid atau database offline.");
         return false;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan unban wajib diisi minimal 10 karakter.");
+        Hud_Notify(adminid, "error", "Unban", "Alasan unban wajib diisi minimal 10 karakter.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Alasan unban wajib diisi minimal 10 karakter.");
         return false;
     }
@@ -639,23 +640,23 @@ stock bool:AdminMod_BeginUnbanByUsername(adminid, const username[], const rawRea
     if (!Admin_HasActionPerm(adminid, ACT_UNBAN_OWN))
     {
         Admin_LogAuthDenied(adminid, "cmd:unban");
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin unban (min. Moderator / Level 2).");
+        Hud_Notify(adminid, "error", "Unban", "Anda tidak memiliki izin unban (min. Moderator / Level 2).", 4000);
         return false;
     }
     if (!Db_IsConnected())
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Database tidak aktif.");
+        Hud_Notify(adminid, "error", "Unban", "Database tidak aktif.", 4000);
         return false;
     }
     new cleanUser[32], cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_SanitizeText(username, cleanUser, sizeof(cleanUser), 2, 24))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Nama akun tidak valid.");
+        Hud_Notify(adminid, "error", "Unban", "Nama akun tidak valid.", 4000);
         return false;
     }
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan unban wajib diisi minimal 10 karakter.");
+        Hud_Notify(adminid, "error", "Unban", "Alasan unban wajib diisi minimal 10 karakter.", 4000);
         return false;
     }
     if (!Admin_CheckRateLimit(adminid, ADMIN_RL_BAN, "unban"))
@@ -680,7 +681,7 @@ public OnAdminUnbanLookup(adminid, seq, bool:fromPanel, const reason[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Data ban aktif yang dimaksud tidak ditemukan.");
+        Hud_Notify(adminid, "error", "Unban", "Data ban aktif yang dimaksud tidak ditemukan.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Data ban aktif tidak ditemukan.");
         return 1;
     }
@@ -696,7 +697,7 @@ public OnAdminUnbanLookup(adminid, seq, bool:fromPanel, const reason[])
 
     if (active == 0)
     {
-        SendClientMessage(adminid, COLOR_INFO, "[ADMIN] Ban tersebut sudah dicabut sebelumnya.");
+        Hud_Notify(adminid, "info", "Unban", "Ban tersebut sudah dicabut sebelumnya.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Ban tersebut sudah dicabut sebelumnya.");
         return 1;
     }
@@ -709,7 +710,7 @@ public OnAdminUnbanLookup(adminid, seq, bool:fromPanel, const reason[])
         if (!isOwn && !isLowerIssuer)
         {
             Admin_LogAuthDenied(adminid, "unban_other_admin");
-            SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Moderator (Lv 2) hanya dapat mencabut ban milik sendiri. Pencabutan ban staf lain butuh Senior Admin (Lv 3+).");
+            Hud_Notify(adminid, "error", "Unban", "Moderator (Lv 2) hanya dapat mencabut ban milik sendiri. Ban staf lain butuh Senior Admin (Lv 3+).", 5000);
             if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Mencabut ban buatan admin lain membutuhkan Senior Admin (Level 3+).");
             return 1;
         }
@@ -731,8 +732,8 @@ public OnAdminUnbanLookup(adminid, seq, bool:fromPanel, const reason[])
         banId, uname, adminName, reason);
     Db_AuditLog("admin", "unban", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, 0, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Ban #%d (%s) berhasil dicabut (soft-revoke).", banId, uname);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Ban #%d (%s) berhasil dicabut (soft-revoke).", banId, uname);
+    Hud_Notify(adminid, "success", "Unban", msg, 4500);
     if (fromPanel) AdminPanel_SendFeedback(adminid, true, msg);
     return 1;
 }
@@ -742,19 +743,20 @@ stock bool:AdminMod_BeginUnwarn(adminid, warnId, const rawReason[], bool:fromPan
     if (!Admin_HasActionPerm(adminid, ACT_UNWARN))
     {
         Admin_LogAuthDenied(adminid, "unwarn");
-        SendClientMessage(adminid, COLOR_ERROR, "Anda tidak memiliki izin unwarn (min. Moderator / Level 2).");
+        Hud_Notify(adminid, "error", "Unwarn", "Anda tidak memiliki izin unwarn (min. Moderator / Level 2).", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Izin unwarn minimal Moderator (Level 2+).");
         return false;
     }
     if (warnId <= 0 || !Db_IsConnected())
     {
+        Hud_Notify(adminid, "error", "Unwarn", "ID warn tidak valid atau database offline.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "ID warn tidak valid atau database offline.");
         return false;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Alasan pencabutan warn wajib diisi minimal 10 karakter.");
+        Hud_Notify(adminid, "error", "Unwarn", "Alasan pencabutan warn wajib diisi minimal 10 karakter.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Alasan unwarn wajib diisi minimal 10 karakter.");
         return false;
     }
@@ -779,7 +781,7 @@ public OnAdminUnwarnLookup(adminid, seq, bool:fromPanel, const reason[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] ID peringatan tidak ditemukan.");
+        Hud_Notify(adminid, "error", "Unwarn", "ID peringatan tidak ditemukan.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "ID peringatan tidak ditemukan.");
         return 1;
     }
@@ -792,7 +794,7 @@ public OnAdminUnwarnLookup(adminid, seq, bool:fromPanel, const reason[])
 
     if (active == 0)
     {
-        SendClientMessage(adminid, COLOR_INFO, "[ADMIN] Peringatan tersebut sudah dicabut sebelumnya.");
+        Hud_Notify(adminid, "info", "Unwarn", "Peringatan tersebut sudah dicabut sebelumnya.", 4000);
         if (fromPanel) AdminPanel_SendFeedback(adminid, false, "Peringatan tersebut sudah dicabut sebelumnya.");
         return 1;
     }
@@ -823,8 +825,8 @@ public OnAdminUnwarnLookup(adminid, seq, bool:fromPanel, const reason[])
         warnId, targetUserId, adminName, reason);
     Db_AuditLog("admin", "unwarn", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Peringatan #%d berhasil dicabut (soft-revoke).", warnId);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Peringatan #%d berhasil dicabut (soft-revoke).", warnId);
+    Hud_Notify(adminid, "success", "Unwarn", msg, 4500);
     if (fromPanel) AdminPanel_SendFeedback(adminid, true, msg);
     return 1;
 }
@@ -861,11 +863,11 @@ public AdminMod_ExecuteClearWarnsNow(adminid, targetid, targetUserId, targetChar
         targetName, targetUserId, adminName, reason);
     Db_AuditLog("admin", "clearwarn", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Seluruh peringatan aktif milik %s telah dibersihkan (soft-revoke).", targetName);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Seluruh peringatan aktif milik %s telah dibersihkan (soft-revoke).", targetName);
+    Hud_Notify(adminid, "success", "Clear Warn", msg, 4500);
     if (targetid != INVALID_PLAYER_ID && IsPlayerConnected(targetid))
     {
-        SendClientMessage(targetid, COLOR_INFO, "[ADMIN] Seluruh peringatan aktif pada akun Anda telah dibersihkan oleh Head Admin.");
+        Hud_Notify(targetid, "info", "Clear Warn", "Seluruh peringatan aktif pada akun Anda telah dibersihkan oleh Head Admin.", 5000);
     }
     return 1;
 }
@@ -895,7 +897,7 @@ public OnAdminOfflineBanLookup(adminid, seq, durationMinutes, const reason[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Akun tidak ditemukan di database.");
+        Hud_Notify(adminid, "error", "Offline Ban", "Akun tidak ditemukan di database.", 4000);
         return 1;
     }
 
@@ -912,7 +914,7 @@ public OnAdminOfflineBanLookup(adminid, seq, durationMinutes, const reason[])
         format(summary, sizeof(summary), "Hierarki offline ditolak pada 'oban': %s (Lv %d) mencoba ban akun %s (Lv %d)",
             gPlayer[adminid][pAccountName], Admin_GetLevel(adminid), uname, targetRole);
         Db_AuditLog("admin_sec", "hierarchy_denied", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, 0, summary);
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Tidak dapat memblokir akun sendiri atau staf dengan level setara/lebih tinggi.");
+        Hud_Notify(adminid, "error", "Offline Ban", "Tidak dapat memblokir akun sendiri atau staf dengan level setara/lebih tinggi.", 4500);
         return 1;
     }
 
@@ -939,8 +941,8 @@ public OnAdminOfflineBanLookup(adminid, seq, durationMinutes, const reason[])
     format(summary, sizeof(summary), "Offline Ban akun '%s' (%s) oleh %s — Alasan: %s", uname, durLabel, adminName, reason);
     Db_AuditLog("admin", "oban", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, 0, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Akun %s diblokir secara offline (%s). Alasan: %s", uname, durLabel, reason);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Akun %s diblokir secara offline (%s). Alasan: %s", uname, durLabel, reason);
+    Hud_Notify(adminid, "success", "Offline Ban", msg, 5000);
 
     // Jika akun ternyata sedang online saat oban, segera keluarkan
     for (new idx = 0; idx < gConnectedCount; idx++)
@@ -948,7 +950,7 @@ public OnAdminOfflineBanLookup(adminid, seq, durationMinutes, const reason[])
         new p = gConnectedPlayers[idx];
         if (IsPlayerConnected(p) && gPlayer[p][pUserId] == targetUserId)
         {
-            SendClientMessage(p, COLOR_ERROR, "[BAN] Akun Anda baru saja diblokir oleh admin.");
+            Hud_Notify(p, "danger", "Ban Admin", "Akun Anda baru saja diblokir oleh admin.", 5000);
             Admin_ScheduleKick(p);
         }
     }
@@ -986,8 +988,8 @@ public AdminMod_ExecuteBanIpNow(adminid, const ipAddr[], durationMinutes, const 
     format(summary, sizeof(summary), "Ban IP (%s) oleh %s — Alasan: %s", durLabel, adminName, reason);
     Db_AuditLog("admin_sec", "banip", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], 0, 0, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Blokir IP (%s) aktif. Gunakan /unbanip jika terjadi false positive jaringan bersama.", durLabel);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Blokir IP (%s) aktif. Gunakan /unbanip jika terjadi false positive jaringan bersama.", durLabel);
+    Hud_Notify(adminid, "success", "Ban IP", msg, 5000);
     return 1;
 }
 
@@ -1009,7 +1011,7 @@ public AdminMod_ExecuteUnbanIpNow(adminid, const ipAddr[], const reason[])
     new summary[224];
     format(summary, sizeof(summary), "Unban IP (soft-revoke) oleh %s — Alasan: %s", adminName, reason);
     Db_AuditLog("admin_sec", "unbanip", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], 0, 0, summary);
-    SendClientMessage(adminid, COLOR_SUCCESS, "[ADMIN] Blokir IP terkait telah dicabut (soft-revoke).");
+    Hud_Notify(adminid, "success", "Unban IP", "Blokir IP terkait telah dicabut (soft-revoke).", 4500);
     return 1;
 }
 
@@ -1021,7 +1023,7 @@ public OnAdminOfflineWarnLookup(adminid, seq, const reason[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Akun tujuan tidak ditemukan di database.");
+        Hud_Notify(adminid, "error", "Offline Warn", "Akun tujuan tidak ditemukan di database.", 4000);
         return 1;
     }
 
@@ -1038,7 +1040,7 @@ public OnAdminOfflineWarnLookup(adminid, seq, const reason[])
         format(summary, sizeof(summary), "Hierarki offline ditolak pada 'owarn': %s (Lv %d) mencoba warn akun %s (Lv %d)",
             gPlayer[adminid][pAccountName], Admin_GetLevel(adminid), uname, targetRole);
         Db_AuditLog("admin_sec", "hierarchy_denied", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, 0, summary);
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Tidak dapat memberi warn ke akun sendiri atau staf setara/lebih tinggi.");
+        Hud_Notify(adminid, "error", "Offline Warn", "Tidak dapat memberi warn ke akun sendiri atau staf setara/lebih tinggi.", 4500);
         return 1;
     }
 
@@ -1054,8 +1056,8 @@ public OnAdminOfflineWarnLookup(adminid, seq, const reason[])
     format(summary, sizeof(summary), "Offline Warn akun '%s' oleh %s — Alasan: %s", uname, adminName, reason);
     Db_AuditLog("admin", "owarn", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, 0, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Peringatan offline dicatat untuk akun %s.", uname);
-    SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Peringatan offline dicatat untuk akun %s.", uname);
+    Hud_Notify(adminid, "success", "Offline Warn", msg, 4500);
     return 1;
 }
 
@@ -1337,7 +1339,7 @@ CMD:ajail(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_PLAYERS))
     {
         Admin_LogAuthDenied(playerid, "cmd:ajail");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Daftar Jail", "Anda tidak memiliki izin (min. Helper / Level 1).", 4000);
         return 1;
     }
     new count = 0;
@@ -1407,7 +1409,7 @@ CMD:unban(playerid, const params[])
     new targetToken[32], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[32]s[121]", targetToken, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /unban [id_ban|username] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/unban [id_ban|username] [alasan min 10 karakter]", 4500);
         return 1;
     }
     new bool:allDigits = true;
@@ -1431,32 +1433,32 @@ CMD:oban(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_BAN_14D))
     {
         Admin_LogAuthDenied(playerid, "cmd:oban");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin offline ban (min. Senior Admin / Level 3).");
+        Hud_Notify(playerid, "error", "Offline Ban", "Anda tidak memiliki izin offline ban (min. Senior Admin / Level 3).", 4000);
         return 1;
     }
     new uname[25], durToken[32], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[25]s[32]s[121]", uname, durToken, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /oban [username] [2jam|1hari|1minggu|2minggu|permanen] [alasan min 10 kar]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/oban [username] [2jam|1hari|1minggu|2minggu|permanen] [alasan min 10 kar]", 5000);
         return 1;
     }
     new minutes = 0, durLabel[32];
     if (!Admin_ParseBanDuration(durToken, minutes, durLabel, sizeof(durLabel)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Format durasi tidak valid. Contoh: 1hari, 2hari, 1minggu, 2minggu, permanen.");
+        Hud_Notify(playerid, "error", "Offline Ban", "Format durasi tidak valid. Contoh: 1hari, 2hari, 1minggu, 2minggu, permanen.", 4500);
         return 1;
     }
     new E_ADMIN_ACTION:reqAct = (minutes == 0 || minutes > ADMIN_BAN_MAX_MIN_LV3) ? ACT_BAN_PERM : ACT_BAN_14D;
     if (!Admin_HasActionPerm(playerid, reqAct))
     {
         Admin_LogAuthDenied(playerid, "cmd:oban_duration");
-        SendClientMessage(playerid, COLOR_ERROR, "Offline ban permanen atau > 14 hari khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Offline Ban", "Offline ban permanen atau > 14 hari khusus Head Admin (Level 4+).", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan oban wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Offline Ban", "Alasan oban wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_BAN, "oban"))
@@ -1486,25 +1488,25 @@ CMD:banip(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_BAN_PERM))
     {
         Admin_LogAuthDenied(playerid, "cmd:banip");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /banip khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Ban IP", "Perintah /banip khusus Head Admin (Level 4+).", 4000);
         return 1;
     }
     new ipAddr[46], durToken[32], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[46]s[32]s[121]", ipAddr, durToken, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /banip [alamat_ip] [2jam|1hari|1minggu|permanen] [alasan min 10 kar]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/banip [alamat_ip] [2jam|1hari|1minggu|permanen] [alasan min 10 kar]", 5000);
         return 1;
     }
     new minutes = 0, durLabel[32];
     if (!Admin_ParseBanDuration(durToken, minutes, durLabel, sizeof(durLabel)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Format durasi tidak valid.");
+        Hud_Notify(playerid, "error", "Ban IP", "Format durasi tidak valid.", 4000);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan /banip wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Ban IP", "Alasan /banip wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_BAN, "banip"))
@@ -1526,19 +1528,19 @@ CMD:unbanip(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_BAN_PERM))
     {
         Admin_LogAuthDenied(playerid, "cmd:unbanip");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /unbanip khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Unban IP", "Perintah /unbanip khusus Head Admin (Level 4+).", 4000);
         return 1;
     }
     new ipAddr[46], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[46]s[121]", ipAddr, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /unbanip [alamat_ip] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/unbanip [alamat_ip] [alasan min 10 karakter]", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan /unbanip wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Unban IP", "Alasan /unbanip wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_BAN, "unbanip"))
@@ -1554,19 +1556,19 @@ CMD:owarn(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_UNWARN))
     {
         Admin_LogAuthDenied(playerid, "cmd:owarn");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin offline warn (min. Moderator / Level 2).");
+        Hud_Notify(playerid, "error", "Offline Warn", "Anda tidak memiliki izin offline warn (min. Moderator / Level 2).", 4000);
         return 1;
     }
     new uname[25], rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "s[25]s[121]", uname, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /owarn [username] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/owarn [username] [alasan min 10 karakter]", 4500);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan owarn wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Offline Warn", "Alasan owarn wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "owarn") || !Db_IsConnected())
@@ -1585,7 +1587,7 @@ CMD:unwarn(playerid, const params[])
     new warnId, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "is[121]", warnId, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /unwarn [id_warn] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/unwarn [id_warn] [alasan min 10 karakter]", 4500);
         return 1;
     }
     AdminMod_BeginUnwarn(playerid, warnId, rawReason, false);
@@ -1597,18 +1599,18 @@ CMD:awarn(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_HISTORY))
     {
         Admin_LogAuthDenied(playerid, "cmd:awarn");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin melihat daftar warn (min. Helper / Level 1).");
+        Hud_Notify(playerid, "error", "Daftar Warn", "Anda tidak memiliki izin melihat daftar warn (min. Helper / Level 1).", 4000);
         return 1;
     }
     new targetid;
     if (sscanf(params, "u", targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /awarn [id/nama]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/awarn [id/nama]", 3500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || gPlayer[targetid][pUserId] <= 0 || !Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum login akun DB.");
+        Hud_Notify(playerid, "error", "Daftar Warn", "Target tidak ditemukan atau belum login akun DB.", 4000);
         return 1;
     }
     new rpName[MAX_PLAYER_NAME + 1], q[256];
@@ -1655,24 +1657,24 @@ CMD:clearwarn(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_CLEAR_WARN_TOOLS))
     {
         Admin_LogAuthDenied(playerid, "cmd:clearwarn");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /clearwarn khusus Head Admin (Level 4+).");
+        Hud_Notify(playerid, "error", "Clear Warn", "Perintah /clearwarn khusus Head Admin (Level 4+).", 4000);
         return 1;
     }
     new targetid, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "us[121]", targetid, rawReason))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /clearwarn [id/nama] [alasan min 10 karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/clearwarn [id/nama] [alasan min 10 karakter]", 4500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || gPlayer[targetid][pUserId] <= 0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum login akun DB.");
+        Hud_Notify(playerid, "error", "Clear Warn", "Target tidak ditemukan atau belum login akun DB.", 4000);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];
     if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Alasan /clearwarn wajib diisi minimal 10 karakter.");
+        Hud_Notify(playerid, "error", "Clear Warn", "Alasan /clearwarn wajib diisi minimal 10 karakter.", 4500);
         return 1;
     }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "clearwarn"))
@@ -1698,18 +1700,18 @@ CMD:getip(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS))
     {
         Admin_LogAuthDenied(playerid, "cmd:getip");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /getip khusus Owner terautentikasi (users.role = 5). RCON polos tidak diizinkan.");
+        Hud_Notify(playerid, "error", "Get IP", "Perintah /getip khusus Owner terautentikasi (users.role = 5). RCON polos tidak diizinkan.", 4500);
         return 1;
     }
     new targetid;
     if (sscanf(params, "u", targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /getip [id/nama]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/getip [id/nama]", 3500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan.");
+        Hud_Notify(playerid, "error", "Get IP", "Target tidak ditemukan.", 4000);
         return 1;
     }
     new ip[46], rpName[MAX_PLAYER_NAME + 1], msg[192], summary[192];
@@ -1733,18 +1735,18 @@ CMD:aka(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS))
     {
         Admin_LogAuthDenied(playerid, "cmd:aka");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /aka khusus Owner terautentikasi (users.role = 5).");
+        Hud_Notify(playerid, "error", "Cek Akun Terkait", "Perintah /aka khusus Owner terautentikasi (users.role = 5).", 4000);
         return 1;
     }
     new targetid;
     if (sscanf(params, "u", targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /aka [id/nama]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/aka [id/nama]", 3500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau database offline.");
+        Hud_Notify(playerid, "error", "Cek Akun Terkait", "Target tidak ditemukan atau database offline.", 4000);
         return 1;
     }
 
@@ -1767,18 +1769,18 @@ CMD:akaip(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS))
     {
         Admin_LogAuthDenied(playerid, "cmd:akaip");
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah /akaip khusus Owner terautentikasi (users.role = 5).");
+        Hud_Notify(playerid, "error", "Cek IP Terkait", "Perintah /akaip khusus Owner terautentikasi (users.role = 5).", 4000);
         return 1;
     }
     new ipAddr[46];
     if (sscanf(params, "s[46]", ipAddr))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /akaip [alamat_ip]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/akaip [alamat_ip]", 3500);
         return 1;
     }
     if (!Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Database offline.");
+        Hud_Notify(playerid, "error", "Cek IP Terkait", "Database offline.", 4000);
         return 1;
     }
 
@@ -1825,13 +1827,13 @@ CMD:checkakun(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_BANS))
     {
         Admin_LogAuthDenied(playerid, "cmd:checkakun");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Moderator / Level 2).");
+        Hud_Notify(playerid, "error", "Cek Akun", "Anda tidak memiliki izin (min. Moderator / Level 2).", 4000);
         return 1;
     }
     new uname[25];
     if (sscanf(params, "s[25]", uname))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /checkakun [username]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/checkakun [username]", 3500);
         return 1;
     }
     if (!Db_IsConnected()) return 1;
@@ -1856,7 +1858,7 @@ public OnAdminCheckAkunLoaded(adminid, seq, const username[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Akun tidak ditemukan.");
+        Hud_Notify(adminid, "error", "Cek Akun", "Akun tidak ditemukan.", 4000);
         return 1;
     }
     new uid = 0, role = 0, chars = 0, warns = 0, bans = 0;
@@ -1879,13 +1881,13 @@ CMD:ostats(playerid, const params[])
     if (!Admin_HasActionPerm(playerid, ACT_VIEW_BANS))
     {
         Admin_LogAuthDenied(playerid, "cmd:ostats");
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Moderator / Level 2).");
+        Hud_Notify(playerid, "error", "Statistik Offline", "Anda tidak memiliki izin (min. Moderator / Level 2).", 4000);
         return 1;
     }
     new cname[25];
     if (sscanf(params, "s[25]", cname))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /ostats [Nama_Karakter]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/ostats [Nama_Karakter]", 3500);
         return 1;
     }
     if (!Db_IsConnected()) return 1;
@@ -1909,7 +1911,7 @@ public OnAdminOstatsLoaded(adminid, seq, const charName[])
     }
     if (cache_num_rows() == 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Karakter tidak ditemukan.");
+        Hud_Notify(adminid, "error", "Statistik Offline", "Karakter tidak ditemukan.", 4000);
         return 1;
     }
     new cid = 0, lvl = 0, cash = 0, bank = 0, psec = 0, jmin = 0, mmin = 0;

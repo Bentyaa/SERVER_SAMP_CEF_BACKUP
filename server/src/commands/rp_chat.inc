@@ -233,7 +233,7 @@ CMD:stats(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Statistik", "Anda harus masuk ke kota terlebih dahulu.", 3500);
         return 1;
     }
 

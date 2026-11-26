@@ -46,10 +46,7 @@ forward OnAdminLogsListLoaded(playerid, seq, page);
 
 static stock AdminPanel_Reply(playerid, bool:fromPanel, bool:ok, const message[])
 {
-    if (!fromPanel)
-    {
-        Hud_Notify(playerid, ok ? "success" : "error", ok ? "Admin" : "Peringatan", message, 4000);
-    }
+    Hud_Notify(playerid, ok ? "success" : "error", ok ? "Admin" : "Peringatan", message, 4000);
     if (fromPanel || gPlayer[playerid][pAdminPanelOpen])
     {
         AdminPanel_SendFeedback(playerid, ok, message);
@@ -1027,6 +1024,7 @@ static stock bool:Admin_DoPanelDm(adminid, targetid, const rawMsg[])
     Db_AuditLog("admin", "admin_dm", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId],
         gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
 
+    Hud_Notify(adminid, "info", "Admin DM Terkirim", "Admin DM berhasil dikirim ke banner atas-tengah target.", 4000);
     AdminPanel_SendFeedback(adminid, true, "Admin DM berhasil dikirim ke banner atas-tengah target.");
     return true;
 }
@@ -1161,6 +1159,8 @@ public OnCefAdminToggleDuty(playerid, browserid)
     Admin_SetDuty(playerid, nextState, false);
     AdminPanel_SendInit(playerid);
     AdminPanel_SendPlayers(playerid);
+    Hud_Notify(playerid, nextState ? "success" : "info", "Admin Duty",
+        nextState ? "Anda sekarang berstatus ON DUTY." : "Anda sekarang berstatus OFF DUTY (Roleplaying).", 4000);
     AdminPanel_SendFeedback(playerid, true, nextState ? "Status Anda sekarang ON DUTY." : "Status Anda sekarang OFF DUTY.");
     return 1;
 }

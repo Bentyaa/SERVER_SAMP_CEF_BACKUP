@@ -222,9 +222,9 @@ public OnPlayerSpawn(playerid)
         {
             AdminMod_ApplyJailPosition(playerid);
             new jMsg[192];
-            format(jMsg, sizeof(jMsg), "[JAIL] Anda masih menjalani hukuman penjara admin (sisa %d menit %d detik). Alasan: %s",
+            format(jMsg, sizeof(jMsg), "Anda masih menjalani hukuman penjara admin (sisa %d menit %d detik). Alasan: %s",
                 gAdminState[playerid][asJailRemSec] / 60, gAdminState[playerid][asJailRemSec] % 60, gAdminState[playerid][asJailReason]);
-            SendClientMessage(playerid, COLOR_WARNING, jMsg);
+            Hud_Notify(playerid, "warning", "Penjara Admin", jMsg, 6000);
         }
     }
 

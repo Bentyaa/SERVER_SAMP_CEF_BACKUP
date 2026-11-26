@@ -511,7 +511,7 @@ public Admin_OnLevelChanged(playerid, oldLevel, newLevel)
         AdminPanel_ForceClose(playerid, "Akses admin Anda telah dicabut; panel ditutup otomatis.");
         if (oldLevel >= 1)
         {
-            SendClientMessage(playerid, COLOR_WARNING, "[ADMIN] Akses admin Anda telah dicabut. Mode tugas dimatikan.");
+            Hud_Notify(playerid, "warning", "Akses Admin", "Akses admin Anda telah dicabut. Mode tugas dimatikan.", 5000);
         }
     }
     else if (newLevel != oldLevel)
@@ -553,7 +553,7 @@ public Admin_OnPlayerKnockdown(playerid)
     if (gAdminState[playerid][asDuty])
     {
         Admin_SetDuty(playerid, false, true);
-        SendClientMessage(playerid, COLOR_WARNING, "[ADMIN] Mode On Duty dimatikan otomatis karena Anda pingsan.");
+        Hud_Notify(playerid, "warning", "Admin Duty", "Mode On Duty dimatikan otomatis karena Anda pingsan.", 4500);
     }
     return 1;
 }
@@ -634,12 +634,12 @@ stock bool:Admin_BeginDbRoleVerify(playerid, E_ADMIN_ACTION:action, E_ADMIN_PEND
 {
     if (!Db_IsConnected() || !gPlayer[playerid][pAccountAuthed] || gPlayer[playerid][pUserId] <= 0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Verifikasi akun database diperlukan untuk aksi ini.");
+        Hud_Notify(playerid, "error", "Verifikasi Admin", "Verifikasi akun database diperlukan untuk aksi ini.", 4500);
         return false;
     }
     if (gAdminState[playerid][asDbVerifyBusy])
     {
-        SendClientMessage(playerid, COLOR_WARNING, "[ADMIN] Verifikasi izin aksi sebelumnya masih diproses. Tunggu sesaat.");
+        Hud_Notify(playerid, "warning", "Verifikasi Admin", "Verifikasi izin aksi sebelumnya masih diproses. Tunggu sesaat.", 4000);
         return false;
     }
 
@@ -701,7 +701,7 @@ public OnAdminDbRoleChecked(playerid, seq)
         format(summary, sizeof(summary), "Re-check DB gagal untuk aksi %d: akun %s cache Lv %d namun DB Lv %d (butuh Lv %d)",
             _:action, gPlayer[playerid][pAccountName], oldRole, dbRole, requiredLvl);
         Db_AuditLog("admin_sec", "db_role_mismatch", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], targetUserId, targetCharId, summary);
-        SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Izin Anda di database telah berubah. Aksi dibatalkan.");
+        Hud_Notify(playerid, "error", "Verifikasi Admin", "Izin Anda di database telah berubah. Aksi dibatalkan.", 4500);
         AdminPanel_SendFeedback(playerid, false, "Izin Anda di database telah berubah. Aksi dibatalkan.");
         return 1;
     }
@@ -743,7 +743,7 @@ public OnAdminDbRoleChecked(playerid, seq)
         || gPlayer[targetid][pUserId] != targetUserId
         || (targetCharId > 0 && gPlayer[targetid][pCharId] != targetCharId))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Target telah keluar atau berganti sesi. Aksi dibatalkan demi keamanan.");
+        Hud_Notify(playerid, "error", "Admin", "Target telah keluar atau berganti sesi. Aksi dibatalkan demi keamanan.", 4500);
         AdminPanel_SendFeedback(playerid, false, "Target telah keluar atau berganti sesi. Aksi dibatalkan.");
         return 1;
     }
@@ -754,7 +754,7 @@ public OnAdminDbRoleChecked(playerid, seq)
         if (!Admin_CanActOn(playerid, targetid, false))
         {
             Admin_LogHierarchyDenied(playerid, targetid, "db_verified_action");
-            SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Tidak dapat menindak admin dengan level setara atau lebih tinggi.");
+            Hud_Notify(playerid, "error", "Admin", "Tidak dapat menindak admin dengan level setara atau lebih tinggi.", 4500);
             AdminPanel_SendFeedback(playerid, false, "Tidak dapat menindak admin dengan level setara atau lebih tinggi.");
             return 1;
         }

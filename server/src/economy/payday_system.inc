@@ -114,7 +114,6 @@ public OnEconPaydayAccrueDone(charId, origPlayerId, seq, reward, forcedByAdmin, 
         new msg[144];
         format(msg, sizeof(msg), "Gaji +$%d siap diklaim di ATM (/atm). Total terkumpul: $%d.", reward, pacc);
         Hud_SendToast(livePid, "gold", "Payday Tersedia", msg, 5000);
-        SendClientMessage(livePid, COLOR_SUCCESS, "[PAYDAY] Gaji payday Anda telah masuk ke tabungan payday. Kunjungi ATM terdekat (/atm) untuk klaim.");
 
         if (gPlayer[livePid][pBankOpen])
         {
@@ -125,9 +124,9 @@ public OnEconPaydayAccrueDone(charId, origPlayerId, seq, reward, forcedByAdmin, 
     if (forcedByAdmin && adminid != INVALID_PLAYER_ID && IsPlayerConnected(adminid))
     {
         new adminMsg[128];
-        format(adminMsg, sizeof(adminMsg), "[ADMIN] Payday +$%d diberikan ke karakter #%d (total siap klaim: $%d).",
+        format(adminMsg, sizeof(adminMsg), "Payday +$%d diberikan ke karakter #%d (total siap klaim: $%d).",
             reward, charId, pacc);
-        SendClientMessage(adminid, COLOR_SUCCESS, adminMsg);
+        Hud_Notify(adminid, "success", "Payday Admin", adminMsg, 4500);
     }
     return 1;
 }
@@ -224,20 +223,20 @@ CMD:payday(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda belum masuk ke dalam kota.");
+        Hud_Notify(playerid, "error", "Payday", "Anda belum masuk ke dalam kota.", 4000);
         return 1;
     }
 
     new est = Payday_ComputeReward(gPlayer[playerid][pBank]);
     new msg[160];
     format(msg, sizeof(msg),
-        "[PAYDAY] Progres: %d/%d menit | Siap klaim: $%d | Estimasi berikutnya: $%d (klaim di ATM via /atm).",
+        "Progres: %d/%d menit | Siap klaim: $%d | Estimasi berikutnya: $%d (klaim via /atm).",
         gEconPlayer[playerid][epPaydayMinutes],
         ECON_PAYDAY_INTERVAL_MIN,
         gEconPlayer[playerid][epPaydayAccrued],
         est
     );
-    SendClientMessage(playerid, COLOR_INFO, msg);
+    Hud_Notify(playerid, "info", "Status Payday", msg, 5500);
     return 1;
 }
 
@@ -246,12 +245,12 @@ CMD:paydaynow(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 4).");
+        Hud_Notify(playerid, "error", "Payday Admin", "Anda tidak memiliki izin (min. Admin level 4).", 4000);
         return 1;
     }
     if (!Econ_DbIsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Koneksi database ekonomi belum aktif.");
+        Hud_Notify(playerid, "error", "Payday Admin", "Koneksi database ekonomi belum aktif.", 4000);
         return 1;
     }
 
@@ -260,13 +259,13 @@ CMD:paydaynow(playerid, const params[])
     {
         if (sscanf(params, "u", targetid))
         {
-            SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /paydaynow [id/nama (opsional)]");
+            Hud_Notify(playerid, "info", "Penggunaan", "/paydaynow [id/nama (opsional)]", 4000);
             return 1;
         }
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(playerid, "error", "Payday Admin", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
 

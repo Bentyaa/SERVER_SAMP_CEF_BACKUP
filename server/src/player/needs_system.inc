@@ -125,7 +125,7 @@ stock Needs_SetKnockdown(playerid, bool:knocked, bool:captureNow = true)
         ApplyAnimation(playerid, "CRACK", "crckdeth2", 4.1, true, false, false, true, 0, SYNC_ALL);
         Needs_StopKnockAnimTimer(playerid);
         gPlayer[playerid][pKnockAnimTimer] = SetTimerEx("OnKnockAnimReinforce", 250, false, "i", playerid);
-        SendClientMessage(playerid, COLOR_ERROR, "[KESEHATAN] Anda pingsan karena kelelahan atau kelaparan! Tunggu 60 detik lalu ketik /bangun.");
+        Hud_Notify(playerid, "danger", "Kesehatan", "Anda pingsan karena kelelahan atau kelaparan! Tunggu 60 detik lalu ketik /bangun.", 6000);
     }
     else
     {
@@ -155,7 +155,7 @@ stock Needs_ProcessPlayerMinute(playerid)
             if (gPlayer[playerid][pKnockdownSec] <= 0)
             {
                 gPlayer[playerid][pKnockdownSec] = 0;
-                SendClientMessage(playerid, COLOR_INFO, "[KESEHATAN] Kesadaran Anda mulai pulih. Gunakan /bangun untuk berdiri kembali.");
+                Hud_Notify(playerid, "info", "Kesehatan", "Kesadaran Anda mulai pulih. Gunakan /bangun untuk berdiri kembali.", 5000);
             }
         }
         return;
@@ -169,7 +169,7 @@ stock Needs_ProcessPlayerMinute(playerid)
     if (gPlayer[playerid][pHunger] <= 15 || gPlayer[playerid][pThirst] <= 15)
     {
         gPlayer[playerid][pStress] = Needs_Clamp(gPlayer[playerid][pStress] + 2, 0, 100);
-        SendClientMessage(playerid, COLOR_WARNING, "[KESEHATAN] Anda merasa sangat lapar atau haus. Segera makan/minum lewat /tas.");
+        Hud_Notify(playerid, "warning", "Kesehatan", "Anda merasa sangat lapar atau haus. Segera makan/minum lewat /tas.", 4500);
     }
     else if (gPlayer[playerid][pHunger] >= 50 && gPlayer[playerid][pThirst] >= 50 && gPlayer[playerid][pStress] > 0)
     {
@@ -199,19 +199,19 @@ CMD:bangun(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda belum masuk ke dalam kota.");
+        Hud_Notify(playerid, "error", "Kesehatan", "Anda belum masuk ke dalam kota.", 4000);
         return 1;
     }
     if (!gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_INFO, "Anda tidak sedang dalam kondisi pingsan.");
+        Hud_Notify(playerid, "info", "Kesehatan", "Anda tidak sedang dalam kondisi pingsan.", 4000);
         return 1;
     }
     if (gPlayer[playerid][pKnockdownSec] > 0)
     {
         new msg[96];
-        format(msg, sizeof(msg), "[KESEHATAN] Anda masih terlalu lemas. Tunggu sekitar %d detik lagi.", gPlayer[playerid][pKnockdownSec]);
-        SendClientMessage(playerid, COLOR_WARNING, msg);
+        format(msg, sizeof(msg), "Anda masih terlalu lemas. Tunggu sekitar %d detik lagi.", gPlayer[playerid][pKnockdownSec]);
+        Hud_Notify(playerid, "warning", "Kesehatan", msg, 4000);
         return 1;
     }
 
@@ -220,6 +220,6 @@ CMD:bangun(playerid, const params[])
     if (gPlayer[playerid][pHunger] < 20) gPlayer[playerid][pHunger] = 20;
     if (gPlayer[playerid][pThirst] < 20) gPlayer[playerid][pThirst] = 20;
     Hud_SyncPlayer(playerid, true);
-    SendClientMessage(playerid, COLOR_SUCCESS, "[KESEHATAN] Anda berhasil bangkit kembali. Segera cari makanan dan minuman.");
+    Hud_Notify(playerid, "success", "Kesehatan", "Anda berhasil bangkit kembali. Segera cari makanan dan minuman.", 4500);
     return 1;
 }

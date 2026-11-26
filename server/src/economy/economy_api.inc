@@ -258,22 +258,22 @@ stock bool:Econ_AdminSetCash(adminid, targetid, newCash, const reason[] = "Admin
 {
     if (!IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return false;
     }
     if (!Econ_DbIsConnected())
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Koneksi database ekonomi tidak aktif.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Koneksi database ekonomi tidak aktif.", 4000);
         return false;
     }
     if (gEconPlayer[targetid][epTxBusy])
     {
-        SendClientMessage(adminid, COLOR_WARNING, "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.");
+        Hud_Notify(adminid, "warning", "Ekonomi Admin", "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.", 4000);
         return false;
     }
     if (newCash < 0 || newCash > ECON_MAX_BALANCE)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Jumlah uang harus antara $0 hingga $1.000.000.000.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Jumlah uang harus antara $0 hingga $1.000.000.000.", 4000);
         return false;
     }
 
@@ -322,22 +322,22 @@ stock bool:Econ_AdminGiveCash(adminid, targetid, delta, const reason[] = "Admin 
 {
     if (!IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return false;
     }
     if (!Econ_DbIsConnected())
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Koneksi database ekonomi tidak aktif.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Koneksi database ekonomi tidak aktif.", 4000);
         return false;
     }
     if (gEconPlayer[targetid][epTxBusy])
     {
-        SendClientMessage(adminid, COLOR_WARNING, "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.");
+        Hud_Notify(adminid, "warning", "Ekonomi Admin", "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.", 4000);
         return false;
     }
     if (delta == 0 || delta < -ECON_MAX_TX_AMOUNT || delta > ECON_MAX_TX_AMOUNT)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Perubahan uang harus antara -$50.000.000 hingga +$50.000.000 (tidak 0).");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Perubahan uang harus antara -$50.000.000 hingga +$50.000.000 (tidak 0).", 4000);
         return false;
     }
 
@@ -386,10 +386,10 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
 {
     if (!Econ_AssertResultSet("OnEconAdminAdjustDone", ECON_RS_ADMIN_ADJUST))
     {
-        Econ_IssueRollback(targetid, targetSeq, actionCode, "[ADMIN] Penyesuaian uang gagal dan telah dibatalkan.");
+        Econ_IssueRollback(targetid, targetSeq, actionCode, "Penyesuaian uang gagal dan telah dibatalkan.");
         if (IsPlayerConnected(adminid) && gEconPlayer[adminid][epSessionSeq] == adminSeq)
         {
-            SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Penyesuaian uang gagal pada database (di-rollback).");
+            Hud_Notify(adminid, "error", "Ekonomi Admin", "Penyesuaian uang gagal pada database (di-rollback).", 4500);
             if (gPlayer[adminid][pAdminPanelOpen])
             {
                 CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 0, "Penyesuaian uang gagal pada database (di-rollback).");
@@ -422,9 +422,9 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
         new msg[144];
         if (ok == 1)
         {
-            format(msg, sizeof(msg), "[ADMIN] Uang tunai karakter #%d diperbarui: $%d -> $%d (selisih $%d).",
+            format(msg, sizeof(msg), "Uang tunai karakter #%d diperbarui: $%d -> $%d (selisih $%d).",
                 targetCharId, oldCash, cash, delta);
-            SendClientMessage(adminid, COLOR_SUCCESS, msg);
+            Hud_Notify(adminid, "success", "Ekonomi Admin", msg, 4500);
             if (gPlayer[adminid][pAdminPanelOpen])
             {
                 CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 1, msg);
@@ -432,8 +432,8 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
         }
         else
         {
-            format(msg, sizeof(msg), "[ADMIN] Tidak ada perubahan saldo tunai (saldo tetap $%d).", cash);
-            SendClientMessage(adminid, COLOR_INFO, msg);
+            format(msg, sizeof(msg), "Tidak ada perubahan saldo tunai (saldo tetap $%d).", cash);
+            Hud_Notify(adminid, "info", "Ekonomi Admin", msg, 4000);
             if (gPlayer[adminid][pAdminPanelOpen])
             {
                 CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 0, msg);
@@ -458,22 +458,22 @@ stock bool:Econ_AdminSetBank(adminid, targetid, newBank, const reason[] = "Admin
 {
     if (!IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return false;
     }
     if (!Econ_DbIsConnected())
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Koneksi database ekonomi tidak aktif.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Koneksi database ekonomi tidak aktif.", 4000);
         return false;
     }
     if (gEconPlayer[targetid][epTxBusy])
     {
-        SendClientMessage(adminid, COLOR_WARNING, "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.");
+        Hud_Notify(adminid, "warning", "Ekonomi Admin", "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.", 4000);
         return false;
     }
     if (newBank < 0 || newBank > ECON_MAX_BALANCE)
     {
-        SendClientMessage(adminid, COLOR_ERROR, "Jumlah saldo bank harus antara $0 hingga $1.000.000.000.");
+        Hud_Notify(adminid, "error", "Ekonomi Admin", "Jumlah saldo bank harus antara $0 hingga $1.000.000.000.", 4000);
         return false;
     }
 
@@ -522,10 +522,14 @@ public OnEconAdminSetBankDone(adminid, adminSeq, targetid, targetSeq, targetChar
 {
     if (!Econ_AssertResultSet("OnEconAdminSetBankDone", ECON_RS_ADMIN_ADJUST))
     {
-        Econ_IssueRollback(targetid, targetSeq, actionCode, "[ADMIN] Penyesuaian saldo bank gagal dan telah dibatalkan.");
+        Econ_IssueRollback(targetid, targetSeq, actionCode, "Penyesuaian saldo bank gagal dan telah dibatalkan.");
         if (IsPlayerConnected(adminid) && gEconPlayer[adminid][epSessionSeq] == adminSeq)
         {
-            SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Penyesuaian saldo bank gagal pada database (di-rollback).");
+            Hud_Notify(adminid, "error", "Ekonomi Admin", "Penyesuaian saldo bank gagal pada database (di-rollback).", 4500);
+            if (gPlayer[adminid][pAdminPanelOpen])
+            {
+                CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 0, "Penyesuaian saldo bank gagal pada database (di-rollback).");
+            }
         }
         return 1;
     }
@@ -554,14 +558,22 @@ public OnEconAdminSetBankDone(adminid, adminSeq, targetid, targetSeq, targetChar
         new msg[144];
         if (ok == 1)
         {
-            format(msg, sizeof(msg), "[ADMIN] Saldo bank karakter #%d diperbarui: $%d -> $%d (selisih $%d).",
+            format(msg, sizeof(msg), "Saldo bank karakter #%d diperbarui: $%d -> $%d (selisih $%d).",
                 targetCharId, oldBank, bank, delta);
-            SendClientMessage(adminid, COLOR_SUCCESS, msg);
+            Hud_Notify(adminid, "success", "Ekonomi Admin", msg, 4500);
+            if (gPlayer[adminid][pAdminPanelOpen])
+            {
+                CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 1, msg);
+            }
         }
         else
         {
-            format(msg, sizeof(msg), "[ADMIN] Tidak ada perubahan saldo bank (saldo tetap $%d).", bank);
-            SendClientMessage(adminid, COLOR_INFO, msg);
+            format(msg, sizeof(msg), "Tidak ada perubahan saldo bank (saldo tetap $%d).", bank);
+            Hud_Notify(adminid, "info", "Ekonomi Admin", msg, 4000);
+            if (gPlayer[adminid][pAdminPanelOpen])
+            {
+                CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 0, msg);
+            }
         }
     }
 

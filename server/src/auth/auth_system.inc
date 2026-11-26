@@ -369,6 +369,5 @@ stock Auth_ProceedToCharSelect(playerid, const message[])
 {
     Auth_SendResult(playerid, true, message);
     CefBridge_CloseLogin(playerid);
-    SendClientMessage(playerid, COLOR_SUCCESS, message);
     CefBridge_OpenCharSelect(playerid);
 }

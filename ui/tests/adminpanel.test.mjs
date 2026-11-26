@@ -660,3 +660,45 @@ test("Revisi 10 Poin — Ticket Panel, 3-Zone HUD, Durasi Menit+Detik, 0 <select
     assert.ok(src.includes("cef:escape_menu"), `${jsRel} wajib mendengarkan cef:escape_menu`);
   }
 });
+
+test("Revisi Audit Alert Menyeluruh — 0 kebocoran SendClientMessage notifikasi pada ekonomi, needs, auth, dan modul admin", () => {
+  const zeroScmFiles = [
+    "server/src/economy/economy_api.inc",
+    "server/src/economy/economy_db.inc",
+    "server/src/economy/bank_system.inc",
+    "server/src/economy/payday_system.inc",
+    "server/src/player/needs_system.inc",
+    "server/src/auth/auth_system.inc",
+    "server/src/admin/admin_panel.inc",
+    "server/src/admin/admin_spectate.inc",
+    "server/src/admin/admin_noclip.inc",
+  ];
+
+  for (const rel of zeroScmFiles) {
+    const src = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")
+      .replace(/\/\/.*$/gm, "")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.equal(
+      /\bSendClientMessage(?:ToAll)?\s*\(/.test(src),
+      false,
+      `${rel} tidak boleh memakai SendClientMessage untuk notifikasi (wajib Hud_Notify / Hud_SendToast)`
+    );
+  }
+
+  // admin_core.inc hanya boleh punya tepat 1 SendClientMessage (Admin_SendStaffMessage untuk chat /a)
+  const coreSrc = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_core.inc"), "utf8")
+    .replace(/\/\/.*$/gm, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal((coreSrc.match(/\bSendClientMessage(?:ToAll)?\s*\(/g) || []).length, 1, "admin_core.inc hanya boleh punya 1 SendClientMessage (chat staff /a)");
+
+  // admin_world.inc hanya boleh punya tepat 1 SendClientMessageToAll (baris kosong /clearallchat)
+  const worldSrc = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_world.inc"), "utf8")
+    .replace(/\/\/.*$/gm, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal((worldSrc.match(/\bSendClientMessage(?:ToAll)?\s*\(/g) || []).length, 1, "admin_world.inc hanya boleh punya 1 SendClientMessageToAll (/clearallchat)");
+
+  // economy_api.inc wajib mengirim Hud_Notify ke admin pada givemoney/setmoney/setbankmoney
+  const econApiSrc = fs.readFileSync(path.join(REPO_ROOT, "server/src/economy/economy_api.inc"), "utf8");
+  assert.ok(econApiSrc.includes('Hud_Notify(adminid, "success", "Ekonomi Admin"'), "Admin givemoney/setmoney/setbankmoney wajib memakai Hud_Notify");
+  assert.ok(econApiSrc.includes('Hud_SendToast(liveTarget, "info", "Penyesuaian Admin"'), "Penerima givemoney/setmoney/setbankmoney wajib memakai Hud_SendToast");
+});
