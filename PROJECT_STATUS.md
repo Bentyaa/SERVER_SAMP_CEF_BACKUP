@@ -103,7 +103,7 @@
   - `[CEF] Resource 'rp_ui' dan event bridge terdaftar.`
   - `[CORE] OnGameModeInit selesai (Fase M1 aktif).`
   - `server/logs/errors.log` (0 B), `server/logs/warnings.log` (0 B).
-- **Penanda Kode Tertunda:** Placeholder `"Nusantara Roleplay Dev"` / `"127.0.0.1:7777"`, `console.log` mock di `ui/src/pages/hud/hud.js:864`, `#pragma unused settingsJson` di `hud_system.inc:109`, `newsUrl: ""` di `launcher/frontend/main.js:32,68`.
+- **Penanda Kode Tertunda:** Alamat lokal `"127.0.0.1:7777"`, `console.log` mock di `ui/src/pages/hud/hud.js:864`, `#pragma unused settingsJson` di `hud_system.inc:109`, `newsUrl: ""` di `launcher/frontend/main.js:32,68`.
 - **Cakupan Test:** 8 tes otomatis (`ui/tests/bridge.test.mjs`: 2; `launcher/manifest-tools/manifest-tools.test.mjs`: 2; `launcher/src-tauri` `cargo test`: 4).
 
 ---
