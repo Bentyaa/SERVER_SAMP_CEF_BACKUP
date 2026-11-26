@@ -58,6 +58,10 @@
           <aside class="tx-sidebar ki-well" aria-label="Navigasi Panel Admin">
             <div class="tx-nav-label">NAVIGASI</div>
             <nav class="tx-nav-list" role="tablist">
+              <button class="tx-nav-btn" data-nav="main" role="tab" aria-selected="false" type="button">
+                <span>Main</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
               <button class="tx-nav-btn is-active" data-nav="players" role="tab" aria-selected="true" type="button">
                 <span>Players</span>
                 <span id="navPlayersCount" class="tx-nav-badge">0</span>
@@ -74,19 +78,15 @@
                 <span>Log Aksi</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
-              <button class="tx-nav-btn" data-nav="main" role="tab" aria-selected="false" type="button">
-                <span>Main</span>
-                <span class="tx-nav-tag tx-nav-tag--soon">Ir. 4</span>
-              </button>
               <button class="tx-nav-btn" data-nav="announce" role="tab" aria-selected="false" type="button">
                 <span>Pengumuman</span>
-                <span class="tx-nav-tag tx-nav-tag--soon">Ir. 4</span>
+                <span class="tx-nav-tag">Live</span>
               </button>
             </nav>
 
             <div class="tx-sidebar-footer">
               <div class="tx-security-note">Server Otoritatif · Audit Aktif</div>
-              <div id="sidebarHint" class="tx-sidebar-sub">Irisan 3: Ban, Notes, IDs, Log &amp; Jail/Mute</div>
+              <div id="sidebarHint" class="tx-sidebar-sub">Irisan 4: Tab Main, Dunia &amp; Pengumuman</div>
             </div>
           </aside>
 
@@ -452,19 +452,125 @@
               </article>
             </section>
 
-            <!-- VIEW 5 & 6: Roadmap Irisan 4 -->
+            <!-- VIEW 5: MAIN (Kontrol Utama ala txAdmin — Irisan 4) -->
             <section id="view-main" class="tx-view" role="tabpanel">
-              <div class="roadmap-panel ki-well">
-                <h2 class="ki-heading ki-heading--gold">TAB MAIN — AKTIF PADA IRISAN 4</h2>
-                <p class="ki-text-muted">Kontrol utama ala txAdmin akan dibuka pada Irisan 4 (tanpa migrasi DB): Player Mode (Normal &amp; God Mode), Teleport Waypoint (OnPlayerClickMap), Teleport Coords &amp; Back, Vehicle Fix/Delete (kendaraan dikendarai), Heal Self &amp; Heal All (Lv 4+ re-check DB), Toggle Player IDs, Clear Area (kendaraan kosong), dan Copy Coords. NoClip kustom menyusul pada Irisan 5.</p>
+              <div class="main-grid">
+                <!-- Player Mode -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">PLAYER MODE</h2>
+                    <span id="mainModeBadge" class="mini-badge">Normal</span>
+                  </div>
+                  <div class="action-grid">
+                    <button id="mainModeNormalBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Normal</button>
+                    <button id="mainModeGodBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">God Mode (Lv 2+)</button>
+                    <button id="mainModeNoclipBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>NoClip (Ir. 5)</button>
+                  </div>
+                  <p class="field-hint">God Mode wajib ON DUTY (badge [GOD] tampil dan mati otomatis saat Off Duty).</p>
+                </article>
+
+                <!-- Vehicle (Kendaraan Dikendarai) -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">VEHICLE (DIKENDARAI)</h2>
+                    <span class="mini-badge">Lv 2+</span>
+                  </div>
+                  <div class="action-grid">
+                    <button id="mainVehFixBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Fix Vehicle</button>
+                    <button id="mainVehDelBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Delete Vehicle</button>
+                    <button id="mainVehSpawnBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Spawn (Terkunci)</button>
+                  </div>
+                  <p id="vehSpawnLockedNote" class="field-hint">Spawn kendaraan: Menunggu modul kendaraan.</p>
+                </article>
+
+                <!-- Teleport -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">TELEPORT</h2>
+                    <div class="inline-form">
+                      <button id="mainWaypointBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Waypoint: OFF</button>
+                      <button id="mainTpBackBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Teleport Back</button>
+                    </div>
+                  </div>
+                  <div class="coords-inputs">
+                    <input id="tpXInput" class="ki-input" type="text" placeholder="X" aria-label="Koordinat X" />
+                    <input id="tpYInput" class="ki-input" type="text" placeholder="Y" aria-label="Koordinat Y" />
+                    <input id="tpZInput" class="ki-input" type="text" placeholder="Z" aria-label="Koordinat Z" />
+                    <input id="tpIntInput" class="ki-input" type="number" value="0" min="0" max="255" placeholder="Int" aria-label="Interior" />
+                    <input id="tpVwInput" class="ki-input" type="number" value="0" min="0" max="1000000" placeholder="VW" aria-label="Virtual World" />
+                    <button id="mainTpCoordsBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Teleport</button>
+                  </div>
+                  <p class="field-hint">Waypoint memakai OnPlayerClickMap (wajib ON DUTY). Posisi asal otomatis tersimpan untuk Teleport Back.</p>
+                </article>
+
+                <!-- Copy Coords & Player IDs -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">KOORDINAT &amp; PLAYER IDS</h2>
+                    <button id="mainToggleIdsBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Player IDs: OFF</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="mainCoordsText" class="ki-input info-code" type="text" readonly value="Memuat koordinat..." aria-label="Koordinat Anda" />
+                    <button id="mainRefreshCoordsBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Segarkan</button>
+                    <button id="mainCopyCoordsBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Salin</button>
+                  </div>
+                  <p class="field-hint">Toggle Player IDs (wajib ON DUTY, radius &le; 40m). Koordinat dapat disalin langsung dari kotak teks.</p>
+                </article>
+
+                <!-- Heal Self & Heal All (Destruktif Lv 4+) -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">HEAL &amp; PEMULIHAN MASSAL</h2>
+                    <button id="mainHealSelfBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Heal Self (Lv 1+)</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="mainHealAllReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan Heal All (min 10 kar, Lv 4+, cooldown 60 dtk)..." />
+                    <button id="mainHealAllBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Heal All (Lv 4+)</button>
+                  </div>
+                  <p class="field-hint">Heal All wajib alasan &ge; 10 karakter, konfirmasi 2 langkah, &amp; re-check DB Head Admin.</p>
+                </article>
+
+                <!-- Clear Area (Destruktif Lv 3+, Kendaraan Kosong Saja) -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">CLEAR AREA (KENDARAAN KOSONG)</h2>
+                    <span class="mini-badge">Lv 3+ · Maks 100m</span>
+                  </div>
+                  <div class="inline-form">
+                    <select id="mainClearRadiusSelect" class="ki-select input-compact" aria-label="Radius Clear Area">
+                      <option value="15">15m</option>
+                      <option value="30" selected>30m</option>
+                      <option value="50">50m</option>
+                      <option value="100">100m</option>
+                    </select>
+                    <input id="mainClearReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan Clear Area (min 10 karakter)..." />
+                    <button id="mainClearAreaBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Hapus Kosong</button>
+                  </div>
+                  <p class="field-hint">Hanya menghapus kendaraan kosong tanpa penumpang dalam radius (cooldown 30 dtk, konfirmasi 2 langkah).</p>
+                </article>
               </div>
             </section>
 
+            <!-- VIEW 6: PENGUMUMAN GLOBAL (Lv 2+, Cooldown 10 dtk, Konfirmasi 2 Langkah) -->
             <section id="view-announce" class="tx-view" role="tabpanel">
-              <div class="roadmap-panel ki-well">
-                <h2 class="ki-heading ki-heading--gold">PENGUMUMAN GLOBAL — AKTIF PADA IRISAN 4</h2>
-                <p class="ki-text-muted">Pengiriman dan riwayat pengumuman global (/ann, konfirmasi 2 langkah, cooldown 10 detik) akan diaktifkan bersama Tab Main pada Irisan 4.</p>
-              </div>
+              <article class="table-panel ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">PENGUMUMAN GLOBAL SERVER (LV 2+)</h2>
+                  <button id="refreshAnnBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang Riwayat</button>
+                </div>
+                <div class="toolbar-row">
+                  <select id="annKindSelect" class="ki-select" aria-label="Jenis pengumuman">
+                    <option value="info">Info Umum</option>
+                    <option value="warning">Peringatan</option>
+                    <option value="maintenance">Maintenance</option>
+                  </select>
+                  <input id="annMessageInput" class="ki-input" type="text" maxlength="180" autocomplete="off" placeholder="Tulis pesan pengumuman global (5-180 karakter)..." />
+                  <button id="annSendBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Kirim Pengumuman</button>
+                </div>
+                <p class="field-hint">Pengumuman global dikirim ke chat &amp; toast seluruh pemain online (cooldown 10 detik, konfirmasi 2 langkah, tercatat di audit_logs).</p>
+                <div class="group-title">15 Pengumuman Terakhir</div>
+                <div id="annHistoryList" class="logs-list" role="list"></div>
+              </article>
             </section>
           </div>
         </div>

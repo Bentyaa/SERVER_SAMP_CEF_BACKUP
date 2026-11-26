@@ -1,5 +1,5 @@
 /**
- * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 3)
+ * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 4)
  * - 100% XSS-safe: 0 innerHTML untuk seluruh data dinamis (hanya textContent & createElement).
  * - capabilities dari admin:init HANYA untuk tampilan UI; otorisasi ditegakkan di server Pawn.
  * - Fungsi murni diekspor untuk pengujian unit Node (ui/tests/adminpanel.test.mjs).
@@ -16,7 +16,11 @@ export const MAX_SETMONEY = 50000000;
 export const MAX_GIVEMONEY = 10000000;
 export const BAN_CONFIRM_THRESHOLD_MIN = 1440;
 export const MAX_JAIL_MINUTES = 1440;
+export const ANN_MIN_LEN = 5;
+export const ANN_MAX_LEN = 180;
+export const MAX_CLEAR_AREA_RADIUS = 100;
 export const LOCKED_ITEM_LABEL = "Menunggu inventory terverifikasi";
+export const LOCKED_VEH_SPAWN_LABEL = "Menunggu modul kendaraan";
 
 export const BAN_DURATION_PRESETS = Object.freeze([
   { label: "2 jam", minutes: 120, minLevel: 2 },
@@ -103,6 +107,47 @@ export function validateNoteText(raw) {
     return { ok: false, clean, error: `Catatan pemain harus ${NOTE_MIN_LEN}-${NOTE_MAX_LEN} karakter.` };
   }
   return { ok: true, clean, error: "" };
+}
+
+export function validateAnnouncement(kind, rawMsg) {
+  const allowedKinds = new Set(["info", "warning", "maintenance"]);
+  const kindStr = String(kind ?? "").trim().toLowerCase();
+  if (!allowedKinds.has(kindStr)) {
+    return { ok: false, kind: "", clean: sanitizeSingleLine(rawMsg), error: "Jenis pengumuman tidak dikenali (info/warning/maintenance)." };
+  }
+  const clean = sanitizeSingleLine(rawMsg);
+  if (clean.length < ANN_MIN_LEN || clean.length > ANN_MAX_LEN) {
+    return { ok: false, kind: kindStr, clean, error: `Pengumuman harus ${ANN_MIN_LEN}-${ANN_MAX_LEN} karakter.` };
+  }
+  return { ok: true, kind: kindStr, clean, error: "" };
+}
+
+export function validateCoordsInput(rawX, rawY, rawZ, rawInt = 0, rawVw = 0) {
+  const x = Number(rawX);
+  const y = Number(rawY);
+  const z = Number(rawZ);
+  const interior = Number.parseInt(String(rawInt ?? "0"), 10);
+  const vw = Number.parseInt(String(rawVw ?? "0"), 10);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+    return { ok: false, error: "Koordinat X, Y, Z wajib berupa angka valid." };
+  }
+  if (x < -3500 || x > 3500 || y < -3500 || y > 3500 || z < -500 || z > 2500) {
+    return { ok: false, error: "Koordinat berada di luar batas peta GTA San Andreas." };
+  }
+  if (!Number.isInteger(interior) || interior < 0 || interior > 255 || !Number.isInteger(vw) || vw < 0 || vw > 1000000) {
+    return { ok: false, error: "Interior (0-255) atau Virtual World di luar batas aman." };
+  }
+  return { ok: true, x, y, z, interior, vw, error: "" };
+}
+
+export function validateClearAreaAction(rawRadius, rawReason) {
+  const r = Number(rawRadius);
+  if (!Number.isFinite(r) || r < 5 || r > MAX_CLEAR_AREA_RADIUS) {
+    return { ok: false, radius: 0, reason: "", error: `Radius Clear Area harus 5 hingga ${MAX_CLEAR_AREA_RADIUS} meter.` };
+  }
+  const check = validateReason(rawReason);
+  if (!check.ok) return { ok: false, radius: r, reason: check.clean, error: check.error };
+  return { ok: true, radius: r, reason: check.clean, error: "" };
 }
 
 export function validateBanAction({ minutes, reason, maxBanMinutes = 0, canPermBan = false } = {}) {
@@ -639,6 +684,34 @@ function initAdminPanelApp() {
     confirmFooterNote: document.getElementById("confirmFooterNote"),
     confirmCancelBtn: document.getElementById("confirmCancelBtn"),
     confirmProceedBtn: document.getElementById("confirmProceedBtn"),
+    mainModeBadge: document.getElementById("mainModeBadge"),
+    mainModeNormalBtn: document.getElementById("mainModeNormalBtn"),
+    mainModeGodBtn: document.getElementById("mainModeGodBtn"),
+    mainVehFixBtn: document.getElementById("mainVehFixBtn"),
+    mainVehDelBtn: document.getElementById("mainVehDelBtn"),
+    mainWaypointBtn: document.getElementById("mainWaypointBtn"),
+    mainTpBackBtn: document.getElementById("mainTpBackBtn"),
+    tpXInput: document.getElementById("tpXInput"),
+    tpYInput: document.getElementById("tpYInput"),
+    tpZInput: document.getElementById("tpZInput"),
+    tpIntInput: document.getElementById("tpIntInput"),
+    tpVwInput: document.getElementById("tpVwInput"),
+    mainTpCoordsBtn: document.getElementById("mainTpCoordsBtn"),
+    mainToggleIdsBtn: document.getElementById("mainToggleIdsBtn"),
+    mainCoordsText: document.getElementById("mainCoordsText"),
+    mainRefreshCoordsBtn: document.getElementById("mainRefreshCoordsBtn"),
+    mainCopyCoordsBtn: document.getElementById("mainCopyCoordsBtn"),
+    mainHealSelfBtn: document.getElementById("mainHealSelfBtn"),
+    mainHealAllReasonInput: document.getElementById("mainHealAllReasonInput"),
+    mainHealAllBtn: document.getElementById("mainHealAllBtn"),
+    mainClearRadiusSelect: document.getElementById("mainClearRadiusSelect"),
+    mainClearReasonInput: document.getElementById("mainClearReasonInput"),
+    mainClearAreaBtn: document.getElementById("mainClearAreaBtn"),
+    annKindSelect: document.getElementById("annKindSelect"),
+    annMessageInput: document.getElementById("annMessageInput"),
+    annSendBtn: document.getElementById("annSendBtn"),
+    refreshAnnBtn: document.getElementById("refreshAnnBtn"),
+    annHistoryList: document.getElementById("annHistoryList"),
   };
 
   const state = {
@@ -730,6 +803,50 @@ function initAdminPanelApp() {
         ? `Maks: ${formatDurationMinutesLabel(maxBan)}`
         : "Terkunci (Lv 2+)";
     renderBanPresets();
+    renderMainControls();
+  }
+
+  function renderMainControls() {
+    const s = state.self;
+    const c = state.capabilities;
+    els.mainModeBadge.textContent = s.godMode ? "GOD MODE" : "Normal";
+    els.mainModeNormalBtn.classList.toggle("tx-mode-active", !s.godMode);
+    els.mainModeGodBtn.classList.toggle("tx-mode-active", Boolean(s.godMode));
+    els.mainModeGodBtn.disabled = !c.godMode || !s.duty;
+
+    els.mainWaypointBtn.textContent = s.waypointTp ? "Waypoint: ON" : "Waypoint: OFF";
+    els.mainWaypointBtn.classList.toggle("tx-mode-active", Boolean(s.waypointTp));
+    els.mainWaypointBtn.disabled = !c.tpWaypoint || (!s.waypointTp && !s.duty);
+    els.mainTpBackBtn.disabled = !c.tpCoords || !s.hasBackPos;
+    els.mainTpCoordsBtn.disabled = !c.tpCoords;
+
+    els.mainVehFixBtn.disabled = !c.vehFixDel;
+    els.mainVehDelBtn.disabled = !c.vehFixDel;
+
+    els.mainToggleIdsBtn.textContent = s.playerIds ? "Player IDs: ON" : "Player IDs: OFF";
+    els.mainToggleIdsBtn.classList.toggle("tx-mode-active", Boolean(s.playerIds));
+    els.mainToggleIdsBtn.disabled = !c.toggleIds || (!s.playerIds && !s.duty);
+
+    els.mainHealSelfBtn.disabled = !c.healSelf;
+    els.mainHealAllBtn.disabled = !c.healAll;
+    els.mainClearAreaBtn.disabled = !c.clearArea;
+    els.annSendBtn.disabled = !c.announce;
+  }
+
+  function renderAnnouncements(rows) {
+    els.annHistoryList.replaceChildren();
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Belum ada riwayat pengumuman global.";
+      els.annHistoryList.appendChild(empty);
+      return;
+    }
+    for (const row of rows) {
+      els.annHistoryList.appendChild(
+        renderAuditLogRowElement(document, { id: row.id, category: "admin", action: "announce", summary: row.summary, ts: row.ts })
+      );
+    }
   }
 
   function renderBanPresets() {
@@ -1191,6 +1308,8 @@ function initAdminPanelApp() {
       if (nav === "players") emitCef("admin:req_players");
       if (nav === "bans") requestBans(1);
       if (nav === "logs") requestLogs(1);
+      if (nav === "main") emitCef("admin:main_action", "req_coords", "");
+      if (nav === "announce") emitCef("admin:req_announcements");
     });
   });
 
@@ -1449,6 +1568,17 @@ function initAdminPanelApp() {
     const p = state.pendingConfirm;
     if (!p) return;
     closeConfirmDialog();
+    if (p.eventType === "main_action") {
+      emitCef("admin:main_action", p.action, p.paramStr || "");
+      if (p.action === "heal_all") els.mainHealAllReasonInput.value = "";
+      if (p.action === "clear_area") els.mainClearReasonInput.value = "";
+      return;
+    }
+    if (p.eventType === "announce") {
+      emitCef("admin:announce", p.kind, p.reason);
+      els.annMessageInput.value = "";
+      return;
+    }
     dispatchPlayerAction(p.action, p.target, p.numParam, p.reason);
     els.moneyAmountInput.value = "";
     els.actionReasonInput.value = "";
@@ -1456,6 +1586,89 @@ function initAdminPanelApp() {
     syncActionButtons();
     syncBanButton();
   });
+
+  // Tab Main & Tab Pengumuman handlers (Irisan 4)
+  els.mainModeNormalBtn.addEventListener("click", () => emitCef("admin:main_action", "mode_normal", ""));
+  els.mainModeGodBtn.addEventListener("click", () => emitCef("admin:main_action", "mode_god", ""));
+  els.mainWaypointBtn.addEventListener("click", () => emitCef("admin:main_action", "tp_waypoint_toggle", ""));
+  els.mainTpBackBtn.addEventListener("click", () => emitCef("admin:main_action", "tp_back", ""));
+  els.mainTpCoordsBtn.addEventListener("click", () => {
+    const check = validateCoordsInput(
+      els.tpXInput.value,
+      els.tpYInput.value,
+      els.tpZInput.value,
+      els.tpIntInput.value,
+      els.tpVwInput.value
+    );
+    if (!check.ok) return showFeedback(check.error, "error");
+    emitCef("admin:main_action", "tp_coords", `${check.x}~${check.y}~${check.z}~${check.interior}~${check.vw}`);
+  });
+  els.mainVehFixBtn.addEventListener("click", () => emitCef("admin:main_action", "veh_fix", ""));
+  els.mainVehDelBtn.addEventListener("click", () => emitCef("admin:main_action", "veh_delete", ""));
+  els.mainToggleIdsBtn.addEventListener("click", () => emitCef("admin:main_action", "toggle_ids", ""));
+  els.mainRefreshCoordsBtn.addEventListener("click", () => emitCef("admin:main_action", "req_coords", ""));
+  els.mainCopyCoordsBtn.addEventListener("click", () => {
+    const txt = els.mainCoordsText.value || "";
+    if (!txt) return;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard
+        .writeText(txt)
+        .then(() => showFeedback("Koordinat disalin ke clipboard.", "success"))
+        .catch(() => {
+          els.mainCoordsText.select();
+          showFeedback("Clipboard CEF dibatasi — teks koordinat sudah dipilih untuk disalin manual (Ctrl+C).", "info");
+        });
+    } else {
+      els.mainCoordsText.select();
+      showFeedback("Teks koordinat siap disalin manual (Ctrl+C).", "info");
+    }
+  });
+  els.mainHealSelfBtn.addEventListener("click", () => emitCef("admin:main_action", "heal_self", ""));
+  els.mainHealAllBtn.addEventListener("click", () => {
+    const check = validateReason(els.mainHealAllReasonInput.value);
+    if (!check.ok) return showFeedback(check.error, "error");
+    openConfirmDialog({
+      eventType: "main_action",
+      badge: "Aksi Massal Lv 4+",
+      action: "heal_all",
+      paramStr: check.clean,
+      summary: "Memulihkan HP & kebutuhan seluruh pemain online di server (cooldown 60 detik).",
+      targetLabel: "Seluruh Pemain Online",
+      paramLabel: "Heal All Players",
+      reason: check.clean,
+      footerNote: "Server akan membaca ulang users.role >= 4 dari database sebelum mengeksekusi.",
+    });
+  });
+  els.mainClearAreaBtn.addEventListener("click", () => {
+    const check = validateClearAreaAction(els.mainClearRadiusSelect.value, els.mainClearReasonInput.value);
+    if (!check.ok) return showFeedback(check.error, "error");
+    openConfirmDialog({
+      eventType: "main_action",
+      badge: "Aksi Area Lv 3+",
+      action: "clear_area",
+      paramStr: `${check.radius}~${check.reason}`,
+      summary: "Menghapus HANYA kendaraan kosong tanpa penumpang dalam radius terpilih (cooldown 30 detik).",
+      targetLabel: `Radius ${check.radius} meter`,
+      paramLabel: "Clear Area (Kendaraan Kosong)",
+      reason: check.reason,
+      footerNote: "Kendaraan berpenumpang dan objek peta tidak akan dihapus.",
+    });
+  });
+  els.annSendBtn.addEventListener("click", () => {
+    const check = validateAnnouncement(els.annKindSelect.value, els.annMessageInput.value);
+    if (!check.ok) return showFeedback(check.error, "error");
+    openConfirmDialog({
+      eventType: "announce",
+      badge: "Pengumuman Global",
+      kind: check.kind,
+      summary: "Mengirim pengumuman ke chat dan toast seluruh pemain online (cooldown 10 detik).",
+      targetLabel: "Seluruh Pemain Online",
+      paramLabel: `Kategori: ${check.kind.toUpperCase()}`,
+      reason: check.clean,
+      footerNote: "Tercatat permanen di tabel audit_logs.",
+    });
+  });
+  els.refreshAnnBtn.addEventListener("click", () => emitCef("admin:req_announcements"));
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -1542,6 +1755,20 @@ function initAdminPanelApp() {
   onCef("admin:dashboard", (jsonStr) => {
     const parsed = safeJsonParse(jsonStr, null);
     if (parsed) renderDashboard(parsed);
+  });
+
+  onCef("admin:coords", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    if (!parsed) return;
+    els.mainCoordsText.value = parsed.formatted || `${parsed.x}, ${parsed.y}, ${parsed.z}`;
+    if (!els.tpXInput.value) els.tpXInput.value = String(parsed.x);
+    if (!els.tpYInput.value) els.tpYInput.value = String(parsed.y);
+    if (!els.tpZInput.value) els.tpZInput.value = String(parsed.z);
+  });
+
+  onCef("admin:announcements", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    renderAnnouncements(Array.isArray(parsed?.rows) ? parsed.rows : []);
   });
 
   onCef("admin:feedback", (ok, message) => {

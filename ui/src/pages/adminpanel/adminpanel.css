@@ -863,6 +863,39 @@ body {
   color: var(--ki-status-danger);
 }
 
+/* Tab Main Grid (Irisan 4 — 0 backdrop-filter) */
+.main-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ki-space-3);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.main-card {
+  padding: var(--ki-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coords-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 64px 72px auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.coords-inputs .ki-input {
+  padding: 7px 8px;
+  font-size: var(--ki-text-xs);
+}
+
+.tx-mode-active {
+  border-color: rgba(var(--ki-gold-bright-rgb), 0.85) !important;
+  color: var(--ki-gold-bright) !important;
+}
+
 /* Dashboard */
 .dash-kpis {
   display: grid;
