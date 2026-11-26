@@ -74,9 +74,9 @@ test("Irisan 1 — nol mysql_query sinkron dan nol gettime() pada modul admin", 
   }
 });
 
-test("Irisan 1 (A-23) — nol DELETE pada 5 tabel terlindungi dan nol UPDATE audit_logs di seluruh server/src/", () => {
+test("Irisan 1 (A-23) — nol DELETE pada 6 tabel terlindungi dan nol UPDATE audit_logs di seluruh server/src/", () => {
   const files = listIncFiles(SERVER_SRC);
-  const forbiddenDelete = /\bDELETE\s+FROM\s+`?(bans|player_warns|player_notes|admin_reports|audit_logs)`?\b/i;
+  const forbiddenDelete = /\bDELETE\s+FROM\s+`?(bans|player_warns|player_notes|admin_reports|admin_report_messages|audit_logs)`?\b/i;
   const forbiddenAuditUpdate = /\bUPDATE\s+`?audit_logs`?\b/i;
 
   for (const fullPath of files) {

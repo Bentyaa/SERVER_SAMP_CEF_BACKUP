@@ -18,6 +18,7 @@ import {
   MAX_SETMONEY,
   REASON_MIN_LEN,
   canActByHierarchy,
+  clampPanelBounds,
   computeActionStates,
   createForceCloseHandler,
   filterAndSortPlayers,
@@ -28,6 +29,7 @@ import {
   renderBanRowElement,
   renderNoteRowElement,
   renderPlayerRowElement,
+  renderReportChatBubbleElement,
   renderReportRowElement,
   renderWarnRowElement,
   validateAnnouncement,
@@ -43,6 +45,12 @@ import {
   validateSetAdminAction,
   validateTicketResolution,
 } from "../src/pages/adminpanel/adminpanel.js";
+import {
+  formatCountdownMmSs,
+  renderTicketMessageElement,
+  validateTicketChatMsg,
+  validateTicketCreate,
+} from "../src/pages/ticket/ticket.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -538,5 +546,117 @@ test("Irisan 5 — NoClip terisolasi, Tiket Report/Ask (0 DELETE & XSS-safe), & 
   assert.ok(core.includes("Econ_AdminSetBank(") && econApi.includes("Econ_AdminSetBank("), "/setbankmoney wajib lewat Econ_AdminSetBank");
   for (const pend of ["ADMIN_PEND_SETBANKMONEY", "ADMIN_PEND_SETLEVEL", "ADMIN_PEND_CHANGENAME", "ADMIN_PEND_SCHEDULEMT", "ADMIN_PEND_DEMOTE_OFF"]) {
     assert.ok(tools.includes(pend) && core.includes(pend), `${pend} wajib melewati re-check DB async`);
+  }
+});
+
+test("Revisi 10 Poin — Ticket Panel, 3-Zone HUD, Durasi Menit+Detik, 0 <select>, Drag/Resize, Slot 1 Karakter, Disconnect Marker, ESC", () => {
+  // Poin #1: Panel Tiket khusus player (BROWSER_ID_TICKET=1009, 1 .glass-card, 0 backdrop-filter di CSS, 0 innerHTML, 0 <select>)
+  const tkHtml = fs.readFileSync(path.join(UI_SRC, "pages/ticket/index.html"), "utf8");
+  const tkCss = fs.readFileSync(path.join(UI_SRC, "pages/ticket/ticket.css"), "utf8");
+  const tkJs = fs.readFileSync(path.join(UI_SRC, "pages/ticket/ticket.js"), "utf8");
+  assert.equal(/\binnerHTML\s*=/.test(tkJs), false, "ticket.js dilarang memakai innerHTML");
+  assert.equal(/backdrop-filter\s*:/i.test(tkCss), false, "ticket.css harus memiliki 0 backdrop-filter");
+  assert.equal(/<select\b/i.test(tkHtml.replace(/<!--[\s\S]*?-->/g, "")), false, "ticket/index.html tidak boleh memakai <select> native");
+  assert.equal((tkHtml.match(/class="[^"]*\bglass-card\b[^"]*"/g) || []).length, 1, "Tepat 1 .glass-card di Panel Tiket");
+  assert.match(tkCss, /html,\s*body\s*\{[^}]*background:\s*transparent\s*!important/i);
+
+  assert.equal(validateTicketCreate("report", "abc", "Pelanggaran berat di kota").ok, false);
+  assert.equal(validateTicketCreate("report", "12", "pendek").ok, false);
+  assert.equal(validateTicketCreate("report", "12", "Pemain menabrak kendaraan saya berulang kali").ok, true);
+  assert.equal(validateTicketCreate("ask", "", "Bagaimana cara kerja sistem ATM di kota ini?").ok, true);
+  assert.equal(validateTicketChatMsg("   ").ok, false);
+  assert.equal(validateTicketChatMsg("Halo admin, lokasi saya di LSPD").ok, true);
+  assert.equal(formatCountdownMmSs(600), "10:00");
+  assert.equal(formatCountdownMmSs(65), "01:05");
+
+  const fakeDoc = createFakeDocumentRejectingInnerHtml();
+  const xss = '<img src=x onerror="alert(7)">';
+  const tkMsgEl = renderTicketMessageElement(fakeDoc, { sender: xss, isAdmin: true, message: xss, ts: "03:30" });
+  assert.equal(tkMsgEl.children[1].textContent, xss);
+  const admMsgEl = renderReportChatBubbleElement(fakeDoc, { sender: xss, isAdmin: false, message: xss, ts: "03:31" });
+  assert.equal(admMsgEl.children[1].textContent, xss);
+
+  const cfg = fs.readFileSync(path.join(REPO_ROOT, "server/src/core/config.inc"), "utf8");
+  const reports = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_reports.inc"), "utf8");
+  assert.match(cfg, /#define\s+BROWSER_ID_TICKET\s+1009/);
+  assert.match(cfg, /CEF_URL_TICKET\s+"http:\/\/cef\/rp_ui\/pages\/ticket\/index\.html"/);
+  assert.ok(/^CMD:tiket\s*\(/m.test(reports), "Command /tiket wajib ada");
+  assert.ok(reports.includes("AdminReports_CheckTimeoutTick"), "Auto-timeout tiket 10 menit wajib ada");
+  assert.ok(reports.includes("admin_report_messages"), "Chat tiket 2 arah wajib tersimpan di admin_report_messages");
+
+  // Poin #2: 3-Zone HUD (Tengah-Kanan toast, Atas-Tengah banner +suara pengumuman / hening Admin DM)
+  const hudHtml = fs.readFileSync(path.join(UI_SRC, "pages/hud/index.html"), "utf8");
+  const hudCss = fs.readFileSync(path.join(UI_SRC, "pages/hud/css/style.css"), "utf8");
+  const hudJs = fs.readFileSync(path.join(UI_SRC, "pages/hud/hud.js"), "utf8");
+  const world = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_world.inc"), "utf8");
+  const cmds = fs.readFileSync(path.join(REPO_ROOT, "server/src/commands/admin_cmds.inc"), "utf8");
+  const panelPawn = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_panel.inc"), "utf8");
+  assert.ok(hudHtml.includes('id="hud-banner-stack"'), "HUD wajib memiliki hud-banner-stack");
+  assert.equal(/backdrop-filter\s*:/i.test(hudCss), false, "HUD CSS wajib 0 backdrop-filter");
+  assert.match(hudCss, /\.hud-toast-stack\s*\{[^}]*top:\s*50%/i);
+  assert.match(hudCss, /\.hud-banner-stack\s*\{[^}]*left:\s*50%/i);
+  assert.ok(hudJs.includes("hud:banner") && hudJs.includes("playAnnouncementChime"), "hud.js wajib menangani hud:banner & suara pengumuman");
+  assert.ok(world.includes("Hud_SendBanner(p, toastTone, titleText, cleanMsg, 8000, true)"), "Pengumuman global wajib pakai Hud_SendBanner dengan suara");
+  assert.ok(cmds.includes('Hud_SendBanner(targetid, "dm", bannerTitle, cleanMsg, 7500, false)'), "CMD:dm wajib pakai Hud_SendBanner hening");
+  assert.ok(panelPawn.includes('Hud_SendBanner(targetid, "dm", bannerTitle, cleanMsg, 7500, false)'), "Admin_DoPanelDm wajib pakai Hud_SendBanner hening");
+
+  // Poin #3: Durasi kustom Menit + Detik untuk Mute & Jail (DATE_ADD INTERVAL %d SECOND)
+  assert.equal(validateMuteAction({ minutes: 0, seconds: 9, reason: "Spam chat berulang di kota", maxMuteSeconds: 3600 }).ok, false);
+  const muteSecOk = validateMuteAction({ minutes: 0, seconds: 45, reason: "Spam chat berulang di kota", maxMuteSeconds: 3600 });
+  assert.equal(muteSecOk.ok, true);
+  assert.equal(muteSecOk.totalSeconds, 45);
+  const jailComboOk = validateJailAction({ minutes: 2, seconds: 30, reason: "Powergaming berat di area publik" });
+  assert.equal(jailComboOk.ok, true);
+  assert.equal(jailComboOk.totalSeconds, 150);
+  const modPawn = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_moderation.inc"), "utf8");
+  assert.ok(modPawn.includes("DATE_ADD(NOW(), INTERVAL %d SECOND)"), "Mute/Jail wajib memakai DATE_ADD INTERVAL %d SECOND");
+  assert.ok(modPawn.includes("AdminMod_ParseDurationSeconds"), "Parser durasi menit+detik wajib ada");
+
+  // Poin #4, #6, #7: 0 <select> native di /tx + Set Level Admin lokal + Sort Players + Filter Tiket
+  const txHtml = fs.readFileSync(path.join(UI_SRC, "pages/adminpanel/index.html"), "utf8");
+  assert.equal(/<select\b/i.test(txHtml.replace(/<!--[\s\S]*?-->/g, "")), false, "adminpanel/index.html wajib memiliki 0 <select> native");
+  for (const reqId of ["playerSortChips", "setAdminLevelPills", "setAdminReasonInput", "reportsKindPills", "reportsStatusPills", "reportChatPane", "txDragHandle", "panelResizeHandle", "resetLayoutBtn"]) {
+    assert.ok(txHtml.includes(`id="${reqId}"`), `Elemen #${reqId} wajib ada di /tx`);
+  }
+  const setAdminLocalOk = computeActionStates({
+    self: { id: 0, adminLevel: 5, spectating: false },
+    target: { id: 4, adminLevel: 0 },
+    capabilities: { setAdmin: true },
+    reason: "",
+    setAdminReason: "Promosi menjadi Helper aktif",
+    dmText: "",
+  });
+  assert.equal(setAdminLocalOk.setAdminDisabled, false, "Set Level Admin harus bisa aktif lewat alasan lokal di blok Set Level");
+
+  // Poin #5: Drag & Resize clampPanelBounds dengan batas aman viewport
+  const tooSmall = clampPanelBounds({ x: -100, y: -50, width: 200, height: 100, viewportWidth: 1920, viewportHeight: 1080 });
+  assert.deepEqual(tooSmall, { x: 8, y: 8, width: 820, height: 500 });
+  const tooBig = clampPanelBounds({ x: 3000, y: 2000, width: 5000, height: 4000, viewportWidth: 1366, viewportHeight: 768 });
+  assert.equal(tooBig.width, 1350);
+  assert.equal(tooBig.height, 752);
+  assert.equal(tooBig.x, 8);
+  assert.equal(tooBig.y, 8);
+
+  // Poin #8: Pemain biasa maks 1 karakter & /gantikarakter diblokir kecuali diizinkan (/setcharslot)
+  const authPawn = fs.readFileSync(path.join(REPO_ROOT, "server/src/auth/auth_system.inc"), "utf8");
+  const charPawn = fs.readFileSync(path.join(REPO_ROOT, "server/src/character/char_system.inc"), "utf8");
+  const toolsPawn = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_tools.inc"), "utf8");
+  assert.match(cfg, /#define\s+DEFAULT_PLAYER_MAX_CHARS\s+1/);
+  assert.ok(authPawn.includes("DEFAULT_PLAYER_MAX_CHARS"), "Registrasi akun baru wajib memakai DEFAULT_PLAYER_MAX_CHARS");
+  assert.ok(charPawn.includes("pMaxChars] <= 1"), "/gantikarakter wajib memblokir pemain biasa 1 slot");
+  assert.ok(/^CMD:setcharslot\s*\(/m.test(toolsPawn), "Command /setcharslot wajib ada");
+
+  // Poin #9: Penanda 3D Text disconnect / timeout / crash di lokasi terakhir
+  const mainPwn = fs.readFileSync(path.join(REPO_ROOT, "server/gamemodes/main.pwn"), "utf8");
+  assert.ok(world.includes("AdminWorld_SpawnDisconnectMarker") && world.includes("OnAdminDisconnectMarkerExpire"), "Modul disconnect marker wajib ada");
+  assert.ok(mainPwn.includes("AdminWorld_SpawnDisconnectMarker(playerid, reason)"), "OnPlayerDisconnect wajib memanggil AdminWorld_SpawnDisconnectMarker");
+
+  // Poin #10: ESC menutup semua modal CEF & mengembalikan CEF_ESCAPE_MENU_GTA saat semua tertutup
+  const bridgePawn = fs.readFileSync(path.join(REPO_ROOT, "server/src/cef/cef_bridge.inc"), "utf8");
+  assert.ok(bridgePawn.includes("CefBridge_SyncEscapeCapture") && bridgePawn.includes("CEF_ESCAPE_MENU_CUSTOM") && bridgePawn.includes("CEF_ESCAPE_MENU_GTA"), "Sync mode ESC wajib ada");
+  assert.ok(bridgePawn.includes("public OnCefPressKey") && bridgePawn.includes("0x1B"), "OnCefPressKey 0x1B wajib menangani ESC");
+  for (const jsRel of ["pages/adminpanel/adminpanel.js", "pages/ticket/ticket.js", "pages/bank/bank.js", "pages/inventory/inventory.js", "pages/credits/credits.js", "pages/hud/hud.js"]) {
+    const src = fs.readFileSync(path.join(UI_SRC, jsRel), "utf8");
+    assert.ok(src.includes("cef:escape_menu"), `${jsRel} wajib mendengarkan cef:escape_menu`);
   }
 });
