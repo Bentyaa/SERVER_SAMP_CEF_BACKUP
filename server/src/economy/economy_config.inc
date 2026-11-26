@@ -54,7 +54,8 @@ enum
     ECON_ACT_API_CHARGE,
     ECON_ACT_API_CREDIT,
     ECON_ACT_ADMIN_SET,
-    ECON_ACT_ADMIN_GIVE
+    ECON_ACT_ADMIN_GIVE,
+    ECON_ACT_ADMIN_SET_BANK
 };
 
 enum E_ECON_PLAYER
@@ -273,9 +274,10 @@ stock Econ_ActionToName(actionCode, dest[], maxLen)
         case ECON_ACT_PAYDAY_ACCRUE: format(dest, maxLen, "payday_accrue");
         case ECON_ACT_API_CHARGE:    format(dest, maxLen, "charge");
         case ECON_ACT_API_CREDIT:    format(dest, maxLen, "credit");
-        case ECON_ACT_ADMIN_SET:     format(dest, maxLen, "setmoney");
-        case ECON_ACT_ADMIN_GIVE:    format(dest, maxLen, "givemoney");
-        default:                     format(dest, maxLen, "economy");
+        case ECON_ACT_ADMIN_SET:      format(dest, maxLen, "setmoney");
+        case ECON_ACT_ADMIN_GIVE:     format(dest, maxLen, "givemoney");
+        case ECON_ACT_ADMIN_SET_BANK: format(dest, maxLen, "setbankmoney");
+        default:                      format(dest, maxLen, "economy");
     }
 }
 

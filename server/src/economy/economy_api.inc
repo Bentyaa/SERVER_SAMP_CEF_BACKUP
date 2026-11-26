@@ -453,3 +453,127 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
     }
     return 1;
 }
+
+stock bool:Econ_AdminSetBank(adminid, targetid, newBank, const reason[] = "Admin /setbankmoney")
+{
+    if (!IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
+    {
+        SendClientMessage(adminid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        return false;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        SendClientMessage(adminid, COLOR_ERROR, "Koneksi database ekonomi tidak aktif.");
+        return false;
+    }
+    if (gEconPlayer[targetid][epTxBusy])
+    {
+        SendClientMessage(adminid, COLOR_WARNING, "Target sedang menjalankan transaksi keuangan. Coba sesaat lagi.");
+        return false;
+    }
+    if (newBank < 0 || newBank > ECON_MAX_BALANCE)
+    {
+        SendClientMessage(adminid, COLOR_ERROR, "Jumlah saldo bank harus antara $0 hingga $1.000.000.000.");
+        return false;
+    }
+
+    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
+    new cleanReason[ECON_MAX_NOTE_LEN + 1], summary[160];
+    Player_GetRpName(adminid, adminName, sizeof(adminName));
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+    Econ_SanitizeText(reason, cleanReason, sizeof(cleanReason));
+    format(summary, sizeof(summary), "Set saldo bank %s menjadi $%d (%s)", targetName, newBank, cleanReason);
+
+    new targetCharId = gPlayer[targetid][pCharId];
+    new targetSeq = gEconPlayer[targetid][epSessionSeq];
+    gEconPlayer[targetid][epTxBusy] = true;
+
+    new query[2048];
+    mysql_format(gEconDbHandle, query, sizeof(query),
+        "ROLLBACK;START TRANSACTION;" \
+        "SELECT bank INTO @old_bank FROM characters WHERE id = %d FOR UPDATE;" \
+        "SET @new_bank = %d;" \
+        "SET @delta = ABS(@new_bank - @old_bank);" \
+        "UPDATE characters SET bank = @new_bank WHERE id = %d AND @delta > 0;" \
+        "SET @ok = ROW_COUNT();" \
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'admin_adjust', 'bank', id, IF(@new_bank < @old_bank, id, NULL), IF(@new_bank >= @old_bank, id, NULL), @delta, 0, bank, '%e', '%e' " \
+        "FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+        "SELECT 'admin', 'setbankmoney', NULLIF(%d, 0), NULLIF(%d, 0), NULLIF(%d, 0), id, '%e' " \
+        "FROM characters WHERE id = %d AND @ok = 1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok, @old_bank AS old_bank, @delta AS delta, cash, bank FROM characters WHERE id = %d;",
+        targetCharId,
+        newBank,
+        targetCharId,
+        adminName, cleanReason, targetCharId,
+        gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], gPlayer[targetid][pUserId], summary, targetCharId,
+        targetCharId
+    );
+
+    mysql_tquery(gEconDbHandle, query, "OnEconAdminSetBankDone", "iiiiii",
+        adminid, gEconPlayer[adminid][epSessionSeq], targetid, targetSeq, targetCharId, ECON_ACT_ADMIN_SET_BANK);
+    return true;
+}
+
+forward OnEconAdminSetBankDone(adminid, adminSeq, targetid, targetSeq, targetCharId, actionCode);
+public OnEconAdminSetBankDone(adminid, adminSeq, targetid, targetSeq, targetCharId, actionCode)
+{
+    if (!Econ_AssertResultSet("OnEconAdminSetBankDone", ECON_RS_ADMIN_ADJUST))
+    {
+        Econ_IssueRollback(targetid, targetSeq, actionCode, "[ADMIN] Penyesuaian saldo bank gagal dan telah dibatalkan.");
+        if (IsPlayerConnected(adminid) && gEconPlayer[adminid][epSessionSeq] == adminSeq)
+        {
+            SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Penyesuaian saldo bank gagal pada database (di-rollback).");
+        }
+        return 1;
+    }
+
+    new ok = 0, oldBank = 0, delta = 0, cash = 0, bank = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "old_bank", oldBank);
+    cache_get_value_name_int(0, "delta", delta);
+    cache_get_value_name_int(0, "cash", cash);
+    cache_get_value_name_int(0, "bank", bank);
+
+    if (IsPlayerConnected(targetid) && gEconPlayer[targetid][epSessionSeq] == targetSeq)
+    {
+        gEconPlayer[targetid][epTxBusy] = false;
+    }
+
+    new liveTarget = Econ_FindOnlineByCharId(targetCharId);
+    if (liveTarget != INVALID_PLAYER_ID)
+    {
+        gEconPlayer[liveTarget][epTxBusy] = false;
+        Econ_SyncPlayerMoney(liveTarget, cash, bank);
+    }
+
+    if (IsPlayerConnected(adminid) && gEconPlayer[adminid][epSessionSeq] == adminSeq)
+    {
+        new msg[144];
+        if (ok == 1)
+        {
+            format(msg, sizeof(msg), "[ADMIN] Saldo bank karakter #%d diperbarui: $%d -> $%d (selisih $%d).",
+                targetCharId, oldBank, bank, delta);
+            SendClientMessage(adminid, COLOR_SUCCESS, msg);
+        }
+        else
+        {
+            format(msg, sizeof(msg), "[ADMIN] Tidak ada perubahan saldo bank (saldo tetap $%d).", bank);
+            SendClientMessage(adminid, COLOR_INFO, msg);
+        }
+    }
+
+    if (ok == 1 && liveTarget != INVALID_PLAYER_ID)
+    {
+        new tMsg[128];
+        format(tMsg, sizeof(tMsg), "Saldo rekening bank Anda disesuaikan oleh admin menjadi $%d.", bank);
+        Hud_SendToast(liveTarget, "info", "Penyesuaian Admin", tMsg, 4500);
+        if (gPlayer[liveTarget][pBankOpen])
+        {
+            Bank_FetchHistory(liveTarget);
+        }
+    }
+    return 1;
+}
