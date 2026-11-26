@@ -30,9 +30,12 @@ test("Irisan 1 — nol %s di mysql_format pada modul admin, admin_cmds, dan data
     "server/src/admin/admin_config.inc",
     "server/src/admin/admin_core.inc",
     "server/src/admin/admin_spectate.inc",
+    "server/src/admin/admin_moderation.inc",
     "server/src/admin/admin_panel.inc",
     "server/src/commands/admin_cmds.inc",
     "server/src/core/database.inc",
+    "server/src/auth/auth_system.inc",
+    "server/src/character/char_system.inc",
   ];
   for (const rel of targets) {
     const content = readRel(rel);
@@ -52,6 +55,7 @@ test("Irisan 1 — nol mysql_query sinkron dan nol gettime() pada modul admin", 
     "server/src/admin/admin_config.inc",
     "server/src/admin/admin_core.inc",
     "server/src/admin/admin_spectate.inc",
+    "server/src/admin/admin_moderation.inc",
     "server/src/admin/admin_panel.inc",
     "server/src/commands/admin_cmds.inc",
   ];
@@ -80,6 +84,7 @@ test("Irisan 1 — modul admin tidak menulis cash/bank langsung (wajib lewat Eco
     "server/src/admin/admin_config.inc",
     "server/src/admin/admin_core.inc",
     "server/src/admin/admin_spectate.inc",
+    "server/src/admin/admin_moderation.inc",
     "server/src/admin/admin_panel.inc",
     "server/src/commands/admin_cmds.inc",
   ];

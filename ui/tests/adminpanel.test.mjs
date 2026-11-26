@@ -24,9 +24,16 @@ import {
   formatDurationSec,
   formatUsd,
   renderAuditLogRowElement,
+  renderBanRowElement,
+  renderNoteRowElement,
   renderPlayerRowElement,
+  renderWarnRowElement,
+  validateBanAction,
   validateDmMessage,
+  validateJailAction,
   validateMoneyAction,
+  validateMuteAction,
+  validateNoteText,
   validateReason,
   validateSetAdminAction,
 } from "../src/pages/adminpanel/adminpanel.js";
@@ -288,4 +295,70 @@ test("A-21 & keamanan Pawn Irisan 2 — spectate terisolasi, BROWSER_ID_ADMIN=10
 
   // Server menolak event item palsu
   assert.ok(panel.includes("Menunggu inventory terverifikasi"), "Server harus menolak aksi item palsu");
+});
+
+test("A-09..A-12 — validasi Ban bertingkat, Mute/Jail, Player Notes, & renderer Irisan 3 bebas XSS", () => {
+  // Moderator (Lv 2): maks 24 jam (1440 menit), tolak > 24 jam & Permanen
+  assert.equal(validateBanAction({ minutes: 1440, reason: "Pelanggaran berat di area kota", maxBanMinutes: 1440, canPermBan: false }).ok, true);
+  assert.equal(validateBanAction({ minutes: 1440, reason: "Pelanggaran berat di area kota", maxBanMinutes: 1440, canPermBan: false }).needsTwoStepConfirm, false);
+  assert.equal(validateBanAction({ minutes: 2880, reason: "Pelanggaran berat di area kota", maxBanMinutes: 1440, canPermBan: false }).ok, false);
+  assert.equal(validateBanAction({ minutes: 0, reason: "Pelanggaran berat di area kota", maxBanMinutes: 1440, canPermBan: false }).ok, false);
+
+  // Senior Admin (Lv 3): maks 14 hari (20160 menit), > 24 jam wajib 2-step confirm, tolak Permanen
+  const lv3Ban = validateBanAction({ minutes: 10080, reason: "Pelanggaran berulang berat di kota", maxBanMinutes: 20160, canPermBan: false });
+  assert.equal(lv3Ban.ok, true);
+  assert.equal(lv3Ban.needsTwoStepConfirm, true);
+  assert.equal(validateBanAction({ minutes: 0, reason: "Pelanggaran berulang berat di kota", maxBanMinutes: 20160, canPermBan: false }).ok, false);
+
+  // Head Admin (Lv 4+): Permanen diizinkan + wajib 2-step confirm
+  const lv4Perm = validateBanAction({ minutes: 0, reason: "Penggunaan cheat berbahaya terbukti", maxBanMinutes: 2147483647, canPermBan: true });
+  assert.equal(lv4Perm.ok, true);
+  assert.equal(lv4Perm.needsTwoStepConfirm, true);
+
+  // Mute (Lv 1 maks 60m, Lv 2+ maks 1440m) & Jail (maks 1440m) & Notes (5..250)
+  assert.equal(validateMuteAction({ minutes: 61, reason: "Spam chat OOC berulang kali", maxMuteMinutes: 60 }).ok, false);
+  assert.equal(validateMuteAction({ minutes: 30, reason: "Spam chat OOC berulang kali", maxMuteMinutes: 60 }).ok, true);
+  assert.equal(validateJailAction({ minutes: 1441, reason: "Powergaming berat di area publik" }).ok, false);
+  assert.equal(validateJailAction({ minutes: 20, reason: "Powergaming berat di area publik" }).ok, true);
+  assert.equal(validateNoteText("abc").ok, false);
+  assert.equal(validateNoteText("Sudah ditegur lisan terkait etika RP").ok, true);
+
+  // Renderer Note, Warn, Ban 100% bebas innerHTML & IP null tidak pernah tampil
+  const fakeDoc = createFakeDocumentRejectingInnerHtml();
+  const xss = '<img src=x onerror="alert(9)">';
+  const noteEl = renderNoteRowElement(fakeDoc, { id: 1, author: xss, note: xss, ts: "26/11 20:10" }, { canRevoke: false });
+  assert.equal(noteEl.children[1].textContent, xss);
+
+  const warnEl = renderWarnRowElement(fakeDoc, { id: 5, admin: "Mod", reason: xss, active: false, revokedBy: "Senior", revokeReason: xss, ts: "26/11 20:11" }, { canUnwarn: false });
+  assert.equal(warnEl.children[1].textContent, xss);
+
+  const banEl = renderBanRowElement(fakeDoc, { id: 8, username: "uji_ban", ip: null, admin: "Mod", reason: xss, active: true, expires: "Permanen", ts: "26/11 20:12" }, { canUnban: false });
+  assert.equal(banEl.children[0].children[0].textContent.includes("IP:"), false);
+  assert.equal(banEl.children[1].textContent, xss);
+});
+
+test("A-18, A-22a, A-23 — verifikasi statis modul moderasi Irisan 3 (3 titik ban, waktu DB, privasi IP/GPCI)", () => {
+  const mod = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_moderation.inc"), "utf8");
+  const auth = fs.readFileSync(path.join(REPO_ROOT, "server/src/auth/auth_system.inc"), "utf8");
+  const ch = fs.readFileSync(path.join(REPO_ROOT, "server/src/character/char_system.inc"), "utf8");
+  const panel = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_panel.inc"), "utf8");
+
+  // 3 titik cek ban: OnPlayerConnect, OnAuthLoginVerified, OnCharSelectedLoaded
+  assert.ok(mod.includes("OnAdminConnectBanChecked"), "Titik cek ban #1 (OnPlayerConnect) wajib ada");
+  assert.ok(auth.includes("OnAuthBanChecked"), "Titik cek ban #2 (auth) wajib ada");
+  assert.ok(ch.includes("is_banned"), "Titik cek ban #3 (char load) wajib ada");
+
+  // Waktu DB pada Jail & Mute (DATE_ADD + TIMESTAMPDIFF, tanpa gettime)
+  assert.ok(mod.includes("DATE_ADD(NOW(), INTERVAL %d MINUTE)"), "Jail/Mute wajib pakai jam DB DATE_ADD(NOW(), ...)");
+  assert.ok(ch.includes("TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)"), "Char load wajib pakai TIMESTAMPDIFF DB untuk jail");
+  assert.ok(ch.includes("TIMESTAMPDIFF(SECOND, NOW(), c.mute_expires_at)"), "Char load wajib pakai TIMESTAMPDIFF DB untuk mute");
+
+  // Audit wajib view_identifiers & re-check DB untuk IDs Lv 5
+  assert.ok(mod.includes('"view_identifiers"'), "Akses IDs wajib mencatat audit view_identifiers");
+  assert.ok(panel.includes("ADMIN_PEND_VIEW_IDS"), "admin:req_player_ids wajib melewati re-check DB async");
+
+  // Command moderasi Irisan 3 lengkap
+  for (const cmd of ["jail", "unjail", "ojail", "ajail", "mute", "unmute", "unban", "oban", "banip", "unbanip", "owarn", "unwarn", "awarn", "clearwarn", "getip", "aka", "akaip", "checkakun", "ostats"]) {
+    assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(mod), `Command /${cmd} wajib ada di admin_moderation.inc`);
+  }
 });
