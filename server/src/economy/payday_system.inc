@@ -241,12 +241,12 @@ CMD:payday(playerid, const params[])
     return 1;
 }
 
-// Perintah admin Lv 3+: picu akumulasi payday segera (tercatat di audit_logs)
+// Perintah admin Lv 4+: picu akumulasi payday segera (tercatat di audit_logs)
 CMD:paydaynow(playerid, const params[])
 {
-    if (!Econ_HasAdminLevel(playerid, 3))
+    if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 3).");
+        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 4).");
         return 1;
     }
     if (!Econ_DbIsConnected())

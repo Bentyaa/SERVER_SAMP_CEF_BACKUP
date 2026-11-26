@@ -38,9 +38,10 @@ CMD:ahelp(playerid, const params[])
         return 1;
     }
     SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Perintah Admin (M1 + Ekonomi) ===");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+] /kick, /goto, /gethere, /revive, /gotoatm");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+] /ban, /sethp, /setneeds, /beriitem");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+] /setmoney, /givemoney, /addatm, /delatm, /paydaynow");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+] /kick, /goto, /gethere, /revive");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+] /ban, /sethp, /setneeds, /beriitem, /gotoatm");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+] /setmoney, /givemoney");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+] /addatm, /delatm, /paydaynow");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 5 / RCON] /makeadmin");
     return 1;
 }

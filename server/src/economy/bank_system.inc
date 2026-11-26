@@ -681,11 +681,15 @@ public OnCefBankTransferConfirm(playerid, browserid, const token[], const target
         "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
         "SELECT 'economy', 'bank_transfer', NULLIF(%d, 0), %d, NULLIF(%d, 0), NULLIF(%d, 0), '%e' FROM characters WHERE id = %d AND @ok = 1;" \
         "COMMIT;" \
-        "SELECT @ok AS ok, (SELECT bank FROM characters WHERE id = %d) AS sender_bank, (SELECT bank FROM characters WHERE id = %d) AS target_bank;",
+        "SELECT @ok AS ok, " \
+        "(SELECT cash FROM characters WHERE id = %d) AS sender_cash, " \
+        "(SELECT bank FROM characters WHERE id = %d) AS sender_bank, " \
+        "(SELECT cash FROM characters WHERE id = %d) AS target_cash, " \
+        "(SELECT bank FROM characters WHERE id = %d) AS target_bank;",
         senderCharId, senderCharId, targetCharId, amount, targetRpName, note, senderCharId,
         targetCharId, senderCharId, targetCharId, amount, senderRpName, note, targetCharId,
         senderUserId, senderCharId, targetUserId, targetCharId, summary, senderCharId,
-        senderCharId, targetCharId
+        senderCharId, senderCharId, targetCharId, targetCharId
     );
     strcat(query, part2, sizeof(query));
 
@@ -703,9 +707,11 @@ public OnEconTransferDone(senderId, seq, senderCharId, targetCharId, amount, con
         return 1;
     }
 
-    new ok = 0, senderBank = 0, targetBank = 0;
+    new ok = 0, senderCash = 0, senderBank = 0, targetCash = 0, targetBank = 0;
     cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "sender_cash", senderCash);
     cache_get_value_name_int(0, "sender_bank", senderBank);
+    cache_get_value_name_int(0, "target_cash", targetCash);
     cache_get_value_name_int(0, "target_bank", targetBank);
 
     if (IsPlayerConnected(senderId) && gEconPlayer[senderId][epSessionSeq] == seq)
@@ -717,7 +723,7 @@ public OnEconTransferDone(senderId, seq, senderCharId, targetCharId, amount, con
     if (liveSender != INVALID_PLAYER_ID)
     {
         gEconPlayer[liveSender][epTxBusy] = false;
-        Econ_SyncPlayerMoney(liveSender, gPlayer[liveSender][pCash], senderBank);
+        Econ_SyncPlayerMoney(liveSender, senderCash, senderBank);
     }
 
     if (ok == 1)
@@ -731,11 +737,11 @@ public OnEconTransferDone(senderId, seq, senderCharId, targetCharId, amount, con
             Bank_FetchHistory(liveSender);
         }
 
-        // Jika penerima online, segera sinkronkan saldo bank + kirim toast & refresh riwayat
+        // Jika penerima online, segera sinkronkan saldo tunai & bank dari SELECT pasca-commit + toast
         new liveTarget = Econ_FindOnlineByCharId(targetCharId);
         if (liveTarget != INVALID_PLAYER_ID)
         {
-            Econ_SyncPlayerMoney(liveTarget, gPlayer[liveTarget][pCash], targetBank);
+            Econ_SyncPlayerMoney(liveTarget, targetCash, targetBank);
             new tMsg[144];
             format(tMsg, sizeof(tMsg), "Anda menerima transfer $%d dari %s.", amount, senderRpName);
             Hud_SendToast(liveTarget, "gold", "Transfer Masuk", tMsg, 5000);

@@ -8,7 +8,7 @@
 //   - Objek Streamer model 2942 + 3D Text Label per titik ATM
 //   - Pengecekan jarak server-side (ECON_ATM_RANGE = 2.5m, interior & virtual_world wajib cocok)
 //   - Perintah pemain: /atm (alias /bank)
-//   - Perintah admin: /addatm (Lv 3+), /delatm (Lv 3+), /gotoatm (Lv 1+) — seluruhnya tercatat di audit_logs
+//   - Perintah admin: /addatm (Lv 4+), /delatm (Lv 4+), /gotoatm (Lv 2+) — seluruhnya tercatat di audit_logs
 
 enum E_ATM_DATA
 {
@@ -269,9 +269,9 @@ alias:atm("bank")
 // =========================================================================
 CMD:addatm(playerid, const params[])
 {
-    if (!Econ_HasAdminLevel(playerid, 3))
+    if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 3).");
+        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 4).");
         return 1;
     }
     if (!gPlayer[playerid][pLoggedIn] || !Db_IsConnected())
@@ -365,9 +365,9 @@ public OnAtmInserted(playerid, seq, Float:x, Float:y, Float:z, Float:rotZ, inter
 
 CMD:delatm(playerid, const params[])
 {
-    if (!Econ_HasAdminLevel(playerid, 3))
+    if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 3).");
+        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 4).");
         return 1;
     }
     if (!gPlayer[playerid][pLoggedIn] || !Db_IsConnected())
@@ -440,9 +440,9 @@ public OnAtmDeleted(playerid, seq, dbId, const label[])
 
 CMD:gotoatm(playerid, const params[])
 {
-    if (!Econ_HasAdminLevel(playerid, 1))
+    if (!Econ_HasAdminLevel(playerid, 2))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 1).");
+        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 2).");
         return 1;
     }
     if (!gPlayer[playerid][pLoggedIn])

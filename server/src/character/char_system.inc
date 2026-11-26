@@ -480,6 +480,11 @@ CMD:gantikarakter(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat ganti karakter saat sedang pingsan.");
         return 1;
     }
+    if (gEconPlayer[playerid][epTxBusy])
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "Tunggu transaksi keuangan Anda selesai sebelum ganti karakter.");
+        return 1;
+    }
     if (!Db_IsConnected())
     {
         SendClientMessage(playerid, COLOR_ERROR, "Fitur ganti karakter memerlukan koneksi MySQL aktif.");

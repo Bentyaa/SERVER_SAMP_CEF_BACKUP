@@ -297,7 +297,9 @@ SELECT 'economy', 'bank_transfer', NULLIF(%d, 0), %d, NULLIF(%d, 0), NULLIF(%d, 
   FROM characters WHERE id = %d AND @ok = 1;
 COMMIT;                                                                      -- [10]
 SELECT @ok AS ok,                                                            -- [11]
+       (SELECT cash FROM characters WHERE id = %d) AS sender_cash,
        (SELECT bank FROM characters WHERE id = %d) AS sender_bank,
+       (SELECT cash FROM characters WHERE id = %d) AS target_cash,
        (SELECT bank FROM characters WHERE id = %d) AS target_bank;
 ```
 
@@ -427,6 +429,19 @@ Saat `Econ_Charge` / `Econ_Credit` menyelesaikan transaksi di DB, modul ekonomi:
 - **Gerbang Early-Return Wajib:** setiap validasi gagal langsung memanggil helper respons galat diikuti **`return 1;`** (memastikan bug `systems_bank.inc` lama — validasi tanpa `return` — tidak mungkin terjadi).
 - **Parser Nominal Ketat (`Econ_ParsePositiveInt`):** hanya menerima digit ASCII `'0'..'9'` sepanjang `1..9` karakter (menolak negatif, desimal, spasi, teks, dan angka >= 1 miliar yang berisiko overflow 32-bit `strval`).
 - **Session Sequence (`pSessionSeq`):** bertambah setiap connect, disconnect, dan `/gantikarakter`; callback UI mengabaikan pembaruan UI jika `pSessionSeq` berubah (sementara callback `Econ_Charge`/`Econ_Credit` tetap meneruskan `charId` + `INVALID_PLAYER_ID` sesuai §4.1).
+
+### 5.1 Daftar Perintah Pemain & Hak Akses Admin Ekonomi
+
+| Perintah | Hak Akses | Audit Log (`audit_logs`) | Fungsi |
+| :--- | :--- | :-: | :--- |
+| `/atm` (alias `/bank`) | Semua pemain login | *(via transaksi)* | Membuka/menutup Bank CEF (`BROWSER_ID_BANK = 1006`) dalam radius `<= 2.5m` dari ATM (interior & VW cocok, tidak knockdown). |
+| `/payday` | Semua pemain login | — | Menampilkan progres menit payday (`x/60`), saldo siap klaim, dan estimasi payday berikutnya. |
+| `/gotoatm [id]` | **Admin Lv 2+ / RCON** | `admin / gotoatm` | Teleport ke titik ATM tertentu (atau tampilkan daftar ATM bila `[id]` kosong). |
+| `/setmoney [target] [jumlah]` | **Admin Lv 3+ / RCON** | `admin / setmoney` | Menetapkan tunai target secara atomik lewat `Econ_AdminSetCash` (+ baris `bank_transactions`). |
+| `/givemoney [target] [delta]` | **Admin Lv 3+ / RCON** | `admin / givemoney` | Menambah/mengurangi tunai target secara atomik lewat `Econ_AdminGiveCash` (+ baris `bank_transactions`). |
+| `/addatm [label]` | **Admin Lv 4+ / RCON** | `admin / addatm` | Menambahkan mesin ATM baru (`model 2942` + 3D label) dan menyimpan ke tabel `atms` secara async. |
+| `/delatm [id]` | **Admin Lv 4+ / RCON** | `admin / delatm` | Menghapus ATM (ID atau terdekat `<= 5m`) dari dunia & tabel `atms` secara async. |
+| `/paydaynow [id/nama]` | **Admin Lv 4+ / RCON** | `admin / paydaynow` | Memicu 1 siklus akumulasi payday untuk pengujian/kompensasi. |
 
 ---
 

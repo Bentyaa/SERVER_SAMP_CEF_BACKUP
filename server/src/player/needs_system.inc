@@ -109,6 +109,10 @@ stock Needs_SetKnockdown(playerid, bool:knocked, bool:captureNow = true)
     gPlayer[playerid][pKnockedDown] = knocked;
     if (knocked)
     {
+        if (gPlayer[playerid][pBankOpen])
+        {
+            Bank_Close(playerid);
+        }
         if (captureNow && !gPlayer[playerid][pHasKnockPos])
         {
             Needs_CaptureKnockPos(playerid);
