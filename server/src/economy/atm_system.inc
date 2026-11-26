@@ -239,17 +239,17 @@ CMD:atm(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda belum masuk ke dalam kota.");
+        Hud_Notify(playerid, "error", "ATM", "Anda belum masuk ke dalam kota.", 4000);
         return 1;
     }
     if (!gPlayer[playerid][pCefReady])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "UI CEF belum siap.");
+        Hud_Notify(playerid, "error", "ATM", "UI CEF belum siap.", 4000);
         return 1;
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat menggunakan ATM saat sedang pingsan.");
+        Hud_Notify(playerid, "error", "ATM", "Tidak dapat menggunakan ATM saat sedang pingsan.", 4000);
         return 1;
     }
 
@@ -271,17 +271,17 @@ CMD:addatm(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 4).");
+        Hud_Notify(playerid, "error", "Admin ATM", "Anda tidak memiliki izin (min. Admin level 4).", 4000);
         return 1;
     }
     if (!gPlayer[playerid][pLoggedIn] || !Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Masuk dengan karakter dan pastikan MySQL aktif.");
+        Hud_Notify(playerid, "error", "Admin ATM", "Masuk dengan karakter dan pastikan MySQL aktif.", 4000);
         return 1;
     }
     if (Atm_FindFreeSlot() == -1)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Kapasitas maksimum titik ATM server sudah penuh.");
+        Hud_Notify(playerid, "error", "Admin ATM", "Kapasitas maksimum titik ATM server sudah penuh.", 4000);
         return 1;
     }
 
@@ -323,7 +323,7 @@ public OnAtmInserted(playerid, seq, Float:x, Float:y, Float:z, Float:rotZ, inter
     {
         if (IsPlayerConnected(playerid) && gEconPlayer[playerid][epSessionSeq] == seq)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Gagal menambahkan ATM baru ke database.");
+            Hud_Notify(playerid, "error", "Admin ATM", "Gagal menambahkan ATM baru ke database.", 4500);
         }
         return 1;
     }
@@ -353,8 +353,8 @@ public OnAtmInserted(playerid, seq, Float:x, Float:y, Float:z, Float:rotZ, inter
     {
         Db_AuditLog("admin", "addatm", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
         new msg[128];
-        format(msg, sizeof(msg), "[ADMIN] ATM #%d '%s' berhasil dibuat dan disimpan ke database.", dbId, label);
-        SendClientMessage(playerid, COLOR_SUCCESS, msg);
+        format(msg, sizeof(msg), "ATM #%d '%s' berhasil dibuat dan disimpan ke database.", dbId, label);
+        Hud_Notify(playerid, "success", "Admin ATM", msg, 4500);
     }
     else
     {
@@ -367,12 +367,12 @@ CMD:delatm(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 4).");
+        Hud_Notify(playerid, "error", "Admin ATM", "Anda tidak memiliki izin (min. Admin level 4).", 4000);
         return 1;
     }
     if (!gPlayer[playerid][pLoggedIn] || !Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Masuk dengan karakter dan pastikan MySQL aktif.");
+        Hud_Notify(playerid, "error", "Admin ATM", "Masuk dengan karakter dan pastikan MySQL aktif.", 4000);
         return 1;
     }
 
@@ -382,7 +382,7 @@ CMD:delatm(playerid, const params[])
         slot = Atm_FindNearestSlot(playerid, 5.0);
         if (slot == -1)
         {
-            SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /delatm [id] (atau berdiri dalam radius 5m dari ATM).");
+            Hud_Notify(playerid, "info", "Penggunaan", "/delatm [id] (atau berdiri dalam radius 5m dari ATM).", 4500);
             return 1;
         }
     }
@@ -391,13 +391,13 @@ CMD:delatm(playerid, const params[])
         new dbId = 0;
         if (sscanf(params, "i", dbId) || dbId <= 0)
         {
-            SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /delatm [id]");
+            Hud_Notify(playerid, "info", "Penggunaan", "/delatm [id]", 4000);
             return 1;
         }
         slot = Atm_FindSlotByDbId(dbId);
         if (slot == -1)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "ATM dengan ID tersebut tidak ditemukan.");
+            Hud_Notify(playerid, "error", "Admin ATM", "ATM dengan ID tersebut tidak ditemukan.", 4000);
             return 1;
         }
     }
@@ -428,8 +428,8 @@ public OnAtmDeleted(playerid, seq, dbId, const label[])
     {
         Db_AuditLog("admin", "delatm", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
         new msg[128];
-        format(msg, sizeof(msg), "[ADMIN] ATM #%d '%s' berhasil dihapus.", dbId, label);
-        SendClientMessage(playerid, COLOR_SUCCESS, msg);
+        format(msg, sizeof(msg), "ATM #%d '%s' berhasil dihapus.", dbId, label);
+        Hud_Notify(playerid, "success", "Admin ATM", msg, 4500);
     }
     else
     {
@@ -442,12 +442,12 @@ CMD:gotoatm(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 2))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki izin (min. Admin level 2).");
+        Hud_Notify(playerid, "error", "Admin ATM", "Anda tidak memiliki izin (min. Admin level 2).", 4000);
         return 1;
     }
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda belum masuk ke dalam kota.");
+        Hud_Notify(playerid, "error", "Admin ATM", "Anda belum masuk ke dalam kota.", 4000);
         return 1;
     }
 
@@ -475,7 +475,7 @@ CMD:gotoatm(playerid, const params[])
     new slot = Atm_FindSlotByDbId(dbId);
     if (slot == -1)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "ATM dengan ID tersebut tidak ditemukan.");
+        Hud_Notify(playerid, "error", "Admin ATM", "ATM dengan ID tersebut tidak ditemukan.", 4000);
         return 1;
     }
 
@@ -489,7 +489,7 @@ CMD:gotoatm(playerid, const params[])
     format(summary, sizeof(summary), "Teleport ke ATM #%d '%s'", gAtms[slot][atmDbId], gAtms[slot][atmLabel]);
     Db_AuditLog("admin", "gotoatm", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
 
-    format(msg, sizeof(msg), "[ADMIN] Berpindah ke ATM #%d (%s).", gAtms[slot][atmDbId], gAtms[slot][atmLabel]);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Berpindah ke ATM #%d (%s).", gAtms[slot][atmDbId], gAtms[slot][atmLabel]);
+    Hud_Notify(playerid, "success", "Teleport ATM", msg, 3500);
     return 1;
 }

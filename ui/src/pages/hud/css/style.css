@@ -775,13 +775,102 @@ body {
 .tab-body::-webkit-scrollbar-thumb { background: rgba(231, 196, 139, 0.28); border-radius: 3px; }
 
 /* ========================
-   HUD TOAST NOTIFICATIONS (0 backdrop-filter, 0 animasi infinite)
+   HUD 3-ZONE ALERTS (0 backdrop-filter, 0 animasi infinite)
+   - Tengah-Kanan (.hud-toast-stack): Notifikasi umum, error, petunjuk
+   - Atas-Tengah (.hud-banner-stack): Pengumuman Server (+suara) & Admin DM (hening)
 ======================== */
+.hud-banner-stack {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, 86vw);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    z-index: 450;
+    pointer-events: none;
+}
+
+.hud-banner {
+    padding: 12px 18px;
+    border-radius: var(--ki-radius-md);
+    background: rgba(5, 16, 45, 0.95);
+    border: 1px solid rgba(231, 196, 139, 0.56);
+    border-top: 3px solid var(--ki-gold-bright);
+    box-shadow: 0 10px 28px rgba(2, 8, 24, 0.72);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    opacity: 0;
+    transform: translateY(-14px);
+    transition: opacity var(--ki-dur-ui) var(--ki-ease-out), transform var(--ki-dur-ui) var(--ki-ease-out);
+}
+
+.hud-banner.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.hud-banner--gold {
+    border-top-color: var(--ki-gold-bright);
+    border-color: rgba(231, 196, 139, 0.6);
+}
+
+.hud-banner--warning {
+    border-top-color: var(--ki-orange-bright);
+    border-color: rgba(201, 136, 84, 0.65);
+}
+
+.hud-banner--danger {
+    border-top-color: var(--ki-status-danger);
+    border-color: rgba(248, 113, 113, 0.68);
+}
+
+.hud-banner--dm {
+    border-top-color: var(--ki-status-info);
+    border-color: rgba(96, 165, 250, 0.6);
+    background: rgba(11, 22, 52, 0.95);
+}
+
+.hud-banner__title {
+    font-family: var(--ki-font-heading);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ki-gold-bright);
+}
+
+.hud-banner--warning .hud-banner__title {
+    color: var(--ki-orange-bright);
+}
+
+.hud-banner--danger .hud-banner__title {
+    color: var(--ki-status-danger);
+}
+
+.hud-banner--dm .hud-banner__title {
+    color: var(--ki-status-info);
+}
+
+.hud-banner__message {
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 500;
+    color: var(--ki-silver-light);
+    word-break: break-word;
+}
+
 .hud-toast-stack {
     position: fixed;
-    top: 172px;
+    top: 50%;
     right: 20px;
-    width: 300px;
+    transform: translateY(-50%);
+    width: 310px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -817,7 +906,12 @@ body {
     border-left-color: var(--ki-gold-bright);
 }
 
-.hud-toast--error {
+.hud-toast--warning {
+    border-left-color: var(--ki-orange-bright);
+}
+
+.hud-toast--error,
+.hud-toast--danger {
     border-left-color: var(--ki-status-danger);
 }
 
@@ -838,7 +932,12 @@ body {
     color: var(--ki-status-success);
 }
 
-.hud-toast--error .hud-toast__title {
+.hud-toast--warning .hud-toast__title {
+    color: var(--ki-orange-bright);
+}
+
+.hud-toast--error .hud-toast__title,
+.hud-toast--danger .hud-toast__title {
     color: var(--ki-status-danger);
 }
 
@@ -859,7 +958,8 @@ body {
     .discord-btn,
     .close-btn,
     .toggle-slider:before,
-    .hud-toast {
+    .hud-toast,
+    .hud-banner {
         transition: none;
     }
 }

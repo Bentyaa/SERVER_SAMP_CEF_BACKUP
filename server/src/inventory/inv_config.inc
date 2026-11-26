@@ -61,7 +61,6 @@ forward Inv_SendFeedback(playerid, bool:ok, const message[]);
 forward Drop_SendNearbyToCef(playerid);
 forward Storage_BroadcastRefresh(storageId);
 forward Shop_SendState(playerid);
-forward Shop_Close(playerid);
 
 stock bool:Inv_IsTxBusy(playerid)
 {

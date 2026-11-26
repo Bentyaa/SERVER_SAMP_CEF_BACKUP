@@ -567,6 +567,12 @@ function initInventoryApp() {
     }
   });
 
+  onCef("cef:escape_menu", (visible) => {
+    if (!visible) {
+      emitCef("inv:close");
+    }
+  });
+
   onCef("inv:catalog", (payload) => {
     const parsed = parseCatalogPayload(String(payload || ""));
     if (parsed.size > 0) {

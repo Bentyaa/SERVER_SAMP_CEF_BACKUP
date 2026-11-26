@@ -1,0 +1,690 @@
+<!--
+  Panel Admin /tx — Kota Impian Roleplay (Tema 3D Glass Opsi A — Revisi 10 Poin)
+  Halaman in-game (BROWSER_ID_ADMIN = 1008):
+    - html & body transparan penuh
+    - maksimal 1 backdrop-filter (.tx-panel.glass-card--strong)
+    - 0 innerHTML untuk data server (seluruh render dinamis memakai textContent)
+    - 0 <select> native (100% pill/chip klik DOM agar stabil di omp-cef OSR)
+    - fleksibel: dapat digeser (drag header) & diubah ukuran dalam batas aman viewport
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kota Impian · Panel Admin /tx</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./adminpanel.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK PANEL ADMIN /tx</div>
+
+  <main id="adminPanelApp" class="tx-backdrop">
+    <div id="txShell" class="tx-shell">
+      <!-- Backdrop-Filter Layer #1 (satu-satunya blur aktif di layar ini) -->
+      <section class="tx-panel glass-card glass-card--strong" aria-label="Panel Admin Kota Impian">
+        <!-- Header Bar (Drag Handle) -->
+        <header id="txDragHandle" class="tx-header" title="Seret bagian atas ini untuk memindahkan panel">
+          <div class="tx-brand">
+            <div class="tx-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div class="tx-brand-text">
+              <h1 class="ki-heading ki-heading--gold">KOTA IMPIAN · /tx ADMIN PANEL</h1>
+              <p id="selfIdentity" class="tx-subtitle">Memuat identitas staf...</p>
+            </div>
+          </div>
+
+          <div class="tx-header-actions">
+            <span id="selfRankBadge" class="tx-rank-pill ki-well">Rank: -</span>
+            <button id="toggleDutyBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">OFF DUTY</button>
+            <button id="resetLayoutBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" title="Kembalikan posisi & ukuran default">Reset</button>
+            <button id="refreshAllBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Segarkan</button>
+            <button id="closePanelBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <!-- Banner Spectate Aktif (terisolasi dari charselect) -->
+        <div id="spectateBanner" class="tx-spectate-bar hidden" role="status" aria-live="polite">
+          <div class="tx-spectate-info">
+            <span class="tx-dot tx-dot--warn"></span>
+            <span id="spectateText">Mode Spectate aktif</span>
+          </div>
+          <button id="stopSpectateBannerBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Hentikan Spectate</button>
+        </div>
+
+        <!-- Feedback Status -->
+        <div id="feedback" class="tx-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- Body: Navigasi Kiri + Area Kerja Kanan -->
+        <div class="tx-body">
+          <aside class="tx-sidebar ki-well" aria-label="Navigasi Panel Admin">
+            <div class="tx-nav-label">NAVIGASI</div>
+            <nav class="tx-nav-list" role="tablist">
+              <button class="tx-nav-btn" data-nav="main" role="tab" aria-selected="false" type="button">
+                <span>Main</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
+              <button class="tx-nav-btn is-active" data-nav="players" role="tab" aria-selected="true" type="button">
+                <span>Players</span>
+                <span id="navPlayersCount" class="tx-nav-badge">0</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="dashboard" role="tab" aria-selected="false" type="button">
+                <span>Dashboard</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="bans" role="tab" aria-selected="false" type="button">
+                <span>Daftar Ban</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="logs" role="tab" aria-selected="false" type="button">
+                <span>Log Aksi</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="announce" role="tab" aria-selected="false" type="button">
+                <span>Pengumuman</span>
+                <span class="tx-nav-tag">Live</span>
+              </button>
+              <button class="tx-nav-btn" data-nav="reports" role="tab" aria-selected="false" type="button">
+                <span>Tiket</span>
+                <span id="navReportsCount" class="tx-nav-badge">0</span>
+              </button>
+            </nav>
+
+            <div class="tx-sidebar-footer">
+              <div class="tx-security-note">Server Otoritatif · Audit Aktif</div>
+              <div id="sidebarHint" class="tx-sidebar-sub">Seret header untuk geser · Tarik sudut kanan-bawah untuk ubah ukuran</div>
+            </div>
+          </aside>
+
+          <!-- Konten Utama -->
+          <div class="tx-workspace">
+            <!-- VIEW 1: PLAYERS -->
+            <section id="view-players" class="tx-view is-active" role="tabpanel">
+              <div class="players-layout">
+                <!-- Kolom Kiri: Daftar Pemain Online -->
+                <div class="players-list-pane ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">PEMAIN ONLINE (<span id="playersCountLabel">0</span>)</h2>
+                    <button id="refreshPlayersBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang</button>
+                  </div>
+
+                  <div class="players-controls">
+                    <input id="playerSearchInput" class="ki-input" type="text" maxlength="48" autocomplete="off" placeholder="Cari ID, Nama RP, atau Akun..." />
+                  </div>
+
+                  <!-- Pengurutan Pemain (Pure-DOM Chips, 0 <select>) -->
+                  <div id="playerSortChips" class="sort-row" role="group" aria-label="Urutkan pemain">
+                    <span class="chip-group-label">Urut:</span>
+                    <button class="filter-chip is-active" data-sort="id" type="button">ID</button>
+                    <button class="filter-chip" data-sort="name" type="button">Nama</button>
+                    <button class="filter-chip" data-sort="distance" type="button">Jarak</button>
+                    <button class="filter-chip" data-sort="playtime" type="button">Playtime</button>
+                  </div>
+
+                  <div id="playerFilterChips" class="filter-chips" role="group" aria-label="Filter pemain">
+                    <button class="filter-chip is-active" data-filter="all" type="button">Semua</button>
+                    <button class="filter-chip" data-filter="admin" type="button">Admin</button>
+                    <button class="filter-chip" data-filter="duty" type="button">On Duty</button>
+                    <button class="filter-chip" data-filter="jailed" type="button">Jail</button>
+                    <button class="filter-chip" data-filter="muted" type="button">Mute</button>
+                    <button class="filter-chip" data-filter="frozen" type="button">Frozen</button>
+                    <button class="filter-chip" data-filter="ko" type="button">KO</button>
+                  </div>
+
+                  <div id="playersList" class="players-list" role="listbox" aria-label="Daftar pemain online"></div>
+                </div>
+
+                <!-- Kolom Kanan: Inspektor Pemain (5 Sub-Tab ala txAdmin) -->
+                <div class="player-inspector ki-well">
+                  <div id="inspectorEmpty" class="inspector-empty">
+                    <h3 class="ki-heading">PILIH PEMAIN</h3>
+                    <p class="ki-text-muted">Pilih salah satu pemain di sebelah kiri untuk membuka aksi moderasi, catatan staf, identifiers (Lv 5), riwayat warn/ban, atau formulir ban.</p>
+                  </div>
+
+                  <div id="inspectorContent" class="inspector-content hidden">
+                    <div class="inspector-header">
+                      <div>
+                        <h3 id="targetNameTitle" class="ki-heading">-</h3>
+                        <p id="targetMetaLine" class="tx-subtitle">-</p>
+                      </div>
+                      <span id="targetStatusPills" class="target-status-pills"></span>
+                    </div>
+
+                    <!-- 5 Sub-Tab ala txAdmin -->
+                    <nav class="ki-tabs sub-tabs" role="tablist" aria-label="Sub-tab Pemain">
+                      <button class="ki-tab is-active" data-subtab="actions" role="tab" aria-selected="true" type="button">Actions</button>
+                      <button class="ki-tab" data-subtab="info" role="tab" aria-selected="false" type="button">Info</button>
+                      <button class="ki-tab" data-subtab="ids" role="tab" aria-selected="false" type="button">IDs</button>
+                      <button class="ki-tab" data-subtab="history" role="tab" aria-selected="false" type="button">History</button>
+                      <button class="ki-tab" data-subtab="ban" role="tab" aria-selected="false" type="button">Ban</button>
+                    </nav>
+
+                    <!-- Sub-Tab 1: Actions -->
+                    <div id="subpanel-actions" class="sub-panel is-active" role="tabpanel">
+                      <div class="action-group">
+                        <div class="group-title">Navigasi &amp; Dukungan</div>
+                        <div class="action-grid">
+                          <button id="actGotoBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Go To</button>
+                          <button id="actBringBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Bring</button>
+                          <button id="actSpectateBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Spectate</button>
+                          <button id="actFreezeBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Freeze</button>
+                          <button id="actHealBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Heal / Revive</button>
+                        </div>
+                      </div>
+
+                      <div class="action-group">
+                        <div class="group-title">Pesan Resmi Admin (DM — Banner Atas-Tengah Hening, Lv 1+)</div>
+                        <div class="inline-form">
+                          <input id="dmMessageInput" class="ki-input" type="text" maxlength="160" autocomplete="off" placeholder="Pesan DM resmi 5-160 karakter..." />
+                          <button id="actDmBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Kirim DM</button>
+                        </div>
+                      </div>
+
+                      <div class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Moderasi (Alasan Wajib Min. 10 Karakter)</span>
+                          <span id="reasonCounter" class="char-counter">0 / 10 min</span>
+                        </div>
+                        <input id="actionReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Tulis alasan moderasi minimal 10 karakter..." />
+                        <div class="action-grid action-grid--2">
+                          <button id="actWarnBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Warn</button>
+                          <button id="actKickBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Kick</button>
+                        </div>
+                        <div class="duration-custom-row">
+                          <label class="dur-box">
+                            <span>Menit</span>
+                            <input id="modMinutesInput" class="ki-input input-compact" type="number" min="0" max="1440" value="5" aria-label="Durasi menit" />
+                          </label>
+                          <label class="dur-box">
+                            <span>Detik</span>
+                            <input id="modSecondsInput" class="ki-input input-compact" type="number" min="0" max="59" value="0" aria-label="Durasi detik" />
+                          </label>
+                          <button id="actMuteBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Mute</button>
+                          <button id="actJailBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Jail</button>
+                        </div>
+                        <p id="muteJailHint" class="field-hint">Durasi kustom Menit + Detik (jam DB, min 10 dtk): Mute Lv 1 maks 60 mnt / Lv 2+ maks 24 jam; Jail Lv 2+ maks 24 jam.</p>
+                      </div>
+
+                      <!-- Blok Ekonomi Lv 5 -->
+                      <div id="moneySection" class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Ekonomi Tunai (Lv 5 · Econ_* API)</span>
+                          <span id="moneyAccessBadge" class="mini-badge">Owner Lv 5</span>
+                        </div>
+                        <div class="inline-form">
+                          <input id="moneyAmountInput" class="ki-input" type="text" maxlength="12" autocomplete="off" placeholder="Nominal (mis. 5000 atau -2500)" />
+                          <button id="actGiveMoneyBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Give Money</button>
+                          <button id="actSetMoneyBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Set Money</button>
+                        </div>
+                        <p class="field-hint">Wajib alasan &ge; 10 karakter. Batas: Give &plusmn;$10.000.000, Set $0&ndash;$50.000.000. Konfirmasi 2 langkah + re-check DB.</p>
+                      </div>
+
+                      <!-- Blok Rank Lv 5 (Pure-DOM Pills + Alasan Lokal, 0 <select>) -->
+                      <div id="rankSection" class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Set Level Admin (Lv 5 · users.role=5)</span>
+                          <span id="rankAccessBadge" class="mini-badge">Owner Lv 5</span>
+                        </div>
+                        <div id="setAdminLevelPills" class="level-pills" role="group" aria-label="Pilih level admin baru">
+                          <button class="filter-chip is-active" data-level="0" type="button">Lv 0 · Pemain</button>
+                          <button class="filter-chip" data-level="1" type="button">Lv 1 · Helper</button>
+                          <button class="filter-chip" data-level="2" type="button">Lv 2 · Moderator</button>
+                          <button class="filter-chip" data-level="3" type="button">Lv 3 · Senior</button>
+                          <button class="filter-chip" data-level="4" type="button">Lv 4 · Head</button>
+                        </div>
+                        <div class="inline-form">
+                          <input id="setAdminReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan ubah level (min 10 kar, atau isi Alasan Moderasi di atas)..." />
+                          <button id="actSetAdminBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Set Level</button>
+                        </div>
+                      </div>
+
+                      <!-- Blok Item TERKUNCI (A-14) -->
+                      <div class="action-group action-group--locked">
+                        <div class="group-title-row">
+                          <span class="group-title">Aksi Item &amp; Inventory</span>
+                          <span class="mini-badge mini-badge--locked">Terkunci</span>
+                        </div>
+                        <p id="itemLockedNotice" class="locked-notice">Menunggu inventory terverifikasi</p>
+                        <div class="action-grid action-grid--2">
+                          <button id="actGiveItemBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Give Item (Terkunci)</button>
+                          <button id="actClearInvBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Clear Inv (Terkunci)</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 2: Info & Player Notes -->
+                    <div id="subpanel-info" class="sub-panel" role="tabpanel">
+                      <div class="info-grid">
+                        <div class="info-cell"><span class="info-key">Playtime Total</span><strong id="infoPlaytime" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Durasi Sesi / Gabung</span><strong id="infoSession" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">HP / Armour</span><strong id="infoHealth" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Lapar / Haus / Stres</span><strong id="infoNeeds" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Tunai (Read-only)</span><strong id="infoCash" class="info-val info-val--cash">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Bank (Read-only)</span><strong id="infoBank" class="info-val info-val--gold">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Interior / VW / Warn</span><strong id="infoWorld" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Status Jail / Mute</span><strong id="infoModState" class="info-val">-</strong></div>
+                      </div>
+                      <div class="info-coords-box">
+                        <span class="info-key">Koordinat &amp; Jaringan</span>
+                        <code id="infoCoords" class="info-code">-</code>
+                      </div>
+
+                      <!-- Player Notes (Persisten — 003c2) -->
+                      <div class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Player Notes (Catatan Staf)</span>
+                          <span class="mini-badge">Lv 1+ Tambah · Lv 3+ Arsip</span>
+                        </div>
+                        <div class="inline-form">
+                          <input id="noteAddInput" class="ki-input" type="text" maxlength="250" autocomplete="off" placeholder="Tambah catatan staf (5-250 karakter)..." />
+                          <button id="noteAddBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Simpan</button>
+                        </div>
+                        <div id="notesList" class="records-list" role="list"></div>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 3: IDs (Privasi Lv 5 + Re-Check DB + Audit view_identifiers) -->
+                    <div id="subpanel-ids" class="sub-panel" role="tabpanel">
+                      <div id="idsLockedBox" class="placeholder-box">
+                        <strong class="ki-heading">IDENTIFIERS (IP &amp; SERIAL GPCI — KHUSUS LV 5)</strong>
+                        <p class="ki-text-muted">Akses alamat IP dan serial GPCI hanya diizinkan untuk akun Owner terautentikasi (users.role = 5). RCON polos tidak diizinkan.</p>
+                        <p class="field-hint">IP &amp; GPCI hanya menjadi sinyal investigasi tambahan, bukan dasar ban otomatis tunggal.</p>
+                      </div>
+
+                      <div id="idsOwnerBox" class="action-group hidden">
+                        <div class="group-title-row">
+                          <span class="group-title">Identifiers Sensitif (Owner Lv 5)</span>
+                          <button id="loadIdsBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Muat IDs (Diaudit)</button>
+                        </div>
+                        <p id="idsAuditNotice" class="field-hint">Setiap permintaan IDs melewati re-check DB users.role = 5 dan tercatat di audit_logs (view_identifiers).</p>
+                        <div class="info-grid">
+                          <div class="info-cell"><span class="info-key">User ID / Char ID</span><strong id="idsUserChar" class="info-val">-</strong></div>
+                          <div class="info-cell"><span class="info-key">Discord ID / Gabung</span><strong id="idsDiscordJoin" class="info-val">-</strong></div>
+                          <div class="info-cell"><span class="info-key">Alamat IP</span><code id="idsIp" class="info-code">-</code></div>
+                          <div class="info-cell"><span class="info-key">Serial GPCI</span><code id="idsSerial" class="info-code">-</code></div>
+                        </div>
+                        <div class="group-title">Akun Terkait (Kesamaan IP / GPCI — Sinyal Investigasi)</div>
+                        <div id="idsRelatedList" class="records-list" role="list"></div>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 4: History (Warn & Ban Persisten + Soft-Revoke Unwarn) -->
+                    <div id="subpanel-history" class="sub-panel" role="tabpanel">
+                      <div class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Riwayat Peringatan (player_warns)</span>
+                          <button id="refreshHistoryBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang</button>
+                        </div>
+                        <div class="inline-form">
+                          <input id="unwarnReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan cabut warn (min 10 karakter, Lv 2+)..." />
+                        </div>
+                        <div id="historyWarnsList" class="records-list" role="list"></div>
+                      </div>
+
+                      <div class="action-group">
+                        <div class="group-title">Riwayat Ban Akun (bans — Tanpa IP/Serial)</div>
+                        <div id="historyBansList" class="records-list" role="list"></div>
+                      </div>
+                    </div>
+
+                    <!-- Sub-Tab 5: Ban Interaktif (Bertingkat + Kata Utuh + Konfirmasi 2 Langkah > 24 jam) -->
+                    <div id="subpanel-ban" class="sub-panel" role="tabpanel">
+                      <div class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Blokir Pemain (Durasi Waktu DB)</span>
+                          <span id="banCapBadge" class="mini-badge">Lv 2+</span>
+                        </div>
+                        <div id="banPresetButtons" class="ban-preset-chips"></div>
+                        <div id="banCustomWrap" class="inline-form hidden">
+                          <input id="banCustomMinutesInput" class="ki-input" type="number" min="1" max="525600" placeholder="Durasi kustom (menit, mis. 360)" />
+                        </div>
+                        <div class="group-title-row">
+                          <span class="group-title">Alasan Ban (Wajib Min. 10 Karakter)</span>
+                          <span id="banReasonCounter" class="char-counter">0 / 10 min</span>
+                        </div>
+                        <input id="banReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Tulis alasan pelanggaran minimal 10 karakter..." />
+                        <p id="banPolicyHint" class="field-hint">Lv 2 maks 24 jam · Lv 3 maks 14 hari · Lv 4+ Permanen (re-check DB). Ban &gt; 24 jam wajib konfirmasi 2 langkah.</p>
+                        <button id="actBanSubmitBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Blokir Pemain</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- VIEW 2: DASHBOARD -->
+            <section id="view-dashboard" class="tx-view" role="tabpanel">
+              <div class="dash-kpis">
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Pemain Online</span>
+                  <strong id="dashOnline" class="kpi-value kpi-value--gold">0 / 0</strong>
+                </article>
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Admin On Duty</span>
+                  <strong id="dashDuty" class="kpi-value kpi-value--success">0</strong>
+                </article>
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Server Uptime</span>
+                  <strong id="dashUptime" class="kpi-value">0m</strong>
+                </article>
+                <article class="kpi-well ki-well">
+                  <span class="kpi-label">Tickrate</span>
+                  <strong id="dashTickrate" class="kpi-value">0 TPS</strong>
+                </article>
+              </div>
+
+              <div class="dash-mid-grid">
+                <article class="dash-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">STATUS SISTEM &amp; /txstats</h2>
+                    <button id="refreshDashBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang</button>
+                  </div>
+                  <div class="status-rows">
+                    <div class="status-row"><span>Database Utama (samp_cef_rp)</span><strong id="dashDbStatus" class="status-pill">-</strong></div>
+                    <div class="status-row"><span>Database Ekonomi (Transaksi Atomik)</span><strong id="dashEconDbStatus" class="status-pill">-</strong></div>
+                    <div class="status-row"><span>Titik ATM Aktif</span><strong id="dashAtmCount">-</strong></div>
+                  </div>
+                  <p id="dashTxStatsNote" class="field-hint">Memuat status /txstats...</p>
+                </article>
+
+                <article class="dash-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">MODERASI 24 JAM (JAM DB)</h2>
+                  </div>
+                  <div class="mod24-grid">
+                    <div class="mod24-cell"><span>Kick</span><strong id="dashKick24">0</strong></div>
+                    <div class="mod24-cell"><span>Warn</span><strong id="dashWarn24">0</strong></div>
+                    <div class="mod24-cell"><span>Ban</span><strong id="dashBan24">0</strong></div>
+                    <div class="mod24-cell"><span>Admin DM</span><strong id="dashDm24">0</strong></div>
+                  </div>
+                </article>
+              </div>
+
+              <article class="dash-logs ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">10 LOG AUDIT TERBARU</h2>
+                  <span class="field-hint">Append-only · dilindungi trigger DB</span>
+                </div>
+                <div id="dashLogsList" class="logs-list" role="list"></div>
+              </article>
+            </section>
+
+            <!-- VIEW 3: DAFTAR BAN (Lv 2+, Soft-Revoke UPDATE tanpa DELETE) -->
+            <section id="view-bans" class="tx-view" role="tabpanel">
+              <article class="table-panel ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">DAFTAR BAN &amp; UNBAN SOFT-REVOKE</h2>
+                  <div class="pager-controls">
+                    <button id="bansPrevBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Sebelumnya</button>
+                    <span id="bansPageLabel" class="pager-label">Hal 1</span>
+                    <button id="bansNextBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Berikutnya</button>
+                  </div>
+                </div>
+
+                <div class="pill-toolbar">
+                  <div id="bansFilterPills" class="filter-chips" role="group" aria-label="Filter status ban">
+                    <button class="filter-chip is-active" data-ban-filter="active" type="button">Ban Aktif</button>
+                    <button class="filter-chip" data-ban-filter="revoked" type="button">Ban Dicabut</button>
+                    <button class="filter-chip" data-ban-filter="all" type="button">Semua Riwayat</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="bansSearchInput" class="ki-input" type="text" maxlength="48" autocomplete="off" placeholder="Cari username, admin, atau alasan..." />
+                    <button id="bansSearchBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Cari</button>
+                  </div>
+                </div>
+
+                <div class="inline-form">
+                  <input id="unbanReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan Unban (wajib min 10 karakter sebelum klik Unban di baris ban aktif)..." />
+                </div>
+
+                <div id="bansTableList" class="records-list records-list--tall" role="list"></div>
+              </article>
+            </section>
+
+            <!-- VIEW 4: LOG AKSI (Lv 2+, admin_sec Lv 4+) -->
+            <section id="view-logs" class="tx-view" role="tabpanel">
+              <article class="table-panel ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">LOG AKSI AUDIT (APPEND-ONLY)</h2>
+                  <div class="pager-controls">
+                    <button id="logsPrevBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Sebelumnya</button>
+                    <span id="logsPageLabel" class="pager-label">Hal 1</span>
+                    <button id="logsNextBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Berikutnya</button>
+                  </div>
+                </div>
+
+                <div id="logsCategoryPills" class="filter-chips" role="group" aria-label="Kategori log">
+                  <button class="filter-chip is-active" data-log-cat="all" type="button">Semua</button>
+                  <button class="filter-chip" data-log-cat="admin" type="button">admin</button>
+                  <button class="filter-chip" data-log-cat="economy" type="button">economy</button>
+                  <button class="filter-chip" data-log-cat="auth" type="button">auth</button>
+                  <button class="filter-chip" data-log-cat="char" type="button">char</button>
+                  <button id="logsSecBtn" class="filter-chip" data-log-cat="admin_sec" type="button">admin_sec (Lv 4+)</button>
+                </div>
+
+                <div class="inline-form">
+                  <input id="logsActionInput" class="ki-input" type="text" maxlength="32" autocomplete="off" placeholder="Filter aksi (mis. ban, warn)..." />
+                  <input id="logsSearchInput" class="ki-input" type="text" maxlength="48" autocomplete="off" placeholder="Cari ringkasan..." />
+                  <button id="logsSearchBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Terapkan</button>
+                </div>
+
+                <div id="logsTableList" class="logs-list" role="list"></div>
+              </article>
+            </section>
+
+            <!-- VIEW 5: MAIN (Kontrol Utama ala txAdmin) -->
+            <section id="view-main" class="tx-view" role="tabpanel">
+              <div class="main-grid">
+                <!-- Player Mode -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">PLAYER MODE</h2>
+                    <span id="mainModeBadge" class="mini-badge">Normal</span>
+                  </div>
+                  <div class="action-grid">
+                    <button id="mainModeNormalBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Normal</button>
+                    <button id="mainModeGodBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">God Mode (Lv 2+)</button>
+                    <button id="mainModeNoclipBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">NoClip (Lv 3+)</button>
+                    <button id="mainHideBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Hide: OFF</button>
+                  </div>
+                  <p class="field-hint">God Mode (Lv 2+) &amp; NoClip (Lv 3+) wajib ON DUTY; otomatis mati saat Off Duty, pingsan, atau demosi.</p>
+                </article>
+
+                <!-- Vehicle (Kendaraan Dikendarai) -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">VEHICLE (DIKENDARAI)</h2>
+                    <span class="mini-badge">Lv 2+</span>
+                  </div>
+                  <div class="action-grid">
+                    <button id="mainVehFixBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Fix Vehicle</button>
+                    <button id="mainVehDelBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Delete Vehicle</button>
+                    <button id="mainVehSpawnBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Spawn (Terkunci)</button>
+                  </div>
+                  <p id="vehSpawnLockedNote" class="field-hint">Spawn kendaraan: Menunggu modul kendaraan.</p>
+                </article>
+
+                <!-- Teleport -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">TELEPORT</h2>
+                    <div class="inline-form">
+                      <button id="mainWaypointBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Waypoint: OFF</button>
+                      <button id="mainTpBackBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Teleport Back</button>
+                    </div>
+                  </div>
+                  <div class="coords-inputs">
+                    <input id="tpXInput" class="ki-input" type="text" placeholder="X" aria-label="Koordinat X" />
+                    <input id="tpYInput" class="ki-input" type="text" placeholder="Y" aria-label="Koordinat Y" />
+                    <input id="tpZInput" class="ki-input" type="text" placeholder="Z" aria-label="Koordinat Z" />
+                    <input id="tpIntInput" class="ki-input" type="number" value="0" min="0" max="255" placeholder="Int" aria-label="Interior" />
+                    <input id="tpVwInput" class="ki-input" type="number" value="0" min="0" max="1000000" placeholder="VW" aria-label="Virtual World" />
+                    <button id="mainTpCoordsBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Teleport</button>
+                  </div>
+                  <p class="field-hint">Waypoint memakai OnPlayerClickMap (wajib ON DUTY). Posisi asal otomatis tersimpan untuk Teleport Back.</p>
+                </article>
+
+                <!-- Copy Coords & Player IDs -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">KOORDINAT &amp; PLAYER IDS</h2>
+                    <button id="mainToggleIdsBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Player IDs: OFF</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="mainCoordsText" class="ki-input info-code" type="text" readonly value="Memuat koordinat..." aria-label="Koordinat Anda" />
+                    <button id="mainRefreshCoordsBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Segarkan</button>
+                    <button id="mainCopyCoordsBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Salin</button>
+                  </div>
+                  <p class="field-hint">Toggle Player IDs (wajib ON DUTY, radius &le; 40m). Koordinat dapat disalin langsung dari kotak teks.</p>
+                </article>
+
+                <!-- Heal Self & Heal All (Destruktif Lv 4+) -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">HEAL &amp; PEMULIHAN MASSAL</h2>
+                    <button id="mainHealSelfBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Heal Self (Lv 1+)</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="mainHealAllReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan Heal All (min 10 kar, Lv 4+, cooldown 60 dtk)..." />
+                    <button id="mainHealAllBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Heal All (Lv 4+)</button>
+                  </div>
+                  <p class="field-hint">Heal All wajib alasan &ge; 10 karakter, konfirmasi 2 langkah, &amp; re-check DB Head Admin.</p>
+                </article>
+
+                <!-- Clear Area (Destruktif Lv 3+, Kendaraan Kosong Saja) -->
+                <article class="main-card ki-well">
+                  <div class="pane-head">
+                    <h2 class="ki-heading">CLEAR AREA (KENDARAAN KOSONG)</h2>
+                    <span class="mini-badge">Lv 3+ · Maks 100m</span>
+                  </div>
+                  <div id="mainClearRadiusPills" class="filter-chips" role="group" aria-label="Radius Clear Area">
+                    <span class="chip-group-label">Radius:</span>
+                    <button class="filter-chip" data-radius="15" type="button">15m</button>
+                    <button class="filter-chip is-active" data-radius="30" type="button">30m</button>
+                    <button class="filter-chip" data-radius="50" type="button">50m</button>
+                    <button class="filter-chip" data-radius="100" type="button">100m</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="mainClearReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan Clear Area (min 10 karakter)..." />
+                    <button id="mainClearAreaBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Hapus Kosong</button>
+                  </div>
+                  <p class="field-hint">Hanya menghapus kendaraan kosong tanpa penumpang dalam radius (cooldown 30 dtk, konfirmasi 2 langkah).</p>
+                </article>
+              </div>
+            </section>
+
+            <!-- VIEW 6: PENGUMUMAN GLOBAL (Lv 2+, Banner Atas-Tengah + Suara) -->
+            <section id="view-announce" class="tx-view" role="tabpanel">
+              <article class="table-panel ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">PENGUMUMAN GLOBAL SERVER (LV 2+)</h2>
+                  <button id="refreshAnnBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang Riwayat</button>
+                </div>
+                <div id="annKindPills" class="filter-chips" role="group" aria-label="Jenis pengumuman">
+                  <span class="chip-group-label">Jenis:</span>
+                  <button class="filter-chip is-active" data-ann-kind="info" type="button">Info Umum</button>
+                  <button class="filter-chip" data-ann-kind="warning" type="button">Peringatan</button>
+                  <button class="filter-chip" data-ann-kind="maintenance" type="button">Maintenance</button>
+                </div>
+                <div class="inline-form">
+                  <input id="annMessageInput" class="ki-input" type="text" maxlength="180" autocomplete="off" placeholder="Tulis pesan pengumuman global (5-180 karakter)..." />
+                  <button id="annSendBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Kirim Pengumuman</button>
+                </div>
+                <p class="field-hint">Dikirim ke alert Banner Atas-Tengah seluruh pemain online DENGAN suara notifikasi (cooldown 10 dtk, konfirmasi 2 langkah, tercatat di audit_logs).</p>
+                <div class="group-title">15 Pengumuman Terakhir</div>
+                <div id="annHistoryList" class="logs-list" role="list"></div>
+              </article>
+            </section>
+
+            <!-- VIEW 7: TIKET REPORT & ASK (Filter Pill + Live Chat 2 Arah) -->
+            <section id="view-reports" class="tx-view" role="tabpanel">
+              <article class="table-panel ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">TIKET REPORT &amp; ASK (KOMUNIKASI 2 ARAH)</h2>
+                  <div class="pager-controls">
+                    <button id="reportsRefreshBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Segarkan</button>
+                    <button id="reportsPrevBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Sebelumnya</button>
+                    <span id="reportsPageLabel" class="pager-label">Hal 1</span>
+                    <button id="reportsNextBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Berikutnya</button>
+                  </div>
+                </div>
+
+                <!-- Filter Jenis & Status Pure-DOM Chips (Poin #6) -->
+                <div class="reports-filter-bar">
+                  <div id="reportsKindPills" class="filter-chips" role="group" aria-label="Filter jenis tiket">
+                    <span class="chip-group-label">Jenis:</span>
+                    <button class="filter-chip is-active" data-report-kind="all" type="button">Semua</button>
+                    <button class="filter-chip" data-report-kind="report" type="button">Report</button>
+                    <button class="filter-chip" data-report-kind="ask" type="button">Ask</button>
+                  </div>
+                  <div id="reportsStatusPills" class="filter-chips" role="group" aria-label="Filter status tiket">
+                    <span class="chip-group-label">Status:</span>
+                    <button class="filter-chip is-active" data-report-status="active" type="button">Aktif</button>
+                    <button class="filter-chip" data-report-status="open" type="button">Terbuka</button>
+                    <button class="filter-chip" data-report-status="claimed" type="button">Ditangani</button>
+                    <button class="filter-chip" data-report-status="closed" type="button">Selesai</button>
+                    <button class="filter-chip" data-report-status="all" type="button">Semua</button>
+                  </div>
+                </div>
+
+                <div class="inline-form">
+                  <input id="reportsClearReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan tutup massal (Lv 3+, min 10 kar)..." />
+                  <button id="reportsClearRepBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Tutup Report</button>
+                  <button id="reportsClearAskBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Tutup Ask</button>
+                </div>
+
+                <div class="tickets-split">
+                  <div id="reportsTableList" class="records-list records-list--tall" role="list"></div>
+
+                  <!-- Live Chat 2 Arah Admin <-> Pelapor -->
+                  <div id="reportChatPane" class="report-chat-pane">
+                    <div class="pane-head">
+                      <span id="reportChatTitle" class="group-title">CHAT TIKET — PILIH TIKET</span>
+                      <button id="reportChatRefreshBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Muat</button>
+                    </div>
+                    <div id="reportChatList" class="report-chat-list" role="log">
+                      <div class="list-empty">Klik tombol "Chat" atau "Claim" pada tiket di kiri untuk berkomunikasi langsung dengan pelapor.</div>
+                    </div>
+                    <div class="inline-form">
+                      <input id="reportChatInput" class="ki-input" type="text" maxlength="220" autocomplete="off" placeholder="Ketik balasan langsung ke pelapor..." disabled />
+                      <button id="reportChatSendBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Kirim</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </section>
+          </div>
+        </div>
+
+        <!-- Resize Handle Sudut Kanan-Bawah (Poin #5) -->
+        <div id="panelResizeHandle" class="tx-resize-handle" title="Tarik untuk mengubah ukuran panel" aria-hidden="true"></div>
+
+        <!-- Dialog Konfirmasi 2 Langkah (0 backdrop-filter, di dalam .tx-panel) -->
+        <div id="confirmOverlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+          <div class="confirm-dialog">
+            <div class="confirm-head">
+              <h3 id="confirmTitle" class="ki-heading ki-heading--gold">KONFIRMASI 2 LANGKAH</h3>
+              <span id="confirmBadge" class="mini-badge mini-badge--warn">Aksi Sensitif</span>
+            </div>
+            <p id="confirmSummary" class="confirm-summary">-</p>
+            <div class="confirm-meta">
+              <div class="confirm-row"><span>Target</span><strong id="confirmTarget">-</strong></div>
+              <div class="confirm-row"><span>Parameter</span><strong id="confirmParam">-</strong></div>
+              <div class="confirm-row"><span>Alasan</span><span id="confirmReason">-</span></div>
+            </div>
+            <p id="confirmFooterNote" class="field-hint">Tindakan ini akan dicatat secara permanen di audit_logs.</p>
+            <div class="confirm-actions">
+              <button id="confirmCancelBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Batal</button>
+              <button id="confirmProceedBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Konfirmasi Eksekusi</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./adminpanel.js"></script>
+</body>
+</html>

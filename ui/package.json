@@ -6,6 +6,6 @@
   "description": "Vanilla HTML/CSS/ES Modules CEF UI untuk Kota Impian Roleplay (tanpa dependensi npm)",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/bridge.test.mjs tests/build.test.mjs tests/bank.test.mjs tests/login.test.mjs tests/inventory.test.mjs tests/shop.test.mjs"
+    "test": "node --test tests/bridge.test.mjs tests/build.test.mjs tests/bank.test.mjs tests/login.test.mjs tests/inventory.test.mjs tests/shop.test.mjs tests/admin_irisan1.test.mjs tests/adminpanel.test.mjs"
   }
 }

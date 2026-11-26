@@ -3,6 +3,9 @@
 #endif
 #define _SRC_CEF_BRIDGE_INC
 
+forward Shop_Close(playerid);
+forward Storage_CloseForPlayer(playerid);
+
 stock CefBridge_Init()
 {
     // Referensi: server/include/cef.inc & Wiki Resources-and-http-cef.md
@@ -58,7 +61,66 @@ stock CefBridge_Init()
     CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String);
     CEF_RegisterEvent("shop:close", "OnCefShopClose");
 
+    // Admin Panel /tx (Irisan 2 & 3 / BROWSER_ID_ADMIN = 1008)
+    CEF_RegisterEvent("admin:ready", "OnCefAdminReady");
+    CEF_RegisterEvent("admin:close", "OnCefAdminClose");
+    CEF_RegisterEvent("admin:req_dashboard", "OnCefAdminReqDashboard");
+    CEF_RegisterEvent("admin:req_players", "OnCefAdminReqPlayers");
+    CEF_RegisterEvent("admin:req_player_info", "OnCefAdminReqPlayerInfo", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("admin:toggle_duty", "OnCefAdminToggleDuty");
+    CEF_RegisterEvent("admin:player_action", "OnCefAdminPlayerAction", Argument_String, Argument_Integer, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_player_ids", "OnCefAdminReqPlayerIds", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("admin:req_player_history", "OnCefAdminReqPlayerHistory", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("admin:note_action", "OnCefAdminNoteAction", Argument_String, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:unwarn", "OnCefAdminUnwarn", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_bans", "OnCefAdminReqBans", Argument_String, Argument_String, Argument_Integer);
+    CEF_RegisterEvent("admin:unban", "OnCefAdminUnban", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_logs", "OnCefAdminReqLogs", Argument_String, Argument_String, Argument_String, Argument_Integer);
+    CEF_RegisterEvent("admin:main_action", "OnCefAdminMainAction", Argument_String, Argument_String);
+    CEF_RegisterEvent("admin:announce", "OnCefAdminAnnounce", Argument_String, Argument_String);
+    CEF_RegisterEvent("admin:req_announcements", "OnCefAdminReqAnnouncements");
+    CEF_RegisterEvent("admin:req_reports", "OnCefAdminReqReports", Argument_String, Argument_String, Argument_Integer);
+    CEF_RegisterEvent("admin:report_action", "OnCefAdminReportAction", Argument_String, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_report_msgs", "OnCefAdminReqReportMsgs", Argument_Integer);
+    CEF_RegisterEvent("admin:report_send_msg", "OnCefAdminReportSendMsg", Argument_Integer, Argument_String);
+
+    // Panel Tiket Player (/report, /ask, /tiket — BROWSER_ID_TICKET = 1009)
+    CEF_RegisterEvent("ticket:ready", "OnCefTicketReady");
+    CEF_RegisterEvent("ticket:create", "OnCefTicketCreate", Argument_String, Argument_String, Argument_String);
+    CEF_RegisterEvent("ticket:send_msg", "OnCefTicketSendMsg", Argument_String);
+    CEF_RegisterEvent("ticket:close", "OnCefTicketClose");
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
+}
+
+forward CefBridge_SyncEscapeCapture(playerid);
+public CefBridge_SyncEscapeCapture(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pCefReady])
+    {
+        return 0;
+    }
+    new bool:anyModalOpen = (gPlayer[playerid][pAdminPanelOpen]
+        || gPlayer[playerid][pTicketOpen]
+        || gPlayer[playerid][pBankOpen]
+        || gPlayer[playerid][pShopOpen]
+        || gPlayer[playerid][pInvOpen]
+        || gPlayer[playerid][pCreditsOpen]
+        || gPlayer[playerid][pHudSettingsOpen]);
+
+    if (anyModalOpen)
+    {
+        CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
+        CEF_EnableKey(playerid, 0x1B, true);
+        CEF_SetKeyCapture(playerid, true);
+    }
+    else
+    {
+        CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
+        CEF_EnableKey(playerid, 0x1B, false);
+        CEF_SetKeyCapture(playerid, false);
+    }
+    return 1;
 }
 
 stock CefBridge_OpenLoading(playerid)
@@ -206,6 +268,7 @@ stock CefBridge_OpenHud(playerid)
 
     CEF_CreateBrowser(playerid, BROWSER_ID_HUD, CEF_URL_HUD, false, false, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_HUD, 10);
+    CEF_SetBrowserAudioMode(playerid, BROWSER_ID_HUD, AUDIO_MODE_UI);
     gPlayer[playerid][pHudOpen] = true;
     gPlayer[playerid][pHudSettingsOpen] = false;
     return 1;
@@ -221,6 +284,7 @@ stock CefBridge_CloseHud(playerid)
     CEF_DestroyBrowser(playerid, BROWSER_ID_HUD);
     gPlayer[playerid][pHudOpen] = false;
     gPlayer[playerid][pHudSettingsOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -237,6 +301,7 @@ stock CefBridge_OpenInventory(playerid)
     CEF_CreateBrowser(playerid, BROWSER_ID_INVENTORY, CEF_URL_INVENTORY, true, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_INVENTORY, 50);
     gPlayer[playerid][pInvOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -249,6 +314,7 @@ stock CefBridge_CloseInventory(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_INVENTORY, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_INVENTORY);
     gPlayer[playerid][pInvOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -261,6 +327,7 @@ stock CefBridge_OpenCredits(playerid)
     CEF_CreateBrowser(playerid, BROWSER_ID_CREDITS, CEF_URL_CREDITS, true, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_CREDITS, 80);
     gPlayer[playerid][pCreditsOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -273,6 +340,7 @@ stock CefBridge_CloseCredits(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_CREDITS, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_CREDITS);
     gPlayer[playerid][pCreditsOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -289,6 +357,7 @@ public CefBridge_OpenBank(playerid)
     CEF_CreateBrowser(playerid, BROWSER_ID_BANK, CEF_URL_BANK, true, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_BANK, 60);
     gPlayer[playerid][pBankOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -301,6 +370,119 @@ public CefBridge_CloseBank(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_BANK, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_BANK);
     gPlayer[playerid][pBankOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_OpenAdmin(playerid);
+public CefBridge_OpenAdmin(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_ADMIN, CEF_URL_ADMIN, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_ADMIN, 75);
+    gPlayer[playerid][pAdminPanelOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseAdmin(playerid);
+public CefBridge_CloseAdmin(playerid)
+{
+    if (!gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_ADMIN, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_ADMIN);
+    gPlayer[playerid][pAdminPanelOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_OpenTicket(playerid);
+public CefBridge_OpenTicket(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pTicketOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_TICKET, CEF_URL_TICKET, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_TICKET, 70);
+    gPlayer[playerid][pTicketOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseTicket(playerid);
+public CefBridge_CloseTicket(playerid)
+{
+    if (!gPlayer[playerid][pTicketOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_TICKET, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_TICKET);
+    gPlayer[playerid][pTicketOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
+{
+    #pragma unused scancode, modifiers
+    if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
+    {
+        if (gPlayer[playerid][pAdminPanelOpen])
+        {
+            CefBridge_CloseAdmin(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pTicketOpen])
+        {
+            CefBridge_CloseTicket(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pBankOpen])
+        {
+            Bank_Close(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pShopOpen])
+        {
+            Shop_Close(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pInvOpen])
+        {
+            Storage_CloseForPlayer(playerid);
+            CefBridge_CloseInventory(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pCreditsOpen])
+        {
+            CefBridge_CloseCredits(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pHudSettingsOpen])
+        {
+            gPlayer[playerid][pHudSettingsOpen] = false;
+            CEF_FocusBrowser(playerid, BROWSER_ID_HUD, false);
+            CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:toggleSettings", CEF_BOOL(false));
+            CefBridge_SyncEscapeCapture(playerid);
+            return 1;
+        }
+    }
     return 1;
 }
 
@@ -317,6 +499,7 @@ stock CefBridge_OpenShop(playerid)
     CEF_CreateBrowser(playerid, BROWSER_ID_SHOP, CEF_URL_SHOP, true, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_SHOP, 60);
     gPlayer[playerid][pShopOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -329,6 +512,7 @@ stock CefBridge_CloseShop(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_SHOP, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_SHOP);
     gPlayer[playerid][pShopOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 

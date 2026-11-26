@@ -15,6 +15,8 @@
 new MySQL:gEconDbHandle = MYSQL_INVALID_HANDLE;
 new bool:gEconDbConnected = false;
 
+forward Hud_Notify(playerid, const tone[], const title[], const message[], durationMs);
+
 // Instrumentasi kontensi koneksi tunggal gEconDbHandle (docs/port/INVENTORY.md §5)
 new gEconQueueDepth = 0;
 new gEconMaxQueueDepth = 0;
@@ -306,7 +308,7 @@ public OnEconRollbackDone(playerid, seq, actionCode, const reason[])
         }
         else
         {
-            SendClientMessage(playerid, COLOR_ERROR, reason);
+            Hud_Notify(playerid, "error", "Transaksi Bank", reason, 4500);
         }
     }
     return 1;
@@ -341,7 +343,7 @@ public OnEconErrorRollbackDone()
             }
             else
             {
-                SendClientMessage(i, COLOR_ERROR, "[BANK] Transaksi gagal diproses dan telah dibatalkan.");
+                Hud_Notify(i, "error", "Transaksi Bank", "Transaksi gagal diproses dan telah dibatalkan.", 4500);
             }
         }
     }
@@ -354,16 +356,14 @@ CMD:txstats(playerid, const params[])
     #pragma unused params
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 4+) atau RCON.");
+        Hud_Notify(playerid, "error", "TX Stats", "Perintah ini khusus Admin (level 4+) atau RCON.", 4000);
         return 1;
     }
-    new msg[144];
-    format(msg, sizeof(msg), "[TXSTATS] total=%d slow(>=150ms)=%d max_lat=%dms cur_q=%d max_q=%d",
-        gEconTxTotal, gEconTxSlowCount, gEconMaxLatencyMs, gEconQueueDepth, gEconMaxQueueDepth);
-    SendClientMessage(playerid, COLOR_INFO, msg);
-    format(msg, sizeof(msg), "[TXSTATS] bucket: <25ms=%d | 25-99ms=%d | 100-200ms=%d | >200ms=%d",
+    new msg[224];
+    format(msg, sizeof(msg), "Total: %d | Slow(>=150ms): %d | MaxLat: %dms | Q: %d/%d | Bucket(<25/25-99/100-200/>200): %d/%d/%d/%d",
+        gEconTxTotal, gEconTxSlowCount, gEconMaxLatencyMs, gEconQueueDepth, gEconMaxQueueDepth,
         gEconLatBucketLt25, gEconLatBucket25_100, gEconLatBucket100_200, gEconLatBucketGt200);
-    SendClientMessage(playerid, COLOR_INFO, msg);
+    Hud_Notify(playerid, "info", "Statistik TX Ekonomi", msg, 6500);
     return 1;
 }
 

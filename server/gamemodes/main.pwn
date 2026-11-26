@@ -19,6 +19,9 @@
 #include "economy/economy_api.inc"
 #include "economy/payday_system.inc"
 #include "economy/bank_system.inc"
+#include "admin/admin_config.inc"
+#include "admin/admin_core.inc"
+#include "admin/admin_spectate.inc"
 #include "player/needs_system.inc"
 #include "inventory/inv_config.inc"
 #include "inventory/inv_catalog.inc"
@@ -31,10 +34,17 @@
 #include "auth/auth_system.inc"
 #include "commands/rp_chat.inc"
 #include "commands/admin_cmds.inc"
+#include "admin/admin_moderation.inc"
+#include "admin/admin_world.inc"
+#include "admin/admin_noclip.inc"
+#include "admin/admin_reports.inc"
+#include "admin/admin_tools.inc"
+#include "admin/admin_panel.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
 new gSaveTimer = -1;
+new gModTimer = -1;
 
 main()
 {
@@ -60,16 +70,21 @@ public OnGameModeInit()
     }
 
     Inv_InitCatalogDefaults();
+    Admin_InitAll();
+    AdminWorld_Init();
+    gAdminServerStartTick = GetTickCount();
     Db_Init();
     Econ_DbInit();
     Econ_RunShopGrantBuilderTests();
     CefBridge_Init();
+    Admin_LoadRanksFromDb();
     Atm_LoadFromDb();
     Inv_LoadCatalogFromDb();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
+    gModTimer = SetTimer("OnAdminModSecondTick", 1000, true);
 
     print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi Irisan 1 + Inventory Irisan 2 aktif).");
     return 1;
@@ -80,6 +95,7 @@ public OnGameModeExit()
     if (gHudTimer != -1) KillTimer(gHudTimer);
     if (gNeedsTimer != -1) KillTimer(gNeedsTimer);
     if (gSaveTimer != -1) KillTimer(gSaveTimer);
+    if (gModTimer != -1) KillTimer(gModTimer);
 
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
@@ -104,6 +120,7 @@ public OnPlayerConnect(playerid)
     Player_AddConnected(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
+    AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
     GetPlayerName(playerid, name, sizeof(name));
@@ -114,7 +131,12 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
-    #pragma unused reason
+    AdminWorld_SpawnDisconnectMarker(playerid, reason);
+    AdminPanel_ForceClose(playerid, "Disconnect");
+    CefBridge_CloseTicket(playerid);
+    AdminNoClip_Stop(playerid, true, "", true);
+    AdminWorld_DisableDutyTools(playerid);
+    Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target terputus dari server; spectate dihentikan otomatis.");
     Player_RemoveConnected(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
@@ -129,6 +151,7 @@ public OnPlayerDisconnect(playerid, reason)
     Shop_Close(playerid);
     Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
+    CefBridge_CloseAdmin(playerid);
     CefBridge_CloseHud(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
@@ -157,6 +180,21 @@ public OnPlayerSpawn(playerid)
         gPlayer[playerid][pSpawned] = false;
         TogglePlayerSpectating(playerid, true);
         return 1;
+    }
+
+    // Pemulihan pasca-spectate & pasca-noclip admin (terisolasi penuh dari alur charselect & spawn biasa)
+    if (Admin_HandleSpectateRestoreSpawn(playerid))
+    {
+        return 1;
+    }
+    if (AdminNoClip_HandleRestoreSpawn(playerid))
+    {
+        return 1;
+    }
+
+    if (gAdminState[playerid][asSessionStartTick] == 0)
+    {
+        gAdminState[playerid][asSessionStartTick] = GetTickCount();
     }
 
     gPlayer[playerid][pSpawned] = true;
@@ -191,7 +229,15 @@ public OnPlayerSpawn(playerid)
         }
         else
         {
-            TogglePlayerControllable(playerid, true);
+            TogglePlayerControllable(playerid, !gAdminState[playerid][asFrozen]);
+        }
+        if (gAdminState[playerid][asJailed] && gAdminState[playerid][asJailRemSec] > 0)
+        {
+            AdminMod_ApplyJailPosition(playerid);
+            new jMsg[192];
+            format(jMsg, sizeof(jMsg), "Anda masih menjalani hukuman penjara admin (sisa %d menit %d detik). Alasan: %s",
+                gAdminState[playerid][asJailRemSec] / 60, gAdminState[playerid][asJailRemSec] % 60, gAdminState[playerid][asJailReason]);
+            Hud_Notify(playerid, "warning", "Penjara Admin", jMsg, 6000);
         }
     }
 
@@ -227,6 +273,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         gPlayer[playerid][pHealth] = 15.0;
         gPlayer[playerid][pKnockedDown] = true;
         gPlayer[playerid][pKnockdownSec] = KNOCKDOWN_RECOVERY_SEC;
+        Admin_OnPlayerKnockdown(playerid);
 
         SetSpawnInfo(
             playerid,
@@ -241,6 +288,39 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
             w3, a3
         );
     }
+    return 1;
+}
+
+public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
+{
+    AdminWorld_OnClickMap(playerid, fX, fY, fZ);
+    return 1;
+}
+
+public OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodypart)
+{
+    #pragma unused issuerid, amount, weaponid, bodypart
+    if (gAdminState[playerid][asGodMode] && Admin_IsDuty(playerid))
+    {
+        SetPlayerHealth(playerid, 100.0);
+        gPlayer[playerid][pHealth] = 100.0;
+    }
+    return 1;
+}
+
+public OnPlayerUpdate(playerid)
+{
+    if (gAdminState[playerid][pAdminNoClip])
+    {
+        AdminNoClip_OnPlayerUpdate(playerid);
+    }
+    return 1;
+}
+
+public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
+{
+    #pragma unused newstate, oldstate
+    Admin_OnTargetStateChange(playerid);
     return 1;
 }
 
@@ -264,6 +344,8 @@ public OnHudTick()
             }
         }
     }
+    Admin_SpectateTick();
+    AdminWorld_Tick();
     return 1;
 }
 

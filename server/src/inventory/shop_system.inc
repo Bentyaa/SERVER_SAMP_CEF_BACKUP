@@ -608,16 +608,16 @@ CMD:warung(playerid, const params[])
         return 1;
     }
 
-    // Tutup tas/bank bila sedang terbuka agar tidak tumpang tindih
+    // Tutup modal CEF lain bila sedang terbuka agar tidak tumpang tindih
     if (gPlayer[playerid][pInvOpen])
     {
         Storage_CloseForPlayer(playerid);
         CefBridge_CloseInventory(playerid);
     }
-    if (gPlayer[playerid][pBankOpen])
-    {
-        Bank_Close(playerid);
-    }
+    if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+    if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+    if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+    if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
 
     gInvPlayer[playerid][invOpenShopIdx] = idx;
     CefBridge_OpenShop(playerid);

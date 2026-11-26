@@ -403,10 +403,11 @@ CMD:tas(playerid, const params[])
     }
     else
     {
-        if (gPlayer[playerid][pShopOpen])
-        {
-            Shop_Close(playerid);
-        }
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         Storage_CloseForPlayer(playerid);
         CefBridge_OpenInventory(playerid);
     }

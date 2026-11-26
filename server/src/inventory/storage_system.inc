@@ -213,12 +213,13 @@ stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
     return IsPlayerInRangeOfPoint(playerid, INV_INTERACT_RANGE, gStorages[anchorIdx][stPosX], gStorages[anchorIdx][stPosY], gStorages[anchorIdx][stPosZ]);
 }
 
-stock Storage_CloseForPlayer(playerid)
+public Storage_CloseForPlayer(playerid)
 {
     gInvPlayer[playerid][invOpenStorageId] = 0;
     gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     Storage_ClearPlayerCache(playerid);
+    return 1;
 }
 
 stock Storage_PickBestSlotInCache(playerid, itemId, qty)
@@ -718,6 +719,11 @@ public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
 
     if (!gPlayer[playerid][pInvOpen])
     {
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }
     else
@@ -774,6 +780,11 @@ CMD:loker(playerid, const params[])
 
     if (!gPlayer[playerid][pInvOpen])
     {
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }
     else

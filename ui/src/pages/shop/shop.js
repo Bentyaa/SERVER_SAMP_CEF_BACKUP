@@ -337,6 +337,12 @@ function initShopApp() {
     }
   });
 
+  onCef("cef:escape_menu", (visible) => {
+    if (!visible) {
+      emitCef("shop:close");
+    }
+  });
+
   onCef("shop:state", (label, shopType, cashVal, bankVal, curW, maxW, itemsEncoded) => {
     titleEl.textContent = String(label || "WARUNG KOTA IMPIAN").toUpperCase();
     subtitleEl.textContent = `Tipe: ${String(shopType || "warung")} · 1 transaksi atomik via API Ekonomi`;
