@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  formatWeightKg,
+  parseCatalogPayload,
+  parseInventoryPayload,
+  parseNearbyDropsPayload,
+  resolveIconPath,
+} from "../src/pages/inventory/inventory.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+test("parseCatalogPayload mengurai 8 item katalog dinamis dari server", () => {
+  const payload =
+    "1~water_bottle~Air Mineral~consumable~10~250~water.png~Segar~1~1|" +
+    "5~sprunk_can~Minuman Soda Sprunk~consumable~10~330~sprunk.png~Dingin~1~1|" +
+    "8~repair_kit~Kotak Perkakas~tool~3~1500~advancedkit.png~Perkakas~1~0";
+  const cat = parseCatalogPayload(payload);
+  assert.equal(cat.size, 3);
+  assert.equal(cat.get(1).weightGram, 250);
+  assert.equal(cat.get(5).iconFile, "sprunk.png");
+  assert.equal(cat.get(8).storable, false);
+});
+
+test("resolveIconPath menerapkan whitelist ketat untuk 8 ikon valid dan menolak traversal/asing", () => {
+  assert.equal(resolveIconPath("water.png"), "./images/water.png");
+  assert.equal(resolveIconPath("sprunk.png"), "./images/sprunk.png");
+  assert.equal(resolveIconPath("burger_chicken.png"), "./images/burger_chicken.png");
+  assert.equal(resolveIconPath("bandage.png"), "./images/bandage.png");
+  assert.equal(resolveIconPath("advancedkit.png"), "./images/advancedkit.png");
+  // Ikon tidak terdaftar / traversal / XSS ditolak
+  assert.equal(resolveIconPath("coffee.png"), "");
+  assert.equal(resolveIconPath("../secret.png"), "");
+  assert.equal(resolveIconPath("javascript:alert(1)"), "");
+});
+
+test("parseInventoryPayload & parseNearbyDropsPayload mengabaikan entri rusak", () => {
+  const inv = parseInventoryPayload("0:1:Air Mineral:3|19:8:Kotak Perkakas:1|25:1:OutOfRange:2|bad");
+  assert.equal(inv.size, 2);
+  assert.equal(inv.get(0).qty, 3);
+  assert.equal(inv.get(19).itemId, 8);
+
+  const drops = parseNearbyDropsPayload("12~5~2~145|0~1~1~50|broken");
+  assert.equal(drops.length, 1);
+  assert.equal(drops[0].dropId, 12);
+  assert.equal(drops[0].distMeters, 1.45);
+  assert.equal(formatWeightKg(3250), "3,25 kg");
+});
+
+test("audit statis inventory: 0 innerHTML, 0 backdrop-filter di inventory.css, ID elemen M1 terjaga", () => {
+  const jsText = fs.readFileSync(path.join(__dirname, "../src/pages/inventory/inventory.js"), "utf8");
+  const cssText = fs.readFileSync(path.join(__dirname, "../src/pages/inventory/inventory.css"), "utf8");
+  const htmlText = fs.readFileSync(path.join(__dirname, "../src/pages/inventory/index.html"), "utf8");
+
+  assert.equal(/\.innerHTML\s*=/.test(jsText), false, "inventory.js tidak boleh memakai innerHTML");
+  assert.equal(/backdrop-filter\s*:/i.test(cssText), false, "inventory.css tidak boleh menambah backdrop-filter di slot");
+  for (const id of [
+    "mockBanner", "slotSummary", "closeBtn", "feedback", "grid",
+    "previewIcon", "previewPlaceholder", "selectedName", "selectedMeta",
+    "qtyInput", "useBtn", "dropBtn", "hotbar",
+  ]) {
+    assert.ok(htmlText.includes(`id="${id}"`), `ID elemen M1 wajib tetap ada: ${id}`);
+  }
+});
