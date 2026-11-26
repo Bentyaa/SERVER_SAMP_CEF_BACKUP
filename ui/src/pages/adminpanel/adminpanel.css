@@ -1058,6 +1058,104 @@ body {
   white-space: nowrap;
 }
 
+/* Tiket Report & Ask (Irisan 5 — 0 backdrop-filter) */
+.ticket-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(var(--ki-navy-deep-rgb), 0.72);
+  border: 1px solid var(--ki-glass-border-subtle);
+}
+
+.ticket-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ticket-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ticket-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ticket-pill--report {
+  background: rgba(251, 113, 133, 0.2);
+  color: #fda4af;
+  border: 1px solid rgba(251, 113, 133, 0.45);
+}
+
+.ticket-pill--ask {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.ticket-pill--open {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+.ticket-pill--claimed {
+  background: rgba(99, 102, 241, 0.22);
+  color: #c7d2fe;
+}
+
+.ticket-pill--resolved {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.ticket-pill--dismissed {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+.ticket-meta {
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-muted);
+}
+
+.ticket-msg {
+  margin: 0;
+  font-size: var(--ki-text-sm);
+  color: var(--ki-silver-light);
+  word-break: break-word;
+}
+
+.ticket-resolution {
+  font-size: var(--ki-text-xs);
+  color: var(--ki-gold-soft);
+  padding: 6px 8px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(var(--ki-navy-elevated-rgb), 0.7);
+}
+
+.ticket-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ticket-actions .ki-input {
+  flex: 1 1 200px;
+}
+
 /* Confirmation Overlay (0 backdrop-filter) */
 .confirm-overlay {
   position: absolute;

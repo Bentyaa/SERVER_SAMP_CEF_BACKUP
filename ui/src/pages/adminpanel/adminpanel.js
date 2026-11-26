@@ -1,5 +1,5 @@
 /**
- * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 4)
+ * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 5)
  * - 100% XSS-safe: 0 innerHTML untuk seluruh data dinamis (hanya textContent & createElement).
  * - capabilities dari admin:init HANYA untuk tampilan UI; otorisasi ditegakkan di server Pawn.
  * - Fungsi murni diekspor untuk pengujian unit Node (ui/tests/adminpanel.test.mjs).
@@ -18,6 +18,8 @@ export const BAN_CONFIRM_THRESHOLD_MIN = 1440;
 export const MAX_JAIL_MINUTES = 1440;
 export const ANN_MIN_LEN = 5;
 export const ANN_MAX_LEN = 180;
+export const TICKET_REPLY_MIN_LEN = 5;
+export const TICKET_REPLY_MAX_LEN = 220;
 export const MAX_CLEAR_AREA_RADIUS = 100;
 export const LOCKED_ITEM_LABEL = "Menunggu inventory terverifikasi";
 export const LOCKED_VEH_SPAWN_LABEL = "Menunggu modul kendaraan";
@@ -148,6 +150,14 @@ export function validateClearAreaAction(rawRadius, rawReason) {
   const check = validateReason(rawReason);
   if (!check.ok) return { ok: false, radius: r, reason: check.clean, error: check.error };
   return { ok: true, radius: r, reason: check.clean, error: "" };
+}
+
+export function validateTicketResolution(raw) {
+  const clean = sanitizeSingleLine(raw);
+  if (clean.length < TICKET_REPLY_MIN_LEN || clean.length > TICKET_REPLY_MAX_LEN) {
+    return { ok: false, clean, error: `Jawaban/catatan resolusi tiket harus ${TICKET_REPLY_MIN_LEN}-${TICKET_REPLY_MAX_LEN} karakter.` };
+  }
+  return { ok: true, clean, error: "" };
 }
 
 export function validateBanAction({ minutes, reason, maxBanMinutes = 0, canPermBan = false } = {}) {
@@ -560,6 +570,110 @@ export function renderBanRowElement(doc, ban, { canUnban = false, onUnban = null
   return card;
 }
 
+export function renderReportRowElement(doc, ticket, { onAction = null } = {}) {
+  const card = doc.createElement("div");
+  card.className = "ticket-card";
+  card.setAttribute("role", "listitem");
+
+  const head = doc.createElement("div");
+  head.className = "ticket-head";
+
+  const badges = doc.createElement("div");
+  badges.className = "ticket-badges";
+
+  const idTag = doc.createElement("strong");
+  idTag.textContent = `#${Number(ticket?.id) || 0}`;
+  badges.appendChild(idTag);
+
+  const kindPill = doc.createElement("span");
+  const isAsk = String(ticket?.kind || "") === "ask";
+  kindPill.className = isAsk ? "ticket-pill ticket-pill--ask" : "ticket-pill ticket-pill--report";
+  kindPill.textContent = isAsk ? "ASK" : "REPORT";
+  badges.appendChild(kindPill);
+
+  const st = String(ticket?.status || "open");
+  const stPill = doc.createElement("span");
+  stPill.className = `ticket-pill ticket-pill--${st}`;
+  stPill.textContent = st.toUpperCase();
+  badges.appendChild(stPill);
+
+  const onlineId = Number(ticket?.reporterOnlineId);
+  const reporterText = doc.createElement("span");
+  reporterText.className = "ticket-meta";
+  const onlineLabel = Number.isInteger(onlineId) && onlineId >= 0 ? `Online ID:${onlineId}` : "Offline";
+  const targPart = ticket?.targetName ? ` -> Target: ${ticket.targetName}` : "";
+  reporterText.textContent = `Pelapor: ${ticket?.reporterName || "-"} (${onlineLabel})${targPart}`;
+  badges.appendChild(reporterText);
+
+  const timeSpan = doc.createElement("span");
+  timeSpan.className = "ticket-meta";
+  timeSpan.textContent = ticket?.closedTs ? `${ticket?.ts || ""} · Tutup ${ticket.closedTs}` : String(ticket?.ts || "");
+
+  head.appendChild(badges);
+  head.appendChild(timeSpan);
+  card.appendChild(head);
+
+  const msgP = doc.createElement("p");
+  msgP.className = "ticket-msg";
+  msgP.textContent = String(ticket?.message || "");
+  card.appendChild(msgP);
+
+  if (ticket?.handledBy || ticket?.resolution) {
+    const resDiv = doc.createElement("div");
+    resDiv.className = "ticket-resolution";
+    resDiv.textContent = `Penangan: ${ticket?.handledBy || "-"}${ticket?.resolution ? ` · Catatan: ${ticket.resolution}` : ""}`;
+    card.appendChild(resDiv);
+  }
+
+  if ((st === "open" || st === "claimed") && typeof onAction === "function") {
+    const actRow = doc.createElement("div");
+    actRow.className = "ticket-actions";
+
+    const replyInput = doc.createElement("input");
+    replyInput.type = "text";
+    replyInput.className = "ki-input";
+    replyInput.setAttribute("maxlength", String(TICKET_REPLY_MAX_LEN));
+    replyInput.setAttribute("placeholder", "Jawaban/resolusi tiket (min 5 karakter)...");
+    actRow.appendChild(replyInput);
+
+    if (st === "open") {
+      const claimBtn = doc.createElement("button");
+      claimBtn.type = "button";
+      claimBtn.className = "ki-btn ki-btn--ghost ki-btn--sm";
+      claimBtn.textContent = "Claim";
+      claimBtn.addEventListener("click", () => onAction("claim", ticket, ""));
+      actRow.appendChild(claimBtn);
+    }
+
+    if (Number.isInteger(onlineId) && onlineId >= 0) {
+      const gotoBtn = doc.createElement("button");
+      gotoBtn.type = "button";
+      gotoBtn.className = "ki-btn ki-btn--ghost ki-btn--sm";
+      gotoBtn.textContent = "Go To";
+      gotoBtn.addEventListener("click", () => onAction("goto_reporter", ticket, ""));
+      actRow.appendChild(gotoBtn);
+    }
+
+    const resolveBtn = doc.createElement("button");
+    resolveBtn.type = "button";
+    resolveBtn.className = "ki-btn ki-btn--primary ki-btn--sm";
+    resolveBtn.textContent = "Jawab / Selesai";
+    resolveBtn.addEventListener("click", () => onAction("resolve", ticket, replyInput.value));
+    actRow.appendChild(resolveBtn);
+
+    const dismissBtn = doc.createElement("button");
+    dismissBtn.type = "button";
+    dismissBtn.className = "ki-btn ki-btn--danger ki-btn--sm";
+    dismissBtn.textContent = "Tutup";
+    dismissBtn.addEventListener("click", () => onAction("dismiss", ticket, replyInput.value));
+    actRow.appendChild(dismissBtn);
+
+    card.appendChild(actRow);
+  }
+
+  return card;
+}
+
 export function createForceCloseHandler({ onClose = () => {} } = {}) {
   return (reason) => {
     onClose(String(reason || "Panel ditutup otomatis oleh server."));
@@ -687,6 +801,8 @@ function initAdminPanelApp() {
     mainModeBadge: document.getElementById("mainModeBadge"),
     mainModeNormalBtn: document.getElementById("mainModeNormalBtn"),
     mainModeGodBtn: document.getElementById("mainModeGodBtn"),
+    mainModeNoclipBtn: document.getElementById("mainModeNoclipBtn"),
+    mainHideBtn: document.getElementById("mainHideBtn"),
     mainVehFixBtn: document.getElementById("mainVehFixBtn"),
     mainVehDelBtn: document.getElementById("mainVehDelBtn"),
     mainWaypointBtn: document.getElementById("mainWaypointBtn"),
@@ -712,6 +828,17 @@ function initAdminPanelApp() {
     annSendBtn: document.getElementById("annSendBtn"),
     refreshAnnBtn: document.getElementById("refreshAnnBtn"),
     annHistoryList: document.getElementById("annHistoryList"),
+    navReportsCount: document.getElementById("navReportsCount"),
+    reportsKindSelect: document.getElementById("reportsKindSelect"),
+    reportsStatusSelect: document.getElementById("reportsStatusSelect"),
+    reportsRefreshBtn: document.getElementById("reportsRefreshBtn"),
+    reportsPrevBtn: document.getElementById("reportsPrevBtn"),
+    reportsPageLabel: document.getElementById("reportsPageLabel"),
+    reportsNextBtn: document.getElementById("reportsNextBtn"),
+    reportsClearReasonInput: document.getElementById("reportsClearReasonInput"),
+    reportsClearRepBtn: document.getElementById("reportsClearRepBtn"),
+    reportsClearAskBtn: document.getElementById("reportsClearAskBtn"),
+    reportsTableList: document.getElementById("reportsTableList"),
   };
 
   const state = {
@@ -743,6 +870,8 @@ function initAdminPanelApp() {
     bansHasMore: false,
     logsPage: 1,
     logsHasMore: false,
+    reportsPage: 1,
+    reportsHasMore: false,
     search: "",
     sortBy: "id",
     filterChip: "all",
@@ -809,10 +938,19 @@ function initAdminPanelApp() {
   function renderMainControls() {
     const s = state.self;
     const c = state.capabilities;
-    els.mainModeBadge.textContent = s.godMode ? "GOD MODE" : "Normal";
-    els.mainModeNormalBtn.classList.toggle("tx-mode-active", !s.godMode);
+    const modeLabel = s.noclip && s.godMode ? "NOCLIP + GOD" : s.noclip ? "NOCLIP" : s.godMode ? "GOD MODE" : "Normal";
+    els.mainModeBadge.textContent = modeLabel;
+    els.mainModeNormalBtn.classList.toggle("tx-mode-active", !s.godMode && !s.noclip);
     els.mainModeGodBtn.classList.toggle("tx-mode-active", Boolean(s.godMode));
     els.mainModeGodBtn.disabled = !c.godMode || !s.duty;
+
+    els.mainModeNoclipBtn.textContent = s.noclip ? "NoClip: ON" : "NoClip (Lv 3+)";
+    els.mainModeNoclipBtn.classList.toggle("tx-mode-active", Boolean(s.noclip));
+    els.mainModeNoclipBtn.disabled = !c.noclip || (!s.noclip && !s.duty);
+
+    els.mainHideBtn.textContent = s.hidden ? "Hide: ON" : "Hide: OFF";
+    els.mainHideBtn.classList.toggle("tx-mode-active", Boolean(s.hidden));
+    els.mainHideBtn.disabled = !c.toggleHide;
 
     els.mainWaypointBtn.textContent = s.waypointTp ? "Waypoint: ON" : "Waypoint: OFF";
     els.mainWaypointBtn.classList.toggle("tx-mode-active", Boolean(s.waypointTp));
@@ -831,6 +969,42 @@ function initAdminPanelApp() {
     els.mainHealAllBtn.disabled = !c.healAll;
     els.mainClearAreaBtn.disabled = !c.clearArea;
     els.annSendBtn.disabled = !c.announce;
+    els.reportsClearRepBtn.disabled = !c.reportsClear;
+    els.reportsClearAskBtn.disabled = !c.reportsClear;
+  }
+
+  function renderReportsTable(data) {
+    state.reportsPage = Number(data?.page) || 1;
+    state.reportsHasMore = Boolean(data?.hasNext);
+    els.navReportsCount.textContent = String(Number(data?.openCount) || 0);
+    els.reportsPageLabel.textContent = `Hal ${state.reportsPage}`;
+    els.reportsPrevBtn.disabled = state.reportsPage <= 1;
+    els.reportsNextBtn.disabled = !state.reportsHasMore;
+
+    els.reportsTableList.replaceChildren();
+    const rows = Array.isArray(data?.rows) ? data.rows : [];
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Tidak ada tiket pada filter ini.";
+      els.reportsTableList.appendChild(empty);
+      return;
+    }
+
+    for (const ticket of rows) {
+      const el = renderReportRowElement(document, ticket, {
+        onAction(action, tk, rawNote) {
+          if (action === "resolve" || action === "dismiss") {
+            const check = validateTicketResolution(rawNote);
+            if (!check.ok) return showFeedback(check.error, "error");
+            emitCef("admin:report_action", action, tk.id, check.clean);
+            return;
+          }
+          emitCef("admin:report_action", action, tk.id, "");
+        },
+      });
+      els.reportsTableList.appendChild(el);
+    }
   }
 
   function renderAnnouncements(rows) {
@@ -1286,6 +1460,10 @@ function initAdminPanelApp() {
     );
   }
 
+  function requestReports(page = 1) {
+    emitCef("admin:req_reports", els.reportsKindSelect.value, els.reportsStatusSelect.value, page);
+  }
+
   function closePanel() {
     closeConfirmDialog();
     emitCef("admin:close");
@@ -1310,6 +1488,7 @@ function initAdminPanelApp() {
       if (nav === "logs") requestLogs(1);
       if (nav === "main") emitCef("admin:main_action", "req_coords", "");
       if (nav === "announce") emitCef("admin:req_announcements");
+      if (nav === "reports") requestReports(1);
     });
   });
 
@@ -1579,6 +1758,11 @@ function initAdminPanelApp() {
       els.annMessageInput.value = "";
       return;
     }
+    if (p.eventType === "report_action") {
+      emitCef("admin:report_action", p.action, 0, p.reason);
+      els.reportsClearReasonInput.value = "";
+      return;
+    }
     dispatchPlayerAction(p.action, p.target, p.numParam, p.reason);
     els.moneyAmountInput.value = "";
     els.actionReasonInput.value = "";
@@ -1587,9 +1771,11 @@ function initAdminPanelApp() {
     syncBanButton();
   });
 
-  // Tab Main & Tab Pengumuman handlers (Irisan 4)
+  // Tab Main, Tab Pengumuman, & Tab Tiket handlers (Irisan 4 & 5)
   els.mainModeNormalBtn.addEventListener("click", () => emitCef("admin:main_action", "mode_normal", ""));
   els.mainModeGodBtn.addEventListener("click", () => emitCef("admin:main_action", "mode_god", ""));
+  els.mainModeNoclipBtn.addEventListener("click", () => emitCef("admin:main_action", "mode_noclip", ""));
+  els.mainHideBtn.addEventListener("click", () => emitCef("admin:main_action", "toggle_hide", ""));
   els.mainWaypointBtn.addEventListener("click", () => emitCef("admin:main_action", "tp_waypoint_toggle", ""));
   els.mainTpBackBtn.addEventListener("click", () => emitCef("admin:main_action", "tp_back", ""));
   els.mainTpCoordsBtn.addEventListener("click", () => {
@@ -1669,6 +1855,29 @@ function initAdminPanelApp() {
     });
   });
   els.refreshAnnBtn.addEventListener("click", () => emitCef("admin:req_announcements"));
+
+  // Tab Tiket handlers (Irisan 5)
+  els.reportsRefreshBtn.addEventListener("click", () => requestReports(state.reportsPage));
+  els.reportsKindSelect.addEventListener("change", () => requestReports(1));
+  els.reportsStatusSelect.addEventListener("change", () => requestReports(1));
+  els.reportsPrevBtn.addEventListener("click", () => requestReports(Math.max(1, state.reportsPage - 1)));
+  els.reportsNextBtn.addEventListener("click", () => requestReports(state.reportsPage + 1));
+  function confirmClearTickets(action, label) {
+    const check = validateReason(els.reportsClearReasonInput.value);
+    if (!check.ok) return showFeedback("Isi alasan penutupan massal tiket minimal 10 karakter terlebih dahulu.", "error");
+    openConfirmDialog({
+      eventType: "report_action",
+      badge: "Soft-Dismiss Tiket (Lv 3+)",
+      action,
+      summary: `Menutup (soft-dismiss via UPDATE, 0 DELETE) seluruh tiket ${label} terbuka.`,
+      targetLabel: `Semua Tiket ${label} Terbuka`,
+      paramLabel: "status -> dismissed",
+      reason: check.clean,
+      footerNote: "Riwayat tiket tetap tersimpan di admin_reports (dilindungi trigger anti-DELETE).",
+    });
+  }
+  els.reportsClearRepBtn.addEventListener("click", () => confirmClearTickets("clear_reports", "Report"));
+  els.reportsClearAskBtn.addEventListener("click", () => confirmClearTickets("clear_asks", "Ask"));
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -1769,6 +1978,11 @@ function initAdminPanelApp() {
   onCef("admin:announcements", (jsonStr) => {
     const parsed = safeJsonParse(jsonStr, null);
     renderAnnouncements(Array.isArray(parsed?.rows) ? parsed.rows : []);
+  });
+
+  onCef("admin:reports", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    if (parsed) renderReportsTable(parsed);
   });
 
   onCef("admin:feedback", (ok, message) => {

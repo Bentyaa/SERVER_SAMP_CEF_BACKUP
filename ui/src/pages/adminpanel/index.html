@@ -1,5 +1,5 @@
 <!--
-  Panel Admin /tx — Kota Impian Roleplay (Tema 3D Glass Opsi A — Irisan 3)
+  Panel Admin /tx — Kota Impian Roleplay (Tema 3D Glass Opsi A — Irisan 5)
   Halaman in-game (BROWSER_ID_ADMIN = 1008): html & body transparan penuh,
   maksimal 1 backdrop-filter (.tx-panel.glass-card--strong),
   0 innerHTML untuk data server (seluruh render dinamis memakai textContent).
@@ -82,11 +82,15 @@
                 <span>Pengumuman</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
+              <button class="tx-nav-btn" data-nav="reports" role="tab" aria-selected="false" type="button">
+                <span>Tiket</span>
+                <span id="navReportsCount" class="tx-nav-badge">0</span>
+              </button>
             </nav>
 
             <div class="tx-sidebar-footer">
               <div class="tx-security-note">Server Otoritatif · Audit Aktif</div>
-              <div id="sidebarHint" class="tx-sidebar-sub">Irisan 4: Tab Main, Dunia &amp; Pengumuman</div>
+              <div id="sidebarHint" class="tx-sidebar-sub">Irisan 5: NoClip, Tiket &amp; Utilitas Lengkap</div>
             </div>
           </aside>
 
@@ -464,9 +468,10 @@
                   <div class="action-grid">
                     <button id="mainModeNormalBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Normal</button>
                     <button id="mainModeGodBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">God Mode (Lv 2+)</button>
-                    <button id="mainModeNoclipBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>NoClip (Ir. 5)</button>
+                    <button id="mainModeNoclipBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">NoClip (Lv 3+)</button>
+                    <button id="mainHideBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Hide: OFF</button>
                   </div>
-                  <p class="field-hint">God Mode wajib ON DUTY (badge [GOD] tampil dan mati otomatis saat Off Duty).</p>
+                  <p class="field-hint">God Mode (Lv 2+) &amp; NoClip (Lv 3+) wajib ON DUTY; otomatis mati saat Off Duty, pingsan, atau demosi.</p>
                 </article>
 
                 <!-- Vehicle (Kendaraan Dikendarai) -->
@@ -570,6 +575,40 @@
                 <p class="field-hint">Pengumuman global dikirim ke chat &amp; toast seluruh pemain online (cooldown 10 detik, konfirmasi 2 langkah, tercatat di audit_logs).</p>
                 <div class="group-title">15 Pengumuman Terakhir</div>
                 <div id="annHistoryList" class="logs-list" role="list"></div>
+              </article>
+            </section>
+
+            <!-- VIEW 7: TIKET REPORT & ASK (admin_reports — Irisan 5, 0 DELETE) -->
+            <section id="view-reports" class="tx-view" role="tabpanel">
+              <article class="table-panel ki-well">
+                <div class="pane-head">
+                  <h2 class="ki-heading">TIKET REPORT &amp; ASK (PERSISTEN)</h2>
+                  <div class="pager-controls">
+                    <button id="reportsRefreshBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Segarkan</button>
+                    <button id="reportsPrevBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Sebelumnya</button>
+                    <span id="reportsPageLabel" class="pager-label">Hal 1</span>
+                    <button id="reportsNextBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Berikutnya</button>
+                  </div>
+                </div>
+
+                <div class="toolbar-row">
+                  <select id="reportsKindSelect" class="ki-select" aria-label="Jenis tiket">
+                    <option value="all">Semua Jenis</option>
+                    <option value="report">Report (/report)</option>
+                    <option value="ask">Ask (/ask)</option>
+                  </select>
+                  <select id="reportsStatusSelect" class="ki-select" aria-label="Status tiket">
+                    <option value="open">Terbuka &amp; Ditangani</option>
+                    <option value="closed">Selesai / Ditutup</option>
+                    <option value="all">Semua Status</option>
+                  </select>
+                  <input id="reportsClearReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan tutup massal (Lv 3+, min 10 kar)..." />
+                  <button id="reportsClearRepBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Tutup Report</button>
+                  <button id="reportsClearAskBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Tutup Ask</button>
+                </div>
+
+                <p class="field-hint">Penutupan tiket memakai UPDATE soft-close (0 DELETE, dilindungi trigger DB). Gunakan tombol pada kartu tiket untuk Claim, Go To pelapor, Jawab, atau Tutup.</p>
+                <div id="reportsTableList" class="records-list records-list--tall" role="list"></div>
               </article>
             </section>
           </div>
