@@ -794,7 +794,7 @@ stock bool:Admin_DoWarn(adminid, targetid, const rawReason[], bool:fromPanel = f
     // Simpan peringatan persisten ke player_warns (003c2)
     if (Db_IsConnected() && gPlayer[targetid][pUserId] > 0)
     {
-        new wq[384];
+        new wq[512];
         mysql_format(gDbHandle, wq, sizeof(wq),
             "INSERT INTO player_warns (user_id, char_id, admin_user_id, admin_name, reason, active) " \
             "VALUES (%d, NULLIF(%d, 0), NULLIF(%d, 0), '%e', '%e', 1)",
@@ -1660,7 +1660,8 @@ public OnCefAdminNoteAction(playerid, browserid, const mode[], targetUserId, not
             return 1;
         }
 
-        new authorName[MAX_PLAYER_NAME + 1], q[448], summary[224];
+        new authorName[MAX_PLAYER_NAME + 1], summary[224];
+        static q[768];
         Player_GetRpName(playerid, authorName, sizeof(authorName));
         mysql_format(gDbHandle, q, sizeof(q),
             "INSERT INTO player_notes (user_id, author_user_id, author_name, note, active) " \
@@ -1700,7 +1701,7 @@ public OnCefAdminNoteAction(playerid, browserid, const mode[], targetUserId, not
             return 1;
         }
 
-        new adminName[MAX_PLAYER_NAME + 1], q[384], summary[224];
+        new adminName[MAX_PLAYER_NAME + 1], q[512], summary[224];
         Player_GetRpName(playerid, adminName, sizeof(adminName));
         // Soft-revoke UPDATE (0 DELETE)
         mysql_format(gDbHandle, q, sizeof(q),
@@ -1760,7 +1761,7 @@ public OnCefAdminReqBans(playerid, browserid, const filterMode[], const search[]
     Admin_SanitizeText(search, cleanSearch, sizeof(cleanSearch), 0, 48);
 
     // 100% %d & %e (nol %s)
-    static q[640];
+    static q[1024];
     mysql_format(gDbHandle, q, sizeof(q),
         "SELECT id, IFNULL(user_id, 0) AS uid, username, IFNULL(ip, '') AS ip, admin_name, reason, active, " \
         "IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str, " \
@@ -1886,7 +1887,7 @@ public OnCefAdminReqLogs(playerid, browserid, const category[], const actionFilt
     new offset = (pNum - 1) * 20;
 
     // 100% %d & %e (nol %s)
-    static q[640];
+    static q[1024];
     mysql_format(gDbHandle, q, sizeof(q),
         "SELECT id, category, action, IFNULL(actor_user_id, 0) AS actor_uid, IFNULL(target_user_id, 0) AS target_uid, " \
         "summary, DATE_FORMAT(created_at, '%%d/%%m %%H:%%i') AS ts FROM audit_logs " \

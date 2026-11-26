@@ -204,7 +204,7 @@ public OnCefCharSelect(playerid, browserid, charId)
     gPlayer[playerid][pCharPending] = true;
     new ip[45];
     GetPlayerIp(playerid, ip, sizeof(ip));
-    static query[960];
+    static query[1536];
     mysql_format(
         gDbHandle, query, sizeof(query),
         "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \

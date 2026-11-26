@@ -314,7 +314,7 @@ public OnAuthLoginVerified(playerid, bool:success)
     new ip[45];
     GetPlayerIp(playerid, ip, sizeof(ip));
 
-    new banQ[352];
+    new banQ[512];
     mysql_format(
         gDbHandle, banQ, sizeof(banQ),
         "SELECT reason, admin_name, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str FROM bans WHERE active=1 AND (expires_at IS NULL OR expires_at > NOW()) AND (user_id=%d OR (user_id IS NULL AND ip='%e')) ORDER BY id DESC LIMIT 1",

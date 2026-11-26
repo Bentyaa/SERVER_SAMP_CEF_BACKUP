@@ -362,3 +362,59 @@ test("A-18, A-22a, A-23 — verifikasi statis modul moderasi Irisan 3 (3 titik b
     assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(mod), `Command /${cmd} wajib ada di admin_moderation.inc`);
   }
 });
+
+test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/admin punya ruang cukup", () => {
+  const files = [
+    "server/src/character/char_system.inc",
+    "server/src/auth/auth_system.inc",
+    "server/src/admin/admin_core.inc",
+    "server/src/admin/admin_moderation.inc",
+    "server/src/admin/admin_panel.inc",
+    "server/src/commands/admin_cmds.inc",
+  ];
+  for (const rel of files) {
+    const txt = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    const lines = txt.split(/\r?\n/);
+    const sizes = new Map();
+    for (let i = 0; i < lines.length; i++) {
+      for (const dm of lines[i].matchAll(/\b([A-Za-z_]\w*)\[(\d+)\]/g)) {
+        sizes.set(`${i}:${dm[1]}`, Number(dm[2]));
+      }
+    }
+    const re = /mysql_format\s*\(\s*\w+\s*,\s*(\w+)\s*,\s*sizeof\s*\(\s*\1\s*\)\s*,([\s\S]*?)\);/g;
+    let m;
+    while ((m = re.exec(txt)) !== null) {
+      const varName = m[1];
+      const lineNo = txt.slice(0, m.index).split(/\r?\n/).length;
+      let bufSize = -1;
+      for (let ln = lineNo - 1; ln >= Math.max(0, lineNo - 30); ln--) {
+        if (sizes.has(`${ln}:${varName}`)) {
+          bufSize = sizes.get(`${ln}:${varName}`);
+          break;
+        }
+      }
+      const body = m[2];
+      let fmtLen = 0;
+      let idx = 0;
+      while (idx < body.length) {
+        while (idx < body.length && /[\s\\]/.test(body[idx])) idx++;
+        if (body[idx] !== '"') break;
+        idx++;
+        while (idx < body.length && body[idx] !== '"') {
+          if (body[idx] === "\\") idx++;
+          fmtLen++;
+          idx++;
+        }
+        if (body[idx] === '"') idx++;
+      }
+      const fmtBody = body.slice(0, idx);
+      const eCount = (fmtBody.match(/%e/g) || []).length;
+      const dCount = (fmtBody.match(/%d/g) || []).length;
+      const minRequired = fmtLen + eCount * 48 + dCount * 10 + 32;
+      assert.ok(
+        bufSize >= minRequired,
+        `Buffer mysql_format terlalu sempit di ${rel}:${lineNo} (${varName}[${bufSize}], fmtLen=${fmtLen}, butuh >= ${minRequired})`
+      );
+    }
+  }
+});

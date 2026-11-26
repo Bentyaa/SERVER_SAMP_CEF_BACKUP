@@ -46,7 +46,7 @@ stock AdminMod_OnPlayerConnect(playerid)
 
     // Titik Cek Ban #1: hanya blokir IP ban eksplisit (user_id IS NULL AND ip) atau username akun terban.
     // Ban akun biasa (user_id != NULL) tidak memblokir pengguna lain di jaringan/localhost yang sama.
-    new query[384];
+    new query[512];
     mysql_format(
         gDbHandle, query, sizeof(query),
         "SELECT reason, admin_name, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str " \
@@ -269,7 +269,7 @@ stock bool:AdminMod_DoJail(adminid, targetid, minutes, const rawReason[], bool:f
 
     if (Db_IsConnected())
     {
-        new q[384];
+        new q[512];
         mysql_format(gDbHandle, q, sizeof(q),
             "UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), " \
             "jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d MINUTE)), " \
@@ -407,7 +407,7 @@ stock bool:AdminMod_DoMute(adminid, targetid, minutes, const rawReason[], bool:f
 
     if (Db_IsConnected())
     {
-        new q[320];
+        new q[512];
         mysql_format(gDbHandle, q, sizeof(q),
             "UPDATE characters SET mute_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), " \
             "mute_reason = '%e', mute_by_user_id = NULLIF(%d, 0) WHERE id = %d",
@@ -614,7 +614,7 @@ public OnAdminUnbanLookup(adminid, seq, bool:fromPanel, const reason[])
     Player_GetRpName(adminid, adminName, sizeof(adminName));
 
     // Soft-revoke UPDATE (0 DELETE)
-    new upd[384];
+    new upd[512];
     mysql_format(gDbHandle, upd, sizeof(upd),
         "UPDATE bans SET active = 0, revoked_at = NOW(), revoked_by_user_id = NULLIF(%d, 0), " \
         "revoked_by_name = '%e', revoke_reason = '%e' WHERE id = %d AND active = 1",
@@ -696,7 +696,7 @@ public OnAdminUnwarnLookup(adminid, seq, bool:fromPanel, const reason[])
     Player_GetRpName(adminid, adminName, sizeof(adminName));
 
     // Soft-revoke UPDATE (0 DELETE)
-    new upd[384];
+    new upd[512];
     mysql_format(gDbHandle, upd, sizeof(upd),
         "UPDATE player_warns SET active = 0, revoked_at = NOW(), revoked_by_user_id = NULLIF(%d, 0), " \
         "revoked_by_name = '%e', revoke_reason = '%e' WHERE id = %d AND active = 1",
@@ -744,7 +744,7 @@ public AdminMod_ExecuteClearWarnsNow(adminid, targetid, targetUserId, targetChar
     }
 
     // Soft-revoke seluruh warn aktif milik target (0 DELETE)
-    new upd[384];
+    new upd[512];
     mysql_format(gDbHandle, upd, sizeof(upd),
         "UPDATE player_warns SET active = 0, revoked_at = NOW(), revoked_by_user_id = NULLIF(%d, 0), " \
         "revoked_by_name = '%e', revoke_reason = '%e' WHERE user_id = %d AND active = 1",
@@ -892,7 +892,7 @@ public AdminMod_ExecuteUnbanIpNow(adminid, const ipAddr[], const reason[])
     {
         return 0;
     }
-    new adminName[MAX_PLAYER_NAME + 1], query[384];
+    new adminName[MAX_PLAYER_NAME + 1], query[512];
     Player_GetRpName(adminid, adminName, sizeof(adminName));
 
     mysql_format(gDbHandle, query, sizeof(query),
@@ -937,7 +937,7 @@ public OnAdminOfflineWarnLookup(adminid, seq, const reason[])
         return 1;
     }
 
-    new adminName[MAX_PLAYER_NAME + 1], query[384];
+    new adminName[MAX_PLAYER_NAME + 1], query[512];
     Player_GetRpName(adminid, adminName, sizeof(adminName));
     mysql_format(gDbHandle, query, sizeof(query),
         "INSERT INTO player_warns (user_id, char_id, admin_user_id, admin_name, reason, active) " \
@@ -985,7 +985,7 @@ public OnAdminOfflineJailLookup(adminid, seq, minutes, const reason[])
         return 1;
     }
 
-    new query[384];
+    new query[512];
     mysql_format(gDbHandle, query, sizeof(query),
         "UPDATE characters SET jail_expires_at = DATE_ADD(NOW(), INTERVAL %d MINUTE), " \
         "jail_until = UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL %d MINUTE)), " \
@@ -1040,7 +1040,7 @@ public AdminMod_ExecuteViewIdsNow(adminid, targetid, targetUserId, targetCharId)
         gPlayer[targetid][pAccountName], targetUserId, targetCharId, adminName);
     Db_AuditLog("admin_sec", "view_identifiers", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
-    new q[256];
+    new q[384];
     mysql_format(gDbHandle, q, sizeof(q),
         "SELECT IFNULL(discord_id, '') AS discord_id, IFNULL(DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i'), '-') AS join_date, " \
         "IFNULL(last_ip, '') AS last_ip, IFNULL(last_serial, '') AS last_serial FROM users WHERE id = %d LIMIT 1",
@@ -1083,7 +1083,7 @@ public OnAdminViewIdsUserLoaded(adminid, seq, targetid, targetUserId, targetChar
     if (liveSerial[0] == '\0') format(liveSerial, sizeof(liveSerial), "%s", dbSerial);
 
     // Cari akun terkait yang berbagi IP atau serial (sinyal pendukung investigasi, BUKAN ban otomatis)
-    new q[384];
+    new q[512];
     mysql_format(gDbHandle, q, sizeof(q),
         "SELECT id, username, role FROM users WHERE id <> %d AND " \
         "(('%e' <> '' AND last_ip = '%e') OR ('%e' <> '' AND last_serial = '%e')) ORDER BY id DESC LIMIT 10",
@@ -1717,7 +1717,7 @@ CMD:checkakun(playerid, const params[])
     }
     if (!Db_IsConnected()) return 1;
 
-    new q[384];
+    new q[640];
     mysql_format(gDbHandle, q, sizeof(q),
         "SELECT u.id, u.username, u.role, IFNULL(DATE_FORMAT(u.created_at, '%%Y-%%m-%%d'), '-') AS joined, " \
         "(SELECT COUNT(*) FROM characters c WHERE c.user_id = u.id) AS char_cnt, " \
@@ -1771,7 +1771,7 @@ CMD:ostats(playerid, const params[])
     }
     if (!Db_IsConnected()) return 1;
 
-    new q[384];
+    new q[640];
     mysql_format(gDbHandle, q, sizeof(q),
         "SELECT c.id, c.name, c.level, c.cash, c.bank, c.playtime_sec, u.username, " \
         "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), TIMESTAMPDIFF(MINUTE, NOW(), c.jail_expires_at), 0) AS jail_min, " \
