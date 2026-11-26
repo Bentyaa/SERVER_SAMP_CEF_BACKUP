@@ -116,7 +116,14 @@ stock bool:Econ_DbInit()
     mysql_set_option(opt, POOL_SIZE, 1);
     mysql_set_option(opt, SERVER_PORT, port);
 
+    // Izinkan koneksi kedua ke DB yang sama agar gEconDbHandle terpisah dari gDbHandle
+    // (tanpa ini, MySQL R41-4 mengembalikan handle utama yang MULTI_STATEMENTS=false!)
+    mysql_global_options(DUPLICATE_CONNECTIONS, true);
+    mysql_global_options(DUPLICATE_CONNECTION_WARNING, false);
     gEconDbHandle = mysql_connect(host, user, pass, database, opt);
+    mysql_global_options(DUPLICATE_CONNECTIONS, false);
+    mysql_global_options(DUPLICATE_CONNECTION_WARNING, true);
+
     if (gEconDbHandle == MYSQL_INVALID_HANDLE || mysql_errno(gEconDbHandle) != 0)
     {
         new errMsg[128];
@@ -126,10 +133,21 @@ stock bool:Econ_DbInit()
         return false;
     }
 
+    if (gEconDbHandle == gDbHandle)
+    {
+        printf("[ECON][DB] ERROR KRITIS: gEconDbHandle (%d) identik dengan gDbHandle (%d)! Modul ekonomi dinonaktifkan.",
+            _:gEconDbHandle, _:gDbHandle);
+        gEconDbHandle = MYSQL_INVALID_HANDLE;
+        gEconDbConnected = false;
+        return false;
+    }
+
     mysql_set_charset("utf8mb4", gEconDbHandle);
     gEconDbConnected = true;
-    mysql_tquery(gEconDbHandle, "ROLLBACK;", "OnEconInitRollbackDone", "");
-    printf("[ECON][DB] Terhubung gEconDbHandle (MULTI_STATEMENTS=1, POOL_SIZE=1, user=%s, db=%s).", user, database);
+    // Probe read-only 2 statement: ROLLBACK awal + verifikasi MULTI_STATEMENTS aktif (expected rs=2)
+    mysql_tquery(gEconDbHandle, "ROLLBACK; SELECT 1 AS ok;", "OnEconInitRollbackDone", "");
+    printf("[ECON][DB] Terhubung gEconDbHandle (handle=%d, main=%d, MULTI_STATEMENTS=1, POOL_SIZE=1, user=%s, db=%s).",
+        _:gEconDbHandle, _:gDbHandle, user, database);
     return true;
 }
 
@@ -146,6 +164,26 @@ stock Econ_DbClose()
 forward OnEconInitRollbackDone();
 public OnEconInitRollbackDone()
 {
+    new rs = cache_num_results();
+    new ok = 0;
+    if (rs == 2)
+    {
+        cache_set_result(1);
+        if (cache_num_rows() > 0)
+        {
+            cache_get_value_name_int(0, "ok", ok);
+        }
+    }
+    if (rs == 2 && ok == 1)
+    {
+        printf("[ECON][DB] Verifikasi MULTI_STATEMENTS gEconDbHandle: LULUS (rs=%d, ok=%d).", rs, ok);
+    }
+    else
+    {
+        printf("[ECON][DB][ERR] Verifikasi MULTI_STATEMENTS GAGAL (rs=%d, ok=%d)! Modul ekonomi dinonaktifkan.", rs, ok);
+        gEconDbConnected = false;
+    }
+
     // Pastikan tidak ada pemain tersangkut busy saat koneksi ekonomi baru siap/reconnect
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
