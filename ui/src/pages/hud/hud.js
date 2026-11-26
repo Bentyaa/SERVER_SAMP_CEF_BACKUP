@@ -901,7 +901,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 
         // Initial default state setup
         updateStatus(85, 60, 90, 75, 100, 100);
-        updateInfo('Nusantara Roleplay Dev', '0', 5000, 25000, '');
+        updateInfo('Kota Impian Roleplay', '0', 5000, 25000, '');
 
         // Development / Standalone Browser Mock Data Loop
         if (!isCefAvailable) {

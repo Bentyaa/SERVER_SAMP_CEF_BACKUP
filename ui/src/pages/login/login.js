@@ -111,7 +111,7 @@ onCef("auth:result", (ok, message) => {
 // Beri tahu server bahwa halaman Login sudah siap menerima data awal
 if (!isCefRuntime()) {
   mockBanner.classList.remove("hidden");
-  simulateServerEvent("auth:init", "Budi_Santoso", true, "Nusantara Roleplay Dev");
+  simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
 } else {
   emitCef("auth:ui_ready");
 }

@@ -116,5 +116,5 @@ fn main() {
             open_url
         ])
         .run(tauri::generate_context!())
-        .expect("Gagal menjalankan Nusantara RP Launcher");
+        .expect("Gagal menjalankan Kota Impian RP Launcher");
 }

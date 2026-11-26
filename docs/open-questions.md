@@ -5,7 +5,7 @@ Dokumen ini mencatat seluruh item yang masih berupa asumsi/placeholder, TODO tek
 ---
 
 ## 1. Isian Identitas Server yang Masih Menggunakan Default
-- **Nama Server:** Masih menggunakan placeholder default `"Nusantara Roleplay Dev"` di `server/config.example.json`, `server/config.json`, `server/src/core/config.inc`, dan UI/Launcher. Silakan ganti sesuai nama server final Anda.
+- **Nama Server:** Identitas tampilan sudah dimigrasikan ke `"Kota Impian Roleplay"` pada `server/config.example.json`, `server/src/core/config.inc`, UI CEF, dan Launcher (catatan: nama crate/identifier Tauri/folder `%LOCALAPPDATA%` masih dipertahankan sementara agar tidak memutus konfigurasi lokal pengguna).
 
 ---
 
