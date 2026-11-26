@@ -28,6 +28,7 @@ import {
   renderBanRowElement,
   renderNoteRowElement,
   renderPlayerRowElement,
+  renderReportRowElement,
   renderWarnRowElement,
   validateAnnouncement,
   validateBanAction,
@@ -40,6 +41,7 @@ import {
   validateNoteText,
   validateReason,
   validateSetAdminAction,
+  validateTicketResolution,
 } from "../src/pages/adminpanel/adminpanel.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -101,8 +103,8 @@ test("A-19 — struktur UI /tx: 0 innerHTML, maks 1 backdrop-filter, html/body t
   // html & body transparan
   assert.match(css, /html,\s*body\s*\{[^}]*background:\s*transparent\s*!important/i);
 
-  // Struktur navigasi & 5 sub-tab ala txAdmin
-  for (const nav of ["players", "dashboard", "main", "bans", "logs", "announce"]) {
+  // Struktur navigasi & 5 sub-tab ala txAdmin (+ Tab Tiket Irisan 5)
+  for (const nav of ["players", "dashboard", "main", "bans", "logs", "announce", "reports"]) {
     assert.ok(html.includes(`data-nav="${nav}"`), `Nav tab ${nav} wajib ada`);
   }
   for (const sub of ["actions", "info", "ids", "history", "ban"]) {
@@ -374,6 +376,8 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
     "server/src/admin/admin_core.inc",
     "server/src/admin/admin_moderation.inc",
     "server/src/admin/admin_world.inc",
+    "server/src/admin/admin_reports.inc",
+    "server/src/admin/admin_tools.inc",
     "server/src/admin/admin_panel.inc",
     "server/src/commands/admin_cmds.inc",
   ];
@@ -392,7 +396,7 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
       const varName = m[1];
       const lineNo = txt.slice(0, m.index).split(/\r?\n/).length;
       let bufSize = -1;
-      for (let ln = lineNo - 1; ln >= Math.max(0, lineNo - 30); ln--) {
+      for (let ln = lineNo - 1; ln >= Math.max(0, lineNo - 120); ln--) {
         if (sizes.has(`${ln}:${varName}`)) {
           bufSize = sizes.get(`${ln}:${varName}`);
           break;
@@ -442,11 +446,11 @@ test("Irisan 4 — validasi Tab Main & Pengumuman, kunci Spawn Vehicle/NoClip, &
   assert.equal(validateClearAreaAction("50", "pendek").ok, false);
   assert.equal(validateClearAreaAction("50", "Membersihkan kendaraan terbengkalai di LSPD").ok, true);
 
-  // HTML Tab Main: tombol Spawn Vehicle & NoClip tetap disabled + label sesuai desain
+  // HTML Tab Main: tombol Spawn Vehicle tetap disabled + label sesuai desain (NoClip aktif di Irisan 5)
   const html = fs.readFileSync(path.join(UI_SRC, "pages/adminpanel/index.html"), "utf8");
   assert.ok(html.includes(LOCKED_VEH_SPAWN_LABEL), "Label Spawn Vehicle terkunci wajib tampil di HTML");
   assert.match(html, /id="mainVehSpawnBtn"[^>]*disabled/);
-  assert.match(html, /id="mainModeNoclipBtn"[^>]*disabled/);
+  assert.ok(html.includes('id="mainModeNoclipBtn"'), "Tombol NoClip wajib ada di Tab Main");
   assert.ok(html.includes('id="mainClearAreaBtn"'), "Tombol Clear Area wajib ada di Tab Main");
   assert.ok(html.includes('id="annSendBtn"'), "Tombol Kirim Pengumuman wajib ada di Tab Pengumuman");
 
@@ -473,5 +477,66 @@ test("Irisan 4 — validasi Tab Main & Pengumuman, kunci Spawn Vehicle/NoClip, &
   ];
   for (const cmd of expectedWorldCmds) {
     assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(world), `Command /${cmd} wajib ada di admin_world.inc`);
+  }
+});
+
+test("Irisan 5 — NoClip terisolasi, Tiket Report/Ask (0 DELETE & XSS-safe), & seluruh utilitas lanjutan", () => {
+  // Validasi resolusi tiket (5..220 kar) & renderer tiket bebas innerHTML
+  assert.equal(validateTicketResolution("ok").ok, false);
+  assert.equal(validateTicketResolution("x".repeat(221)).ok, false);
+  assert.equal(validateTicketResolution("Sudah ditangani di lokasi LSPD.").ok, true);
+
+  const fakeDoc = createFakeDocumentRejectingInnerHtml();
+  const xss = '<img src=x onerror="alert(5)">';
+  const row = renderReportRowElement(fakeDoc, {
+    id: 42,
+    kind: "report",
+    reporterName: xss,
+    reporterOnlineId: 4,
+    targetName: xss,
+    message: xss,
+    status: "open",
+    handledBy: "",
+    resolution: "",
+    ts: "27/11 00:05",
+    closedTs: "",
+  });
+  assert.equal(row.children[1].textContent, xss);
+
+  // Verifikasi statis NoClip terisolasi & nol debug command
+  const noclip = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_noclip.inc"), "utf8");
+  const noclipCode = noclip.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(noclipCode.includes("pAdminNoClip"), "NoClip wajib memakai flag terpisah pAdminNoClip");
+  assert.equal(/\[pLoggedIn\]\s*=/.test(noclipCode), false, "admin_noclip tidak boleh mengubah pLoggedIn");
+  assert.equal(/\[pSpawned\]\s*=/.test(noclipCode), false, "admin_noclip tidak boleh mengubah pSpawned");
+  assert.equal(/\[pCharSelectOpen\]\s*=/.test(noclipCode), false, "admin_noclip tidak boleh mengubah pCharSelectOpen");
+  assert.equal(/CMD:camerapos/i.test(noclip), false, "Command debug /camerapos* dilarang");
+  assert.ok(/^CMD:noclip\s*\(/m.test(noclip), "Command /noclip wajib ada");
+
+  // Verifikasi statis admin_reports.inc (8 command & 0 DELETE)
+  const reports = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_reports.inc"), "utf8");
+  for (const cmd of ["report", "ask", "reports", "asks", "ar", "ans", "clearreports", "clearask"]) {
+    assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(reports), `Command /${cmd} wajib ada di admin_reports.inc`);
+  }
+  assert.ok(reports.includes("status = 'dismissed'"), "Soft-dismiss tiket wajib memakai UPDATE status='dismissed'");
+
+  // Verifikasi statis admin_tools.inc (16 command, via Econ_AdminSetBank, tanpa SendRconCommand gmx)
+  const tools = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_tools.inc"), "utf8");
+  const core = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_core.inc"), "utf8");
+  const econApi = fs.readFileSync(path.join(REPO_ROOT, "server/src/economy/economy_api.inc"), "utf8");
+  for (const cmd of [
+    "id", "fixes", "near", "slap",
+    "setint", "setvw", "setarmour", "setskin",
+    "ahide", "stafflist", "changegender",
+    "setlevel", "achangename", "schedulemt",
+    "setbankmoney", "aresign",
+  ]) {
+    assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(tools), `Command /${cmd} wajib ada di admin_tools.inc`);
+  }
+  const toolsCode = tools.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal(/\bSendRconCommand\s*\(/i.test(toolsCode), false, "/schedulemt tidak boleh memanggil SendRconCommand(gmx)");
+  assert.ok(core.includes("Econ_AdminSetBank(") && econApi.includes("Econ_AdminSetBank("), "/setbankmoney wajib lewat Econ_AdminSetBank");
+  for (const pend of ["ADMIN_PEND_SETBANKMONEY", "ADMIN_PEND_SETLEVEL", "ADMIN_PEND_CHANGENAME", "ADMIN_PEND_SCHEDULEMT", "ADMIN_PEND_DEMOTE_OFF"]) {
+    assert.ok(tools.includes(pend) && core.includes(pend), `${pend} wajib melewati re-check DB async`);
   }
 });
