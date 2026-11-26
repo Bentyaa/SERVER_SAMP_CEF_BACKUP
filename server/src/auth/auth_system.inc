@@ -7,6 +7,7 @@ new gPendingUsername[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 new gPendingPassword[MAX_PLAYERS][65];
 new gPendingUserId[MAX_PLAYERS];
 new gPendingRole[MAX_PLAYERS];
+new gPendingAdminHidden[MAX_PLAYERS];
 new gPendingMaxChars[MAX_PLAYERS];
 
 stock static bool:Auth_IsValidUsername(const username[])
@@ -239,10 +240,10 @@ public OnCefAuthLogin(playerid, browserid, const username[], const password[])
     format(gPendingUsername[playerid], sizeof(gPendingUsername[]), "%s", username);
     format(gPendingPassword[playerid], sizeof(gPendingPassword[]), "%s", password);
 
-    new query[224];
+    new query[256];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT id, password_hash, role, max_chars FROM users WHERE username='%e' LIMIT 1",
+        "SELECT id, password_hash, role, max_chars, admin_hidden FROM users WHERE username='%e' LIMIT 1",
         username
     );
     mysql_tquery(gDbHandle, query, "OnAuthLoginFetched", "i", playerid);
@@ -265,12 +266,13 @@ public OnAuthLoginFetched(playerid)
         return 1;
     }
 
-    new userId, role, maxChars;
+    new userId, role, maxChars, adminHidden;
     new hash[BCRYPT_HASH_LENGTH];
     cache_get_value_name_int(0, "id", userId);
     cache_get_value_name(0, "password_hash", hash, sizeof(hash));
     cache_get_value_name_int(0, "role", role);
     cache_get_value_name_int(0, "max_chars", maxChars);
+    cache_get_value_name_int(0, "admin_hidden", adminHidden);
 
     if (maxChars < 1 || maxChars > MAX_CHARS_PER_ACCOUNT)
     {
@@ -278,7 +280,8 @@ public OnAuthLoginFetched(playerid)
     }
 
     gPendingUserId[playerid] = userId;
-    gPendingRole[playerid] = role;
+    gPendingRole[playerid] = Admin_ClampLevel(role);
+    gPendingAdminHidden[playerid] = adminHidden;
     gPendingMaxChars[playerid] = maxChars;
     bcrypt_verify(playerid, "OnAuthLoginVerified", gPendingPassword[playerid], hash);
     gPendingPassword[playerid][0] = '\0';
@@ -337,7 +340,8 @@ public OnAuthBanChecked(playerid)
     }
 
     gPlayer[playerid][pUserId] = gPendingUserId[playerid];
-    gPlayer[playerid][pAdminLevel] = gPendingRole[playerid];
+    gPlayer[playerid][pAdminLevel] = Admin_ClampLevel(gPendingRole[playerid]);
+    gPlayer[playerid][pAdminHidden] = (gPendingAdminHidden[playerid] != 0 && gPlayer[playerid][pAdminLevel] >= gAdminActionMinLevel[ACT_AHIDE_STAFF]);
     gPlayer[playerid][pMaxChars] = gPendingMaxChars[playerid];
     format(gPlayer[playerid][pAccountName], MAX_PLAYER_NAME + 1, "%s", gPendingUsername[playerid]);
     gPlayer[playerid][pAccountAuthed] = true;

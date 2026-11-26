@@ -19,6 +19,8 @@
 #include "economy/economy_api.inc"
 #include "economy/payday_system.inc"
 #include "economy/bank_system.inc"
+#include "admin/admin_config.inc"
+#include "admin/admin_core.inc"
 #include "player/needs_system.inc"
 #include "inventory/inventory_system.inc"
 #include "character/char_system.inc"
@@ -54,9 +56,11 @@ public OnGameModeInit()
     }
 
     Inv_InitCatalogDefaults();
+    Admin_InitAll();
     Db_Init();
     Econ_DbInit();
     CefBridge_Init();
+    Admin_LoadRanksFromDb();
     Atm_LoadFromDb();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);

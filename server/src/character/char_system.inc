@@ -460,9 +460,12 @@ public OnCefCharLogout(playerid, browserid)
         return 1;
     }
     CefBridge_CloseCharSelect(playerid);
+    new oldRole = gPlayer[playerid][pAdminLevel];
     gPlayer[playerid][pAccountAuthed] = false;
     gPlayer[playerid][pUserId] = 0;
     gPlayer[playerid][pAdminLevel] = 0;
+    gPlayer[playerid][pAdminHidden] = false;
+    Admin_OnLevelChanged(playerid, oldRole, 0);
     CefBridge_OpenLogin(playerid);
     return 1;
 }
