@@ -1,0 +1,488 @@
+/*
+ * Bank & ATM Styling — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Halaman in-game: html, body, dan .bank-backdrop transparan penuh (tanpa latar gambar/overlay).
+ * Batas kinerja: tepat 1 lapisan backdrop-filter pada .bank-panel (.glass-card--strong);
+ * seluruh sub-kartu, .ki-well, input, konfirmasi, dan baris riwayat = 0 backdrop-filter.
+ */
+
+html,
+body {
+  background: transparent !important;
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
+.bank-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ki-space-4);
+  background: transparent;
+}
+
+.bank-shell {
+  width: min(860px, 94vw);
+}
+
+.bank-panel {
+  padding: var(--ki-space-5) var(--ki-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-4);
+}
+
+.bank-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ki-space-3);
+  padding-bottom: var(--ki-space-3);
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+}
+
+.bank-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-3);
+}
+
+.bank-logo-wrap {
+  width: 64px;
+  height: 40px;
+  padding: 4px 6px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(var(--ki-navy-deep-rgb), 0.84);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bank-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.bank-brand-text h1 {
+  margin: 0;
+  font-size: var(--ki-text-xl);
+}
+
+.bank-char-name {
+  margin: 2px 0 0;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+}
+
+.bank-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-2);
+}
+
+.bank-account-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+}
+
+.bank-account-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ki-silver-muted);
+}
+
+.bank-account-value {
+  font-family: var(--ki-font-mono);
+  font-size: var(--ki-text-sm);
+  color: var(--ki-gold-bright);
+  letter-spacing: 0.06em;
+  user-select: text;
+}
+
+.bank-copy-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+/* Ringkasan Saldo (0 backdrop-filter) */
+.bank-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ki-space-3);
+}
+
+.metric-well {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.metric-payday-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ki-silver-muted);
+}
+
+.metric-sub {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ki-silver-mid);
+}
+
+.metric-value {
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-2xl);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.metric-value--cash {
+  color: var(--ki-status-success);
+}
+
+.metric-value--bank {
+  color: var(--ki-silver-light);
+}
+
+.metric-value--gold {
+  color: var(--ki-gold-bright);
+}
+
+/* Status feedback */
+.bank-feedback {
+  padding: 9px 12px;
+  border-radius: var(--ki-radius-sm);
+  font-size: var(--ki-text-xs);
+  font-weight: 500;
+  border: 1px solid var(--ki-glass-border-gold);
+  background: rgba(var(--ki-gold-mid-rgb), 0.16);
+  color: var(--ki-gold-bright);
+}
+
+.bank-feedback.is-success {
+  border-color: rgba(var(--ki-status-success-rgb), 0.5);
+  background: rgba(var(--ki-status-success-rgb), 0.14);
+  color: var(--ki-status-success);
+}
+
+.bank-feedback.is-error {
+  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
+  background: rgba(var(--ki-status-danger-rgb), 0.15);
+  color: var(--ki-status-danger);
+}
+
+/* Tabs */
+.bank-tabs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bank-tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: var(--ki-space-3);
+}
+
+.bank-tab-panel.is-active {
+  display: flex;
+}
+
+.panel-box {
+  padding: var(--ki-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-3);
+}
+
+.panel-heading h2 {
+  margin: 0;
+  font-size: var(--ki-text-base);
+  color: var(--ki-gold-bright);
+}
+
+.panel-heading p {
+  margin: 4px 0 0;
+  font-size: var(--ki-text-xs);
+}
+
+.transfer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ki-space-3);
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* Kartu Konfirmasi Langkah 2 (0 backdrop-filter) */
+.confirm-card {
+  margin-top: 4px;
+  padding: 14px 16px;
+  border-radius: var(--ki-radius-md);
+  background: rgba(var(--ki-navy-elevated-rgb), 0.9);
+  border: 1px solid var(--ki-glass-border-gold-strong);
+  box-shadow: var(--ki-shadow-glass-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+}
+
+.confirm-card-header .ki-heading {
+  font-size: var(--ki-text-sm);
+  color: var(--ki-gold-bright);
+}
+
+.confirm-timer {
+  padding: 2px 9px;
+  border-radius: var(--ki-radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: rgba(var(--ki-gold-bright-rgb), 0.16);
+  border: 1px solid rgba(var(--ki-gold-bright-rgb), 0.45);
+  color: var(--ki-gold-bright);
+}
+
+.confirm-timer.is-urgent {
+  background: rgba(var(--ki-status-danger-rgb), 0.18);
+  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
+  color: var(--ki-status-danger);
+}
+
+.confirm-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: var(--ki-text-sm);
+}
+
+.confirm-key {
+  color: var(--ki-silver-muted);
+  font-size: var(--ki-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.confirm-val {
+  color: var(--ki-silver-light);
+  text-align: right;
+  word-break: break-word;
+}
+
+.confirm-val--gold {
+  color: var(--ki-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ki-glass-border-subtle);
+}
+
+/* Payday & Riwayat (0 backdrop-filter) */
+.payday-bar {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ki-space-4);
+}
+
+.payday-info {
+  flex: 1;
+}
+
+.payday-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.history-wrap {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-head .ki-heading {
+  font-size: var(--ki-text-sm);
+  color: var(--ki-gold-bright);
+}
+
+.history-hint {
+  font-size: 11px;
+}
+
+.history-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.history-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.history-list::-webkit-scrollbar-track {
+  background: rgba(var(--ki-navy-deep-rgb), 0.7);
+  border-radius: 3px;
+}
+
+.history-list::-webkit-scrollbar-thumb {
+  background: rgba(var(--ki-gold-bright-rgb), 0.3);
+  border-radius: 3px;
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(var(--ki-navy-deep-rgb), 0.65);
+  border: 1px solid var(--ki-glass-border-subtle);
+}
+
+.history-time {
+  font-family: var(--ki-font-mono);
+  font-size: 11px;
+  color: var(--ki-silver-muted);
+  white-space: nowrap;
+}
+
+.history-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-title {
+  font-size: var(--ki-text-xs);
+  font-weight: 600;
+  color: var(--ki-silver-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-note {
+  font-size: 11px;
+  color: var(--ki-silver-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-figures {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-amount {
+  font-size: var(--ki-text-sm);
+  font-weight: 700;
+}
+
+.history-amount.is-credit {
+  color: var(--ki-status-success);
+}
+
+.history-amount.is-debit {
+  color: var(--ki-status-danger);
+}
+
+.history-balance {
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.history-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-muted);
+}
+
+@media (max-width: 720px) {
+  .bank-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bank-metrics,
+  .transfer-grid {
+    grid-template-columns: 1fr;
+  }
+  .bank-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .payday-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

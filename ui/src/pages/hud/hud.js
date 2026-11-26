@@ -247,6 +247,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         bankValue: document.getElementById('bank-value'),
         discordBtn: document.getElementById('discord-btn'),
         discordText: document.getElementById('discord-text'),
+        toastStack: document.getElementById('hud-toast-stack'),
         statusRow: document.getElementById('status-row'),
         elements: {
             health: document.getElementById('health-element'),
@@ -651,6 +652,45 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (DOM.engineDigital) DOM.engineDigital.style.width = `${vehicleState.engine}%`;
     }
 
+    // Toast Notification (0 backdrop-filter, XSS-safe via textContent)
+    const ALLOWED_TOAST_TONES = new Set(['success', 'gold', 'error', 'info']);
+    function showToast(tone, title, message, durationMs) {
+        if (!DOM.toastStack) return;
+        const safeTone = ALLOWED_TOAST_TONES.has(tone) ? tone : 'info';
+        const duration = Math.max(1500, Math.min(10000, parseInt(durationMs, 10) || 4200));
+
+        while (DOM.toastStack.children.length >= 4) {
+            DOM.toastStack.removeChild(DOM.toastStack.firstElementChild);
+        }
+
+        const toastEl = document.createElement('div');
+        toastEl.className = `hud-toast hud-toast--${safeTone}`;
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'hud-toast__title';
+        titleEl.textContent = String(title || 'Notifikasi');
+        toastEl.appendChild(titleEl);
+
+        const msgEl = document.createElement('div');
+        msgEl.className = 'hud-toast__message';
+        msgEl.textContent = String(message || '');
+        toastEl.appendChild(msgEl);
+
+        DOM.toastStack.appendChild(toastEl);
+        requestAnimationFrame(() => {
+            toastEl.classList.add('is-visible');
+        });
+
+        setTimeout(() => {
+            toastEl.classList.remove('is-visible');
+            setTimeout(() => {
+                if (toastEl.parentNode === DOM.toastStack) {
+                    DOM.toastStack.removeChild(toastEl);
+                }
+            }, 220);
+        }, duration);
+    }
+
     // Toggle Overall HUD Visibility
     function toggleHud(visible) {
         if (visible) {
@@ -701,6 +741,10 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (DOM.serverLogo && url) {
             DOM.serverLogo.src = url;
         }
+    });
+
+    onCef('hud:toast', function (tone, title, message, durationMs) {
+        showToast(tone, title, message, durationMs);
     });
 
     // ESC handling when the server uses CEF_ESCAPE_MENU_CUSTOM.
