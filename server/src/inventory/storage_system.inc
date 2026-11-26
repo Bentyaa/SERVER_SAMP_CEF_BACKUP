@@ -698,7 +698,7 @@ public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
     }
     if (cache_num_rows() <= 0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Gagal membuka loker pribadi Anda.");
+        Hud_Notify(playerid, "error", "Loker", "Gagal membuka loker pribadi Anda.", 3800);
         return 1;
     }
 
@@ -737,24 +737,24 @@ CMD:loker(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk kota dan CEF harus siap.");
+        Hud_Notify(playerid, "error", "Loker", "Anda harus masuk kota dan CEF harus siap.", 3800);
         return 1;
     }
     if (gPlayer[playerid][pKnockedDown] || IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat membuka loker saat pingsan atau di dalam kendaraan.");
+        Hud_Notify(playerid, "error", "Loker", "Tidak dapat membuka loker saat pingsan atau di dalam kendaraan.", 3800);
         return 1;
     }
     if (!Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Database belum aktif.");
+        Hud_Notify(playerid, "error", "Loker", "Database belum aktif.", 3800);
         return 1;
     }
 
     new idx = Storage_FindNearestIndex(playerid, INV_INTERACT_RANGE);
     if (idx == -1)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Anda harus berada dalam jarak 2.5 meter dari titik loker.");
+        Hud_Notify(playerid, "warning", "Loker", "Anda harus berada dalam jarak 2.5 meter dari titik loker.", 3800);
         return 1;
     }
 
@@ -799,24 +799,24 @@ CMD:addstorage(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 4+) atau RCON.");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 4+) atau RCON.", 3800);
         return 1;
     }
     if (!Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Database belum aktif.");
+        Hud_Notify(playerid, "error", "Admin Loker", "Database belum aktif.", 3800);
         return 1;
     }
 
     new modeStr[16], rawLabel[49];
     if (sscanf(params, "s[16]s[49]", modeStr, rawLabel))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /addstorage [shared] [nama loker]");
+        Hud_Notify(playerid, "info", "Penggunaan /addstorage", "/addstorage [shared] [nama loker]", 4200);
         return 1;
     }
     if (strcmp(modeStr, "shared", true) != 0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Titik stasioner hanya mendukung tipe 'shared' (loker pribadi otomatis dibuat lewat /loker pribadi).");
+        Hud_Notify(playerid, "error", "Admin Loker", "Titik stasioner hanya mendukung tipe 'shared' (loker pribadi otomatis lewat /loker pribadi).", 4500);
         return 1;
     }
 
@@ -824,7 +824,7 @@ CMD:addstorage(playerid, const params[])
     Inv_SanitizeText(rawLabel, cleanLabel, sizeof(cleanLabel));
     if (strlen(cleanLabel) < 3)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Nama loker minimal 3 karakter.");
+        Hud_Notify(playerid, "error", "Admin Loker", "Nama loker minimal 3 karakter.", 3800);
         return 1;
     }
 
@@ -853,7 +853,7 @@ public OnAdminAddStorageDone(playerid, seq, ownerId, const label[], Float:x, Flo
     {
         if (IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Gagal menambahkan loker ke database.");
+            Hud_Notify(playerid, "error", "Admin Loker", "Gagal menambahkan loker ke database.", 4000);
         }
         return 1;
     }
@@ -866,8 +866,8 @@ public OnAdminAddStorageDone(playerid, seq, ownerId, const label[], Float:x, Flo
     if (IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
     {
         new msg[128];
-        format(msg, sizeof(msg), "[ADMIN] Loker bersama #%d '%s' berhasil dibuat.", newId, label);
-        SendClientMessage(playerid, COLOR_SUCCESS, msg);
+        format(msg, sizeof(msg), "Loker bersama #%d '%s' berhasil dibuat.", newId, label);
+        Hud_Notify(playerid, "success", "Admin Loker", msg, 4000);
     }
     return 1;
 }
@@ -876,19 +876,19 @@ CMD:delstorage(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 4+) atau RCON.");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 4+) atau RCON.", 3800);
         return 1;
     }
     new storageId;
     if (sscanf(params, "i", storageId) || storageId <= 0)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /delstorage [storage_id]");
+        Hud_Notify(playerid, "info", "Penggunaan /delstorage", "/delstorage [storage_id]", 4000);
         return 1;
     }
     new idx = Storage_FindIndexByDbId(storageId);
     if (idx == -1)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Loker stasioner dengan ID tersebut tidak ditemukan.");
+        Hud_Notify(playerid, "error", "Admin Loker", "Loker stasioner dengan ID tersebut tidak ditemukan.", 3800);
         return 1;
     }
 
@@ -917,8 +917,8 @@ CMD:delstorage(playerid, const params[])
     new summary[128], msg[128];
     format(summary, sizeof(summary), "Menghapus loker bersama #%d", storageId);
     Db_AuditLog("admin", "delstorage", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
-    format(msg, sizeof(msg), "[ADMIN] Loker bersama #%d telah dihapus.", storageId);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Loker bersama #%d telah dihapus.", storageId);
+    Hud_Notify(playerid, "success", "Admin Loker", msg, 4000);
     return 1;
 }
 
@@ -926,19 +926,19 @@ CMD:gotostorage(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 2))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 2+) atau RCON.");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 2+) atau RCON.", 3800);
         return 1;
     }
     new storageId;
     if (sscanf(params, "i", storageId) || storageId <= 0)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /gotostorage [storage_id]");
+        Hud_Notify(playerid, "info", "Penggunaan /gotostorage", "/gotostorage [storage_id]", 4000);
         return 1;
     }
     new idx = Storage_FindIndexByDbId(storageId);
     if (idx == -1)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Loker stasioner dengan ID tersebut tidak ditemukan.");
+        Hud_Notify(playerid, "error", "Admin Loker", "Loker stasioner dengan ID tersebut tidak ditemukan.", 3800);
         return 1;
     }
     SetPlayerInterior(playerid, gStorages[idx][stInterior]);
@@ -948,7 +948,7 @@ CMD:gotostorage(playerid, const params[])
     new summary[128], msg[128];
     format(summary, sizeof(summary), "Teleport ke loker #%d (%s)", storageId, gStorages[idx][stLabel]);
     Db_AuditLog("admin", "gotostorage", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
-    format(msg, sizeof(msg), "[ADMIN] Berpindah ke Loker #%d (%s).", storageId, gStorages[idx][stLabel]);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Berpindah ke Loker #%d (%s).", storageId, gStorages[idx][stLabel]);
+    Hud_Notify(playerid, "success", "Admin Loker", msg, 3800);
     return 1;
 }

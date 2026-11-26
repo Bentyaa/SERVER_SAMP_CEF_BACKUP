@@ -121,7 +121,7 @@ public OnInvRollbackDone(playerid, seq, const reason[])
         }
         else
         {
-            SendClientMessage(playerid, COLOR_ERROR, reason);
+            Hud_Notify(playerid, "error", "Tas & Item", reason, 4200);
         }
         Inv_LoadFromDb(playerid);
     }

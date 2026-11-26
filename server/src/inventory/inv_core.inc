@@ -86,7 +86,7 @@ public Inv_SendFeedback(playerid, bool:ok, const message[])
     }
     else
     {
-        SendClientMessage(playerid, ok ? COLOR_SUCCESS : COLOR_ERROR, message);
+        Hud_Notify(playerid, ok ? "success" : "error", "Tas & Item", message, 3800);
     }
     return 1;
 }

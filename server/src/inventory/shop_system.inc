@@ -567,7 +567,7 @@ public OnShopBuyDone(charId, resolvedPid, ok, reasonCode, newStock, shopItemIdx)
             }
             else
             {
-                SendClientMessage(resolvedPid, COLOR_ERROR, errMsg);
+                Hud_Notify(resolvedPid, "error", "Warung", errMsg, 4200);
             }
         }
 
@@ -587,12 +587,12 @@ CMD:warung(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk kota dan CEF harus siap.");
+        Hud_Notify(playerid, "error", "Warung", "Anda harus masuk kota dan CEF harus siap.", 3800);
         return 1;
     }
     if (gPlayer[playerid][pKnockedDown] || IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat berbelanja saat pingsan atau di dalam kendaraan.");
+        Hud_Notify(playerid, "error", "Warung", "Tidak dapat berbelanja saat pingsan atau di dalam kendaraan.", 3800);
         return 1;
     }
     if (gPlayer[playerid][pShopOpen])
@@ -604,7 +604,7 @@ CMD:warung(playerid, const params[])
     new idx = Shop_FindNearestIndex(playerid, INV_INTERACT_RANGE);
     if (idx == -1)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Anda harus berada dalam jarak 2.5 meter dari titik warung/toko.");
+        Hud_Notify(playerid, "warning", "Warung", "Anda harus berada dalam jarak 2.5 meter dari titik warung/toko.", 3800);
         return 1;
     }
 
@@ -629,30 +629,30 @@ CMD:addshop(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 4+) atau RCON.");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 4+) atau RCON.", 3800);
         return 1;
     }
     if (!Db_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Database belum aktif.");
+        Hud_Notify(playerid, "error", "Admin Toko", "Database belum aktif.", 3800);
         return 1;
     }
     new sType[16], rawLabel[49];
     if (sscanf(params, "s[16]s[49]", sType, rawLabel))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /addshop [warung/farmasi/perkakas] [nama toko]");
+        Hud_Notify(playerid, "info", "Penggunaan /addshop", "/addshop [warung/farmasi/perkakas] [nama toko]", 4200);
         return 1;
     }
     if (strcmp(sType, "warung", true) != 0 && strcmp(sType, "farmasi", true) != 0 && strcmp(sType, "perkakas", true) != 0)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tipe toko harus salah satu: warung, farmasi, atau perkakas.");
+        Hud_Notify(playerid, "error", "Admin Toko", "Tipe toko harus salah satu: warung, farmasi, atau perkakas.", 4000);
         return 1;
     }
     new cleanLabel[49];
     Inv_SanitizeText(rawLabel, cleanLabel, sizeof(cleanLabel));
     if (strlen(cleanLabel) < 3)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Nama toko minimal 3 karakter.");
+        Hud_Notify(playerid, "error", "Admin Toko", "Nama toko minimal 3 karakter.", 3800);
         return 1;
     }
 
@@ -684,7 +684,7 @@ public OnAdminAddShopDone(playerid, seq, const code[], const label[], const sTyp
     {
         if (IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Gagal menambahkan warung/toko ke database.");
+            Hud_Notify(playerid, "error", "Admin Toko", "Gagal menambahkan warung/toko ke database.", 4000);
         }
         return 1;
     }
@@ -697,8 +697,8 @@ public OnAdminAddShopDone(playerid, seq, const code[], const label[], const sTyp
     if (IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
     {
         new msg[128];
-        format(msg, sizeof(msg), "[ADMIN] Toko #%d '%s' berhasil ditambahkan.", newId, label);
-        SendClientMessage(playerid, COLOR_SUCCESS, msg);
+        format(msg, sizeof(msg), "Toko #%d '%s' berhasil ditambahkan.", newId, label);
+        Hud_Notify(playerid, "success", "Admin Toko", msg, 4000);
     }
     return 1;
 }
@@ -707,19 +707,19 @@ CMD:delshop(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 4))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 4+) atau RCON.");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 4+) atau RCON.", 3800);
         return 1;
     }
     new shopId;
     if (sscanf(params, "i", shopId) || shopId <= 0)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /delshop [shop_id]");
+        Hud_Notify(playerid, "info", "Penggunaan /delshop", "/delshop [shop_id]", 4000);
         return 1;
     }
     new idx = Shop_FindIndexByDbId(shopId);
     if (idx == -1)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Toko dengan ID tersebut tidak ditemukan.");
+        Hud_Notify(playerid, "error", "Admin Toko", "Toko dengan ID tersebut tidak ditemukan.", 3800);
         return 1;
     }
 
@@ -754,8 +754,8 @@ CMD:delshop(playerid, const params[])
     new summary[128], msg[128];
     format(summary, sizeof(summary), "Menghapus toko #%d", shopId);
     Db_AuditLog("admin", "delshop", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
-    format(msg, sizeof(msg), "[ADMIN] Toko #%d berhasil dihapus.", shopId);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Toko #%d berhasil dihapus.", shopId);
+    Hud_Notify(playerid, "success", "Admin Toko", msg, 4000);
     return 1;
 }
 
@@ -763,19 +763,19 @@ CMD:gotoshop(playerid, const params[])
 {
     if (!Econ_HasAdminLevel(playerid, 2))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 2+) atau RCON.");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 2+) atau RCON.", 3800);
         return 1;
     }
     new shopId;
     if (sscanf(params, "i", shopId) || shopId <= 0)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /gotoshop [shop_id]");
+        Hud_Notify(playerid, "info", "Penggunaan /gotoshop", "/gotoshop [shop_id]", 4000);
         return 1;
     }
     new idx = Shop_FindIndexByDbId(shopId);
     if (idx == -1)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Toko dengan ID tersebut tidak ditemukan.");
+        Hud_Notify(playerid, "error", "Admin Toko", "Toko dengan ID tersebut tidak ditemukan.", 3800);
         return 1;
     }
     SetPlayerInterior(playerid, gShops[idx][shInterior]);
@@ -785,7 +785,7 @@ CMD:gotoshop(playerid, const params[])
     new summary[128], msg[128];
     format(summary, sizeof(summary), "Teleport ke toko #%d (%s)", shopId, gShops[idx][shLabel]);
     Db_AuditLog("admin", "gotoshop", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
-    format(msg, sizeof(msg), "[ADMIN] Berpindah ke Toko #%d (%s).", shopId, gShops[idx][shLabel]);
-    SendClientMessage(playerid, COLOR_SUCCESS, msg);
+    format(msg, sizeof(msg), "Berpindah ke Toko #%d (%s).", shopId, gShops[idx][shLabel]);
+    Hud_Notify(playerid, "success", "Admin Toko", msg, 3800);
     return 1;
 }

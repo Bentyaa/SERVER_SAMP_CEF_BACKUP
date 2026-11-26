@@ -742,7 +742,7 @@ CMD:ambil(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Ambil Item", "Anda harus masuk terlebih dahulu.", 3800);
         return 1;
     }
 
@@ -776,7 +776,7 @@ CMD:ambil(playerid, const params[])
 
     if (bestDropId <= 0)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Tidak ada item jatuh dalam jarak 2.5 meter.");
+        Hud_Notify(playerid, "warning", "Ambil Item", "Tidak ada item jatuh dalam jarak 2.5 meter.", 3800);
         return 1;
     }
 
