@@ -1,5 +1,6 @@
 # Checklist Uji Manual In-Game — Sistem Admin (`/tx`)
 
+> **Status Verifikasi:** **LULUS VERIFIKASI IN-GAME** (Irisan 1–5, Revisi 10 Poin, dan Audit HUD Alert Menyeluruh — tag `admin-i1-ok` s.d. `admin-i5-ok` & `admin-verified` pada `main`).
 > Panduan uji bertahap per irisan di branch `port-admin`. Jalankan setiap skenario secara berurutan pada server lokal setelah migrasi terkait terverifikasi.
 
 ---
