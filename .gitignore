@@ -46,6 +46,11 @@ server/config.local.json
 server/scriptfiles/db.ini
 server/scriptfiles/secrets.ini
 
+# Database backups & SQL dumps (only track migrations inside server/sql/)
+backups/
+*.sql
+!server/sql/*.sql
+
 # Frontend & Launcher dependencies / build artifacts (keep Cargo.lock tracked!)
 node_modules/
 dist/
