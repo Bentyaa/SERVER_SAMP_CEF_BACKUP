@@ -1,5 +1,5 @@
 [package]
-name = "nusantara-rp-launcher"
+name = "kota-impian-rp-launcher"
 version = "0.1.0"
 description = "Desktop Launcher Windows (Tauri v2) untuk server open.mp + omp-cef"
 edition = "2021"

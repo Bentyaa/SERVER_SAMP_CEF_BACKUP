@@ -111,7 +111,7 @@
 ### Masalah, Risiko, dan Technical Debt (Urut Tingkat Keparahan)
 
 1. **[Tinggi] Bloat Aset UI di `ui/src/` (`8,77 MB`, 236 file):** `ui/src/pages/inventory/images/` memiliki 194 file PNG tak terpakai (`~2,7 MB`) dan `ui/src/pages/loading/img/background_asfi.png` (`2,70 MB`) tak terpakai. Jika `ui/scripts/build.mjs` dijalankan lagi sebelum dibersihkan, ukuran `rp_ui.pak` akan membengkak dari `3,72 MB` menjadi `~8,8 MB`.
-2. **[Tinggi] Binary Launcher Usang & Belum Diuji Manual:** `launcher/src-tauri/target/debug/nusantara-rp-launcher.exe` (`2026-11-24`) masih memuat teks `0.3.7-R3-1`, belum build release (`bundle.active: false`), serta GUI/launch Metode A & auto-updater belum dites manual.
+2. **[Tinggi] Binary Launcher Usang & Belum Diuji Manual:** `launcher/src-tauri/target/debug/kota-impian-rp-launcher.exe` (`2026-11-24`, sebelumnya `nusantara-rp-launcher.exe`) masih memuat teks `0.3.7-R3-1`, belum build release (`bundle.active: false`), serta GUI/launch Metode A & auto-updater belum dites manual.
 3. **[Sedang] Ketidaksinkronan Deskripsi Item UI vs Backend M1:** `ui/src/pages/inventory/inventory.js:10-11` masih menampilkan `+10 HP` / `+25 HP` alih-alih efek M1 (`+5 HP/+35 Haus` dan `+10 HP/+40 Lapar`).
 4. **[Sedang] Fitur `news_url` Launcher Tidak Terhubung ke UI:** `launcher/frontend/main.js:32,68` selalu mengirim `newsUrl: ""`.
 5. **[Sedang] Katalog Item Duplikat & Hardcoded:** Katalog item didefinisikan ganda di SQL (`items`) dan Pawn (`Inv_InitCatalogDefaults`).

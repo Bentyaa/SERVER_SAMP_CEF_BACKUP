@@ -136,7 +136,7 @@ Jika terjadi crash atau ingin mengembalikan GTA:SA persis seperti semula, cukup 
    powershell -ExecutionPolicy Bypass -File d:\SERVER_SAMP_CEF\launcher\scripts\build.ps1
    ```
 2. Jalankan executable hasil build:
-   `d:\SERVER_SAMP_CEF\launcher\src-tauri\target\debug\nusantara-rp-launcher.exe`
+   `d:\SERVER_SAMP_CEF\launcher\src-tauri\target\debug\kota-impian-rp-launcher.exe`
 3. Uji fitur satu per satu:
    - **Deteksi & Validasi Folder GTA:SA:**
      - Klik **Pilih** dan pilih folder acak (mis. `C:\Windows\Temp`) -> launcher **harus menolak** (`gta_sa.exe tidak ditemukan`).
