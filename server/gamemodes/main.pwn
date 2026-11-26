@@ -28,11 +28,13 @@
 #include "auth/auth_system.inc"
 #include "commands/rp_chat.inc"
 #include "commands/admin_cmds.inc"
+#include "admin/admin_moderation.inc"
 #include "admin/admin_panel.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
 new gSaveTimer = -1;
+new gModTimer = -1;
 
 main()
 {
@@ -69,6 +71,7 @@ public OnGameModeInit()
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
+    gModTimer = SetTimer("OnAdminModSecondTick", 1000, true);
 
     print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi Irisan 1 aktif).");
     return 1;
@@ -79,6 +82,7 @@ public OnGameModeExit()
     if (gHudTimer != -1) KillTimer(gHudTimer);
     if (gNeedsTimer != -1) KillTimer(gNeedsTimer);
     if (gSaveTimer != -1) KillTimer(gSaveTimer);
+    if (gModTimer != -1) KillTimer(gModTimer);
 
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
@@ -100,6 +104,7 @@ public OnPlayerConnect(playerid)
     Player_AddConnected(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
+    AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
     GetPlayerName(playerid, name, sizeof(name));
@@ -200,6 +205,14 @@ public OnPlayerSpawn(playerid)
         else
         {
             TogglePlayerControllable(playerid, !gAdminState[playerid][asFrozen]);
+        }
+        if (gAdminState[playerid][asJailed] && gAdminState[playerid][asJailRemSec] > 0)
+        {
+            AdminMod_ApplyJailPosition(playerid);
+            new jMsg[192];
+            format(jMsg, sizeof(jMsg), "[JAIL] Anda masih menjalani hukuman penjara admin (sisa %d menit %d detik). Alasan: %s",
+                gAdminState[playerid][asJailRemSec] / 60, gAdminState[playerid][asJailRemSec] % 60, gAdminState[playerid][asJailReason]);
+            SendClientMessage(playerid, COLOR_WARNING, jMsg);
         }
     }
 

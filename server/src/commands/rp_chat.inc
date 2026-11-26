@@ -30,11 +30,39 @@ stock RpChat_SendProximity(playerid, Float:radius, color, const message[])
     }
 }
 
+static stock bool:RpChat_BlockIfMuted(playerid)
+{
+    if (gAdminState[playerid][asMuted] && gAdminState[playerid][asMuteRemSec] > 0)
+    {
+        new rem = gAdminState[playerid][asMuteRemSec];
+        new mins = rem / 60;
+        new secs = rem % 60;
+        new msg[192];
+        if (gAdminState[playerid][asMuteReason][0] != '\0')
+        {
+            format(msg, sizeof(msg), "[MUTE] Anda sedang dibisukan (sisa %d menit %d detik). Alasan: %s",
+                mins, secs, gAdminState[playerid][asMuteReason]);
+        }
+        else
+        {
+            format(msg, sizeof(msg), "[MUTE] Anda sedang dibisukan (sisa %d menit %d detik). Alasan: Pelanggaran chat",
+                mins, secs);
+        }
+        SendClientMessage(playerid, COLOR_ERROR, msg);
+        return true;
+    }
+    return false;
+}
+
 stock RpChat_HandlePlayerText(playerid, const text[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus memilih karakter sebelum berbicara.");
+        return 0;
+    }
+    if (RpChat_BlockIfMuted(playerid))
+    {
         return 0;
     }
 
@@ -59,6 +87,7 @@ CMD:me(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
         SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /me [aksi roleplay]");
@@ -80,6 +109,7 @@ CMD:do(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
         SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /do [deskripsi situasi]");
@@ -101,6 +131,7 @@ CMD:b(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
         SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /b [pesan OOC lokal]");
@@ -122,6 +153,7 @@ CMD:o(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
         SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /o [pesan OOC global]");
@@ -159,6 +191,7 @@ CMD:pm(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
 
     new targetid, msg[112];
     if (sscanf(params, "us[112]", targetid, msg))

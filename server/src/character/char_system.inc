@@ -202,11 +202,22 @@ public OnCefCharSelect(playerid, browserid, charId)
     }
 
     gPlayer[playerid][pCharPending] = true;
-    new query[448];
+    new ip[45];
+    GetPlayerIp(playerid, ip, sizeof(ip));
+    static query[960];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT id, name, gender, birthdate, origin, skin, cash, bank, bank_account, payday_minutes, payday_accrued, health, armour, hunger, thirst, stress, knocked_down, level, playtime_sec, pos_x, pos_y, pos_z, pos_a, interior, virtual_world FROM characters WHERE id=%d AND user_id=%d LIMIT 1",
-        charId, gPlayer[playerid][pUserId]
+        "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \
+        "c.payday_minutes, c.payday_accrued, c.health, c.armour, c.hunger, c.thirst, c.stress, c.knocked_down, " \
+        "c.level, c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
+        "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)), 0) AS jail_rem_sec, " \
+        "IFNULL(c.jail_reason, '') AS jail_reason, " \
+        "IF(c.mute_expires_at IS NOT NULL AND c.mute_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.mute_expires_at)), 0) AS mute_rem_sec, " \
+        "IFNULL(c.mute_reason, '') AS mute_reason, " \
+        "(SELECT COUNT(*) FROM player_warns pw WHERE pw.user_id = c.user_id AND pw.active = 1) AS active_warns, " \
+        "(SELECT COUNT(*) FROM bans b WHERE b.active = 1 AND (b.expires_at IS NULL OR b.expires_at > NOW()) AND (b.user_id = c.user_id OR (b.user_id IS NULL AND b.ip = '%e'))) AS is_banned " \
+        "FROM characters c WHERE c.id=%d AND c.user_id=%d LIMIT 1",
+        ip, charId, gPlayer[playerid][pUserId]
     );
     mysql_tquery(gDbHandle, query, "OnCharSelectedLoaded", "i", playerid);
     return 1;
@@ -224,6 +235,18 @@ public OnCharSelectedLoaded(playerid)
     if (cache_num_rows() == 0)
     {
         Char_SendResult(playerid, false, "Karakter tidak ditemukan atau bukan milik akun Anda.");
+        return 1;
+    }
+
+    // Titik Cek Ban #3 (Char Load): mencegah masuk kota jika diblokir saat berada di layar CharSelect
+    new isBanned = 0;
+    cache_get_value_name_int(0, "is_banned", isBanned);
+    if (isBanned > 0)
+    {
+        Char_SendResult(playerid, false, "Akun/IP Anda sedang diblokir. Akses masuk ke kota ditolak.");
+        SendClientMessage(playerid, COLOR_ERROR, "[BAN] Akun/IP Anda sedang diblokir dari server.");
+        CefBridge_CloseCharSelect(playerid);
+        SetTimerEx("OnDelayedKick", 400, false, "i", playerid);
         return 1;
     }
 
@@ -273,6 +296,26 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_float(0, "pos_a", gPlayer[playerid][pPosA]);
     cache_get_value_name_int(0, "interior", gPlayer[playerid][pInterior]);
     cache_get_value_name_int(0, "virtual_world", gPlayer[playerid][pVirtualWorld]);
+
+    // Muat sisa durasi Jail & Mute dari jam DB (nol gettime() Pawn) + jumlah warn aktif
+    new jailRem = 0, muteRem = 0, activeWarns = 0;
+    cache_get_value_name_int(0, "jail_rem_sec", jailRem);
+    cache_get_value_name_int(0, "mute_rem_sec", muteRem);
+    cache_get_value_name_int(0, "active_warns", activeWarns);
+    cache_get_value_name(0, "jail_reason", gAdminState[playerid][asJailReason], 161);
+    cache_get_value_name(0, "mute_reason", gAdminState[playerid][asMuteReason], 161);
+
+    gAdminState[playerid][asActiveWarnCount] = (activeWarns > 0) ? activeWarns : 0;
+    if (jailRem > 0)
+    {
+        gAdminState[playerid][asJailed] = true;
+        gAdminState[playerid][asJailRemSec] = jailRem;
+    }
+    if (muteRem > 0)
+    {
+        gAdminState[playerid][asMuted] = true;
+        gAdminState[playerid][asMuteRemSec] = muteRem;
+    }
 
     gPlayer[playerid][pKnockedDown] = (knocked != 0);
     if (gPlayer[playerid][pKnockedDown])

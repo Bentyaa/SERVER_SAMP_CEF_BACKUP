@@ -21,8 +21,21 @@ forward OnCefAdminReqPlayers(playerid, browserid);
 forward OnCefAdminReqPlayerInfo(playerid, browserid, targetid, targetCharId);
 forward OnCefAdminToggleDuty(playerid, browserid);
 forward OnCefAdminPlayerAction(playerid, browserid, const action[], targetid, targetCharId, numParam, const textParam[]);
+forward OnCefAdminReqPlayerIds(playerid, browserid, targetid, targetCharId);
+forward OnCefAdminReqPlayerHistory(playerid, browserid, targetid, targetCharId);
+forward OnCefAdminNoteAction(playerid, browserid, const mode[], targetUserId, noteId, const text[]);
+forward OnCefAdminUnwarn(playerid, browserid, warnId, const rawReason[]);
+forward OnCefAdminReqBans(playerid, browserid, const filterMode[], const search[], page);
+forward OnCefAdminUnban(playerid, browserid, banId, const rawReason[]);
+forward OnCefAdminReqLogs(playerid, browserid, const category[], const actionFilter[], const search[], page);
 forward OnAdminDashCountsLoaded(playerid, seq);
 forward OnAdminDashLogsLoaded(playerid, seq, kicks24, warns24, bans24, dms24);
+forward OnAdminPlayerNotesLoaded(playerid, seq, targetid, targetCharId, targetUserId);
+forward OnAdminPlayerNotesRows(playerid, seq, targetid, targetCharId, targetUserId, const joinDate[]);
+forward OnAdminHistoryWarnsLoaded(playerid, seq, targetid, targetCharId, targetUserId);
+forward OnAdminHistoryBansLoaded(playerid, seq, targetid, targetCharId, targetUserId, const warnsJson[]);
+forward OnAdminBansListLoaded(playerid, seq, page);
+forward OnAdminLogsListLoaded(playerid, seq, page);
 
 static stock AdminPanel_Reply(playerid, bool:fromPanel, bool:ok, const message[])
 {
@@ -191,11 +204,12 @@ public AdminPanel_SendInit(playerid)
         "\"openPanel\":%s,\"aduty\":%s,\"viewDashboard\":%s,\"viewPlayers\":%s," \
         "\"goto\":%s,\"bring\":%s,\"spectate\":%s,\"healPlayer\":%s,\"dm\":%s," \
         "\"freeze\":%s,\"warn\":%s,\"kick\":%s,\"mute\":%s,\"jail\":%s," \
-        "\"ban24h\":%s,\"ban14d\":%s,\"banPerm\":%s,\"viewHistory\":%s," \
-        "\"notesViewAdd\":%s,\"viewBans\":%s,\"viewLogs\":%s,\"announce\":%s," \
+        "\"ban24h\":%s,\"ban14d\":%s,\"banPerm\":%s,\"unwarn\":%s,\"unbanOwn\":%s,\"unbanAny\":%s," \
+        "\"viewHistory\":%s,\"notesViewAdd\":%s,\"noteRevoke\":%s,\"viewBans\":%s,\"viewLogs\":%s," \
+        "\"viewSecLogs\":%s,\"announce\":%s," \
         "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":false," \
-        "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
-        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":2}}",
+        "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
+        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":3}}",
         Admin_HasActionPerm(playerid, ACT_OPEN_PANEL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ADUTY) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_DASHBOARD) ? "true" : "false",
@@ -213,16 +227,22 @@ public AdminPanel_SendInit(playerid)
         Admin_HasActionPerm(playerid, ACT_BAN_24H) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_BAN_14D) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_BAN_PERM) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_UNWARN) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_UNBAN_OWN) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_UNBAN_ANY) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_HISTORY) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_NOTES_VIEW_ADD) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_BANS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_LOGS) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_VIEW_SEC_LOGS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ANNOUNCE) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_MONEY_ADJUST) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_SET_ADMIN) ? "true" : "false",
         Admin_GetMaxBanMinutes(lvl),
         Admin_CanPermBan(lvl) ? "true" : "false",
+        (lvl >= 2) ? ADMIN_MUTE_MAX_MIN_LV2 : ADMIN_MUTE_MAX_MIN_LV1,
         ADMIN_MAX_SETMONEY_CAP,
         ADMIN_MAX_GIVEMONEY_DELTA,
         ADMIN_REASON_MIN_LEN
@@ -301,12 +321,15 @@ stock AdminPanel_SendPlayers(playerid)
             "%s{\"id\":%d,\"charId\":%d,\"userId\":%d,\"name\":\"%s\",\"account\":\"%s\"," \
             "\"ping\":%d,\"distance\":%d,\"playtimeSec\":%d,\"sessionSec\":%d," \
             "\"adminLevel\":%d,\"rankName\":\"%s\",\"duty\":%s," \
-            "\"jailed\":false,\"muted\":false,\"frozen\":%s,\"ko\":%s,\"spectating\":%s}",
+            "\"jailed\":%s,\"muted\":%s,\"warns\":%d,\"frozen\":%s,\"ko\":%s,\"spectating\":%s}",
             added > 0 ? "," : "",
             p, gPlayer[p][pCharId], gPlayer[p][pUserId], escName, escAcc,
             GetPlayerPing(p), dist, gPlayer[p][pPlaytimeSec], sessionSec,
             pLvl, escRank,
             Admin_IsDuty(p) ? "true" : "false",
+            gAdminState[p][asJailed] ? "true" : "false",
+            gAdminState[p][asMuted] ? "true" : "false",
+            gAdminState[p][asActiveWarnCount],
             gAdminState[p][asFrozen] ? "true" : "false",
             gPlayer[p][pKnockedDown] ? "true" : "false",
             gAdminState[p][pAdminSpectating] ? "true" : "false"
@@ -362,20 +385,30 @@ stock AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId)
     Admin_JsonEscape(gPlayer[targetid][pAccountName], escAcc, sizeof(escAcc));
     Admin_JsonEscape(rankName, escRank, sizeof(escRank));
 
-    static json[1024];
+    new escJailRsn[192], escMuteRsn[192];
+    Admin_JsonEscape(gAdminState[targetid][asJailReason], escJailRsn, sizeof(escJailRsn));
+    Admin_JsonEscape(gAdminState[targetid][asMuteReason], escMuteRsn, sizeof(escMuteRsn));
+
+    static json[1536];
     format(json, sizeof(json),
         "{\"id\":%d,\"charId\":%d,\"userId\":%d,\"name\":\"%s\",\"account\":\"%s\"," \
         "\"adminLevel\":%d,\"rankName\":\"%s\",\"duty\":%s,\"frozen\":%s,\"ko\":%s," \
+        "\"jailed\":%s,\"jailRemSec\":%d,\"jailReason\":\"%s\"," \
+        "\"muted\":%s,\"muteRemSec\":%d,\"muteReason\":\"%s\",\"activeWarns\":%d," \
         "\"level\":%d,\"ping\":%d,\"playtimeSec\":%d,\"sessionSec\":%d," \
         "\"health\":%d,\"armour\":%d,\"hunger\":%d,\"thirst\":%d,\"stress\":%d," \
         "\"cash\":%d,\"bank\":%d,\"interior\":%d,\"vw\":%d,\"inVehicle\":%s," \
-        "\"posX\":%.2f,\"posY\":%.2f,\"posZ\":%.2f," \
-        "\"notesReady\":false,\"notesStatus\":\"Player Notes persisten aktif pada Irisan 3 (migrasi 003c2).\"}",
+        "\"posX\":%.2f,\"posY\":%.2f,\"posZ\":%.2f,\"notesReady\":true}",
         targetid, gPlayer[targetid][pCharId], gPlayer[targetid][pUserId], escName, escAcc,
         Admin_GetLevel(targetid), escRank,
         Admin_IsDuty(targetid) ? "true" : "false",
         gAdminState[targetid][asFrozen] ? "true" : "false",
         gPlayer[targetid][pKnockedDown] ? "true" : "false",
+        gAdminState[targetid][asJailed] ? "true" : "false",
+        gAdminState[targetid][asJailRemSec], escJailRsn,
+        gAdminState[targetid][asMuted] ? "true" : "false",
+        gAdminState[targetid][asMuteRemSec], escMuteRsn,
+        gAdminState[targetid][asActiveWarnCount],
         gPlayer[targetid][pLevel], GetPlayerPing(targetid), gPlayer[targetid][pPlaytimeSec], sessionSec,
         floatround(hp), floatround(ap),
         gPlayer[targetid][pHunger], gPlayer[targetid][pThirst], gPlayer[targetid][pStress],
@@ -386,6 +419,87 @@ stock AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId)
     );
 
     CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:player_info", CEF_STR(json));
+    AdminPanel_QueryPlayerNotes(playerid, targetid, gPlayer[targetid][pCharId], gPlayer[targetid][pUserId]);
+    return 1;
+}
+
+stock AdminPanel_QueryPlayerNotes(playerid, targetid, targetCharId, targetUserId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pAdminPanelOpen] || targetUserId <= 0 || !Db_IsConnected())
+    {
+        return 0;
+    }
+    new q[192];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT IFNULL(DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i'), '-') AS join_date FROM users WHERE id = %d LIMIT 1",
+        targetUserId);
+    mysql_tquery(gDbHandle, q, "OnAdminPlayerNotesLoaded", "iiiii",
+        playerid, gAdminState[playerid][asSessionSeq], targetid, targetCharId, targetUserId);
+    return 1;
+}
+
+public OnAdminPlayerNotesLoaded(playerid, seq, targetid, targetCharId, targetUserId)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+    new joinDate[24] = "-";
+    if (cache_num_rows() > 0)
+    {
+        cache_get_value_name(0, "join_date", joinDate, sizeof(joinDate));
+    }
+    if (!Db_IsConnected()) return 1;
+
+    new q[288];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT id, author_name, note, DATE_FORMAT(created_at, '%%d/%%m %%H:%%i') AS ts " \
+        "FROM player_notes WHERE user_id = %d AND active = 1 ORDER BY id DESC LIMIT 15",
+        targetUserId);
+    mysql_tquery(gDbHandle, q, "OnAdminPlayerNotesRows", "iiiiis",
+        playerid, seq, targetid, targetCharId, targetUserId, joinDate);
+    return 1;
+}
+
+public OnAdminPlayerNotesRows(playerid, seq, targetid, targetCharId, targetUserId, const joinDate[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+
+    new rows = cache_num_rows();
+    static notesJson[3072], payload[3584];
+    new item[384];
+    format(notesJson, sizeof(notesJson), "[");
+    for (new r = 0; r < rows && r < 15; r++)
+    {
+        new nid = 0;
+        new author[25], note[256], ts[20];
+        new escAuthor[48], escNote[320], escTs[24];
+        cache_get_value_name_int(r, "id", nid);
+        cache_get_value_name(r, "author_name", author, sizeof(author));
+        cache_get_value_name(r, "note", note, sizeof(note));
+        cache_get_value_name(r, "ts", ts, sizeof(ts));
+        Admin_JsonEscape(author, escAuthor, sizeof(escAuthor));
+        Admin_JsonEscape(note, escNote, sizeof(escNote));
+        Admin_JsonEscape(ts, escTs, sizeof(escTs));
+
+        format(item, sizeof(item), "%s{\"id\":%d,\"author\":\"%s\",\"note\":\"%s\",\"ts\":\"%s\"}",
+            r > 0 ? "," : "", nid, escAuthor, escNote, escTs);
+        if (strlen(notesJson) + strlen(item) + 4 >= sizeof(notesJson)) break;
+        strcat(notesJson, item, sizeof(notesJson));
+    }
+    strcat(notesJson, "]", sizeof(notesJson));
+
+    new escJoin[32];
+    Admin_JsonEscape(joinDate, escJoin, sizeof(escJoin));
+    format(payload, sizeof(payload),
+        "{\"targetId\":%d,\"targetCharId\":%d,\"userId\":%d,\"joinDate\":\"%s\",\"notes\":%s}",
+        targetid, targetCharId, targetUserId, escJoin, notesJson);
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:player_notes", CEF_STR(payload));
     return 1;
 }
 
@@ -677,6 +791,18 @@ stock bool:Admin_DoWarn(adminid, targetid, const rawReason[], bool:fromPanel = f
     Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
 
+    // Simpan peringatan persisten ke player_warns (003c2)
+    if (Db_IsConnected() && gPlayer[targetid][pUserId] > 0)
+    {
+        new wq[384];
+        mysql_format(gDbHandle, wq, sizeof(wq),
+            "INSERT INTO player_warns (user_id, char_id, admin_user_id, admin_name, reason, active) " \
+            "VALUES (%d, NULLIF(%d, 0), NULLIF(%d, 0), '%e', '%e', 1)",
+            gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], gPlayer[adminid][pUserId], adminName, cleanReason);
+        mysql_tquery(gDbHandle, wq);
+    }
+    gAdminState[targetid][asActiveWarnCount]++;
+
     new summary[224], notice[192], toTarget[192];
     format(summary, sizeof(summary), "Warn %s (%s) oleh %s — Alasan: %s",
         targetName, gPlayer[targetid][pAccountName], adminName, cleanReason);
@@ -693,7 +819,7 @@ stock bool:Admin_DoWarn(adminid, targetid, const rawReason[], bool:fromPanel = f
     if (fromPanel)
     {
         new fb[144];
-        format(fb, sizeof(fb), "Peringatan berhasil dikirim ke %s (%d) dan dicatat di audit_logs.", targetName, targetid);
+        format(fb, sizeof(fb), "Peringatan berhasil dicatat di player_warns untuk %s (%d).", targetName, targetid);
         AdminPanel_SendFeedback(adminid, true, fb);
     }
     return true;
@@ -757,6 +883,11 @@ static stock bool:Admin_DoPanelBring(adminid, targetid)
     {
         Admin_LogHierarchyDenied(adminid, targetid, "bring");
         AdminPanel_SendFeedback(adminid, false, "Tidak dapat menarik diri sendiri atau admin setara/lebih tinggi.");
+        return false;
+    }
+    if (gAdminState[targetid][asJailed])
+    {
+        AdminPanel_SendFeedback(adminid, false, "Tidak dapat menarik pemain yang sedang berada di penjara admin.");
         return false;
     }
     if (!Admin_CheckRateLimit(adminid, ADMIN_RL_ACTION, "bring"))
@@ -1241,16 +1372,572 @@ public OnCefAdminPlayerAction(playerid, browserid, const action[], targetid, tar
         return 1;
     }
 
-    // Aksi Irisan 3 (ban/mute/jail di panel) menunggu migrasi 003c2
-    if (!strcmp(action, "ban", true) || !strcmp(action, "mute", true) || !strcmp(action, "unmute", true)
-        || !strcmp(action, "jail", true) || !strcmp(action, "unjail", true))
+    // Aksi Irisan 3: Mute / Unmute / Jail / Unjail / Ban bertingkat di panel /tx
+    if (!strcmp(action, "mute", true))
     {
-        AdminPanel_SendFeedback(playerid, false, "Aksi ini aktif di panel pada Irisan 3 setelah migrasi 003c2 (gunakan /ban di chat untuk sementara).");
+        if (AdminMod_DoMute(playerid, targetid, numParam, textParam, true))
+        {
+            AdminPanel_SendPlayers(playerid);
+            AdminPanel_SendPlayerInfo(playerid, targetid, targetCharId);
+        }
+        return 1;
+    }
+    if (!strcmp(action, "unmute", true))
+    {
+        if (AdminMod_DoUnmute(playerid, targetid, textParam, true))
+        {
+            AdminPanel_SendPlayers(playerid);
+            AdminPanel_SendPlayerInfo(playerid, targetid, targetCharId);
+        }
+        return 1;
+    }
+    if (!strcmp(action, "jail", true))
+    {
+        if (AdminMod_DoJail(playerid, targetid, numParam, textParam, true))
+        {
+            AdminPanel_SendPlayers(playerid);
+            AdminPanel_SendPlayerInfo(playerid, targetid, targetCharId);
+        }
+        return 1;
+    }
+    if (!strcmp(action, "unjail", true))
+    {
+        if (AdminMod_DoUnjail(playerid, targetid, textParam, true))
+        {
+            AdminPanel_SendPlayers(playerid);
+            AdminPanel_SendPlayerInfo(playerid, targetid, targetCharId);
+        }
+        return 1;
+    }
+    if (!strcmp(action, "ban", true))
+    {
+        if (!Admin_HasActionPerm(playerid, ACT_BAN_24H))
+        {
+            Admin_LogAuthDenied(playerid, "cef:ban", targetid);
+            AdminPanel_SendFeedback(playerid, false, "Izin ban minimal Moderator (Level 2).");
+            return 1;
+        }
+        if (!Admin_CanActOn(playerid, targetid, false))
+        {
+            Admin_LogHierarchyDenied(playerid, targetid, "ban");
+            AdminPanel_SendFeedback(playerid, false, "Tidak dapat memblokir diri sendiri atau admin setara/lebih tinggi.");
+            return 1;
+        }
+        if (numParam < 0 || numParam > 525600)
+        {
+            AdminPanel_SendFeedback(playerid, false, "Durasi ban tidak valid (0=Permanen atau 1..525600 menit).");
+            return 1;
+        }
+        new E_ADMIN_ACTION:reqBanAct = ACT_BAN_24H;
+        if (numParam == 0 || numParam > ADMIN_BAN_MAX_MIN_LV3)
+        {
+            reqBanAct = ACT_BAN_PERM;
+        }
+        else if (numParam > ADMIN_BAN_MAX_MIN_LV2)
+        {
+            reqBanAct = ACT_BAN_14D;
+        }
+        if (!Admin_HasActionPerm(playerid, reqBanAct))
+        {
+            Admin_LogAuthDenied(playerid, "cef:ban_duration", targetid);
+            if (reqBanAct == ACT_BAN_PERM)
+            {
+                AdminPanel_SendFeedback(playerid, false, "Ban permanen atau > 14 hari khusus Head Admin (Level 4+).");
+            }
+            else
+            {
+                AdminPanel_SendFeedback(playerid, false, "Moderator (Lv 2) maks 24 jam. Senior Admin (Lv 3) maks 14 hari.");
+            }
+            return 1;
+        }
+        new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+        if (!Admin_ValidateReason(textParam, cleanReason, sizeof(cleanReason)))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Alasan ban wajib diisi minimal 10 karakter.");
+            return 1;
+        }
+        if (!Admin_CheckRateLimit(playerid, ADMIN_RL_BAN, "ban"))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Tunggu 3 detik sebelum aksi ban berikutnya.");
+            return 1;
+        }
+        if (gAdminActionNeedsDbCheck[reqBanAct])
+        {
+            if (Admin_BeginDbRoleVerify(playerid, reqBanAct, ADMIN_PEND_BAN, targetid, targetCharId, gPlayer[targetid][pUserId], numParam, cleanReason))
+            {
+                AdminPanel_SendFeedback(playerid, true, "Memverifikasi izin Head Admin di database sebelum ban permanen...");
+            }
+            else
+            {
+                AdminPanel_SendFeedback(playerid, false, "Gagal memulai verifikasi database.");
+            }
+            return 1;
+        }
+        Admin_ExecuteBanNow(playerid, targetid, gPlayer[targetid][pUserId], targetCharId, numParam, cleanReason);
         return 1;
     }
 
     Admin_LogAuthDenied(playerid, "cef:unknown_action", targetid);
     AdminPanel_SendFeedback(playerid, false, "Aksi tidak dikenali atau belum diaktifkan.");
+    return 1;
+}
+
+// =========================================================================
+// 4B. Handler Event CEF Irisan 3 (IDs Lv 5, History, Notes, Unwarn, Bans, Logs)
+// =========================================================================
+public OnCefAdminReqPlayerIds(playerid, browserid, targetid, targetCharId)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_VIEW_IDENTIFIERS, "cef:req_player_ids"))
+    {
+        return 1;
+    }
+    if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
+    {
+        AdminPanel_SendFeedback(playerid, false, "Target tidak ditemukan atau sudah keluar.");
+        return 1;
+    }
+    if (targetCharId <= 0 || gPlayer[targetid][pCharId] != targetCharId || gPlayer[targetid][pUserId] <= 0)
+    {
+        Admin_LogAuthDenied(playerid, "cef:ids_slot_mismatch", targetid);
+        AdminPanel_SendFeedback(playerid, false, "Target berganti karakter/sesi; muat ulang daftar pemain.");
+        return 1;
+    }
+    // Wajib re-check DB async users.role = 5 sebelum mengeksekusi AdminMod_ExecuteViewIdsNow (+ audit view_identifiers)
+    Admin_BeginDbRoleVerify(playerid, ACT_VIEW_IDENTIFIERS, ADMIN_PEND_VIEW_IDS, targetid, targetCharId, gPlayer[targetid][pUserId], 0, "");
+    return 1;
+}
+
+public OnCefAdminReqPlayerHistory(playerid, browserid, targetid, targetCharId)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_VIEW_HISTORY, "cef:req_player_history"))
+    {
+        return 1;
+    }
+    if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
+    {
+        AdminPanel_SendFeedback(playerid, false, "Target tidak lagi online.");
+        return 1;
+    }
+    if (targetCharId <= 0 || gPlayer[targetid][pCharId] != targetCharId || gPlayer[targetid][pUserId] <= 0 || !Db_IsConnected())
+    {
+        AdminPanel_SendFeedback(playerid, false, "Target tidak valid atau database offline.");
+        return 1;
+    }
+
+    new q[320];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT id, admin_name, reason, active, IFNULL(revoked_by_name, '') AS revoked_by, " \
+        "IFNULL(revoke_reason, '') AS revoke_reason, DATE_FORMAT(created_at, '%%d/%%m %%H:%%i') AS ts " \
+        "FROM player_warns WHERE user_id = %d ORDER BY id DESC LIMIT 15",
+        gPlayer[targetid][pUserId]);
+    mysql_tquery(gDbHandle, q, "OnAdminHistoryWarnsLoaded", "iiiii",
+        playerid, gAdminState[playerid][asSessionSeq], targetid, targetCharId, gPlayer[targetid][pUserId]);
+    return 1;
+}
+
+public OnAdminHistoryWarnsLoaded(playerid, seq, targetid, targetCharId, targetUserId)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+
+    new rows = cache_num_rows();
+    static warnsJson[2560];
+    format(warnsJson, sizeof(warnsJson), "[");
+    new item[448];
+    for (new r = 0; r < rows && r < 15; r++)
+    {
+        new wid = 0, active = 0;
+        new aname[25], rsn[161], revBy[25], revRsn[161], ts[20];
+        new escAdmin[48], escRsn[192], escRevBy[48], escRevRsn[192], escTs[24];
+        cache_get_value_name_int(r, "id", wid);
+        cache_get_value_name(r, "admin_name", aname, sizeof(aname));
+        cache_get_value_name(r, "reason", rsn, sizeof(rsn));
+        cache_get_value_name_int(r, "active", active);
+        cache_get_value_name(r, "revoked_by", revBy, sizeof(revBy));
+        cache_get_value_name(r, "revoke_reason", revRsn, sizeof(revRsn));
+        cache_get_value_name(r, "ts", ts, sizeof(ts));
+
+        Admin_JsonEscape(aname, escAdmin, sizeof(escAdmin));
+        Admin_JsonEscape(rsn, escRsn, sizeof(escRsn));
+        Admin_JsonEscape(revBy, escRevBy, sizeof(escRevBy));
+        Admin_JsonEscape(revRsn, escRevRsn, sizeof(escRevRsn));
+        Admin_JsonEscape(ts, escTs, sizeof(escTs));
+
+        format(item, sizeof(item),
+            "%s{\"id\":%d,\"admin\":\"%s\",\"reason\":\"%s\",\"active\":%s,\"revokedBy\":\"%s\",\"revokeReason\":\"%s\",\"ts\":\"%s\"}",
+            r > 0 ? "," : "", wid, escAdmin, escRsn, active ? "true" : "false", escRevBy, escRevRsn, escTs);
+        if (strlen(warnsJson) + strlen(item) + 4 >= sizeof(warnsJson)) break;
+        strcat(warnsJson, item, sizeof(warnsJson));
+    }
+    strcat(warnsJson, "]", sizeof(warnsJson));
+
+    if (!Db_IsConnected()) return 1;
+    // Riwayat ban milik target (TANPA IP/serial!)
+    new q[384];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT id, admin_name, reason, active, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str, " \
+        "IFNULL(revoked_by_name, '') AS revoked_by, IFNULL(revoke_reason, '') AS revoke_reason, " \
+        "DATE_FORMAT(created_at, '%%d/%%m %%H:%%i') AS ts FROM bans WHERE user_id = %d ORDER BY id DESC LIMIT 10",
+        targetUserId);
+    mysql_tquery(gDbHandle, q, "OnAdminHistoryBansLoaded", "iiiiis", playerid, seq, targetid, targetCharId, targetUserId, warnsJson);
+    return 1;
+}
+
+public OnAdminHistoryBansLoaded(playerid, seq, targetid, targetCharId, targetUserId, const warnsJson[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+
+    new rows = cache_num_rows();
+    static bansJson[2560], payload[6144];
+    new item[448];
+    format(bansJson, sizeof(bansJson), "[");
+    for (new r = 0; r < rows && r < 10; r++)
+    {
+        new bid = 0, active = 0;
+        new aname[25], rsn[161], expStr[24], revBy[25], revRsn[161], ts[20];
+        new escAdmin[48], escRsn[192], escExp[32], escRevBy[48], escRevRsn[192], escTs[24];
+        cache_get_value_name_int(r, "id", bid);
+        cache_get_value_name(r, "admin_name", aname, sizeof(aname));
+        cache_get_value_name(r, "reason", rsn, sizeof(rsn));
+        cache_get_value_name_int(r, "active", active);
+        cache_get_value_name(r, "exp_str", expStr, sizeof(expStr));
+        cache_get_value_name(r, "revoked_by", revBy, sizeof(revBy));
+        cache_get_value_name(r, "revoke_reason", revRsn, sizeof(revRsn));
+        cache_get_value_name(r, "ts", ts, sizeof(ts));
+
+        Admin_JsonEscape(aname, escAdmin, sizeof(escAdmin));
+        Admin_JsonEscape(rsn, escRsn, sizeof(escRsn));
+        Admin_JsonEscape(expStr, escExp, sizeof(escExp));
+        Admin_JsonEscape(revBy, escRevBy, sizeof(escRevBy));
+        Admin_JsonEscape(revRsn, escRevRsn, sizeof(escRevRsn));
+        Admin_JsonEscape(ts, escTs, sizeof(escTs));
+
+        format(item, sizeof(item),
+            "%s{\"id\":%d,\"admin\":\"%s\",\"reason\":\"%s\",\"active\":%s,\"expires\":\"%s\",\"revokedBy\":\"%s\",\"revokeReason\":\"%s\",\"ts\":\"%s\"}",
+            r > 0 ? "," : "", bid, escAdmin, escRsn, active ? "true" : "false", escExp, escRevBy, escRevRsn, escTs);
+        if (strlen(bansJson) + strlen(item) + 4 >= sizeof(bansJson)) break;
+        strcat(bansJson, item, sizeof(bansJson));
+    }
+    strcat(bansJson, "]", sizeof(bansJson));
+
+    format(payload, sizeof(payload),
+        "{\"targetId\":%d,\"targetCharId\":%d,\"userId\":%d,\"warns\":%s,\"bans\":%s}",
+        targetid, targetCharId, targetUserId, warnsJson, bansJson);
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:player_history", CEF_STR(payload));
+    return 1;
+}
+
+public OnCefAdminNoteAction(playerid, browserid, const mode[], targetUserId, noteId, const text[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_NOTES_VIEW_ADD, "cef:note_action"))
+    {
+        return 1;
+    }
+    if (!Db_IsConnected() || targetUserId <= 0)
+    {
+        AdminPanel_SendFeedback(playerid, false, "Target akun tidak valid atau database offline.");
+        return 1;
+    }
+
+    if (!strcmp(mode, "add", true))
+    {
+        new cleanNote[ADMIN_NOTE_MAX_LEN + 1];
+        if (!Admin_SanitizeText(text, cleanNote, sizeof(cleanNote), ADMIN_NOTE_MIN_LEN, ADMIN_NOTE_MAX_LEN))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Catatan pemain harus 5 hingga 250 karakter.");
+            return 1;
+        }
+        if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "note_add"))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+            return 1;
+        }
+
+        new authorName[MAX_PLAYER_NAME + 1], q[448], summary[224];
+        Player_GetRpName(playerid, authorName, sizeof(authorName));
+        mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT INTO player_notes (user_id, author_user_id, author_name, note, active) " \
+            "VALUES (%d, NULLIF(%d, 0), '%e', '%e', 1)",
+            targetUserId, gPlayer[playerid][pUserId], authorName, cleanNote);
+        mysql_tquery(gDbHandle, q);
+
+        format(summary, sizeof(summary), "Tambah catatan pada user#%d oleh %s", targetUserId, authorName);
+        Db_AuditLog("admin", "note_add", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], targetUserId, 0, summary);
+        AdminPanel_SendFeedback(playerid, true, "Catatan pemain berhasil disimpan.");
+        AdminPanel_QueryPlayerNotes(playerid, -1, 0, targetUserId);
+        return 1;
+    }
+
+    if (!strcmp(mode, "revoke", true))
+    {
+        if (!Admin_HasActionPerm(playerid, ACT_AHIDE_STAFF))
+        {
+            Admin_LogAuthDenied(playerid, "cef:note_revoke");
+            AdminPanel_SendFeedback(playerid, false, "Mengarsipkan Player Notes membutuhkan Senior Admin (Level 3+).");
+            return 1;
+        }
+        if (noteId <= 0)
+        {
+            AdminPanel_SendFeedback(playerid, false, "ID catatan tidak valid.");
+            return 1;
+        }
+        new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+        if (!Admin_ValidateReason(text, cleanReason, sizeof(cleanReason)))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Alasan arsip catatan wajib diisi minimal 10 karakter.");
+            return 1;
+        }
+        if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "note_revoke"))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+            return 1;
+        }
+
+        new adminName[MAX_PLAYER_NAME + 1], q[384], summary[224];
+        Player_GetRpName(playerid, adminName, sizeof(adminName));
+        // Soft-revoke UPDATE (0 DELETE)
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE player_notes SET active = 0, revoked_at = NOW(), revoked_by_user_id = NULLIF(%d, 0), " \
+            "revoked_by_name = '%e', revoke_reason = '%e' WHERE id = %d AND user_id = %d AND active = 1",
+            gPlayer[playerid][pUserId], adminName, cleanReason, noteId, targetUserId);
+        mysql_tquery(gDbHandle, q);
+
+        format(summary, sizeof(summary), "Arsip note#%d user#%d oleh %s — Alasan: %s", noteId, targetUserId, adminName, cleanReason);
+        Db_AuditLog("admin", "note_revoke", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], targetUserId, 0, summary);
+        AdminPanel_SendFeedback(playerid, true, "Catatan pemain berhasil diarsipkan (soft-revoke).");
+        AdminPanel_QueryPlayerNotes(playerid, -1, 0, targetUserId);
+        return 1;
+    }
+
+    AdminPanel_SendFeedback(playerid, false, "Mode note_action tidak dikenali.");
+    return 1;
+}
+
+public OnCefAdminUnwarn(playerid, browserid, warnId, const rawReason[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_UNWARN, "cef:unwarn"))
+    {
+        return 1;
+    }
+    AdminMod_BeginUnwarn(playerid, warnId, rawReason, true);
+    return 1;
+}
+
+public OnCefAdminReqBans(playerid, browserid, const filterMode[], const search[], page)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_VIEW_BANS, "cef:req_bans"))
+    {
+        return 1;
+    }
+    if (!Db_IsConnected())
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:bans", CEF_STR("{\"page\":1,\"rows\":[]}"));
+        return 1;
+    }
+
+    new now = GetTickCount();
+    if (gAdminState[playerid][asLastQueryTick] != 0 && (now - gAdminState[playerid][asLastQueryTick]) < 500)
+    {
+        return 1;
+    }
+    gAdminState[playerid][asLastQueryTick] = now;
+
+    new pNum = (page < 1) ? 1 : ((page > 500) ? 500 : page);
+    new offset = (pNum - 1) * 15;
+    new activeFilter = -1;
+    if (!strcmp(filterMode, "active", true)) activeFilter = 1;
+    else if (!strcmp(filterMode, "revoked", true)) activeFilter = 0;
+
+    new cleanSearch[49];
+    cleanSearch[0] = '\0';
+    Admin_SanitizeText(search, cleanSearch, sizeof(cleanSearch), 0, 48);
+
+    // 100% %d & %e (nol %s)
+    static q[640];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT id, IFNULL(user_id, 0) AS uid, username, IFNULL(ip, '') AS ip, admin_name, reason, active, " \
+        "IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str, " \
+        "IFNULL(revoked_by_name, '') AS revoked_by, IFNULL(revoke_reason, '') AS revoke_reason, " \
+        "DATE_FORMAT(created_at, '%%d/%%m %%H:%%i') AS ts FROM bans " \
+        "WHERE (%d = -1 OR active = %d) AND ('%e' = '' OR username LIKE CONCAT('%%', '%e', '%%') OR admin_name LIKE CONCAT('%%', '%e', '%%') OR reason LIKE CONCAT('%%', '%e', '%%')) " \
+        "ORDER BY id DESC LIMIT 15 OFFSET %d",
+        activeFilter, activeFilter, cleanSearch, cleanSearch, cleanSearch, cleanSearch, offset);
+    mysql_tquery(gDbHandle, q, "OnAdminBansListLoaded", "iii", playerid, gAdminState[playerid][asSessionSeq], pNum);
+    return 1;
+}
+
+public OnAdminBansListLoaded(playerid, seq, page)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+
+    new bool:canSeeIp = Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS);
+    new rows = cache_num_rows();
+    static json[6144];
+    new item[512];
+    format(json, sizeof(json), "{\"page\":%d,\"hasMore\":%s,\"rows\":[", page, (rows >= 15) ? "true" : "false");
+
+    for (new r = 0; r < rows && r < 15; r++)
+    {
+        new bid = 0, uid = 0, active = 0;
+        new uname[25], ip[46], aname[25], rsn[161], expStr[24], revBy[25], revRsn[161], ts[20];
+        new escUser[48], escIp[64], escAdmin[48], escRsn[192], escExp[32], escRevBy[48], escRevRsn[192], escTs[24];
+        cache_get_value_name_int(r, "id", bid);
+        cache_get_value_name_int(r, "uid", uid);
+        cache_get_value_name(r, "username", uname, sizeof(uname));
+        cache_get_value_name(r, "ip", ip, sizeof(ip));
+        cache_get_value_name(r, "admin_name", aname, sizeof(aname));
+        cache_get_value_name(r, "reason", rsn, sizeof(rsn));
+        cache_get_value_name_int(r, "active", active);
+        cache_get_value_name(r, "exp_str", expStr, sizeof(expStr));
+        cache_get_value_name(r, "revoked_by", revBy, sizeof(revBy));
+        cache_get_value_name(r, "revoke_reason", revRsn, sizeof(revRsn));
+        cache_get_value_name(r, "ts", ts, sizeof(ts));
+
+        Admin_JsonEscape(uname, escUser, sizeof(escUser));
+        if (canSeeIp && ip[0] != '\0') Admin_JsonEscape(ip, escIp, sizeof(escIp));
+        else escIp[0] = '\0';
+        Admin_JsonEscape(aname, escAdmin, sizeof(escAdmin));
+        Admin_JsonEscape(rsn, escRsn, sizeof(escRsn));
+        Admin_JsonEscape(expStr, escExp, sizeof(escExp));
+        Admin_JsonEscape(revBy, escRevBy, sizeof(escRevBy));
+        Admin_JsonEscape(revRsn, escRevRsn, sizeof(escRevRsn));
+        Admin_JsonEscape(ts, escTs, sizeof(escTs));
+
+        // Kebijakan privasi: ip dikosongkan/null bagi staf Lv < 5
+        format(item, sizeof(item),
+            "%s{\"id\":%d,\"userId\":%d,\"username\":\"%s\",\"ip\":%s%s%s,\"admin\":\"%s\",\"reason\":\"%s\"," \
+            "\"active\":%s,\"expires\":\"%s\",\"revokedBy\":\"%s\",\"revokeReason\":\"%s\",\"ts\":\"%s\"}",
+            r > 0 ? "," : "", bid, uid, escUser,
+            escIp[0] != '\0' ? "\"" : "", escIp[0] != '\0' ? escIp : "null", escIp[0] != '\0' ? "\"" : "",
+            escAdmin, escRsn, active ? "true" : "false", escExp, escRevBy, escRevRsn, escTs);
+        if (strlen(json) + strlen(item) + 8 >= sizeof(json)) break;
+        strcat(json, item, sizeof(json));
+    }
+    strcat(json, "]}", sizeof(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:bans", CEF_STR(json));
+    return 1;
+}
+
+public OnCefAdminUnban(playerid, browserid, banId, const rawReason[])
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_UNBAN_OWN, "cef:unban"))
+    {
+        return 1;
+    }
+    AdminMod_BeginUnbanById(playerid, banId, rawReason, true);
+    return 1;
+}
+
+public OnCefAdminReqLogs(playerid, browserid, const category[], const actionFilter[], const search[], page)
+{
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_VIEW_LOGS, "cef:req_logs"))
+    {
+        return 1;
+    }
+    if (!Db_IsConnected())
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:logs", CEF_STR("{\"page\":1,\"rows\":[]}"));
+        return 1;
+    }
+
+    new now = GetTickCount();
+    if (gAdminState[playerid][asLastQueryTick] != 0 && (now - gAdminState[playerid][asLastQueryTick]) < 500)
+    {
+        return 1;
+    }
+    gAdminState[playerid][asLastQueryTick] = now;
+
+    new bool:canSec = Admin_HasActionPerm(playerid, ACT_VIEW_SEC_LOGS);
+    new catFilter[20];
+    catFilter[0] = '\0';
+    if (!strcmp(category, "admin", true)) format(catFilter, sizeof(catFilter), "admin");
+    else if (!strcmp(category, "economy", true)) format(catFilter, sizeof(catFilter), "economy");
+    else if (!strcmp(category, "auth", true)) format(catFilter, sizeof(catFilter), "auth");
+    else if (!strcmp(category, "char", true)) format(catFilter, sizeof(catFilter), "char");
+    else if (!strcmp(category, "admin_sec", true))
+    {
+        if (!canSec)
+        {
+            Admin_LogAuthDenied(playerid, "cef:req_sec_logs");
+            AdminPanel_SendFeedback(playerid, false, "Log keamanan (admin_sec) khusus Head Admin (Level 4+).");
+            return 1;
+        }
+        format(catFilter, sizeof(catFilter), "admin_sec");
+    }
+
+    new cleanAct[33], cleanSearch[49];
+    cleanAct[0] = '\0';
+    cleanSearch[0] = '\0';
+    Admin_SanitizeText(actionFilter, cleanAct, sizeof(cleanAct), 0, 32);
+    Admin_SanitizeText(search, cleanSearch, sizeof(cleanSearch), 0, 48);
+
+    new pNum = (page < 1) ? 1 : ((page > 500) ? 500 : page);
+    new offset = (pNum - 1) * 20;
+
+    // 100% %d & %e (nol %s)
+    static q[640];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT id, category, action, IFNULL(actor_user_id, 0) AS actor_uid, IFNULL(target_user_id, 0) AS target_uid, " \
+        "summary, DATE_FORMAT(created_at, '%%d/%%m %%H:%%i') AS ts FROM audit_logs " \
+        "WHERE (%d = 1 OR category <> 'admin_sec') AND ('%e' = '' OR category = '%e') " \
+        "AND ('%e' = '' OR action LIKE CONCAT('%%', '%e', '%%')) " \
+        "AND ('%e' = '' OR summary LIKE CONCAT('%%', '%e', '%%')) " \
+        "ORDER BY id DESC LIMIT 20 OFFSET %d",
+        canSec ? 1 : 0, catFilter, catFilter, cleanAct, cleanAct, cleanSearch, cleanSearch, offset);
+    mysql_tquery(gDbHandle, q, "OnAdminLogsListLoaded", "iii", playerid, gAdminState[playerid][asSessionSeq], pNum);
+    return 1;
+}
+
+public OnAdminLogsListLoaded(playerid, seq, page)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || gAdminState[playerid][asSessionSeq] != seq || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+
+    new rows = cache_num_rows();
+    static json[6144];
+    new item[384];
+    format(json, sizeof(json), "{\"page\":%d,\"hasMore\":%s,\"rows\":[", page, (rows >= 20) ? "true" : "false");
+
+    for (new r = 0; r < rows && r < 20; r++)
+    {
+        new lid = 0, actorUid = 0, targetUid = 0;
+        new cat[25], act[49], sum[256], ts[20];
+        new escCat[40], escAct[64], escSum[256], escTs[24];
+        cache_get_value_name_int(r, "id", lid);
+        cache_get_value_name(r, "category", cat, sizeof(cat));
+        cache_get_value_name(r, "action", act, sizeof(act));
+        cache_get_value_name_int(r, "actor_uid", actorUid);
+        cache_get_value_name_int(r, "target_uid", targetUid);
+        cache_get_value_name(r, "summary", sum, sizeof(sum));
+        cache_get_value_name(r, "ts", ts, sizeof(ts));
+
+        Admin_JsonEscape(cat, escCat, sizeof(escCat));
+        Admin_JsonEscape(act, escAct, sizeof(escAct));
+        Admin_JsonEscape(sum, escSum, sizeof(escSum));
+        Admin_JsonEscape(ts, escTs, sizeof(escTs));
+
+        format(item, sizeof(item),
+            "%s{\"id\":%d,\"category\":\"%s\",\"action\":\"%s\",\"actorUid\":%d,\"targetUid\":%d,\"summary\":\"%s\",\"ts\":\"%s\"}",
+            r > 0 ? "," : "", lid, escCat, escAct, actorUid, targetUid, escSum, escTs);
+        if (strlen(json) + strlen(item) + 8 >= sizeof(json)) break;
+        strcat(json, item, sizeof(json));
+    }
+    strcat(json, "]}", sizeof(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:logs", CEF_STR(json));
     return 1;
 }
 

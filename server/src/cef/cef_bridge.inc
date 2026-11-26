@@ -49,7 +49,7 @@ stock CefBridge_Init()
     CEF_RegisterEvent("bank:history", "OnCefBankHistory");
     CEF_RegisterEvent("bank:close", "OnCefBankClose");
 
-    // Admin Panel /tx (Irisan 2 / BROWSER_ID_ADMIN = 1008)
+    // Admin Panel /tx (Irisan 2 & 3 / BROWSER_ID_ADMIN = 1008)
     CEF_RegisterEvent("admin:ready", "OnCefAdminReady");
     CEF_RegisterEvent("admin:close", "OnCefAdminClose");
     CEF_RegisterEvent("admin:req_dashboard", "OnCefAdminReqDashboard");
@@ -57,6 +57,13 @@ stock CefBridge_Init()
     CEF_RegisterEvent("admin:req_player_info", "OnCefAdminReqPlayerInfo", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("admin:toggle_duty", "OnCefAdminToggleDuty");
     CEF_RegisterEvent("admin:player_action", "OnCefAdminPlayerAction", Argument_String, Argument_Integer, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_player_ids", "OnCefAdminReqPlayerIds", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("admin:req_player_history", "OnCefAdminReqPlayerHistory", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("admin:note_action", "OnCefAdminNoteAction", Argument_String, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:unwarn", "OnCefAdminUnwarn", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_bans", "OnCefAdminReqBans", Argument_String, Argument_String, Argument_Integer);
+    CEF_RegisterEvent("admin:unban", "OnCefAdminUnban", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("admin:req_logs", "OnCefAdminReqLogs", Argument_String, Argument_String, Argument_String, Argument_Integer);
 
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }

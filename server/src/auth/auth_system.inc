@@ -186,6 +186,13 @@ public OnAuthUserInserted(playerid)
     format(gPlayer[playerid][pAccountName], MAX_PLAYER_NAME + 1, "%s", gPendingUsername[playerid]);
     gPlayer[playerid][pAccountAuthed] = true;
 
+    new ip[45], upd[256];
+    GetPlayerIp(playerid, ip, sizeof(ip));
+    mysql_format(gDbHandle, upd, sizeof(upd),
+        "UPDATE users SET last_login_at=NOW(), last_ip='%e', last_serial=NULLIF('%e', '') WHERE id=%d",
+        ip, gAdminState[playerid][asSerial], userId);
+    mysql_tquery(gDbHandle, upd);
+
     Db_AuditLog("auth", "register", userId, 0, 0, 0, "Akun baru terdaftar");
     Auth_ProceedToCharSelect(playerid, "Akun berhasil dibuat! Silakan buat karakter pertama Anda.");
     return 1;
@@ -303,14 +310,14 @@ public OnAuthLoginVerified(playerid, bool:success)
         return 1;
     }
 
-    // Periksa status ban aktif (berdasarkan user_id atau IP) sebelum membuka pemilihan karakter
+    // Titik Cek Ban #2 (Autentikasi): cek ban akun (user_id) atau IP ban eksplisit (user_id IS NULL AND ip)
     new ip[45];
     GetPlayerIp(playerid, ip, sizeof(ip));
 
-    new banQ[320];
+    new banQ[352];
     mysql_format(
         gDbHandle, banQ, sizeof(banQ),
-        "SELECT reason, admin_name, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str FROM bans WHERE active=1 AND (expires_at IS NULL OR expires_at > NOW()) AND (user_id=%d OR ip='%e') ORDER BY id DESC LIMIT 1",
+        "SELECT reason, admin_name, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str FROM bans WHERE active=1 AND (expires_at IS NULL OR expires_at > NOW()) AND (user_id=%d OR (user_id IS NULL AND ip='%e')) ORDER BY id DESC LIMIT 1",
         gPendingUserId[playerid], ip
     );
     mysql_tquery(gDbHandle, banQ, "OnAuthBanChecked", "i", playerid);
@@ -346,8 +353,11 @@ public OnAuthBanChecked(playerid)
     format(gPlayer[playerid][pAccountName], MAX_PLAYER_NAME + 1, "%s", gPendingUsername[playerid]);
     gPlayer[playerid][pAccountAuthed] = true;
 
-    new upd[128];
-    mysql_format(gDbHandle, upd, sizeof(upd), "UPDATE users SET last_login_at=NOW() WHERE id=%d", gPlayer[playerid][pUserId]);
+    new ip[45], upd[256];
+    GetPlayerIp(playerid, ip, sizeof(ip));
+    mysql_format(gDbHandle, upd, sizeof(upd),
+        "UPDATE users SET last_login_at=NOW(), last_ip='%e', last_serial=NULLIF('%e', '') WHERE id=%d",
+        ip, gAdminState[playerid][asSerial], gPlayer[playerid][pUserId]);
     mysql_tquery(gDbHandle, upd);
 
     Db_AuditLog("auth", "login", gPlayer[playerid][pUserId], 0, 0, 0, "Berhasil autentikasi akun");

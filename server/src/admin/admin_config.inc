@@ -20,6 +20,25 @@
 #define ADMIN_BAN_MAX_MIN_LV3           20160       // 14 hari
 #define ADMIN_BAN_CONFIRM_MIN           1440        // > 24 jam (atau permanen) wajib konfirmasi 2 langkah
 
+// Batas durasi mute, jail, & note (Irisan 3 — waktu DB)
+#define ADMIN_MUTE_MAX_MIN_LV1          60          // Helper maks 60 menit
+#define ADMIN_MUTE_MAX_MIN_LV2          1440        // Moderator+ maks 24 jam
+#define ADMIN_JAIL_MAX_MIN              1440        // Maks 24 jam per aksi
+#define ADMIN_NOTE_MIN_LEN              5
+#define ADMIN_NOTE_MAX_LEN              250
+
+// Koordinat sel Admin Jail (Interior 6 LSPD) & titik bebas
+#define ADMIN_JAIL_POS_X                264.6288
+#define ADMIN_JAIL_POS_Y                77.5742
+#define ADMIN_JAIL_POS_Z                1001.0391
+#define ADMIN_JAIL_POS_A                270.0
+#define ADMIN_JAIL_INTERIOR             6
+#define ADMIN_JAIL_VW_BASE              9000
+#define ADMIN_JAIL_RELEASE_X            1552.4500
+#define ADMIN_JAIL_RELEASE_Y            -1675.6000
+#define ADMIN_JAIL_RELEASE_Z            16.1953
+#define ADMIN_JAIL_RELEASE_A            90.0
+
 // Batas nominal per aksi untuk /setmoney & /givemoney (Lv 5, lewat Econ_* API)
 #define ADMIN_MAX_SETMONEY_CAP          50000000    // $50.000.000
 #define ADMIN_MAX_GIVEMONEY_DELTA       10000000    // +/-$10.000.000
@@ -191,7 +210,12 @@ enum E_ADMIN_PENDING_KIND
     ADMIN_PEND_BAN,
     ADMIN_PEND_SETMONEY,
     ADMIN_PEND_GIVEMONEY,
-    ADMIN_PEND_MAKEADMIN
+    ADMIN_PEND_MAKEADMIN,
+    ADMIN_PEND_VIEW_IDS,
+    ADMIN_PEND_CLEARWARNS,
+    ADMIN_PEND_BAN_OFFLINE,
+    ADMIN_PEND_BAN_IP,
+    ADMIN_PEND_UNBAN_IP
 };
 
 enum E_ADMIN_RANK_INFO
@@ -219,8 +243,17 @@ enum E_ADMIN_PLAYER_STATE
     asSessionSeq,
     bool:asDuty,
     bool:asFrozen,
+    bool:asJailed,
+    asJailRemSec,
+    asJailReason[161],
+    bool:asMuted,
+    asMuteRemSec,
+    asMuteReason[161],
+    asActiveWarnCount,
+    asSerial[65],
     asSessionStartTick,
     asLastRefreshTick,
+    asLastQueryTick,
     STREAMER_TAG_3D_TEXT_LABEL:asDutyLabel,
     // State Spectate Admin TERISOLASI dari charselect (tidak menyentuh pLoggedIn/pSpawned/pCharSelectOpen)
     bool:pAdminSpectating,
@@ -264,6 +297,7 @@ enum E_ADMIN_PLAYER_STATE
     asDbVerifyTargetCharId,
     asDbVerifyTargetUserId,
     asDbVerifyParam,
+    asDbVerifyStr[65],
     asDbVerifyReason[ADMIN_REASON_MAX_LEN + 1]
 };
 

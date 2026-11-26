@@ -13,6 +13,11 @@ forward Admin_OnPlayerKnockdown(playerid);
 forward Admin_OnLevelChanged(playerid, oldLevel, newLevel);
 forward Admin_ExecuteBanNow(adminid, targetid, targetUserId, targetCharId, durationMinutes, const reason[]);
 forward Admin_ExecuteMakeAdminNow(adminid, targetid, targetUserId, targetCharId, newLevel, const reason[]);
+forward AdminMod_ExecuteViewIdsNow(adminid, targetid, targetUserId, targetCharId);
+forward AdminMod_ExecuteClearWarnsNow(adminid, targetid, targetUserId, targetCharId, const reason[]);
+forward AdminMod_ExecuteOfflineBanNow(adminid, const username[], durationMinutes, const reason[]);
+forward AdminMod_ExecuteBanIpNow(adminid, const ipAddr[], durationMinutes, const reason[]);
+forward AdminMod_ExecuteUnbanIpNow(adminid, const ipAddr[], const reason[]);
 forward AdminPanel_ForceClose(playerid, const reason[]);
 forward AdminPanel_SendFeedback(playerid, bool:ok, const message[]);
 forward AdminPanel_SendInit(playerid);
@@ -536,8 +541,16 @@ public Admin_OnCharacterReset(playerid)
     Admin_DestroyDutyLabel(playerid);
     gAdminState[playerid][asDuty] = false;
     gAdminState[playerid][asFrozen] = false;
+    gAdminState[playerid][asJailed] = false;
+    gAdminState[playerid][asJailRemSec] = 0;
+    gAdminState[playerid][asJailReason][0] = '\0';
+    gAdminState[playerid][asMuted] = false;
+    gAdminState[playerid][asMuteRemSec] = 0;
+    gAdminState[playerid][asMuteReason][0] = '\0';
+    gAdminState[playerid][asActiveWarnCount] = 0;
     gAdminState[playerid][asSessionStartTick] = 0;
     gAdminState[playerid][asLastRefreshTick] = 0;
+    gAdminState[playerid][asLastQueryTick] = 0;
     gAdminState[playerid][pAdminSpectating] = false;
     gAdminState[playerid][pAdminSpecTarget] = INVALID_PLAYER_ID;
     gAdminState[playerid][pAdminSpecTargetCharId] = 0;
@@ -547,6 +560,7 @@ public Admin_OnCharacterReset(playerid)
     gAdminState[playerid][pAdminSpecLastVw] = 0;
     gAdminState[playerid][asDbVerifyBusy] = false;
     gAdminState[playerid][asDbVerifyKind] = ADMIN_PEND_NONE;
+    gAdminState[playerid][asDbVerifyStr][0] = '\0';
     gAdminState[playerid][asSessionSeq]++;
     return 1;
 }
@@ -558,6 +572,7 @@ public Admin_ResetPlayer(playerid)
         return 1;
     }
     Admin_OnCharacterReset(playerid);
+    gAdminState[playerid][asSerial][0] = '\0';
     gAdminState[playerid][asLastActionTick] = 0;
     gAdminState[playerid][asLastDmTick] = 0;
     gAdminState[playerid][asLastBanTick] = 0;
@@ -573,7 +588,7 @@ public Admin_ResetPlayer(playerid)
 // =========================================================================
 // Re-verifikasi DB Async untuk Aksi Destruktif Lv 4+ (anti-demosi via DB langsung)
 // =========================================================================
-stock bool:Admin_BeginDbRoleVerify(playerid, E_ADMIN_ACTION:action, E_ADMIN_PENDING_KIND:kind, targetid, targetCharId, targetUserId, param, const reason[])
+stock bool:Admin_BeginDbRoleVerify(playerid, E_ADMIN_ACTION:action, E_ADMIN_PENDING_KIND:kind, targetid, targetCharId, targetUserId, param, const reason[], const auxStr[] = "")
 {
     if (!Db_IsConnected() || !gPlayer[playerid][pAccountAuthed] || gPlayer[playerid][pUserId] <= 0)
     {
@@ -593,6 +608,7 @@ stock bool:Admin_BeginDbRoleVerify(playerid, E_ADMIN_ACTION:action, E_ADMIN_PEND
     gAdminState[playerid][asDbVerifyTargetCharId] = targetCharId;
     gAdminState[playerid][asDbVerifyTargetUserId] = targetUserId;
     gAdminState[playerid][asDbVerifyParam] = param;
+    format(gAdminState[playerid][asDbVerifyStr], 65, "%s", auxStr);
     format(gAdminState[playerid][asDbVerifyReason], ADMIN_REASON_MAX_LEN + 1, "%s", reason);
 
     new query[128];
@@ -616,9 +632,11 @@ public OnAdminDbRoleChecked(playerid, seq)
     new targetCharId = gAdminState[playerid][asDbVerifyTargetCharId];
     new targetUserId = gAdminState[playerid][asDbVerifyTargetUserId];
     new param = gAdminState[playerid][asDbVerifyParam];
-    new reason[ADMIN_REASON_MAX_LEN + 1];
+    new auxStr[65], reason[ADMIN_REASON_MAX_LEN + 1];
+    format(auxStr, sizeof(auxStr), "%s", gAdminState[playerid][asDbVerifyStr]);
     format(reason, sizeof(reason), "%s", gAdminState[playerid][asDbVerifyReason]);
     gAdminState[playerid][asDbVerifyKind] = ADMIN_PEND_NONE;
+    gAdminState[playerid][asDbVerifyStr][0] = '\0';
 
     new dbRole = 0;
     if (cache_num_rows() > 0)
@@ -646,7 +664,24 @@ public OnAdminDbRoleChecked(playerid, seq)
         return 1;
     }
 
-    // Validasi ulang target (anti slot-reuse selama query async berlangsung)
+    // Aksi berbasis string offline/IP tidak memerlukan slot target online
+    if (kind == ADMIN_PEND_BAN_OFFLINE)
+    {
+        AdminMod_ExecuteOfflineBanNow(playerid, auxStr, param, reason);
+        return 1;
+    }
+    if (kind == ADMIN_PEND_BAN_IP)
+    {
+        AdminMod_ExecuteBanIpNow(playerid, auxStr, param, reason);
+        return 1;
+    }
+    if (kind == ADMIN_PEND_UNBAN_IP)
+    {
+        AdminMod_ExecuteUnbanIpNow(playerid, auxStr, reason);
+        return 1;
+    }
+
+    // Validasi ulang target online (anti slot-reuse selama query async berlangsung)
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid)
         || gPlayer[targetid][pUserId] != targetUserId
         || (targetCharId > 0 && gPlayer[targetid][pCharId] != targetCharId))
@@ -700,7 +735,15 @@ public OnAdminDbRoleChecked(playerid, seq)
         {
             Admin_ExecuteMakeAdminNow(playerid, targetid, targetUserId, targetCharId, param, reason);
         }
-        case ADMIN_PEND_NONE:
+        case ADMIN_PEND_VIEW_IDS:
+        {
+            AdminMod_ExecuteViewIdsNow(playerid, targetid, targetUserId, targetCharId);
+        }
+        case ADMIN_PEND_CLEARWARNS:
+        {
+            AdminMod_ExecuteClearWarnsNow(playerid, targetid, targetUserId, targetCharId, reason);
+        }
+        case ADMIN_PEND_NONE, ADMIN_PEND_BAN_OFFLINE, ADMIN_PEND_BAN_IP, ADMIN_PEND_UNBAN_IP:
         {
             return 1;
         }

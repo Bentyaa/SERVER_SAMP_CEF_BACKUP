@@ -29,7 +29,7 @@ stock Admin_ScheduleKick(playerid)
 // Parser durasi ban: menerima "0"/"permanen", "<N>menit", "<N>jam", "<N>hari", "<N>minggu",
 // atau angka bulat hari (kompatibilitas M1). Mengembalikan false jika tidak valid.
 // outMinutes == 0 menandakan Permanen.
-stock static bool:Admin_ParseBanDuration(const token[], &outMinutes, label[], labelLen)
+stock bool:Admin_ParseBanDuration(const token[], &outMinutes, label[], labelLen)
 {
     new clean[32];
     if (!Admin_SanitizeText(token, clean, sizeof(clean), 1, 24))
@@ -105,7 +105,7 @@ stock static bool:Admin_ParseBanDuration(const token[], &outMinutes, label[], la
     return false;
 }
 
-stock static Admin_FormatDurationMinutes(minutes, dest[], len)
+stock Admin_FormatDurationMinutes(minutes, dest[], len)
 {
     if (minutes <= 0)
     {
@@ -147,11 +147,11 @@ CMD:ahelp(playerid, const params[])
     format(hdr, sizeof(hdr), "=== Daftar Perintah Admin (%s — Level %d) ===", rankName, Admin_GetLevel(playerid));
     SendClientMessage(playerid, COLOR_ADMIN, hdr);
     SendClientMessage(playerid, COLOR_INFO, "[Publik Lv 0] /admins");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /kick, /goto, /gethere, /revive");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (maks 24 jam), /sethp, /setneeds, /beriitem, /gotoatm");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban (maks 14 hari)");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban (Permanen), /addatm, /delatm, /paydaynow");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 5 Owner (users.role=5)] /setmoney, /givemoney, /makeadmin");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /awarn, /mute, /unmute, /ajail, /kick, /goto, /gethere, /revive");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (maks 24 jam), /unban (ban sendiri), /unwarn, /owarn, /jail, /unjail, /ojail, /checkakun, /ostats, /sethp, /setneeds, /beriitem, /gotoatm");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban & /oban (maks 14 hari), /unban (semua)");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /addatm, /delatm, /paydaynow");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 5 Owner (users.role=5)] /setmoney, /givemoney, /makeadmin, /getip, /aka, /akaip");
     return 1;
 }
 
@@ -495,6 +495,11 @@ CMD:gethere(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat menarik diri sendiri atau admin dengan level setara/lebih tinggi.");
         return 1;
     }
+    if (gAdminState[targetid][asJailed])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat menarik pemain yang sedang berada di penjara admin.");
+        return 1;
+    }
     if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "gethere"))
     {
         return 1;
@@ -688,10 +693,9 @@ public Admin_ExecuteBanNow(adminid, targetid, targetUserId, targetCharId, durati
         return 0;
     }
 
-    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1], ip[45], uname[MAX_PLAYER_NAME + 1];
+    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1], uname[MAX_PLAYER_NAME + 1];
     Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
-    GetPlayerIp(targetid, ip, sizeof(ip));
     if (gPlayer[targetid][pAccountName][0] != '\0')
     {
         format(uname, sizeof(uname), "%s", gPlayer[targetid][pAccountName]);
@@ -704,32 +708,39 @@ public Admin_ExecuteBanNow(adminid, targetid, targetUserId, targetCharId, durati
     if (Db_IsConnected())
     {
         new query[512];
+        // Ban akun mengikat user_id & username (ip/serial NULL agar tidak mengunci jaringan bersama/localhost;
+        // pemblokiran IP eksplisit menggunakan /banip Lv 4+).
         if (durationMinutes > 0)
         {
             mysql_format(
                 gDbHandle, query, sizeof(query),
-                "INSERT INTO bans (user_id, username, ip, admin_user_id, admin_name, reason, expires_at, active) VALUES (NULLIF(%d, 0), '%e', '%e', NULLIF(%d, 0), '%e', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1)",
-                targetUserId, uname, ip, gPlayer[adminid][pUserId], adminName, reason, durationMinutes
+                "INSERT INTO bans (user_id, username, ip, serial, admin_user_id, admin_name, reason, expires_at, active) VALUES (NULLIF(%d, 0), '%e', NULL, NULL, NULLIF(%d, 0), '%e', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1)",
+                targetUserId, uname, gPlayer[adminid][pUserId], adminName, reason, durationMinutes
             );
         }
         else
         {
             mysql_format(
                 gDbHandle, query, sizeof(query),
-                "INSERT INTO bans (user_id, username, ip, admin_user_id, admin_name, reason, expires_at, active) VALUES (NULLIF(%d, 0), '%e', '%e', NULLIF(%d, 0), '%e', '%e', NULL, 1)",
-                targetUserId, uname, ip, gPlayer[adminid][pUserId], adminName, reason
+                "INSERT INTO bans (user_id, username, ip, serial, admin_user_id, admin_name, reason, expires_at, active) VALUES (NULLIF(%d, 0), '%e', NULL, NULL, NULLIF(%d, 0), '%e', '%e', NULL, 1)",
+                targetUserId, uname, gPlayer[adminid][pUserId], adminName, reason
             );
         }
         mysql_tquery(gDbHandle, query);
     }
 
-    new durLabel[32], summary[224], notice[192];
+    new durLabel[32], summary[224], notice[192], fb[144];
     Admin_FormatDurationMinutes(durationMinutes, durLabel, sizeof(durLabel));
     format(summary, sizeof(summary), "Ban %s (%s) durasi %s oleh %s — Alasan: %s", targetName, uname, durLabel, adminName, reason);
     Db_AuditLog("admin", "ban", gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], targetUserId, targetCharId, summary);
 
     format(notice, sizeof(notice), "[ADMIN] %s memblokir %s (%s). Alasan: %s", adminName, targetName, durLabel, reason);
     SendClientMessageToAll(COLOR_ADMIN, notice);
+    if (gPlayer[adminid][pAdminPanelOpen])
+    {
+        format(fb, sizeof(fb), "%s diblokir (%s).", targetName, durLabel);
+        AdminPanel_SendFeedback(adminid, true, fb);
+    }
     Admin_ScheduleKick(targetid);
     return 1;
 }
