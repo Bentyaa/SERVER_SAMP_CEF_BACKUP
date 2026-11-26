@@ -1,6 +1,7 @@
 <!--
-  Inventory UI — Kota Impian Roleplay (Tema 3D Glass; 1 blur panel utama, 0 blur di seluruh slot)
-  Ikon item lokal di ./images/ disediakan oleh yaroph (lihat ./images/readme.md).
+  Inventory & Storage UI — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+  Halaman in-game: transparan penuh, maks 1 backdrop-filter (.inv-panel), 0 blur di seluruh slot/kartu.
+  Seluruh ID elemen M1 dipertahankan utuh; data server dirender aman melalui textContent (0 innerHTML).
 -->
 <!doctype html>
 <html lang="id">
@@ -17,7 +18,7 @@
 
   <main class="inv-backdrop">
     <div class="inv-shell">
-      <!-- Backdrop-Filter Layer #1 (seluruh 20 slot & hotbar memakai 0 blur) -->
+      <!-- Backdrop-Filter Layer #1 (seluruh slot tas, slot loker, daftar sekitar & hotbar = 0 blur) -->
       <section class="inv-panel glass-card glass-card--strong" aria-label="Tas Karakter">
         <header class="inv-header">
           <div class="inv-title-row">
@@ -29,34 +30,75 @@
               <p id="slotSummary">0 / 20 slot terisi</p>
             </div>
           </div>
+
           <div class="header-right">
-            <span class="hint-key ki-badge">Klik 2x: Pakai</span>
+            <span id="weightSummary" class="weight-pill ki-well">Berat: 0,00 / 20,00 kg</span>
+            <span class="hint-key ki-badge">Seret / Klik 2x Pakai</span>
             <button id="closeBtn" class="btn-close ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
           </div>
         </header>
 
-        <div id="feedback" class="feedback hidden" role="status"></div>
+        <nav class="inv-mode-tabs ki-tabs" role="tablist" aria-label="Panel Samping Inventory">
+          <button id="tabMainBtn" class="ki-tab is-active" type="button" role="tab" aria-selected="true">Detail &amp; Sekitar</button>
+          <button id="tabStorageBtn" class="ki-tab hidden" type="button" role="tab" aria-selected="false">Loker / Storage</button>
+        </nav>
+
+        <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
 
         <div class="inv-body">
-          <div id="grid" class="inv-grid"></div>
+          <div class="inv-left-col">
+            <div class="col-head">
+              <span class="ki-heading">TAS ANDA (20 SLOT)</span>
+              <span id="moveHintBadge" class="move-hint hidden">Pilih slot tujuan untuk memindah/pisah...</span>
+            </div>
+            <div id="grid" class="inv-grid"></div>
+          </div>
 
           <aside class="inv-controls" aria-label="Kontrol Item">
-            <div class="preview-card">
-              <div class="preview-icon-wrap">
-                <img id="previewIcon" class="preview-icon hidden" src="" alt="" />
-                <span id="previewPlaceholder" class="preview-placeholder">?</span>
+            <!-- Panel Tab 1: Detail Item + Item Sekitar -->
+            <div id="detailTabPanel" class="side-tab-panel is-active">
+              <div class="preview-card">
+                <div class="preview-icon-wrap">
+                  <img id="previewIcon" class="preview-icon hidden" src="" alt="" />
+                  <span id="previewPlaceholder" class="preview-placeholder">?</span>
+                </div>
+                <h2 id="selectedName" class="ki-heading">Belum Ada Item</h2>
+                <p id="selectedMeta" class="selected-meta">Pilih salah satu slot di kiri untuk melihat detail &amp; aksi.</p>
               </div>
-              <h2 id="selectedName" class="ki-heading">Belum Ada Item</h2>
-              <p id="selectedMeta" class="selected-meta">Pilih salah satu slot di kiri untuk melihat detail &amp; aksi.</p>
+
+              <label class="qty-field ki-field">
+                <span class="ki-label">Jumlah</span>
+                <input id="qtyInput" class="ki-input" type="number" min="1" max="20" value="1" />
+              </label>
+
+              <div class="action-grid">
+                <button id="useBtn" class="btn-action btn-use ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Pakai Item</button>
+                <button id="moveModeBtn" class="btn-action ki-btn ki-btn--secondary ki-btn--sm" type="button" disabled>Pindah / Pisah</button>
+                <button id="dropBtn" class="btn-action btn-drop ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Buang ke Tanah</button>
+                <button id="storageDepositBtn" class="btn-action ki-btn ki-btn--secondary ki-btn--sm hidden" type="button" disabled>Simpan ke Loker</button>
+              </div>
+
+              <section id="nearbySection" class="nearby-box ki-well" aria-label="Item di Sekitar">
+                <div class="nearby-head">
+                  <span class="ki-heading">SEKITAR (&le; 2.5m)</span>
+                </div>
+                <div id="nearbyList" class="nearby-list"></div>
+              </section>
             </div>
 
-            <label class="qty-field ki-field">
-              <span class="ki-label">Jumlah</span>
-              <input id="qtyInput" class="ki-input" type="number" min="1" max="20" value="1" />
-            </label>
-
-            <button id="useBtn" class="btn-action btn-use ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Pakai Item</button>
-            <button id="dropBtn" class="btn-action btn-drop ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Buang Item</button>
+            <!-- Panel Tab 2: Storage / Loker -->
+            <div id="storagePanel" class="side-tab-panel hidden" aria-label="Isi Loker">
+              <div class="storage-head">
+                <div>
+                  <h2 id="storageLabel" class="ki-heading ki-heading--gold">Loker Penyimpanan</h2>
+                  <p id="storageWeightSummary" class="selected-meta">0,00 / 50,00 kg</p>
+                </div>
+              </div>
+              <div id="storageGrid" class="storage-grid"></div>
+              <div class="storage-actions">
+                <button id="storageWithdrawBtn" class="btn-action ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Ambil ke Tas</button>
+              </div>
+            </div>
 
             <div class="credit-tiny">Ikon item: yaroph (free-use)</div>
           </aside>

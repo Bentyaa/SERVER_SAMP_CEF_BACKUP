@@ -1,0 +1,391 @@
+/*
+ * Warung & Toko CEF Styling — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Halaman in-game: html, body, dan .shop-backdrop transparan penuh.
+ * Batas kinerja: tepat 1 lapisan backdrop-filter pada .shop-panel (.glass-card--strong);
+ * seluruh kartu produk, .ki-well, dan keranjang = 0 backdrop-filter.
+ */
+
+html,
+body {
+  background: transparent !important;
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
+.shop-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ki-space-4);
+  background: transparent;
+}
+
+.shop-shell {
+  width: min(940px, 95vw);
+}
+
+.shop-panel {
+  padding: var(--ki-space-5) var(--ki-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-3);
+}
+
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ki-space-3);
+  padding-bottom: var(--ki-space-3);
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+}
+
+.shop-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-3);
+}
+
+.shop-logo-wrap {
+  width: 64px;
+  height: 40px;
+  padding: 4px 6px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(var(--ki-navy-deep-rgb), 0.84);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shop-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.shop-brand h1 {
+  margin: 0;
+  font-size: var(--ki-text-xl);
+}
+
+.shop-subtitle {
+  margin: 2px 0 0;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+}
+
+.shop-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-2);
+}
+
+.shop-balance-pill {
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ki-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.bal-cash {
+  color: var(--ki-status-success);
+}
+
+.bal-bank {
+  color: var(--ki-gold-bright);
+}
+
+.bal-sep {
+  color: var(--ki-silver-muted);
+}
+
+.shop-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ki-space-3);
+  flex-wrap: wrap;
+}
+
+.weight-pill {
+  padding: 6px 12px;
+  font-size: var(--ki-text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ki-silver-light);
+}
+
+.wallet-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.shop-feedback {
+  padding: 9px 12px;
+  border-radius: var(--ki-radius-sm);
+  font-size: var(--ki-text-xs);
+  border: 1px solid var(--ki-glass-border-gold);
+  background: rgba(var(--ki-gold-mid-rgb), 0.16);
+  color: var(--ki-gold-bright);
+}
+
+.shop-feedback.is-success {
+  border-color: rgba(var(--ki-status-success-rgb), 0.5);
+  background: rgba(var(--ki-status-success-rgb), 0.14);
+  color: var(--ki-status-success);
+}
+
+.shop-feedback.is-error {
+  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
+  background: rgba(var(--ki-status-danger-rgb), 0.15);
+  color: var(--ki-status-danger);
+}
+
+.shop-body {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: var(--ki-space-4);
+  align-items: start;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ki-space-2);
+  max-height: 390px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Kartu produk — STRICTLY 0 backdrop-filter */
+.product-card {
+  padding: 12px;
+  border-radius: var(--ki-radius-sm);
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(5, 16, 45, 0.8);
+  color: var(--ki-silver-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--ki-dur-fast) var(--ki-ease-out);
+}
+
+.product-card:hover:not(:disabled) {
+  border-color: var(--ki-glass-border-gold);
+  background: rgba(21, 28, 55, 0.92);
+  transform: translateY(-2px);
+}
+
+.product-card.is-selected {
+  border-color: var(--ki-gold-bright);
+  box-shadow: 0 0 0 1px rgba(231, 196, 139, 0.5);
+  background: rgba(30, 36, 70, 0.94);
+}
+
+.product-card.is-oos {
+  opacity: 0.55;
+}
+
+.product-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.product-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(21, 28, 55, 0.8);
+  border: 1px solid var(--ki-glass-border-subtle);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.product-icon-wrap img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.product-title {
+  font-weight: 700;
+  font-size: var(--ki-text-sm);
+  color: var(--ki-silver-light);
+}
+
+.product-meta {
+  font-size: 11px;
+  color: var(--ki-silver-muted);
+}
+
+.product-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+  line-height: 1.35;
+}
+
+.product-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--ki-glass-border-subtle);
+}
+
+.product-price {
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-lg);
+  color: var(--ki-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-stock {
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.shop-cart {
+  padding: var(--ki-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shop-cart h2 {
+  margin: 0;
+  font-size: var(--ki-text-base);
+}
+
+.cart-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+}
+
+.cart-icon-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(21, 28, 55, 0.8);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: grid;
+  place-items: center;
+}
+
+.cart-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.cart-placeholder {
+  font-family: var(--ki-font-heading);
+  font-size: 24px;
+  color: var(--ki-silver-muted);
+}
+
+.cart-item-name {
+  font-size: var(--ki-text-sm);
+  color: var(--ki-silver-light);
+}
+
+.cart-item-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+  line-height: 1.4;
+}
+
+.cart-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cart-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.cart-key {
+  color: var(--ki-silver-muted);
+  font-size: 11px;
+}
+
+.cart-val {
+  color: var(--ki-silver-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-val.is-danger {
+  color: var(--ki-status-danger);
+}
+
+.qty-stepper {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  gap: 6px;
+  align-items: center;
+}
+
+.qty-stepper input {
+  text-align: center;
+  padding: 7px 6px;
+}
+
+.cart-total-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(5, 16, 45, 0.8);
+  border: 1px solid var(--ki-glass-border-gold);
+}
+
+.cart-total-val {
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-xl);
+  color: var(--ki-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-note {
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  color: var(--ki-silver-muted);
+}
+
+.shop-empty {
+  grid-column: 1 / -1;
+  padding: 24px;
+  text-align: center;
+  color: var(--ki-silver-muted);
+  font-size: var(--ki-text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card {
+    transition: none;
+  }
+  .product-card:hover {
+    transform: none;
+  }
+}

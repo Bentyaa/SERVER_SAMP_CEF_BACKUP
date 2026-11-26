@@ -1,10 +1,14 @@
 {
-  "$note": "Daftar aset eksplisit yang wajib disertakan ke hasil build & rp_ui.pak (aset yang dirujuk secara dinamis di JS atau dipetakan dari seed SQL server/sql/001_init.sql).",
+  "$note": "Daftar aset eksplisit yang wajib disertakan ke hasil build & rp_ui.pak (seluruh 8 ikon item 001 + 003b terverifikasi ada di ui/src/pages/inventory/images/).",
   "keep": [
     "pages/inventory/images/water.png",
     "pages/inventory/images/burger.png",
     "pages/inventory/images/medikit.png",
-    "pages/inventory/images/armour.png"
+    "pages/inventory/images/armour.png",
+    "pages/inventory/images/sprunk.png",
+    "pages/inventory/images/burger_chicken.png",
+    "pages/inventory/images/bandage.png",
+    "pages/inventory/images/advancedkit.png"
   ],
   "ignoreMissingVendorRefs": [
     "pages/hud/fonts/fa-v4compatibility.woff2",
