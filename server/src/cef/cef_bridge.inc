@@ -38,6 +38,17 @@ stock CefBridge_Init()
     // Credits UI
     CEF_RegisterEvent("credits:close", "OnCefCreditsClose");
 
+    // Bank & ATM (Irisan 1 / BROWSER_ID_BANK = 1006)
+    CEF_RegisterEvent("bank:ui_ready", "OnCefBankUiReady");
+    CEF_RegisterEvent("bank:deposit", "OnCefBankDeposit", Argument_String);
+    CEF_RegisterEvent("bank:withdraw", "OnCefBankWithdraw", Argument_String);
+    CEF_RegisterEvent("bank:transfer_lookup", "OnCefBankTransferLookup", Argument_String, Argument_String, Argument_String);
+    CEF_RegisterEvent("bank:transfer_confirm", "OnCefBankTransferConfirm", Argument_String, Argument_String, Argument_String);
+    CEF_RegisterEvent("bank:transfer_cancel", "OnCefBankTransferCancel");
+    CEF_RegisterEvent("bank:claim_payday", "OnCefBankClaimPayday");
+    CEF_RegisterEvent("bank:history", "OnCefBankHistory");
+    CEF_RegisterEvent("bank:close", "OnCefBankClose");
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -253,6 +264,34 @@ stock CefBridge_CloseCredits(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_CREDITS, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_CREDITS);
     gPlayer[playerid][pCreditsOpen] = false;
+    return 1;
+}
+
+public CefBridge_OpenBank(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pBankOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_BANK, CEF_URL_BANK, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_BANK, 60);
+    gPlayer[playerid][pBankOpen] = true;
+    return 1;
+}
+
+public CefBridge_CloseBank(playerid)
+{
+    if (!gPlayer[playerid][pBankOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_BANK, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_BANK);
+    gPlayer[playerid][pBankOpen] = false;
     return 1;
 }
 

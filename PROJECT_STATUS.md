@@ -1,28 +1,28 @@
 # PROJECT_STATUS.md — Laporan Audit Progres Proyek
 
 **Workspace:** `d:\SERVER_SAMP_CEF`  
-**Tanggal Audit Terakhir:** 2026-11-26 (M1 **terverifikasi in-game** pada branch `verify-m1`, commit `8678b69` & `e5a72e9`)  
+**Tanggal Audit Terakhir:** 2026-11-26 (Irisan 1 Ekonomi / M2a **terverifikasi in-game** pada branch `port-economy` — T-01 s.d. T-15 & rekonsiliasi lulus semua)  
 **Aturan Status:** Hanya item yang terbukti melalui eksekusi/log nyata atau uji in-game pemilik yang dinaikkan statusnya.
 
 ---
 
 ### Ringkasan Eksekutif
 
-- **Tujuan Proyek:** Membangun ekosistem monorepo server GTA San Andreas Multiplayer **Roleplay berbahasa Indonesia** (`Nusantara Roleplay Dev`, placeholder) berbasis **`open.mp v1.6.7.3218`** (target klien **SA-MP `0.3.DL-R1`**), antarmuka modern **`omp-cef v1.4.1`** (Vanilla HTML/CSS/ES Modules, 0 paket `npm`), database **MariaDB 10.4 / MySQL** (`samp-bcrypt` + MySQL R41-4), serta **Desktop Launcher Windows Tauri v2** dengan auto-updater runtime CEF berverifikasi SHA-256.
-- **Fase Saat Ini:** **MVP Fondasi M1 Terverifikasi In-Game** *(baseline Git `baseline-pre-m2` terbentuk, seluruh alur Fase M1 — registrasi/login bcrypt, multi-karakter `charselect` & keluar spectate `8678b69`, needs/knockdown posisi tetap `e5a72e9`, chat RP, perintah admin & audit log, serta persistensi reconnect — **sudah lulus uji manual in-game** pada SA-MP `0.3.DL-R1`; modul gameplay M2–M4 belum dimulai)*.
-- **Estimasi Progres Keseluruhan:** **~63%** terhadap target ruang lingkup yang disetujui (**Tahap 1–5 + Fase M1–M4**; M5–M7 ditunda).  
-  *(Catatan: terhadap **MVP Fondasi Tahap 1–5 + M1 saja**, progres berada di **~88%**; tersisa rebuild + tes manual launcher dan pembersihan bloat aset UI).*
+- **Tujuan Proyek:** Membangun ekosistem monorepo server GTA San Andreas Multiplayer **Roleplay berbahasa Indonesia** (`Kota Impian Roleplay`) berbasis **`open.mp v1.6.7.3218`** (target klien **SA-MP `0.3.DL-R1`**), antarmuka modern **`omp-cef v1.4.1`** (Vanilla HTML/CSS/ES Modules, 0 paket `npm`, tema 3D Glass Navy-Emas-Perak), database **MariaDB 10.4 / MySQL** (`samp-bcrypt` + MySQL R41-4), serta **Desktop Launcher Windows Tauri v2** dengan auto-updater runtime CEF berverifikasi SHA-256.
+- **Fase Saat Ini:** **MVP Fondasi M1 + Identitas Visual 3D Glass (`theme-verified`) + Irisan 1 Ekonomi M2a (`economy-verified`) Terverifikasi In-Game** *(seluruh alur Fase M1, identitas visual 3D Glass & Launcher Fase 1–3, serta Irisan 1 Ekonomi — ATM/Bank CEF, Transfer 2-Langkah bertoken SHA-256, Payday, ledger `owner_char_id`, toast HUD, API ekonomi atomik, dan rekonsiliasi global — **lulus uji manual in-game**; bersiap masuk ke Irisan 2: Inventory Lanjutan, Storage Terpadu & Warung/Toko CEF)*.
+- **Aturan Wajib Arsitektur Keuangan:** **Semua perubahan uang (`cash` dan `bank`) di seluruh modul server WAJIB melalui API ekonomi atomik** (`Econ_Charge`, `Econ_Credit`, `Econ_AdminSetCash`, `Econ_AdminGiveCash` di `server/src/economy/economy_api.inc` pada `gEconDbHandle` dengan `MULTI_STATEMENTS=true, POOL_SIZE=1`). Dilarang mengubah `gPlayer[playerid][pCash]`/`pBank` secara langsung atau menuliskannya lewat `Player_Save()`.
+- **Estimasi Progres Keseluruhan:** **~76%** terhadap target ruang lingkup yang disetujui (**Tahap 1–5 + Fase M1–M4**; M5–M7 ditunda).
 
 **Dasar Perhitungan Progres (Berbobot):**
 | Area | Bobot | Capaian | Kontribusi | Alasan Perhitungan |
 | :--- | :-: | :-: | :-: | :--- |
-| 1. Fondasi Server `open.mp`, Plugin & Build | 15% | 100% | 15,0% | 11 arsip resmi terverifikasi SHA-256, `main.amx` compile 0 error, startup + 25 components + 4 plugins + join `0.3.DL-R1` terbukti di `server/log.txt`. |
-| 2. Integrasi CEF & UI Inti (Loading, Login, HUD, Inv, Credits) | 15% | 85% | 12,8% | Browser `1000–1005` terbukti berjalan in-game, `rp_ui.pak` (40 file, 3,72 MB, AES-256) terkemas bersih; dikurangi karena bloat aset di `ui/src/`, deskripsi item `inventory.js` belum sinkron M1, dan `hud:saveSettings` belum persisten ke DB. |
-| 3. Launcher Tauri v2 + Manifest Auto-Updater SHA-256 | 15% | 70% | 10,5% | Seluruh command Rust + frontend + manifest-tools ada & 6 unit test lulus; belum dites manual GUI/launch Metode A, `.exe` debug usang (`0.3.7-R3-1`), belum build release, `news_url` selalu kosong. |
-| 4. Database & Fase M1 (Auth, Multi-Char, Needs, Chat RP, Admin) | 20% | 100% | 20,0% | **Terverifikasi in-game** (lulus uji manual M1 termasuk fix knockdown `e5a72e9` & keluar spectate `8678b69`): MariaDB pulih, `sampuser` (32 karakter, hak minimal + `CREATE TEMPORARY TABLES, LOCK TABLES` untuk `mysqldump`), 6 tabel + 5 FK, auth bcrypt, multi-karakter, needs/knockdown, chat RP, admin, dan persistensi reconnect. |
-| 5. Gameplay Roadmap Disetujui (Fase M2–M4) | 25% | 0% | 0,0% | Ekonomi ATM/Bank/Payday (M2), Kendaraan/SPBU/Showroom (M3), dan 3–4 Pekerjaan Awal (M4) belum dimulai. |
-| 6. Kesiapan Engineering (Git, README, CI/CD, Test, Hardening) | 10% | 45% | 4,5% | Repositori Git aktif (`main`, tag `baseline-pre-m2`, branch `verify-m1`, `.gitignore` + `.gitattributes` bebas secret), dokumentasi kuat; belum ada `README.md` root, belum ada CI/CD, cakupan test masih 8 unit test. |
-| **Total** | **100%** | — | **62,8% (~63%)** | — |
+| 1. Fondasi Server `open.mp`, Plugin & Build | 15% | 100% | 15,0% | 11 arsip resmi terverifikasi SHA-256, `main.amx` compile 0 error/0 warning (`#pragma dynamic 16384`), startup + 25 components + 4 plugins + join `0.3.DL-R1` terverifikasi. |
+| 2. Integrasi CEF & UI Inti (Tema 3D Glass + Bank + Toast HUD) | 15% | 95% | 14,3% | Browser `1000–1006` terverifikasi in-game, `ui/scripts/build.mjs` menyaring aset terpakai (`rp_ui.pak` 48 file, 1,29 MB, AES-256, verifikasi referensi balik lulus); tersisa sinkronisasi deskripsi item M1 di `inventory.js` (Irisan 2) dan persistensi `hud:saveSettings`. |
+| 3. Launcher Tauri v2 + Manifest Auto-Updater SHA-256 | 15% | 90% | 13,5% | Tema 3D Glass IME Opsi A + Fase 3 Rust backend (`open_folder`, `open_url`, `query_online_players`, `sync:progress`) lulus uji manual & `cargo test`; tersisa build release installer (`bundle.active`). |
+| 4. Database & Fase M1 (Auth, Multi-Char, Needs, Chat RP, Admin) | 20% | 100% | 20,0% | **Terverifikasi in-game**: MariaDB `10.4.32`, `sampuser` tetap hak minimal tanpa DDL, skema `001`+`002`+`003a` (dijalankan pemilik sebagai `root`), auth bcrypt, multi-karakter, needs/knockdown, chat RP, admin, dan persistensi reconnect. |
+| 5. Gameplay Roadmap Disetujui (Fase M2–M4) | 25% | 28% | 7,0% | **Irisan 1 (M2a — Ekonomi)** **terverifikasi in-game** (lulus T-01 s.d. T-15 & rekonsiliasi). Irisan 2 (Inventory Lanjutan/Storage/Warung — M2b), M3 (Kendaraan), dan M4 (Pekerjaan) berikutnya. |
+| 6. Kesiapan Engineering (Git, Test, Hardening, Audit) | 10% | 65% | 6,5% | Tag `baseline-pre-m2`, `theme-verified`, `economy-verified`; 14 tes Node + tes manifest + `cargo test` lulus; audit migrasi `docs/HOPE-AUDIT.md` & desain `docs/port/ECONOMY.md` lengkap. |
+| **Total** | **100%** | — | **76,3% (~76%)** | — |
 
 ---
 
@@ -36,10 +36,11 @@
     - **Keamanan Akun DB (Terverifikasi 2026-11-25):**
       - Akun `root` sudah bersandi dan dikelola langsung oleh pemilik (tidak pernah disimpan/diakses oleh server atau proyek).
       - Server hanya menggunakan akun khusus **`sampuser`** (`localhost` & `127.0.0.1`, sandi acak 32 karakter yang tersimpan hanya di `server/scriptfiles/db.ini` yang ter-ignore Git).
-      - **Hak akses `sampuser` pada `samp_cef_rp.*`:** `SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, LOCK TABLES`.
+      - **Hak akses `sampuser` pada `samp_cef_rp.*` (TIDAK BERUBAH pasca-003a):** `SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, LOCK TABLES`.
         - *Alasan hak tambahan:* `LOCK TABLES` (bersama `CREATE TEMPORARY TABLES`) dipertahankan atas persetujuan pemilik agar prosedur backup mingguan `mysqldump --single-transaction` dapat dijalankan memakai `sampuser` tanpa memakai akun `root`.
-        - *Bukti penolakan DDL:* Uji `CREATE TABLE` dan `DROP TABLE` oleh `sampuser` terverifikasi **ditolak** (`ERROR 1142 (42000)`).
-- **Riwayat Git:** Repositori Git aktif pada branch `verify-m1` (bercabang dari `main`, commit baseline `5f83663` dengan annotated tag `baseline-pre-m2`, 297 file ter-track, 0 file kredensial/binary ter-track).
+        - *Migrasi `003a_economy.sql`:* sudah dijalankan manual (2× idempotent) oleh pemilik sebagai `root` (`atm_count = 5`, semua karakter memiliki `bank_account` unik 8 digit, `sampuser` hanya membaca/menulis DML tanpa hak DDL).
+        - *Bukti penolakan DDL:* Uji `CREATE TABLE`, `ALTER TABLE`, dan `DROP TABLE` oleh `sampuser` terverifikasi **ditolak** (`ERROR 1142 (42000)`).
+- **Riwayat Git:** Branch `main` memuat `baseline-pre-m2`, `theme-verified` (identitas visual 3D Glass & Launcher Fase 1–3), `port-audit` (`docs/HOPE-AUDIT.md`), dan `economy-verified` (Irisan 1 Ekonomi M2a). Branch historis dipertahankan.
 
 ---
 
@@ -59,7 +60,8 @@
 | Chat RP & Perintah Admin + Audit Log (M1) | ✅ Selesai *(terverifikasi in-game)* | `server/src/commands/rp_chat.inc`, `server/src/commands/admin_cmds.inc`, `database.inc` (`Db_AuditLog`) | **Terverifikasi in-game** (chat RP, perintah admin, penolakan non-admin, pencatatan `audit_logs`, dan reconnect lulus). |
 | Desktop Launcher Tauri v2 (UI, Deteksi GTA, Query, Launch) | 🟡 Sebagian | `launcher/src-tauri/src/{main,config,gta,query,news}.rs`, `launcher/frontend/{index.html,main.js}`, `launcher/scripts/build.ps1` | Teks diperbarui ke `0.3.DL-R1`, unit test Rust lulus. **Menunggu verifikasi manual** GUI & launch Metode A; binary `.exe` debug usang (`2026-11-24`), belum build release, `news_url` di `main.js:68` selalu `""`. |
 | Manifest Tools & Auto-Updater SHA-256 | 🟡 Sebagian | `launcher/manifest-tools/generate-manifest.mjs`, `launcher/src-tauri/src/updater.rs` | 4 unit/integration test lulus. **Menunggu verifikasi manual** end-to-end dengan HTTP server & paket klien `omp-cef v1.4.1` nyata. |
-| Fase M2 — Ekonomi (ATM/Bank CEF, Payday, Drop & Storage Terpadu) | 🔴 Belum dikerjakan | — | Belum dimulai (menunggu uji manual M1 lulus). |
+| Fase M2a — Irisan 1: Ekonomi (ATM/Bank CEF, Transfer 2-Langkah, Payday, Toast HUD & API Ekonomi) | ✅ Selesai *(terverifikasi in-game)* | `server/sql/003a_economy.sql`, `server/src/economy/{economy_config,economy_db,economy_api,atm_system,bank_system,payday_system}.inc`, `ui/src/pages/bank/*`, `ui/src/pages/hud/*`, `ui/tests/bank.test.mjs`, `docs/port/ECONOMY.md`, `docs/manual-test-economy.md` | **Terverifikasi in-game** (T-01 s.d. T-15 & rekonsiliasi global lulus semua). Migrasi `003a` dijalankan oleh pemilik sebagai `root`; hak `sampuser` tidak berubah. **Aturan wajib:** semua perubahan uang (`cash`/`bank`) wajib lewat API ekonomi (`Econ_Charge`, `Econ_Credit`, `Econ_AdminSetCash`, `Econ_AdminGiveCash`). |
+| Fase M2b — Irisan 2: Inventory Lanjutan, Drop/Pickup, Storage Terpadu & Warung/Toko CEF | 🟡 Tahap A (Desain) | `docs/port/INVENTORY.md` | Tahap A (desain skema `003b` & aturan anti-duplikasi item, terhubung ke `Econ_Charge`). |
 | Fase M3 — Kendaraan, SPBU, Showroom & Bagasi | 🔴 Belum dikerjakan | — | Belum dimulai. |
 | Fase M4 — 3–4 Pekerjaan Awal & Disnaker CEF | 🔴 Belum dikerjakan | — | Belum dimulai. |
 | Fase M5–M7 — Properti Dinamis, Fraksi, Smartphone CEF | 🔴 Belum dikerjakan | — *(eksplisit ditunda)* | Ditunda sesuai keputusan pemilik proyek. |
@@ -67,6 +69,8 @@
 ---
 
 ### Yang Sudah Selesai
+- **Irisan 1 Ekonomi (M2a) Terverifikasi In-Game (`port-economy` -> `main`, tag `economy-verified`):** Uji manual in-game (`docs/manual-test-economy.md`) **lulus semua** (T-01 s.d. T-15 & rekonsiliasi saldo global). Migrasi `003a_economy.sql` sudah dijalankan oleh pemilik sebagai `root` (terverifikasi idempotent 2×, `atm_count = 5`, semua karakter punya `bank_account` 8 digit), hak `sampuser` tetap minimal tanpa DDL, `gEconDbHandle` terpisah (`handle=2, MULTI_STATEMENTS=1, POOL_SIZE=1`) dengan rollback 3 lapis & konstanta `ECON_RS_*`, halaman Bank CEF 3D Glass + toast HUD (`hud:toast`), serta aturan keras: **semua mutasi uang wajib lewat API ekonomi (`Econ_Charge`, `Econ_Credit`, `Econ_AdminSetCash`, `Econ_AdminGiveCash`)**.
+- **Identitas Visual 3D Glass & Launcher Fase 1–3 (`theme-verified`):** Palet Navy-Emas-Perak Opsi A + Barlow Condensed & Inter diterapkan ke seluruh halaman CEF & Launcher Tauri v2, pengaman build `ui/scripts/build.mjs` + `ui/assets-keep.json` memangkas `rp_ui.pak` ke `1,29 MB` (48 file, 0 bloat), dan command Rust Fase 3 (`open_folder`, `open_url`, `query_online_players`, `sync:progress`) lulus uji.
 - **Fase M1 Terverifikasi In-Game (`verify-m1`, commit `e5a72e9` & `8678b69`):** Uji manual M1 (`docs/manual-test-m1.md`) pada SA-MP `0.3.DL-R1` **lulus** meliputi registrasi akun baru (`samp-bcrypt`), login, pembuatan & pemilihan multi-karakter (`charselect` + keluar spectate bersih), perubahan needs & knockdown tetap di lokasi jatuh (`/bangun`, `/revive`, skin/senjata utuh), chat RP, perintah admin & penolakan non-admin, serta persistensi data setelah reconnect.
 - **Version Control & Keamanan Repo:** `git init` (`main`), commit baseline `5f83663` + tag `baseline-pre-m2`, branch `verify-m1`, `.gitignore` + `.gitattributes`, dan pindai secret 0 kebocoran.
 - **Database MariaDB + `sampuser` + Koneksi Server Runtime:** MariaDB `10.4.32` pulih bersih (`bind_address = 127.0.0.1`), akun `root` bersandi, akun `sampuser` (32 karakter, hak minimal `SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, LOCK TABLES` pada `samp_cef_rp.*` — `LOCK TABLES` dipertahankan untuk backup `mysqldump --single-transaction`; DDL `CREATE`/`DROP` terbukti ditolak), `001_init.sql` + `002_m1_core_rp.sql` terverifikasi (6 tabel, 5 FK), dan startup `omp-server.exe` bersih dengan **0 error query & 0 warning plugin**.

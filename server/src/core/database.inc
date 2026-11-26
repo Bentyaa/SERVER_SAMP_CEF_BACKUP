@@ -142,9 +142,12 @@ stock Db_Close()
     gDbConnected = false;
 }
 
+forward Econ_OnQueryError(errorid, const error[], const callback[], MySQL:handle);
+
 public OnQueryError(errorid, const error[], const callback[], const query[], MySQL:handle)
 {
     printf("[DB][QueryError %d] cb='%s' err='%s'", errorid, callback, error);
+    Econ_OnQueryError(errorid, error, callback, handle);
     return 1;
 }
 

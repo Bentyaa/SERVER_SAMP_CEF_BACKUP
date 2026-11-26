@@ -202,13 +202,24 @@ CMD:stats(playerid, const params[])
     new rpName[MAX_PLAYER_NAME + 1];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
 
+    new accDisplay[17];
+    if (gEconPlayer[playerid][epBankAccount][0] != '\0')
+    {
+        format(accDisplay, sizeof(accDisplay), "%s", gEconPlayer[playerid][epBankAccount]);
+    }
+    else
+    {
+        format(accDisplay, sizeof(accDisplay), "-");
+    }
+
     new line1[144], line2[144], line3[144];
     format(line1, sizeof(line1), "[STATS] Karakter: %s (ID: %d) | Akun: %s | Level: %d | Role Admin: %d",
         rpName, playerid, gPlayer[playerid][pAccountName], gPlayer[playerid][pLevel], gPlayer[playerid][pAdminLevel]);
-    format(line2, sizeof(line2), "[STATS] Tunai: $%d | Bank: $%d | Kelamin: %s | Asal: %s | Lahir: %s",
+    format(line2, sizeof(line2), "[STATS] Tunai: $%d | Bank: $%d (Rek: %s) | Payday: $%d | Kelamin: %s",
         gPlayer[playerid][pCash], gPlayer[playerid][pBank],
-        gPlayer[playerid][pGender] == 2 ? "Perempuan" : "Laki-laki",
-        gPlayer[playerid][pOrigin], gPlayer[playerid][pBirthdate]);
+        accDisplay,
+        gEconPlayer[playerid][epPaydayAccrued],
+        gPlayer[playerid][pGender] == 2 ? "Perempuan" : "Laki-laki");
     format(line3, sizeof(line3), "[STATS] Lapar: %d%% | Haus: %d%% | Stres: %d%% | Jam Main: %d menit | Kondisi: %s",
         gPlayer[playerid][pHunger], gPlayer[playerid][pThirst], gPlayer[playerid][pStress],
         gPlayer[playerid][pPlaytimeSec] / 60,

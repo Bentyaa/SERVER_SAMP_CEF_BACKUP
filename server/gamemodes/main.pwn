@@ -1,4 +1,5 @@
 #include <open.mp>
+#pragma dynamic 16384
 #include <crashdetect>
 #include <a_mysql>
 #include <samp_bcrypt>
@@ -10,8 +11,14 @@
 #include "core/config.inc"
 #include "core/database.inc"
 #include "player/player_data.inc"
+#include "economy/economy_config.inc"
+#include "economy/economy_db.inc"
 #include "cef/cef_bridge.inc"
 #include "hud/hud_system.inc"
+#include "economy/atm_system.inc"
+#include "economy/economy_api.inc"
+#include "economy/payday_system.inc"
+#include "economy/bank_system.inc"
 #include "player/needs_system.inc"
 #include "inventory/inventory_system.inc"
 #include "character/char_system.inc"
@@ -48,13 +55,15 @@ public OnGameModeInit()
 
     Inv_InitCatalogDefaults();
     Db_Init();
+    Econ_DbInit();
     CefBridge_Init();
+    Atm_LoadFromDb();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
 
-    print("[CORE] OnGameModeInit selesai (Fase M1 aktif).");
+    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi Irisan 1 aktif).");
     return 1;
 }
 
@@ -73,6 +82,8 @@ public OnGameModeExit()
         }
     }
 
+    Atm_DestroyAll();
+    Econ_DbClose();
     Db_Close();
     return 1;
 }
@@ -103,6 +114,7 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseLogin(playerid);
     CefBridge_CloseCharSelect(playerid);
     CefBridge_CloseCredits(playerid);
+    Bank_Close(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseHud(playerid);
     Player_ResetData(playerid);
