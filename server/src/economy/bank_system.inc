@@ -22,22 +22,23 @@ public Bank_Open(playerid)
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat menggunakan ATM saat sedang pingsan.");
+        Hud_Notify(playerid, "error", "ATM", "Tidak dapat menggunakan ATM saat sedang pingsan.", 4000);
         return 0;
     }
     if (!Econ_DbIsConnected())
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Layanan perbankan sedang tidak tersedia (database offline).");
+        Hud_Notify(playerid, "error", "ATM", "Layanan perbankan sedang tidak tersedia (database offline).", 4000);
         return 0;
     }
     if (!Atm_IsPlayerNearAny(playerid))
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Anda harus berada di dekat mesin ATM (maksimal 2.5 meter).");
+        Hud_Notify(playerid, "warning", "ATM", "Anda harus berada di dekat mesin ATM (maksimal 2.5 meter).", 4000);
         return 0;
     }
 
     if (gPlayer[playerid][pInvOpen]) CefBridge_CloseInventory(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+    if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
 
     Econ_ClearTransferToken(playerid);
     if (CefBridge_OpenBank(playerid))
@@ -103,7 +104,7 @@ static stock bool:Bank_ValidateAtmGate(playerid, browserid, const action[], bool
     if (!Atm_IsPlayerNearAny(playerid))
     {
         Bank_SendResult(playerid, false, action, "Anda terlalu jauh dari mesin ATM.");
-        SendClientMessage(playerid, COLOR_WARNING, "[ATM] Sesi ditutup karena Anda menjauh dari mesin ATM.");
+        Hud_Notify(playerid, "warning", "ATM", "Sesi ditutup karena Anda menjauh dari mesin ATM.", 4000);
         Bank_Close(playerid);
         return false;
     }
@@ -745,7 +746,6 @@ public OnEconTransferDone(senderId, seq, senderCharId, targetCharId, amount, con
             new tMsg[144];
             format(tMsg, sizeof(tMsg), "Anda menerima transfer $%d dari %s.", amount, senderRpName);
             Hud_SendToast(liveTarget, "gold", "Transfer Masuk", tMsg, 5000);
-            SendClientMessage(liveTarget, COLOR_SUCCESS, tMsg);
             if (gPlayer[liveTarget][pBankOpen])
             {
                 Bank_FetchHistory(liveTarget);

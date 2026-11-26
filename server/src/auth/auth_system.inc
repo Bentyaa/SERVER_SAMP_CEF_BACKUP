@@ -7,6 +7,7 @@ new gPendingUsername[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 new gPendingPassword[MAX_PLAYERS][65];
 new gPendingUserId[MAX_PLAYERS];
 new gPendingRole[MAX_PLAYERS];
+new gPendingAdminHidden[MAX_PLAYERS];
 new gPendingMaxChars[MAX_PLAYERS];
 
 stock static bool:Auth_IsValidUsername(const username[])
@@ -157,7 +158,7 @@ public OnAuthRegisterHashed(playerid, hashid)
     mysql_format(
         gDbHandle, query, sizeof(query),
         "INSERT INTO users (username, password_hash, role, max_chars) VALUES ('%e', '%e', 0, %d)",
-        gPendingUsername[playerid], hash, MAX_CHARS_PER_ACCOUNT
+        gPendingUsername[playerid], hash, DEFAULT_PLAYER_MAX_CHARS
     );
     mysql_tquery(gDbHandle, query, "OnAuthUserInserted", "i", playerid);
     return 1;
@@ -181,9 +182,16 @@ public OnAuthUserInserted(playerid)
 
     gPlayer[playerid][pUserId] = userId;
     gPlayer[playerid][pAdminLevel] = 0;
-    gPlayer[playerid][pMaxChars] = MAX_CHARS_PER_ACCOUNT;
+    gPlayer[playerid][pMaxChars] = DEFAULT_PLAYER_MAX_CHARS;
     format(gPlayer[playerid][pAccountName], MAX_PLAYER_NAME + 1, "%s", gPendingUsername[playerid]);
     gPlayer[playerid][pAccountAuthed] = true;
+
+    new ip[45], upd[256];
+    GetPlayerIp(playerid, ip, sizeof(ip));
+    mysql_format(gDbHandle, upd, sizeof(upd),
+        "UPDATE users SET last_login_at=NOW(), last_ip='%e', last_serial=NULLIF('%e', '') WHERE id=%d",
+        ip, gAdminState[playerid][asSerial], userId);
+    mysql_tquery(gDbHandle, upd);
 
     Db_AuditLog("auth", "register", userId, 0, 0, 0, "Akun baru terdaftar");
     Auth_ProceedToCharSelect(playerid, "Akun berhasil dibuat! Silakan buat karakter pertama Anda.");
@@ -239,10 +247,10 @@ public OnCefAuthLogin(playerid, browserid, const username[], const password[])
     format(gPendingUsername[playerid], sizeof(gPendingUsername[]), "%s", username);
     format(gPendingPassword[playerid], sizeof(gPendingPassword[]), "%s", password);
 
-    new query[224];
+    new query[256];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT id, password_hash, role, max_chars FROM users WHERE username='%e' LIMIT 1",
+        "SELECT id, password_hash, role, max_chars, admin_hidden FROM users WHERE username='%e' LIMIT 1",
         username
     );
     mysql_tquery(gDbHandle, query, "OnAuthLoginFetched", "i", playerid);
@@ -265,20 +273,22 @@ public OnAuthLoginFetched(playerid)
         return 1;
     }
 
-    new userId, role, maxChars;
+    new userId, role, maxChars, adminHidden;
     new hash[BCRYPT_HASH_LENGTH];
     cache_get_value_name_int(0, "id", userId);
     cache_get_value_name(0, "password_hash", hash, sizeof(hash));
     cache_get_value_name_int(0, "role", role);
     cache_get_value_name_int(0, "max_chars", maxChars);
+    cache_get_value_name_int(0, "admin_hidden", adminHidden);
 
     if (maxChars < 1 || maxChars > MAX_CHARS_PER_ACCOUNT)
     {
-        maxChars = MAX_CHARS_PER_ACCOUNT;
+        maxChars = DEFAULT_PLAYER_MAX_CHARS;
     }
 
     gPendingUserId[playerid] = userId;
-    gPendingRole[playerid] = role;
+    gPendingRole[playerid] = Admin_ClampLevel(role);
+    gPendingAdminHidden[playerid] = adminHidden;
     gPendingMaxChars[playerid] = maxChars;
     bcrypt_verify(playerid, "OnAuthLoginVerified", gPendingPassword[playerid], hash);
     gPendingPassword[playerid][0] = '\0';
@@ -300,14 +310,14 @@ public OnAuthLoginVerified(playerid, bool:success)
         return 1;
     }
 
-    // Periksa status ban aktif (berdasarkan user_id atau IP) sebelum membuka pemilihan karakter
+    // Titik Cek Ban #2 (Autentikasi): cek ban akun (user_id) atau IP ban eksplisit (user_id IS NULL AND ip)
     new ip[45];
     GetPlayerIp(playerid, ip, sizeof(ip));
 
-    new banQ[320];
+    new banQ[512];
     mysql_format(
         gDbHandle, banQ, sizeof(banQ),
-        "SELECT reason, admin_name, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str FROM bans WHERE active=1 AND (expires_at IS NULL OR expires_at > NOW()) AND (user_id=%d OR ip='%e') ORDER BY id DESC LIMIT 1",
+        "SELECT reason, admin_name, IFNULL(DATE_FORMAT(expires_at, '%%Y-%%m-%%d %%H:%%i'), 'Permanen') AS exp_str FROM bans WHERE active=1 AND (expires_at IS NULL OR expires_at > NOW()) AND (user_id=%d OR (user_id IS NULL AND ip='%e')) ORDER BY id DESC LIMIT 1",
         gPendingUserId[playerid], ip
     );
     mysql_tquery(gDbHandle, banQ, "OnAuthBanChecked", "i", playerid);
@@ -337,13 +347,17 @@ public OnAuthBanChecked(playerid)
     }
 
     gPlayer[playerid][pUserId] = gPendingUserId[playerid];
-    gPlayer[playerid][pAdminLevel] = gPendingRole[playerid];
+    gPlayer[playerid][pAdminLevel] = Admin_ClampLevel(gPendingRole[playerid]);
+    gPlayer[playerid][pAdminHidden] = (gPendingAdminHidden[playerid] != 0 && gPlayer[playerid][pAdminLevel] >= gAdminActionMinLevel[ACT_AHIDE_STAFF]);
     gPlayer[playerid][pMaxChars] = gPendingMaxChars[playerid];
     format(gPlayer[playerid][pAccountName], MAX_PLAYER_NAME + 1, "%s", gPendingUsername[playerid]);
     gPlayer[playerid][pAccountAuthed] = true;
 
-    new upd[128];
-    mysql_format(gDbHandle, upd, sizeof(upd), "UPDATE users SET last_login_at=NOW() WHERE id=%d", gPlayer[playerid][pUserId]);
+    new ip[45], upd[256];
+    GetPlayerIp(playerid, ip, sizeof(ip));
+    mysql_format(gDbHandle, upd, sizeof(upd),
+        "UPDATE users SET last_login_at=NOW(), last_ip='%e', last_serial=NULLIF('%e', '') WHERE id=%d",
+        ip, gAdminState[playerid][asSerial], gPlayer[playerid][pUserId]);
     mysql_tquery(gDbHandle, upd);
 
     Db_AuditLog("auth", "login", gPlayer[playerid][pUserId], 0, 0, 0, "Berhasil autentikasi akun");
@@ -355,6 +369,5 @@ stock Auth_ProceedToCharSelect(playerid, const message[])
 {
     Auth_SendResult(playerid, true, message);
     CefBridge_CloseLogin(playerid);
-    SendClientMessage(playerid, COLOR_SUCCESS, message);
     CefBridge_OpenCharSelect(playerid);
 }

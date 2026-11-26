@@ -30,17 +30,45 @@ stock RpChat_SendProximity(playerid, Float:radius, color, const message[])
     }
 }
 
+static stock bool:RpChat_BlockIfMuted(playerid)
+{
+    if (gAdminState[playerid][asMuted] && gAdminState[playerid][asMuteRemSec] > 0)
+    {
+        new rem = gAdminState[playerid][asMuteRemSec];
+        new mins = rem / 60;
+        new secs = rem % 60;
+        new msg[192];
+        if (gAdminState[playerid][asMuteReason][0] != '\0')
+        {
+            format(msg, sizeof(msg), "Anda sedang dibisukan (sisa %d menit %d detik). Alasan: %s",
+                mins, secs, gAdminState[playerid][asMuteReason]);
+        }
+        else
+        {
+            format(msg, sizeof(msg), "Anda sedang dibisukan (sisa %d menit %d detik). Alasan: Pelanggaran chat",
+                mins, secs);
+        }
+        Hud_Notify(playerid, "error", "Chat Dibisukan", msg, 4500);
+        return true;
+    }
+    return false;
+}
+
 stock RpChat_HandlePlayerText(playerid, const text[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus memilih karakter sebelum berbicara.");
+        Hud_Notify(playerid, "error", "Chat", "Anda harus memilih karakter sebelum berbicara.", 3500);
+        return 0;
+    }
+    if (RpChat_BlockIfMuted(playerid))
+    {
         return 0;
     }
 
     if (gPlayer[playerid][pKnockedDown])
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Anda sedang pingsan dan tidak dapat berbicara keras (gunakan /do atau /b).");
+        Hud_Notify(playerid, "warning", "Kondisi Pingsan", "Anda sedang pingsan dan tidak dapat berbicara keras (gunakan /do atau /b).", 4000);
         return 0;
     }
 
@@ -56,12 +84,13 @@ CMD:me(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Chat", "Anda harus masuk ke kota terlebih dahulu.", 3500);
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /me [aksi roleplay]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/me [aksi roleplay]", 3500);
         return 1;
     }
 
@@ -77,12 +106,13 @@ CMD:do(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Chat", "Anda harus masuk ke kota terlebih dahulu.", 3500);
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /do [deskripsi situasi]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/do [deskripsi situasi]", 3500);
         return 1;
     }
 
@@ -98,12 +128,13 @@ CMD:b(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Chat", "Anda harus masuk ke kota terlebih dahulu.", 3500);
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /b [pesan OOC lokal]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/b [pesan OOC lokal]", 3500);
         return 1;
     }
 
@@ -119,19 +150,25 @@ CMD:o(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Chat", "Anda harus masuk ke kota terlebih dahulu.", 3500);
+        return 1;
+    }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
+    if (gAdminOocDisabled && Admin_GetLevel(playerid) < 1)
+    {
+        Hud_Notify(playerid, "warning", "Global OOC", "Chat Global OOC (/o) sedang dinonaktifkan sementara oleh admin.", 4000);
         return 1;
     }
     if (params[0] == '\0')
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /o [pesan OOC global]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/o [pesan OOC global]", 3500);
         return 1;
     }
 
     new now = GetTickCount();
     if (gPlayer[playerid][pAdminLevel] == 0 && (now - gPlayer[playerid][pLastOocTick]) < 5000)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Tunggu 5 detik sebelum mengirim chat /o lagi.");
+        Hud_Notify(playerid, "warning", "Cooldown OOC", "Tunggu 5 detik sebelum mengirim chat /o lagi.", 3500);
         return 1;
     }
     gPlayer[playerid][pLastOocTick] = now;
@@ -156,24 +193,25 @@ CMD:pm(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "PM", "Anda harus masuk ke kota terlebih dahulu.", 3500);
         return 1;
     }
+    if (RpChat_BlockIfMuted(playerid)) return 1;
 
     new targetid, msg[112];
     if (sscanf(params, "us[112]", targetid, msg))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /pm [id/nama] [pesan]");
+        Hud_Notify(playerid, "info", "Penggunaan", "/pm [id/nama] [pesan]", 3500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Pemain tujuan tidak ditemukan atau belum masuk ke kota.");
+        Hud_Notify(playerid, "error", "PM", "Pemain tujuan tidak ditemukan atau belum masuk ke kota.", 3500);
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Anda tidak dapat mengirim PM ke diri sendiri.");
+        Hud_Notify(playerid, "warning", "PM", "Anda tidak dapat mengirim PM ke diri sendiri.", 3500);
         return 1;
     }
 
@@ -195,7 +233,7 @@ CMD:stats(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk ke kota terlebih dahulu.");
+        Hud_Notify(playerid, "error", "Statistik", "Anda harus masuk ke kota terlebih dahulu.", 3500);
         return 1;
     }
 

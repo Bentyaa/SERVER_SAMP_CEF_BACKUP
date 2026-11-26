@@ -1,0 +1,118 @@
+<!--
+  Panel Tiket Bantuan (/report, /ask, /tiket) — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+  Halaman in-game (BROWSER_ID_TICKET = 1009):
+    - html & body transparan penuh
+    - tepat 1 backdrop-filter (.tk-panel.glass-card--strong)
+    - 0 innerHTML untuk data server, 0 <select> native
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kota Impian · Panel Tiket Bantuan</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./ticket.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK PANEL TIKET</div>
+
+  <main id="ticketApp" class="tk-backdrop">
+    <div class="tk-shell">
+      <!-- Backdrop-Filter Layer #1 (satu-satunya blur aktif di layar ini) -->
+      <section class="tk-panel glass-card glass-card--strong" aria-label="Panel Tiket Bantuan Kota Impian">
+        <header class="tk-header">
+          <div class="tk-brand">
+            <div class="tk-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div class="tk-brand-text">
+              <h1 class="ki-heading ki-heading--gold">PANEL TIKET BANTUAN</h1>
+              <p id="tkHeaderSub" class="tk-subtitle">Komunikasi langsung 2 arah dengan staf Kota Impian</p>
+            </div>
+          </div>
+          <button id="tkCloseBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Sembunyikan (ESC)</button>
+        </header>
+
+        <div id="tkFeedback" class="tk-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- MODE 1: FORM BUAT TIKET BARU -->
+        <section id="tkCreateView" class="tk-body" aria-label="Formulir Tiket Baru">
+          <div class="tk-card ki-well">
+            <div class="tk-label">PILIH JENIS TIKET</div>
+            <div id="tkKindGroup" class="tk-kind-pills" role="group" aria-label="Jenis tiket">
+              <button class="tk-pill is-active" data-kind="report" type="button">
+                <strong>REPORT</strong>
+                <span>Laporkan pelanggaran / bug</span>
+              </button>
+              <button class="tk-pill" data-kind="ask" type="button">
+                <strong>ASK</strong>
+                <span>Pertanyaan seputar RP / fitur</span>
+              </button>
+            </div>
+
+            <div id="tkTargetGroup" class="tk-field">
+              <label class="tk-label" for="tkTargetInput">ID PEMAIN TERLAPOR (OPSIONAL)</label>
+              <input id="tkTargetInput" class="ki-input" type="text" maxlength="6" autocomplete="off" placeholder="Kosongkan bila tidak melaporkan pemain tertentu (mis. 12)" />
+            </div>
+
+            <div class="tk-field">
+              <div class="tk-label-row">
+                <label class="tk-label" for="tkCreateMsg">JELASKAN KELUHAN ATAU PERTANYAAN ANDA</label>
+                <span id="tkCreateCounter" class="tk-counter">0 / 8 min</span>
+              </div>
+              <textarea id="tkCreateMsg" class="ki-input tk-textarea" rows="4" maxlength="220" placeholder="Tulis kronologi atau pertanyaan secara jelas (8-220 karakter)..."></textarea>
+            </div>
+
+            <div class="tk-policy-box">
+              <strong>Aturan Sesi Tiket:</strong>
+              <ul>
+                <li>Anda hanya dapat memiliki 1 sesi tiket aktif dalam satu waktu.</li>
+                <li>Hanya admin yang dapat menutup sesi setelah masalah selesai.</li>
+                <li>Jika belum ada staf yang mengambil tiket dalam <strong>10 menit</strong>, tiket akan otomatis tertutup.</li>
+              </ul>
+            </div>
+
+            <div class="tk-actions-end">
+              <button id="tkCreateSubmitBtn" class="ki-btn ki-btn--primary" type="button" disabled>Kirim Tiket</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODE 2: SESI CHAT 2 ARAH AKTIF -->
+        <section id="tkChatView" class="tk-body hidden" aria-label="Sesi Komunikasi Tiket">
+          <div class="tk-session-bar ki-well">
+            <div class="tk-session-top">
+              <div class="tk-session-badges">
+                <strong id="tkActiveId" class="tk-id-tag">#0</strong>
+                <span id="tkActiveKind" class="tk-badge tk-badge--report">REPORT</span>
+                <span id="tkActiveStatus" class="tk-badge tk-badge--open">MENUNGGU ADMIN</span>
+              </div>
+              <span id="tkActiveTime" class="tk-meta">--/-- --:--</span>
+            </div>
+            <div id="tkSessionInfo" class="tk-session-info">Menunggu staf mengambil tiket Anda...</div>
+            <div id="tkTimeoutBar" class="tk-timeout-bar">
+              <span>Batas tunggu tanpa staf:</span>
+              <strong id="tkTimeoutCountdown">10:00</strong>
+            </div>
+          </div>
+
+          <div class="tk-lock-notice">
+            Sesi hanya dapat ditutup oleh staf yang menangani. Gunakan <strong>Sembunyikan (ESC)</strong> untuk menutup layar sementara dan ketik <code>/tiket</code> untuk membuka kembali.
+          </div>
+
+          <div id="tkChatList" class="tk-chat-list ki-well" role="log" aria-live="polite"></div>
+
+          <div class="tk-composer">
+            <input id="tkChatInput" class="ki-input" type="text" maxlength="220" autocomplete="off" placeholder="Tulis pesan balasan ke staf (maks 220 karakter)..." />
+            <button id="tkChatSendBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Kirim</button>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./ticket.js"></script>
+</body>
+</html>

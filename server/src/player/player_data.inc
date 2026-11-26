@@ -5,6 +5,12 @@
 
 forward Econ_ResetPlayer(playerid);
 forward Econ_GetPaydayMinutes(playerid);
+forward Admin_ResetPlayer(playerid);
+forward Admin_OnCharacterReset(playerid);
+forward bool:Admin_IsSpectating(playerid);
+forward Admin_GetSaveSnapshotPos(playerid, &Float:x, &Float:y, &Float:z, &Float:a, &interior, &vw);
+forward bool:AdminNoClip_IsActive(playerid);
+forward AdminNoClip_GetSaveSnapshotPos(playerid, &Float:x, &Float:y, &Float:z, &Float:a, &interior, &vw);
 
 enum E_PLAYER_DATA
 {
@@ -18,6 +24,7 @@ enum E_PLAYER_DATA
     bool:pAuthPending,
     bool:pCharPending,
     pAdminLevel,
+    bool:pAdminHidden,
     pMaxChars,
     bool:pCefInitialized,
     bool:pCefReady,
@@ -30,6 +37,8 @@ enum E_PLAYER_DATA
     bool:pInvOpen,
     bool:pCreditsOpen,
     bool:pBankOpen,
+    bool:pAdminPanelOpen,
+    bool:pTicketOpen,
     pGender,
     pBirthdate[16],
     pOrigin[48],
@@ -165,6 +174,7 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pLastHudInVeh] = false;
     gPlayer[playerid][pLastHudSpeed] = -1;
     Econ_ResetPlayer(playerid);
+    Admin_OnCharacterReset(playerid);
 }
 
 stock Player_ResetData(playerid)
@@ -174,6 +184,7 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pAccountAuthed] = false;
     gPlayer[playerid][pAuthPending] = false;
     gPlayer[playerid][pAdminLevel] = 0;
+    gPlayer[playerid][pAdminHidden] = false;
     gPlayer[playerid][pMaxChars] = MAX_CHARS_PER_ACCOUNT;
     gPlayer[playerid][pCefInitialized] = false;
     gPlayer[playerid][pCefReady] = false;
@@ -186,8 +197,11 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pInvOpen] = false;
     gPlayer[playerid][pCreditsOpen] = false;
     gPlayer[playerid][pBankOpen] = false;
+    gPlayer[playerid][pAdminPanelOpen] = false;
+    gPlayer[playerid][pTicketOpen] = false;
 
     Player_ResetCharacterState(playerid);
+    Admin_ResetPlayer(playerid);
 }
 
 stock Player_GetRpName(playerid, dest[], len)
@@ -253,7 +267,31 @@ stock Player_Save(playerid)
         return 0;
     }
 
-    if (gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos])
+    if (Admin_IsSpectating(playerid))
+    {
+        Admin_GetSaveSnapshotPos(
+            playerid,
+            gPlayer[playerid][pPosX],
+            gPlayer[playerid][pPosY],
+            gPlayer[playerid][pPosZ],
+            gPlayer[playerid][pPosA],
+            gPlayer[playerid][pInterior],
+            gPlayer[playerid][pVirtualWorld]
+        );
+    }
+    else if (AdminNoClip_IsActive(playerid))
+    {
+        AdminNoClip_GetSaveSnapshotPos(
+            playerid,
+            gPlayer[playerid][pPosX],
+            gPlayer[playerid][pPosY],
+            gPlayer[playerid][pPosZ],
+            gPlayer[playerid][pPosA],
+            gPlayer[playerid][pInterior],
+            gPlayer[playerid][pVirtualWorld]
+        );
+    }
+    else if (gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos])
     {
         gPlayer[playerid][pPosX] = gPlayer[playerid][pKnockX];
         gPlayer[playerid][pPosY] = gPlayer[playerid][pKnockY];

@@ -82,6 +82,11 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
     return 1;
 }
 
+forward Hud_SendBanner(playerid, const tone[], const title[], const message[], durationMs, bool:withSound);
+forward Hud_Notify(playerid, const tone[], const title[], const message[], durationMs);
+forward Hud_NotifyAll(const tone[], const title[], const message[], durationMs);
+forward CefBridge_SyncEscapeCapture(playerid);
+
 public Hud_SendToast(playerid, const tone[], const title[], const message[], durationMs)
 {
     if (!IsPlayerConnected(playerid))
@@ -94,9 +99,50 @@ public Hud_SendToast(playerid, const tone[], const title[], const message[], dur
             CEF_STR(tone), CEF_STR(title), CEF_STR(message), CEF_INT(durationMs));
         return 1;
     }
-    new fallback[144];
+    new fallback[192];
     format(fallback, sizeof(fallback), "[%s] %s", title, message);
     SendClientMessage(playerid, !strcmp(tone, "error", true) ? COLOR_ERROR : COLOR_INFO, fallback);
+    return 0;
+}
+
+public Hud_Notify(playerid, const tone[], const title[], const message[], durationMs)
+{
+    return Hud_SendToast(playerid, tone, title, message, durationMs);
+}
+
+public Hud_NotifyAll(const tone[], const title[], const message[], durationMs)
+{
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn])
+        {
+            Hud_SendToast(p, tone, title, message, durationMs);
+        }
+    }
+    return 1;
+}
+
+// Banner Atas-Tengah: withSound=true untuk Pengumuman Server (+suara chime), withSound=false untuk Admin DM (hening)
+public Hud_SendBanner(playerid, const tone[], const title[], const message[], durationMs, bool:withSound)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    if (withSound)
+    {
+        PlayerPlaySound(playerid, 1138, 0.0, 0.0, 0.0);
+    }
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:banner",
+            CEF_STR(tone), CEF_STR(title), CEF_STR(message), CEF_INT(durationMs), CEF_BOOL(withSound));
+        return 1;
+    }
+    new fallback[224];
+    format(fallback, sizeof(fallback), "[%s] %s", title, message);
+    SendClientMessage(playerid, COLOR_WARNING, fallback);
     return 0;
 }
 
@@ -130,7 +176,7 @@ public OnCefHudSaveSettings(playerid, browserid, const settingsJson[])
     {
         return 1;
     }
-    SendClientMessage(playerid, COLOR_SUCCESS, "[HUD] Pengaturan tampilan HUD disimpan secara lokal.");
+    Hud_Notify(playerid, "success", "Pengaturan HUD", "Pengaturan tampilan HUD disimpan secara lokal.", 3800);
     return 1;
 }
 
@@ -141,7 +187,7 @@ public OnCefHudResetSettings(playerid, browserid)
     {
         return 1;
     }
-    SendClientMessage(playerid, COLOR_INFO, "[HUD] Pengaturan HUD dikembalikan ke bawaan.");
+    Hud_Notify(playerid, "info", "Pengaturan HUD", "Pengaturan HUD dikembalikan ke bawaan.", 3800);
     return 1;
 }
 
@@ -154,6 +200,7 @@ public OnCefHudCloseSettings(playerid, browserid)
     }
     gPlayer[playerid][pHudSettingsOpen] = false;
     CEF_FocusBrowser(playerid, BROWSER_ID_HUD, false);
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -162,11 +209,12 @@ CMD:hudsettings(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pHudOpen])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "HUD belum aktif.");
+        Hud_Notify(playerid, "error", "HUD", "HUD belum aktif.", 3500);
         return 1;
     }
     gPlayer[playerid][pHudSettingsOpen] = !gPlayer[playerid][pHudSettingsOpen];
     CEF_FocusBrowser(playerid, BROWSER_ID_HUD, gPlayer[playerid][pHudSettingsOpen]);
     CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:toggleSettings", CEF_BOOL(gPlayer[playerid][pHudSettingsOpen]));
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }

@@ -15,6 +15,8 @@
 new MySQL:gEconDbHandle = MYSQL_INVALID_HANDLE;
 new bool:gEconDbConnected = false;
 
+forward Hud_Notify(playerid, const tone[], const title[], const message[], durationMs);
+
 stock static Econ_TrimIni(str[])
 {
     new len = strlen(str);
@@ -244,7 +246,7 @@ public OnEconRollbackDone(playerid, seq, actionCode, const reason[])
         }
         else
         {
-            SendClientMessage(playerid, COLOR_ERROR, reason);
+            Hud_Notify(playerid, "error", "Transaksi Bank", reason, 4500);
         }
     }
     return 1;
@@ -278,7 +280,7 @@ public OnEconErrorRollbackDone()
             }
             else
             {
-                SendClientMessage(i, COLOR_ERROR, "[BANK] Transaksi gagal diproses dan telah dibatalkan.");
+                Hud_Notify(i, "error", "Transaksi Bank", "Transaksi gagal diproses dan telah dibatalkan.", 4500);
             }
         }
     }

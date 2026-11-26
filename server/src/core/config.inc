@@ -16,6 +16,8 @@
 #define CEF_URL_INVENTORY           "http://cef/rp_ui/pages/inventory/index.html"
 #define CEF_URL_CREDITS             "http://cef/rp_ui/pages/credits/index.html"
 #define CEF_URL_BANK                "http://cef/rp_ui/pages/bank/index.html"
+#define CEF_URL_ADMIN               "http://cef/rp_ui/pages/adminpanel/index.html"
+#define CEF_URL_TICKET              "http://cef/rp_ui/pages/ticket/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -24,8 +26,11 @@
 #define BROWSER_ID_CREDITS          1004
 #define BROWSER_ID_CHARSELECT       1005
 #define BROWSER_ID_BANK             1006
+#define BROWSER_ID_ADMIN            1008
+#define BROWSER_ID_TICKET           1009
 
 #define LOADING_SCREEN_DURATION_MS  3500
+#define DEFAULT_PLAYER_MAX_CHARS    1
 #define MAX_CHARS_PER_ACCOUNT       3
 #define NEEDS_TICK_INTERVAL_MS      60000
 #define KNOCKDOWN_RECOVERY_SEC      60

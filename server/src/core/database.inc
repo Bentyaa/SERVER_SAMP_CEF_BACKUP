@@ -159,17 +159,10 @@ stock Db_AuditLog(const category[], const action[], actorUserId, actorCharId, ta
     }
 
     new query[512];
-    new aUser[16], aChar[16], tUser[16], tChar[16];
-
-    if (actorUserId > 0) format(aUser, sizeof(aUser), "%d", actorUserId); else format(aUser, sizeof(aUser), "NULL");
-    if (actorCharId > 0) format(aChar, sizeof(aChar), "%d", actorCharId); else format(aChar, sizeof(aChar), "NULL");
-    if (targetUserId > 0) format(tUser, sizeof(tUser), "%d", targetUserId); else format(tUser, sizeof(tUser), "NULL");
-    if (targetCharId > 0) format(tChar, sizeof(tChar), "%d", targetCharId); else format(tChar, sizeof(tChar), "NULL");
-
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) VALUES ('%e', '%e', %s, %s, %s, %s, '%e')",
-        category, action, aUser, aChar, tUser, tChar, summary
+        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) VALUES ('%e', '%e', NULLIF(%d, 0), NULLIF(%d, 0), NULLIF(%d, 0), NULLIF(%d, 0), '%e')",
+        category, action, actorUserId, actorCharId, targetUserId, targetCharId, summary
     );
     mysql_tquery(gDbHandle, query);
     return 1;
