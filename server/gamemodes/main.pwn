@@ -21,12 +21,14 @@
 #include "economy/bank_system.inc"
 #include "admin/admin_config.inc"
 #include "admin/admin_core.inc"
+#include "admin/admin_spectate.inc"
 #include "player/needs_system.inc"
 #include "inventory/inventory_system.inc"
 #include "character/char_system.inc"
 #include "auth/auth_system.inc"
 #include "commands/rp_chat.inc"
 #include "commands/admin_cmds.inc"
+#include "admin/admin_panel.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -57,6 +59,7 @@ public OnGameModeInit()
 
     Inv_InitCatalogDefaults();
     Admin_InitAll();
+    gAdminServerStartTick = GetTickCount();
     Db_Init();
     Econ_DbInit();
     CefBridge_Init();
@@ -108,6 +111,8 @@ public OnPlayerConnect(playerid)
 public OnPlayerDisconnect(playerid, reason)
 {
     #pragma unused reason
+    AdminPanel_ForceClose(playerid, "Disconnect");
+    Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target terputus dari server; spectate dihentikan otomatis.");
     Player_RemoveConnected(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
@@ -120,6 +125,7 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseCredits(playerid);
     Bank_Close(playerid);
     CefBridge_CloseInventory(playerid);
+    CefBridge_CloseAdmin(playerid);
     CefBridge_CloseHud(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
@@ -148,6 +154,17 @@ public OnPlayerSpawn(playerid)
         gPlayer[playerid][pSpawned] = false;
         TogglePlayerSpectating(playerid, true);
         return 1;
+    }
+
+    // Pemulihan pasca-spectate admin (terisolasi penuh dari alur charselect & spawn biasa)
+    if (Admin_HandleSpectateRestoreSpawn(playerid))
+    {
+        return 1;
+    }
+
+    if (gAdminState[playerid][asSessionStartTick] == 0)
+    {
+        gAdminState[playerid][asSessionStartTick] = GetTickCount();
     }
 
     gPlayer[playerid][pSpawned] = true;
@@ -182,7 +199,7 @@ public OnPlayerSpawn(playerid)
         }
         else
         {
-            TogglePlayerControllable(playerid, true);
+            TogglePlayerControllable(playerid, !gAdminState[playerid][asFrozen]);
         }
     }
 
@@ -218,6 +235,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         gPlayer[playerid][pHealth] = 15.0;
         gPlayer[playerid][pKnockedDown] = true;
         gPlayer[playerid][pKnockdownSec] = KNOCKDOWN_RECOVERY_SEC;
+        Admin_OnPlayerKnockdown(playerid);
 
         SetSpawnInfo(
             playerid,
@@ -232,6 +250,13 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
             w3, a3
         );
     }
+    return 1;
+}
+
+public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
+{
+    #pragma unused newstate, oldstate
+    Admin_OnTargetStateChange(playerid);
     return 1;
 }
 
@@ -251,6 +276,7 @@ public OnHudTick()
             Hud_SyncPlayer(i, false);
         }
     }
+    Admin_SpectateTick();
     return 1;
 }
 

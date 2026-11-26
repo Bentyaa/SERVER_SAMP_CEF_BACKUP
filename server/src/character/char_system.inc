@@ -483,6 +483,11 @@ CMD:gantikarakter(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat ganti karakter saat sedang pingsan.");
         return 1;
     }
+    if (Admin_IsSpectating(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Hentikan mode spectate (/spec off) terlebih dahulu sebelum ganti karakter.");
+        return 1;
+    }
     if (gEconPlayer[playerid][epTxBusy])
     {
         SendClientMessage(playerid, COLOR_WARNING, "Tunggu transaksi keuangan Anda selesai sebelum ganti karakter.");
@@ -493,6 +498,9 @@ CMD:gantikarakter(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Fitur ganti karakter memerlukan koneksi MySQL aktif.");
         return 1;
     }
+
+    AdminPanel_ForceClose(playerid, "Beralih ke pemilihan karakter.");
+    Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target beralih ke pemilihan karakter; spectate dihentikan otomatis.");
 
     Player_Save(playerid);
     Bank_Close(playerid);

@@ -218,7 +218,26 @@ enum E_ADMIN_PLAYER_STATE
 {
     asSessionSeq,
     bool:asDuty,
+    bool:asFrozen,
+    asSessionStartTick,
+    asLastRefreshTick,
     STREAMER_TAG_3D_TEXT_LABEL:asDutyLabel,
+    // State Spectate Admin TERISOLASI dari charselect (tidak menyentuh pLoggedIn/pSpawned/pCharSelectOpen)
+    bool:pAdminSpectating,
+    pAdminSpecTarget,
+    pAdminSpecTargetCharId,
+    bool:pAdminSpecRestoring,
+    Float:pAdminSpecOrigX,
+    Float:pAdminSpecOrigY,
+    Float:pAdminSpecOrigZ,
+    Float:pAdminSpecOrigA,
+    pAdminSpecOrigInt,
+    pAdminSpecOrigVw,
+    Float:pAdminSpecOrigHp,
+    Float:pAdminSpecOrigArmour,
+    pAdminSpecLastVehId,
+    pAdminSpecLastInt,
+    pAdminSpecLastVw,
     asLastActionTick,
     asLastDmTick,
     asLastBanTick,
@@ -249,3 +268,4 @@ enum E_ADMIN_PLAYER_STATE
 };
 
 new gAdminState[MAX_PLAYERS][E_ADMIN_PLAYER_STATE];
+new gAdminServerStartTick = 0;

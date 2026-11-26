@@ -49,6 +49,15 @@ stock CefBridge_Init()
     CEF_RegisterEvent("bank:history", "OnCefBankHistory");
     CEF_RegisterEvent("bank:close", "OnCefBankClose");
 
+    // Admin Panel /tx (Irisan 2 / BROWSER_ID_ADMIN = 1008)
+    CEF_RegisterEvent("admin:ready", "OnCefAdminReady");
+    CEF_RegisterEvent("admin:close", "OnCefAdminClose");
+    CEF_RegisterEvent("admin:req_dashboard", "OnCefAdminReqDashboard");
+    CEF_RegisterEvent("admin:req_players", "OnCefAdminReqPlayers");
+    CEF_RegisterEvent("admin:req_player_info", "OnCefAdminReqPlayerInfo", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("admin:toggle_duty", "OnCefAdminToggleDuty");
+    CEF_RegisterEvent("admin:player_action", "OnCefAdminPlayerAction", Argument_String, Argument_Integer, Argument_Integer, Argument_Integer, Argument_String);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -292,6 +301,36 @@ public CefBridge_CloseBank(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_BANK, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_BANK);
     gPlayer[playerid][pBankOpen] = false;
+    return 1;
+}
+
+forward CefBridge_OpenAdmin(playerid);
+public CefBridge_OpenAdmin(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_ADMIN, CEF_URL_ADMIN, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_ADMIN, 75);
+    gPlayer[playerid][pAdminPanelOpen] = true;
+    return 1;
+}
+
+forward CefBridge_CloseAdmin(playerid);
+public CefBridge_CloseAdmin(playerid)
+{
+    if (!gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_ADMIN, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_ADMIN);
+    gPlayer[playerid][pAdminPanelOpen] = false;
     return 1;
 }
 

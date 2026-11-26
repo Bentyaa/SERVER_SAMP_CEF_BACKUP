@@ -390,6 +390,10 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
         if (IsPlayerConnected(adminid) && gEconPlayer[adminid][epSessionSeq] == adminSeq)
         {
             SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Penyesuaian uang gagal pada database (di-rollback).");
+            if (gPlayer[adminid][pAdminPanelOpen])
+            {
+                CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 0, "Penyesuaian uang gagal pada database (di-rollback).");
+            }
         }
         return 1;
     }
@@ -421,11 +425,19 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
             format(msg, sizeof(msg), "[ADMIN] Uang tunai karakter #%d diperbarui: $%d -> $%d (selisih $%d).",
                 targetCharId, oldCash, cash, delta);
             SendClientMessage(adminid, COLOR_SUCCESS, msg);
+            if (gPlayer[adminid][pAdminPanelOpen])
+            {
+                CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 1, msg);
+            }
         }
         else
         {
             format(msg, sizeof(msg), "[ADMIN] Tidak ada perubahan saldo tunai (saldo tetap $%d).", cash);
             SendClientMessage(adminid, COLOR_INFO, msg);
+            if (gPlayer[adminid][pAdminPanelOpen])
+            {
+                CallLocalFunction("AdminPanel_SendFeedback", "iis", adminid, 0, msg);
+            }
         }
     }
 

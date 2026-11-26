@@ -38,6 +38,7 @@ public Bank_Open(playerid)
 
     if (gPlayer[playerid][pInvOpen]) CefBridge_CloseInventory(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+    if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
 
     Econ_ClearTransferToken(playerid);
     if (CefBridge_OpenBank(playerid))

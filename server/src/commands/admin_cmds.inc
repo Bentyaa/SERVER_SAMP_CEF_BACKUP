@@ -21,7 +21,7 @@ public OnDelayedKick(playerid)
     return 1;
 }
 
-stock static Admin_ScheduleKick(playerid)
+stock Admin_ScheduleKick(playerid)
 {
     SetTimerEx("OnDelayedKick", 350, false, "i", playerid);
 }
@@ -147,7 +147,7 @@ CMD:ahelp(playerid, const params[])
     format(hdr, sizeof(hdr), "=== Daftar Perintah Admin (%s — Level %d) ===", rankName, Admin_GetLevel(playerid));
     SendClientMessage(playerid, COLOR_ADMIN, hdr);
     SendClientMessage(playerid, COLOR_INFO, "[Publik Lv 0] /admins");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /ahelp, /aduty, /a, /dm (/apm), /kick, /goto, /gethere, /revive");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /kick, /goto, /gethere, /revive");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (maks 24 jam), /sethp, /setneeds, /beriitem, /gotoatm");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban (maks 14 hari)");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban (Permanen), /addatm, /delatm, /paydaynow");
@@ -976,6 +976,10 @@ public Admin_ExecuteMakeAdminNow(adminid, targetid, targetUserId, targetCharId, 
 
     format(msg, sizeof(msg), "[ADMIN] Role admin akun %s diubah menjadi Level %d (%s).", gPlayer[targetid][pAccountName], newLevel, rankName);
     SendClientMessage(adminid, COLOR_SUCCESS, msg);
+    if (gPlayer[adminid][pAdminPanelOpen])
+    {
+        AdminPanel_SendFeedback(adminid, true, msg);
+    }
     format(msg, sizeof(msg), "[ADMIN] Level admin Anda telah diubah menjadi Level %d (%s) oleh %s.", newLevel, rankName, adminName);
     SendClientMessage(targetid, COLOR_ADMIN, msg);
     return 1;

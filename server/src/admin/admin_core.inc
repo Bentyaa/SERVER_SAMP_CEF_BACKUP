@@ -13,8 +13,38 @@ forward Admin_OnPlayerKnockdown(playerid);
 forward Admin_OnLevelChanged(playerid, oldLevel, newLevel);
 forward Admin_ExecuteBanNow(adminid, targetid, targetUserId, targetCharId, durationMinutes, const reason[]);
 forward Admin_ExecuteMakeAdminNow(adminid, targetid, targetUserId, targetCharId, newLevel, const reason[]);
+forward AdminPanel_ForceClose(playerid, const reason[]);
+forward AdminPanel_SendFeedback(playerid, bool:ok, const message[]);
+forward AdminPanel_SendInit(playerid);
+forward Admin_StopSpectate(playerid, const notifyMsg[], bool:silent);
+forward Admin_StopSpectatorsOf(targetid, const reason[]);
 forward OnAdminRanksLoaded();
 forward OnAdminDbRoleChecked(playerid, seq);
+
+// Escape string aman untuk payload JSON menuju UI CEF
+stock Admin_JsonEscape(const src[], dst[], dstLen)
+{
+    new out = 0;
+    for (new i = 0; src[i] != '\0' && out < dstLen - 2; i++)
+    {
+        new ch = src[i] & 0xFF;
+        if (ch == '"' || ch == '\\')
+        {
+            if (out >= dstLen - 3) break;
+            dst[out++] = '\\';
+            dst[out++] = ch;
+        }
+        else if (ch == '\r' || ch == '\n' || ch == '\t')
+        {
+            dst[out++] = ' ';
+        }
+        else if (ch >= 32 && ch != 127)
+        {
+            dst[out++] = ch;
+        }
+    }
+    dst[out] = '\0';
+}
 
 stock Admin_InitAll()
 {
@@ -453,19 +483,22 @@ public Admin_OnLevelChanged(playerid, oldLevel, newLevel)
         {
             Admin_SetDuty(playerid, false, true);
         }
+        Admin_StopSpectate(playerid, "[SPECTATE] Akses admin dicabut; mode spectate dihentikan.", false);
         gPlayer[playerid][pAdminHidden] = false;
-        gPlayer[playerid][pAdminPanelOpen] = false;
+        AdminPanel_ForceClose(playerid, "Akses admin Anda telah dicabut; panel ditutup otomatis.");
         if (oldLevel >= 1)
         {
             SendClientMessage(playerid, COLOR_WARNING, "[ADMIN] Akses admin Anda telah dicabut. Mode tugas dimatikan.");
         }
     }
-    else if (newLevel < oldLevel)
+    else if (newLevel != oldLevel)
     {
         if (newLevel < gAdminActionMinLevel[ACT_AHIDE_STAFF])
         {
             gPlayer[playerid][pAdminHidden] = false;
         }
+        // Penutupan otomatis setiap kali level admin berubah (turun maupun naik) agar hak UI tidak usang
+        AdminPanel_ForceClose(playerid, "Level admin Anda berubah; panel ditutup otomatis. Buka ulang /tx.");
         // Refresh label duty dengan nama rank baru bila sedang on-duty
         if (gAdminState[playerid][asDuty])
         {
@@ -483,6 +516,8 @@ public Admin_OnPlayerKnockdown(playerid)
         return 1;
     }
     Admin_ClearConfirm(playerid);
+    AdminPanel_ForceClose(playerid, "Panel ditutup otomatis karena Anda pingsan.");
+    Admin_StopSpectate(playerid, "[SPECTATE] Mode spectate dihentikan otomatis karena Anda pingsan.", false);
     if (gAdminState[playerid][asDuty])
     {
         Admin_SetDuty(playerid, false, true);
@@ -500,6 +535,16 @@ public Admin_OnCharacterReset(playerid)
     Admin_ClearConfirm(playerid);
     Admin_DestroyDutyLabel(playerid);
     gAdminState[playerid][asDuty] = false;
+    gAdminState[playerid][asFrozen] = false;
+    gAdminState[playerid][asSessionStartTick] = 0;
+    gAdminState[playerid][asLastRefreshTick] = 0;
+    gAdminState[playerid][pAdminSpectating] = false;
+    gAdminState[playerid][pAdminSpecTarget] = INVALID_PLAYER_ID;
+    gAdminState[playerid][pAdminSpecTargetCharId] = 0;
+    gAdminState[playerid][pAdminSpecRestoring] = false;
+    gAdminState[playerid][pAdminSpecLastVehId] = 0;
+    gAdminState[playerid][pAdminSpecLastInt] = 0;
+    gAdminState[playerid][pAdminSpecLastVw] = 0;
     gAdminState[playerid][asDbVerifyBusy] = false;
     gAdminState[playerid][asDbVerifyKind] = ADMIN_PEND_NONE;
     gAdminState[playerid][asSessionSeq]++;
@@ -597,6 +642,7 @@ public OnAdminDbRoleChecked(playerid, seq)
             _:action, gPlayer[playerid][pAccountName], oldRole, dbRole, requiredLvl);
         Db_AuditLog("admin_sec", "db_role_mismatch", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], targetUserId, targetCharId, summary);
         SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Izin Anda di database telah berubah. Aksi dibatalkan.");
+        AdminPanel_SendFeedback(playerid, false, "Izin Anda di database telah berubah. Aksi dibatalkan.");
         return 1;
     }
 
@@ -606,6 +652,7 @@ public OnAdminDbRoleChecked(playerid, seq)
         || (targetCharId > 0 && gPlayer[targetid][pCharId] != targetCharId))
     {
         SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Target telah keluar atau berganti sesi. Aksi dibatalkan demi keamanan.");
+        AdminPanel_SendFeedback(playerid, false, "Target telah keluar atau berganti sesi. Aksi dibatalkan.");
         return 1;
     }
 
@@ -616,6 +663,7 @@ public OnAdminDbRoleChecked(playerid, seq)
         {
             Admin_LogHierarchyDenied(playerid, targetid, "db_verified_action");
             SendClientMessage(playerid, COLOR_ERROR, "[ADMIN] Tidak dapat menindak admin dengan level setara atau lebih tinggi.");
+            AdminPanel_SendFeedback(playerid, false, "Tidak dapat menindak admin dengan level setara atau lebih tinggi.");
             return 1;
         }
     }
@@ -628,11 +676,25 @@ public OnAdminDbRoleChecked(playerid, seq)
         }
         case ADMIN_PEND_SETMONEY:
         {
-            Econ_AdminSetCash(playerid, targetid, param, reason);
+            if (Econ_AdminSetCash(playerid, targetid, param, reason))
+            {
+                AdminPanel_SendFeedback(playerid, true, "Memproses Set Money melalui API Ekonomi...");
+            }
+            else
+            {
+                AdminPanel_SendFeedback(playerid, false, "Gagal memulai Set Money via API Ekonomi (target sibuk atau DB offline).");
+            }
         }
         case ADMIN_PEND_GIVEMONEY:
         {
-            Econ_AdminGiveCash(playerid, targetid, param, reason);
+            if (Econ_AdminGiveCash(playerid, targetid, param, reason))
+            {
+                AdminPanel_SendFeedback(playerid, true, "Memproses Give Money melalui API Ekonomi...");
+            }
+            else
+            {
+                AdminPanel_SendFeedback(playerid, false, "Gagal memulai Give Money via API Ekonomi (target sibuk atau DB offline).");
+            }
         }
         case ADMIN_PEND_MAKEADMIN:
         {
