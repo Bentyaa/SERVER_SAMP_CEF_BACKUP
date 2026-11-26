@@ -228,8 +228,8 @@ public OnCefAuthLogin(playerid, browserid, const username[], const password[])
             format(gPlayer[playerid][pCharName], MAX_PLAYER_NAME + 1, "%s", username);
             SetPlayerName(playerid, username);
             Inv_ResetPlayer(playerid);
-            Inv_AddItem(playerid, 1, 2);
-            Inv_AddItem(playerid, 2, 1);
+            Inv_AddOfflineMockItem(playerid, 1, 2);
+            Inv_AddOfflineMockItem(playerid, 2, 1);
 
             Auth_SendResult(playerid, true, "Mode dev offline aktif: masuk tanpa database.");
             CefBridge_CloseLogin(playerid);

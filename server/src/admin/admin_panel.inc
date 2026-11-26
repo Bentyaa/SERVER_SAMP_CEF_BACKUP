@@ -127,7 +127,12 @@ stock AdminPanel_Open(playerid)
 
     // Tutup modal CEF lain yang bersaing kursor sebelum membuka panel admin
     if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
-    if (gPlayer[playerid][pInvOpen]) CefBridge_CloseInventory(playerid);
+    if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+    if (gPlayer[playerid][pInvOpen])
+    {
+        Storage_CloseForPlayer(playerid);
+        CefBridge_CloseInventory(playerid);
+    }
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
     if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
 

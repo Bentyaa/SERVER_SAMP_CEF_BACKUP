@@ -340,8 +340,8 @@ public OnCharSelectedLoaded(playerid)
 
     new rpName[MAX_PLAYER_NAME + 1];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
-    new welcome[128];
-    format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s! Gunakan /tas, /atm, /report, /ask.", rpName);
+    new welcome[144];
+    format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s! Gunakan /tas, /warung, /loker, /atm, /report, /ask.", rpName);
     Hud_Notify(playerid, "success", "Kota Impian Roleplay", welcome, 5500);
     return 1;
 }
@@ -540,9 +540,9 @@ CMD:gantikarakter(playerid, const params[])
         Hud_Notify(playerid, "error", "Ganti Karakter", "Matikan mode NoClip (/noclip) terlebih dahulu sebelum ganti karakter.", 4500);
         return 1;
     }
-    if (gEconPlayer[playerid][epTxBusy])
+    if (Inv_IsTxBusy(playerid))
     {
-        Hud_Notify(playerid, "warning", "Ganti Karakter", "Tunggu transaksi keuangan Anda selesai sebelum ganti karakter.", 4000);
+        Hud_Notify(playerid, "warning", "Ganti Karakter", "Tunggu transaksi item atau keuangan Anda selesai sebelum ganti karakter.", 4000);
         return 1;
     }
     if (!Db_IsConnected())
@@ -557,6 +557,8 @@ CMD:gantikarakter(playerid, const params[])
 
     Player_Save(playerid);
     Bank_Close(playerid);
+    Shop_Close(playerid);
+    Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseCredits(playerid);
     CefBridge_CloseHud(playerid);

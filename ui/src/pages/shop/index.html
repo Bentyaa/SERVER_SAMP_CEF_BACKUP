@@ -1,0 +1,108 @@
+<!--
+  Warung / Toko CEF UI — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+  Halaman in-game: html & body transparan penuh, tepat 1 backdrop-filter (.shop-panel).
+  Seluruh data dari server dirender aman melalui textContent (0 innerHTML).
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warung &amp; Toko — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./shop.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK WARUNG CEF</div>
+
+  <main id="shopApp" class="shop-backdrop">
+    <div class="shop-shell">
+      <!-- Backdrop-Filter Layer #1 (seluruh kartu produk, .ki-well, & keranjang = 0 blur) -->
+      <section class="shop-panel glass-card glass-card--strong" aria-label="Warung Kota Impian">
+        <header class="shop-header">
+          <div class="shop-brand">
+            <div class="shop-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <h1 id="shopTitle" class="ki-heading ki-heading--gold">WARUNG KOTA IMPIAN</h1>
+              <p id="shopSubtitle" class="shop-subtitle">Belanja kebutuhan harian · 1 transaksi atomik</p>
+            </div>
+          </div>
+
+          <div class="shop-header-right">
+            <div class="shop-balance-pill ki-well">
+              <span class="bal-item">Tunai: <strong id="shopCashValue" class="bal-cash">$0</strong></span>
+              <span class="bal-sep">|</span>
+              <span class="bal-item">Bank: <strong id="shopBankValue" class="bal-bank">$0</strong></span>
+            </div>
+            <button id="shopCloseBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <div class="shop-subbar">
+          <span id="shopWeightPill" class="weight-pill ki-well">Kapasitas Tas: 0,00 / 20,00 kg</span>
+          <div class="wallet-switch ki-tabs" role="radiogroup" aria-label="Metode Pembayaran">
+            <button id="walletCashBtn" class="ki-tab is-active" type="button" role="radio" aria-checked="true">Bayar Tunai</button>
+            <button id="walletBankBtn" class="ki-tab" type="button" role="radio" aria-checked="false">Bayar Bank</button>
+          </div>
+        </div>
+
+        <div id="shopFeedback" class="shop-feedback hidden" role="status" aria-live="polite"></div>
+
+        <div class="shop-body">
+          <section class="shop-catalog-col" aria-label="Daftar Produk">
+            <div id="shopGrid" class="shop-grid"></div>
+          </section>
+
+          <aside class="shop-cart ki-well" aria-label="Konfirmasi Pembelian">
+            <h2 class="ki-heading ki-heading--gold">RINGKASAN BELANJA</h2>
+
+            <div class="cart-preview">
+              <div class="cart-icon-wrap">
+                <img id="cartIcon" class="cart-icon hidden" src="" alt="" />
+                <span id="cartPlaceholder" class="cart-placeholder">?</span>
+              </div>
+              <strong id="cartItemName" class="cart-item-name">Belum Pilih Produk</strong>
+              <p id="cartItemDesc" class="cart-item-desc">Pilih salah satu produk di kiri untuk mengatur jumlah pembelian.</p>
+            </div>
+
+            <div class="cart-rows">
+              <div class="cart-row">
+                <span class="cart-key">Harga Satuan</span>
+                <strong id="cartUnitPrice" class="cart-val">$0</strong>
+              </div>
+              <div class="cart-row">
+                <span class="cart-key">Stok Tersedia</span>
+                <strong id="cartStockText" class="cart-val">-</strong>
+              </div>
+              <div class="cart-row">
+                <span class="cart-key">Berat Tambahan</span>
+                <strong id="cartWeightDelta" class="cart-val">+0g</strong>
+              </div>
+            </div>
+
+            <div class="qty-stepper">
+              <button id="qtyMinusBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>-</button>
+              <input id="shopQtyInput" class="ki-input" type="number" min="1" max="20" value="1" />
+              <button id="qtyPlusBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>+</button>
+            </div>
+
+            <div class="cart-total-box">
+              <span class="cart-key">TOTAL BAYAR</span>
+              <strong id="cartTotalPrice" class="cart-total-val">$0</strong>
+            </div>
+
+            <button id="shopBuyBtn" class="ki-btn ki-btn--primary" type="button" disabled>Beli Sekarang</button>
+            <p class="cart-note">Pembayaran &amp; pemberian barang diproses atomik via API Ekonomi.</p>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script defer src="../../shared/glass-tilt.js"></script>
+  <script type="module" src="./shop.js"></script>
+</body>
+</html>

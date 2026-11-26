@@ -1,0 +1,250 @@
+#if defined _SRC_INVENTORY_CATALOG_INC
+    #endinput
+#endif
+#define _SRC_INVENTORY_CATALOG_INC
+
+// Katalog Item Dinamis dari MariaDB (`items`) + whitelist nama file ikon.
+// 1 sumber kebenaran tunggal: DB `items` dimuat saat OnGameModeInit dan dikirim via `inv:catalog`.
+
+enum E_ITEM_DEF
+{
+    bool:eItemExists,
+    eItemId,
+    eItemCode[33],
+    eItemName[49],
+    eItemCategory[25],
+    eItemMaxStack,
+    eItemWeightGram,
+    eItemIconFile[65],
+    eItemWorldModel,
+    eItemDesc[129],
+    bool:eItemDroppable,
+    bool:eItemStorable,
+    Float:eItemHeal,
+    Float:eItemArmour,
+    eItemHunger,
+    eItemThirst,
+    eItemStressRelief
+};
+
+new gItemCatalog[INV_MAX_CATALOG][E_ITEM_DEF];
+
+stock bool:Inv_IsValidIconFilename(const file[])
+{
+    new len = strlen(file);
+    if (len < 5 || len > 60)
+    {
+        return false;
+    }
+    // Harus diakhiri .png dan hanya berisi huruf/angka/'_'/'-'/'.' (anti path traversal)
+    if (strcmp(file[len - 4], ".png", true) != 0)
+    {
+        return false;
+    }
+    for (new i = 0; i < len; i++)
+    {
+        new c = file[i];
+        new bool:ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                      (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
+        if (!ok)
+        {
+            return false;
+        }
+        if (c == '.' && i + 1 < len && file[i + 1] == '.')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+stock Inv_RegisterCatalogItem(
+    id,
+    const code[],
+    const name[],
+    const category[],
+    maxStack,
+    weightGram,
+    const iconFile[],
+    worldModel,
+    const desc[],
+    bool:droppable,
+    bool:storable,
+    Float:heal,
+    Float:armour,
+    hunger = 0,
+    thirst = 0,
+    stressRelief = 0
+)
+{
+    if (id <= 0 || id >= INV_MAX_CATALOG)
+    {
+        return 0;
+    }
+    if (maxStack < 1) maxStack = 1;
+    if (maxStack > INV_MAX_SLOT_QTY) maxStack = INV_MAX_SLOT_QTY;
+    if (weightGram < 0) weightGram = 0;
+
+    gItemCatalog[id][eItemExists] = true;
+    gItemCatalog[id][eItemId] = id;
+    Inv_SanitizeText(code, gItemCatalog[id][eItemCode], 33);
+    Inv_SanitizeText(name, gItemCatalog[id][eItemName], 49);
+    Inv_SanitizeText(category, gItemCatalog[id][eItemCategory], 25);
+    gItemCatalog[id][eItemMaxStack] = maxStack;
+    gItemCatalog[id][eItemWeightGram] = weightGram;
+    if (Inv_IsValidIconFilename(iconFile))
+    {
+        format(gItemCatalog[id][eItemIconFile], 65, "%s", iconFile);
+    }
+    else
+    {
+        gItemCatalog[id][eItemIconFile][0] = '\0';
+    }
+    gItemCatalog[id][eItemWorldModel] = (worldModel > 0) ? worldModel : 1279;
+    Inv_SanitizeText(desc, gItemCatalog[id][eItemDesc], 129);
+    gItemCatalog[id][eItemDroppable] = droppable;
+    gItemCatalog[id][eItemStorable] = storable;
+    gItemCatalog[id][eItemHeal] = heal;
+    gItemCatalog[id][eItemArmour] = armour;
+    gItemCatalog[id][eItemHunger] = hunger;
+    gItemCatalog[id][eItemThirst] = thirst;
+    gItemCatalog[id][eItemStressRelief] = stressRelief;
+    return 1;
+}
+
+// Fallback awal sebelum DB terhubung (segera ditimpa oleh Inv_LoadCatalogFromDb)
+stock Inv_InitCatalogDefaults()
+{
+    for (new i = 0; i < INV_MAX_CATALOG; i++)
+    {
+        gItemCatalog[i][eItemExists] = false;
+        gItemCatalog[i][eItemId] = 0;
+    }
+
+    Inv_RegisterCatalogItem(1, "water_bottle",   "Air Mineral",         "consumable", 10,  250, "water.png",          1484,  "Menyegarkan dahaga (+5 HP, +35 Haus, -5 Stres).", true, true,  5.0,  0.0,  0, 35, 5);
+    Inv_RegisterCatalogItem(2, "fried_rice",     "Nasi Goreng",         "consumable", 10,  350, "burger.png",         2768,  "Makanan hangat mengenyangkan (+10 HP, +40 Lapar, -5 Stres).", true, true, 10.0,  0.0, 40,  0, 5);
+    Inv_RegisterCatalogItem(3, "medkit",         "Kotak P3K",           "medical",     5,  600, "medikit.png",        11738, "Memulihkan luka berat (+50 HP).", true, true, 50.0,  0.0,  0,  0, 0);
+    Inv_RegisterCatalogItem(4, "kevlar_vest",    "Rompi Anti Peluru",   "armor",       2, 2500, "armour.png",         1242,  "Menambah pelindung tubuh (+50 Armor).", true, true,  0.0, 50.0,  0,  0, 0);
+    Inv_RegisterCatalogItem(5, "sprunk_can",     "Minuman Soda Sprunk", "consumable", 10,  330, "sprunk.png",         1546,  "Minuman kaleng dingin (+5 HP, +45 Haus, -5 Stres).", true, true,  5.0,  0.0,  0, 45, 5);
+    Inv_RegisterCatalogItem(6, "chicken_burger", "Burger Ayam",         "consumable", 10,  300, "burger_chicken.png", 2703,  "Burger renyah cepat saji (+12 HP, +45 Lapar, -5 Stres).", true, true, 12.0,  0.0, 45,  0, 5);
+    Inv_RegisterCatalogItem(7, "bandage",        "Perban Medis",        "medical",    10,  150, "bandage.png",        11736, "Pertolongan pertama luka ringan (+20 HP).", true, true, 20.0,  0.0,  0,  0, 0);
+    Inv_RegisterCatalogItem(8, "repair_kit",     "Kotak Perkakas",      "tool",        3, 1500, "advancedkit.png",    19921, "Peralatan perbaikan dasar kendaraan.", true, true,  0.0,  0.0,  0,  0, 0);
+}
+
+stock Inv_LoadCatalogFromDb()
+{
+    if (!Db_IsConnected())
+    {
+        print("[INV][CAT] DB belum terhubung; memakai katalog fallback sementara.");
+        return 0;
+    }
+
+    mysql_tquery(
+        gDbHandle,
+        "SELECT id, code, display_name, category, max_stack, weight_gram, icon_file, world_model, description, droppable, storable, heal_amount, armour_amount, hunger_amount, thirst_amount, stress_relief FROM items ORDER BY id ASC",
+        "OnInvCatalogLoaded", ""
+    );
+    return 1;
+}
+
+forward OnInvCatalogLoaded();
+public OnInvCatalogLoaded()
+{
+    new rows = cache_num_rows();
+    if (rows <= 0)
+    {
+        print("[INV][CAT] PERINGATAN: Tabel `items` kosong; mempertahankan katalog default.");
+        return 1;
+    }
+
+    for (new i = 0; i < INV_MAX_CATALOG; i++)
+    {
+        gItemCatalog[i][eItemExists] = false;
+        gItemCatalog[i][eItemId] = 0;
+    }
+
+    new loaded = 0;
+    new code[33], name[49], category[25], iconFile[65], desc[129];
+    for (new r = 0; r < rows; r++)
+    {
+        new id = 0, maxStack = 1, weightGram = 250, worldModel = 1279, droppable = 1, storable = 1;
+        new Float:heal = 0.0, Float:armour = 0.0, Float:hunger = 0.0, Float:thirst = 0.0, Float:stress = 0.0;
+
+        cache_get_value_name_int(r, "id", id);
+        cache_get_value_name(r, "code", code, sizeof(code));
+        cache_get_value_name(r, "display_name", name, sizeof(name));
+        cache_get_value_name(r, "category", category, sizeof(category));
+        cache_get_value_name_int(r, "max_stack", maxStack);
+        cache_get_value_name_int(r, "weight_gram", weightGram);
+        cache_get_value_name(r, "icon_file", iconFile, sizeof(iconFile));
+        cache_get_value_name_int(r, "world_model", worldModel);
+        cache_get_value_name(r, "description", desc, sizeof(desc));
+        cache_get_value_name_int(r, "droppable", droppable);
+        cache_get_value_name_int(r, "storable", storable);
+        cache_get_value_name_float(r, "heal_amount", heal);
+        cache_get_value_name_float(r, "armour_amount", armour);
+        cache_get_value_name_float(r, "hunger_amount", hunger);
+        cache_get_value_name_float(r, "thirst_amount", thirst);
+        cache_get_value_name_float(r, "stress_relief", stress);
+
+        if (Inv_RegisterCatalogItem(
+            id, code, name, category, maxStack, weightGram, iconFile, worldModel, desc,
+            droppable != 0, storable != 0,
+            heal, armour, floatround(hunger), floatround(thirst), floatround(stress)
+        ))
+        {
+            loaded++;
+        }
+    }
+
+    printf("[INV][CAT] Katalog item dimuat dari MariaDB (%d item).", loaded);
+
+    // Setelah katalog siap, muat drop aktif, loker stasioner, dan warung dari DB
+    CallLocalFunction("Drop_InitFromDb", "");
+    CallLocalFunction("Storage_InitFromDb", "");
+    CallLocalFunction("Shop_InitFromDb", "");
+    return 1;
+}
+
+stock Inv_SendCatalogToCef(playerid)
+{
+    if (!gPlayer[playerid][pInvOpen])
+    {
+        return 0;
+    }
+
+    static payload[3072];
+    new entry[320];
+    payload[0] = '\0';
+
+    for (new id = 1; id < INV_MAX_CATALOG; id++)
+    {
+        if (!gItemCatalog[id][eItemExists])
+        {
+            continue;
+        }
+        new bool:isUsable = (gItemCatalog[id][eItemHeal] > 0.0
+            || gItemCatalog[id][eItemArmour] > 0.0
+            || gItemCatalog[id][eItemHunger] > 0
+            || gItemCatalog[id][eItemThirst] > 0
+            || gItemCatalog[id][eItemStressRelief] > 0);
+        format(entry, sizeof(entry), "%s%d~%s~%s~%s~%d~%d~%s~%s~%d~%d~%d",
+            payload[0] == '\0' ? "" : "|",
+            id,
+            gItemCatalog[id][eItemCode],
+            gItemCatalog[id][eItemName],
+            gItemCatalog[id][eItemCategory],
+            gItemCatalog[id][eItemMaxStack],
+            gItemCatalog[id][eItemWeightGram],
+            gItemCatalog[id][eItemIconFile],
+            gItemCatalog[id][eItemDesc],
+            gItemCatalog[id][eItemDroppable] ? 1 : 0,
+            gItemCatalog[id][eItemStorable] ? 1 : 0,
+            isUsable ? 1 : 0
+        );
+        strcat(payload, entry, sizeof(payload));
+    }
+
+    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:catalog", CEF_STR(payload));
+    return 1;
+}

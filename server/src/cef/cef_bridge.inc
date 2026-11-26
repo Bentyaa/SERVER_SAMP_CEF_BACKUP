@@ -3,6 +3,10 @@
 #endif
 #define _SRC_CEF_BRIDGE_INC
 
+forward Shop_Close(playerid);
+forward Storage_CloseForPlayer(playerid);
+forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
+
 stock CefBridge_Init()
 {
     // Referensi: server/include/cef.inc & Wiki Resources-and-http-cef.md
@@ -29,10 +33,16 @@ stock CefBridge_Init()
     CEF_RegisterEvent("hud:resetSettings", "OnCefHudResetSettings");
     CEF_RegisterEvent("hud:closeSettings", "OnCefHudCloseSettings");
 
-    // Inventory (Vanilla Opsi Inv-A)
+    // Inventory & Storage (Irisan 2 / BROWSER_ID_INVENTORY = 1003)
     CEF_RegisterEvent("inv:ui_ready", "OnCefInvUiReady");
     CEF_RegisterEvent("inv:use", "OnCefInvUse", Argument_Integer);
+    CEF_RegisterEvent("inv:move", "OnCefInvMove", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer);
+    CEF_RegisterEvent("inv:req_nearby_players", "OnCefInvReqNearbyPlayers");
+    CEF_RegisterEvent("inv:give", "OnCefInvGive", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:storage_deposit", "OnCefInvStorageDeposit", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:storage_withdraw", "OnCefInvStorageWithdraw", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:close", "OnCefInvClose");
 
     // Credits UI
@@ -48,6 +58,11 @@ stock CefBridge_Init()
     CEF_RegisterEvent("bank:claim_payday", "OnCefBankClaimPayday");
     CEF_RegisterEvent("bank:history", "OnCefBankHistory");
     CEF_RegisterEvent("bank:close", "OnCefBankClose");
+
+    // Warung & Toko CEF (Irisan 2 / BROWSER_ID_SHOP = 1007)
+    CEF_RegisterEvent("shop:ui_ready", "OnCefShopUiReady");
+    CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String);
+    CEF_RegisterEvent("shop:close", "OnCefShopClose");
 
     // Admin Panel /tx (Irisan 2 & 3 / BROWSER_ID_ADMIN = 1008)
     CEF_RegisterEvent("admin:ready", "OnCefAdminReady");
@@ -91,20 +106,37 @@ public CefBridge_SyncEscapeCapture(playerid)
     new bool:anyModalOpen = (gPlayer[playerid][pAdminPanelOpen]
         || gPlayer[playerid][pTicketOpen]
         || gPlayer[playerid][pBankOpen]
+        || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
         || gPlayer[playerid][pCreditsOpen]
         || gPlayer[playerid][pHudSettingsOpen]);
+
+    new bool:hotbarActive = (gPlayer[playerid][pLoggedIn]
+        && gPlayer[playerid][pHudOpen]
+        && !anyModalOpen
+        && !gPlayer[playerid][pLoadingOpen]
+        && !gPlayer[playerid][pLoginOpen]
+        && !gPlayer[playerid][pCharSelectOpen]);
 
     if (anyModalOpen)
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
         CEF_EnableKey(playerid, 0x1B, true);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
+        CEF_SetKeyCapture(playerid, true);
+    }
+    else if (hotbarActive)
+    {
+        CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
+        CEF_EnableKey(playerid, 0x1B, false);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true);
         CEF_SetKeyCapture(playerid, true);
     }
     else
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
         CEF_SetKeyCapture(playerid, false);
     }
     return 1;
@@ -258,6 +290,7 @@ stock CefBridge_OpenHud(playerid)
     CEF_SetBrowserAudioMode(playerid, BROWSER_ID_HUD, AUDIO_MODE_UI);
     gPlayer[playerid][pHudOpen] = true;
     gPlayer[playerid][pHudSettingsOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -427,7 +460,7 @@ public CefBridge_CloseTicket(playerid)
 
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
-    #pragma unused scancode, modifiers
+    #pragma unused scancode
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
     {
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -445,8 +478,14 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             Bank_Close(playerid);
             return 1;
         }
+        if (gPlayer[playerid][pShopOpen])
+        {
+            Shop_Close(playerid);
+            return 1;
+        }
         if (gPlayer[playerid][pInvOpen])
         {
+            Storage_CloseForPlayer(playerid);
             CefBridge_CloseInventory(playerid);
             return 1;
         }
@@ -464,6 +503,56 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             return 1;
         }
     }
+    else if (key >= 0x31 && key <= 0x35 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0)
+        {
+            return 1;
+        }
+        if (CEF_IsChatInputOpen(playerid))
+        {
+            return 1;
+        }
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pBankOpen]
+            || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCreditsOpen]
+            || gPlayer[playerid][pHudSettingsOpen])
+        {
+            return 1;
+        }
+        Inv_UseSlot(playerid, key - 0x31, true);
+        return 1;
+    }
+    return 1;
+}
+
+stock CefBridge_OpenShop(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pShopOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_SHOP, CEF_URL_SHOP, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_SHOP, 60);
+    gPlayer[playerid][pShopOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_CloseShop(playerid)
+{
+    if (!gPlayer[playerid][pShopOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_SHOP, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_SHOP);
+    gPlayer[playerid][pShopOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 

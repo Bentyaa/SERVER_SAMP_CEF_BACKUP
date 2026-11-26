@@ -23,6 +23,12 @@
 #include "admin/admin_core.inc"
 #include "admin/admin_spectate.inc"
 #include "player/needs_system.inc"
+#include "inventory/inv_config.inc"
+#include "inventory/inv_catalog.inc"
+#include "inventory/inv_core.inc"
+#include "inventory/drop_system.inc"
+#include "inventory/storage_system.inc"
+#include "inventory/shop_system.inc"
 #include "inventory/inventory_system.inc"
 #include "character/char_system.inc"
 #include "auth/auth_system.inc"
@@ -69,16 +75,18 @@ public OnGameModeInit()
     gAdminServerStartTick = GetTickCount();
     Db_Init();
     Econ_DbInit();
+    Econ_RunShopGrantBuilderTests();
     CefBridge_Init();
     Admin_LoadRanksFromDb();
     Atm_LoadFromDb();
+    Inv_LoadCatalogFromDb();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
     gModTimer = SetTimer("OnAdminModSecondTick", 1000, true);
 
-    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi Irisan 1 aktif).");
+    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi Irisan 1 + Inventory Irisan 2 aktif).");
     return 1;
 }
 
@@ -99,6 +107,9 @@ public OnGameModeExit()
     }
 
     Atm_DestroyAll();
+    Drop_DestroyAll();
+    Storage_DestroyAll();
+    Shop_DestroyAll();
     Econ_DbClose();
     Db_Close();
     return 1;
@@ -137,6 +148,8 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseCharSelect(playerid);
     CefBridge_CloseCredits(playerid);
     Bank_Close(playerid);
+    Shop_Close(playerid);
+    Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseAdmin(playerid);
     CefBridge_CloseHud(playerid);
@@ -322,9 +335,13 @@ public OnHudTick()
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new i = gConnectedPlayers[idx];
-        if (IsPlayerConnected(i) && gPlayer[i][pLoggedIn] && gPlayer[i][pHudOpen])
+        if (IsPlayerConnected(i) && gPlayer[i][pLoggedIn])
         {
-            Hud_SyncPlayer(i, false);
+            Inv_CheckPlayerProximity(i);
+            if (gPlayer[i][pHudOpen])
+            {
+                Hud_SyncPlayer(i, false);
+            }
         }
     }
     Admin_SpectateTick();

@@ -120,7 +120,12 @@ stock TicketPanel_Open(playerid, const defaultKind[] = "report")
     // Tutup modal lain yang bersaing fokus kursor
     if (gPlayer[playerid][pAdminPanelOpen]) AdminPanel_ForceClose(playerid, "Membuka Panel Tiket.");
     if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
-    if (gPlayer[playerid][pInvOpen]) CefBridge_CloseInventory(playerid);
+    if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+    if (gPlayer[playerid][pInvOpen])
+    {
+        Storage_CloseForPlayer(playerid);
+        CefBridge_CloseInventory(playerid);
+    }
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
 
     return CefBridge_OpenTicket(playerid);

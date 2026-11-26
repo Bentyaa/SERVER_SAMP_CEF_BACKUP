@@ -36,9 +36,15 @@ public Bank_Open(playerid)
         return 0;
     }
 
-    if (gPlayer[playerid][pInvOpen]) CefBridge_CloseInventory(playerid);
+    if (gPlayer[playerid][pInvOpen])
+    {
+        Storage_CloseForPlayer(playerid);
+        CefBridge_CloseInventory(playerid);
+    }
+    if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
     if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+    if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
 
     Econ_ClearTransferToken(playerid);
     if (CefBridge_OpenBank(playerid))

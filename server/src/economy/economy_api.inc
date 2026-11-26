@@ -454,6 +454,309 @@ public OnEconAdminAdjustDone(adminid, adminSeq, targetid, targetSeq, targetCharI
     return 1;
 }
 
+// =========================================================================
+// API 1-Transaksi Atomik Pembelian Warung (Econ_ChargeWithGrant, RS = 24)
+//   - Satu-satunya jalur legal pemotongan uang + pengurangan stok + pemberian
+//     item + ledger bank_transactions + audit_logs dalam 1 transaksi InnoDB.
+//   - TIDAK pernah menerima fragmen SQL mentah; hanya enum whitelist + integer.
+// =========================================================================
+stock bool:Econ_BuildShopGrantQuery(
+    MySQL:handle,
+    dest[],
+    destLen,
+    charId,
+    userId,
+    E_ECON_WALLET:wallet,
+    expectedUnitPrice,
+    const cleanType[],
+    const cleanCounter[],
+    const cleanReason[],
+    const summary[],
+    E_ECON_GRANT_KIND:grantKind,
+    shopId,
+    shopItemId,
+    expectedItemId,
+    qty,
+    dstSlot,
+    maxInvWeightGram
+)
+{
+    dest[0] = '\0';
+
+    // 1. Whitelist ketat enum grant (menolak segala nilai di luar whitelist)
+    switch (grantKind)
+    {
+        case ECON_GRANT_SHOP_ITEM: { }
+        default: return false;
+    }
+
+    // 2. Whitelist wallet & validasi seluruh batas integer sebelum format SQL
+    if (wallet != ECON_WALLET_CASH && wallet != ECON_WALLET_BANK)
+    {
+        return false;
+    }
+    if (charId <= 0 || shopId <= 0 || shopItemId <= 0 || expectedItemId <= 0)
+    {
+        return false;
+    }
+    if (qty < 1 || qty > ECON_SHOP_MAX_QTY)
+    {
+        return false;
+    }
+    if (expectedUnitPrice < 1 || expectedUnitPrice > (ECON_MAX_TX_AMOUNT / qty))
+    {
+        return false;
+    }
+    if (dstSlot < 0 || dstSlot >= MAX_INVENTORY_SLOTS)
+    {
+        return false;
+    }
+    if (maxInvWeightGram < 100 || maxInvWeightGram > 1000000)
+    {
+        return false;
+    }
+    if (handle == MYSQL_INVALID_HANDLE || destLen < 256)
+    {
+        return false;
+    }
+
+    if (wallet == ECON_WALLET_CASH)
+    {
+        mysql_format(handle, dest, destLen,
+            "ROLLBACK;START TRANSACTION;" \
+            "SET @cur_bal=NULL,@s_item=NULL,@unit_price=0,@cur_stock=-2,@item_weight=0,@max_stack=0,@cur_weight=0,@dst_item=NULL,@dst_qty=0,@total_price=0,@can_buy=0,@money_ok=0,@stock_ok=0,@ins_ok=0,@upd_ok=0,@new_stock=-1,@ok=0,@reason=0;" \
+            "SELECT si.item_id,si.price,si.stock,i.weight_gram,i.max_stack INTO @s_item,@unit_price,@cur_stock,@item_weight,@max_stack FROM shop_items si JOIN items i ON i.id=si.item_id WHERE si.id=%d AND si.shop_id=%d FOR UPDATE;" \
+            "SELECT cash INTO @cur_bal FROM characters WHERE id=%d FOR UPDATE;" \
+            "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
+            "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
+            "SET @total_price=IF(@unit_price>0,@unit_price*%d,0);" \
+            "SET @can_buy=IF(@s_item IS NOT NULL AND @s_item=%d AND @unit_price=%d AND @total_price>0 AND @total_price<=%d AND (@cur_stock=-1 OR @cur_stock>=%d) AND @cur_bal IS NOT NULL AND @cur_bal>=@total_price AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+            "SET @reason=IF(@can_buy=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @unit_price<>%d,1,IF(@cur_stock<>-1 AND @cur_stock<%d,2,IF(@cur_bal IS NULL OR @cur_bal<@total_price,3,4))));" \
+            "UPDATE characters SET cash=cash-@total_price WHERE id=%d AND cash>=@total_price AND @total_price>0 AND @can_buy=1;" \
+            "SET @money_ok=ROW_COUNT();" \
+            "UPDATE shop_items SET stock=stock-%d WHERE id=%d AND shop_id=%d AND item_id=@s_item AND stock>=%d AND @money_ok=1;" \
+            "SET @stock_ok=IF(@money_ok=1 AND (@cur_stock=-1 OR ROW_COUNT()=1),1,0);" \
+            "SET @new_stock=IF(@cur_stock=-1,-1,IF(@stock_ok=1,@cur_stock-%d,@cur_stock));" \
+            "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @money_ok=1 AND @stock_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,32767);" \
+            "SET @ins_ok=ROW_COUNT();" \
+            "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @money_ok=1 AND @stock_ok=1 AND @ins_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+            "SET @upd_ok=ROW_COUNT();" \
+            "SET @ok=IF(@money_ok=1 AND @stock_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
+            "INSERT INTO bank_transactions (tx_type,wallet,owner_char_id,from_char_id,to_char_id,amount,fee,balance_after,counterparty_name,note) SELECT '%e','cash',id,id,NULL,@total_price,0,cash,'%e','%e' FROM characters WHERE id=%d AND @ok=1;" \
+            "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'economy','%e',NULLIF(%d,0),id,NULL,NULL,'%e' FROM characters WHERE id=%d AND @ok=1;" \
+            "COMMIT;" \
+            "SELECT @ok AS ok,@reason AS reason,cash,bank,payday_accrued,@new_stock AS new_stock FROM characters WHERE id=%d;",
+            shopItemId, shopId, charId, charId, charId, dstSlot, qty,
+            expectedItemId, expectedUnitPrice, ECON_MAX_TX_AMOUNT, qty, qty, maxInvWeightGram, qty, qty,
+            expectedItemId, expectedUnitPrice, qty,
+            charId, qty, shopItemId, shopId, qty, qty,
+            charId, dstSlot, qty, qty,
+            qty, charId, dstSlot, qty,
+            cleanType, cleanCounter, cleanReason, charId,
+            cleanType, userId, summary, charId,
+            charId
+        );
+    }
+    else
+    {
+        mysql_format(handle, dest, destLen,
+            "ROLLBACK;START TRANSACTION;" \
+            "SET @cur_bal=NULL,@s_item=NULL,@unit_price=0,@cur_stock=-2,@item_weight=0,@max_stack=0,@cur_weight=0,@dst_item=NULL,@dst_qty=0,@total_price=0,@can_buy=0,@money_ok=0,@stock_ok=0,@ins_ok=0,@upd_ok=0,@new_stock=-1,@ok=0,@reason=0;" \
+            "SELECT si.item_id,si.price,si.stock,i.weight_gram,i.max_stack INTO @s_item,@unit_price,@cur_stock,@item_weight,@max_stack FROM shop_items si JOIN items i ON i.id=si.item_id WHERE si.id=%d AND si.shop_id=%d FOR UPDATE;" \
+            "SELECT bank INTO @cur_bal FROM characters WHERE id=%d FOR UPDATE;" \
+            "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
+            "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
+            "SET @total_price=IF(@unit_price>0,@unit_price*%d,0);" \
+            "SET @can_buy=IF(@s_item IS NOT NULL AND @s_item=%d AND @unit_price=%d AND @total_price>0 AND @total_price<=%d AND (@cur_stock=-1 OR @cur_stock>=%d) AND @cur_bal IS NOT NULL AND @cur_bal>=@total_price AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+            "SET @reason=IF(@can_buy=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @unit_price<>%d,1,IF(@cur_stock<>-1 AND @cur_stock<%d,2,IF(@cur_bal IS NULL OR @cur_bal<@total_price,3,4))));" \
+            "UPDATE characters SET bank=bank-@total_price WHERE id=%d AND bank>=@total_price AND @total_price>0 AND @can_buy=1;" \
+            "SET @money_ok=ROW_COUNT();" \
+            "UPDATE shop_items SET stock=stock-%d WHERE id=%d AND shop_id=%d AND item_id=@s_item AND stock>=%d AND @money_ok=1;" \
+            "SET @stock_ok=IF(@money_ok=1 AND (@cur_stock=-1 OR ROW_COUNT()=1),1,0);" \
+            "SET @new_stock=IF(@cur_stock=-1,-1,IF(@stock_ok=1,@cur_stock-%d,@cur_stock));" \
+            "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @money_ok=1 AND @stock_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,32767);" \
+            "SET @ins_ok=ROW_COUNT();" \
+            "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @money_ok=1 AND @stock_ok=1 AND @ins_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+            "SET @upd_ok=ROW_COUNT();" \
+            "SET @ok=IF(@money_ok=1 AND @stock_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
+            "INSERT INTO bank_transactions (tx_type,wallet,owner_char_id,from_char_id,to_char_id,amount,fee,balance_after,counterparty_name,note) SELECT '%e','bank',id,id,NULL,@total_price,0,bank,'%e','%e' FROM characters WHERE id=%d AND @ok=1;" \
+            "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'economy','%e',NULLIF(%d,0),id,NULL,NULL,'%e' FROM characters WHERE id=%d AND @ok=1;" \
+            "COMMIT;" \
+            "SELECT @ok AS ok,@reason AS reason,cash,bank,payday_accrued,@new_stock AS new_stock FROM characters WHERE id=%d;",
+            shopItemId, shopId, charId, charId, charId, dstSlot, qty,
+            expectedItemId, expectedUnitPrice, ECON_MAX_TX_AMOUNT, qty, qty, maxInvWeightGram, qty, qty,
+            expectedItemId, expectedUnitPrice, qty,
+            charId, qty, shopItemId, shopId, qty, qty,
+            charId, dstSlot, qty, qty,
+            qty, charId, dstSlot, qty,
+            cleanType, cleanCounter, cleanReason, charId,
+            cleanType, userId, summary, charId,
+            charId
+        );
+    }
+    return true;
+}
+
+stock bool:Econ_ChargeWithGrant(
+    playerid,
+    E_ECON_WALLET:wallet,
+    expectedUnitPrice,
+    const txType[],
+    const counterparty[],
+    const reason[],
+    E_ECON_GRANT_KIND:grantKind,
+    shopId,
+    shopItemId,
+    expectedItemId,
+    qty,
+    dstSlot,
+    maxInvWeightGram,
+    const onDoneCb[] = "",
+    extraArg = 0
+)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
+    {
+        return false;
+    }
+    new charId = gPlayer[playerid][pCharId];
+    new userId = gPlayer[playerid][pUserId];
+
+    if (!Econ_DbIsConnected() || gEconPlayer[playerid][epTxBusy])
+    {
+        return false;
+    }
+    if (qty < 1 || qty > ECON_SHOP_MAX_QTY || expectedUnitPrice < 1 || expectedUnitPrice > (ECON_MAX_TX_AMOUNT / qty))
+    {
+        return false;
+    }
+
+    new totalPrice = expectedUnitPrice * qty;
+    if (wallet == ECON_WALLET_CASH && gPlayer[playerid][pCash] < totalPrice)
+    {
+        return false;
+    }
+    if (wallet == ECON_WALLET_BANK && gPlayer[playerid][pBank] < totalPrice)
+    {
+        return false;
+    }
+
+    new cleanType[25], cleanCounter[33], cleanReason[ECON_MAX_NOTE_LEN + 1], summary[160];
+    Econ_SanitizeText(txType, cleanType, sizeof(cleanType));
+    Econ_SanitizeText(counterparty, cleanCounter, sizeof(cleanCounter));
+    Econ_SanitizeText(reason, cleanReason, sizeof(cleanReason));
+    if (cleanType[0] == '\0') format(cleanType, sizeof(cleanType), "shop_buy");
+    if (cleanCounter[0] == '\0') format(cleanCounter, sizeof(cleanCounter), "Warung Kota");
+    format(summary, sizeof(summary), "Beli warung #%d item #%d x%d (%s $%d) -> slot %d",
+        shopId, expectedItemId, qty, wallet == ECON_WALLET_CASH ? "cash" : "bank", totalPrice, dstSlot);
+
+    // Buffer query wajib static agar tidak membebani stack lokal Pawn
+    static query[4096];
+    if (!Econ_BuildShopGrantQuery(
+        gEconDbHandle, query, sizeof(query),
+        charId, userId, wallet, expectedUnitPrice,
+        cleanType, cleanCounter, cleanReason, summary,
+        grantKind, shopId, shopItemId, expectedItemId, qty, dstSlot, maxInvWeightGram
+    ))
+    {
+        return false;
+    }
+
+    new seq = gEconPlayer[playerid][epSessionSeq];
+    gEconPlayer[playerid][epTxBusy] = true;
+    new enqueueTick = Econ_TxTrackStart();
+
+    mysql_tquery(gEconDbHandle, query, "OnEconChargeWithGrantDone", "iiiiis",
+        charId, playerid, seq, enqueueTick, extraArg, onDoneCb);
+    return true;
+}
+
+forward OnEconChargeWithGrantDone(charId, origPlayerId, seq, enqueueTick, extraArg, const onDoneCb[]);
+public OnEconChargeWithGrantDone(charId, origPlayerId, seq, enqueueTick, extraArg, const onDoneCb[])
+{
+    Econ_TxTrackEnd("OnEconChargeWithGrantDone", enqueueTick);
+    new resolvedPid = Econ_FindOnlineByCharId(charId);
+
+    if (!Econ_AssertResultSet("OnEconChargeWithGrantDone", ECON_RS_CHARGE_SHOP_ITEM))
+    {
+        Econ_IssueRollback(origPlayerId, seq, ECON_ACT_SHOP_BUY, "Pembelian dibatalkan karena kesalahan database.");
+        if (onDoneCb[0] != '\0')
+        {
+            CallLocalFunction(onDoneCb, "iiiiii", charId, resolvedPid, 0, 99, -1, extraArg);
+        }
+        return 1;
+    }
+
+    new ok = 0, reasonCode = 0, cash = 0, bank = 0, paydayAcc = 0, newStock = -1;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "reason", reasonCode);
+    cache_get_value_name_int(0, "cash", cash);
+    cache_get_value_name_int(0, "bank", bank);
+    cache_get_value_name_int(0, "payday_accrued", paydayAcc);
+    cache_get_value_name_int(0, "new_stock", newStock);
+
+    if (origPlayerId != INVALID_PLAYER_ID && IsPlayerConnected(origPlayerId) && gEconPlayer[origPlayerId][epSessionSeq] == seq)
+    {
+        gEconPlayer[origPlayerId][epTxBusy] = false;
+    }
+
+    if (resolvedPid != INVALID_PLAYER_ID)
+    {
+        gEconPlayer[resolvedPid][epTxBusy] = false;
+        Econ_SyncPlayerMoney(resolvedPid, cash, bank, paydayAcc);
+    }
+
+    if (onDoneCb[0] != '\0')
+    {
+        CallLocalFunction(onDoneCb, "iiiiii", charId, resolvedPid, (ok == 1) ? 1 : 0, reasonCode, newStock, extraArg);
+    }
+    return 1;
+}
+
+// =========================================================================
+// Self-Test Unit C.4 untuk Econ_BuildShopGrantQuery (dijalankan read-only saat startup)
+// =========================================================================
+stock bool:Econ_RunShopGrantBuilderTests()
+{
+    static buf[4096];
+    new passed = 0, failed = 0;
+
+    // 1. Nilai enum di luar whitelist HARUS ditolak (0, -1, 2, 999)
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", E_ECON_GRANT_KIND:0, 1, 1, 1, 1, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", E_ECON_GRANT_KIND:-1, 1, 1, 1, 1, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", E_ECON_GRANT_KIND:2, 1, 1, 1, 1, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", E_ECON_GRANT_KIND:999, 1, 1, 1, 1, 0, 20000)) passed++; else failed++;
+
+    // 2. Kuantitas 0, negatif, dan di atas batas (>20) HARUS ditolak
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 0, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, -5, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, ECON_SHOP_MAX_QTY + 1, 0, 20000)) passed++; else failed++;
+
+    // 3. Wallet invalid, harga 0/overflow, dan slot di luar 0..19 HARUS ditolak
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, E_ECON_WALLET:99, 25, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 1, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 0, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 1, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 30000000, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 2, 0, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 1, -1, 20000)) passed++; else failed++;
+    if (!Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "W", "r", "s", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 1, MAX_INVENTORY_SLOTS, 20000)) passed++; else failed++;
+
+    // 4. Jalur valid CASH & BANK harus diterima dan bebas %s / ON DUPLICATE KEY UPDATE
+    if (gEconDbHandle != MYSQL_INVALID_HANDLE)
+    {
+        new bool:okCash = Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_CASH, 25, "shop_buy", "Warung", "Air", "sum", ECON_GRANT_SHOP_ITEM, 1, 1, 1, 2, 0, 20000);
+        if (okCash && strfind(buf, "%s", true) == -1 && strfind(buf, "ON DUPLICATE KEY", true) == -1) passed++; else failed++;
+
+        new bool:okBank = Econ_BuildShopGrantQuery(gEconDbHandle, buf, sizeof(buf), 1, 1, ECON_WALLET_BANK, 250, "shop_buy", "Apotek", "P3K", "sum", ECON_GRANT_SHOP_ITEM, 3, 12, 3, 1, 5, 20000);
+        if (okBank && strfind(buf, "%s", true) == -1 && strfind(buf, "ON DUPLICATE KEY", true) == -1) passed++; else failed++;
+    }
+
+    printf("[ECON][TEST] Econ_BuildShopGrantQuery C.4 self-test: %s (%d lulus, %d gagal).",
+        (failed == 0) ? "LULUS" : "GAGAL", passed, failed);
+    return (failed == 0);
+}
+
+// =========================================================================
+// API Admin Atomik Set Saldo Bank (/setbankmoney Lv 5 — ECON_RS_ADMIN_ADJUST)
+// =========================================================================
 stock bool:Econ_AdminSetBank(adminid, targetid, newBank, const reason[] = "Admin /setbankmoney")
 {
     if (!IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)

@@ -141,16 +141,15 @@ CMD:ahelp(playerid, const params[])
         Hud_Notify(playerid, "error", "Admin", "Anda tidak memiliki akses admin.", 4000);
         return 1;
     }
-
     new rankName[33], hdr[128];
     Admin_GetRankName(Admin_GetLevel(playerid), rankName, sizeof(rankName));
     format(hdr, sizeof(hdr), "=== Daftar Perintah Admin (%s — Level %d) ===", rankName, Admin_GetLevel(playerid));
     SendClientMessage(playerid, COLOR_ADMIN, hdr);
     SendClientMessage(playerid, COLOR_INFO, "[Publik Lv 0] /admins, /id, /report, /ask, /tiket (/myticket)");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 1+ Helper] /tx (/ap, /admin), /ahelp, /aduty, /a, /dm (/apm), /spec, /freeze, /unfreeze, /warn, /awarn, /mute, /unmute, /ajail, /kick, /goto, /gotols, /gotosf, /gethere, /revive, /ntag, /reports, /asks, /ar, /ans, /fixes, /near, /slap");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (<=24 jam), /unban (sendiri), /unwarn, /owarn, /jail, /unjail, /ojail, /gotoco, /sendto, /sendtoplayer, /afix, /dveh, /ann, /annp, /togooc, /checkakun, /ostats, /sethp, /setneeds, /setint, /setvw, /setarmour (/setam), /setskin, /beriitem, /gotoatm");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban & /oban (<=14 hari), /unban (semua), /noclip, /ahide, /stafflist, /changegender, /clearreports, /clearask, /settime, /setweather, /clearallchat");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /healall, /setlevel, /setcharslot, /achangename, /schedulemt (/smt), /addatm, /delatm, /paydaynow");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+ Moderator] /ban (<=24 jam), /unban (sendiri), /unwarn, /owarn, /jail, /unjail, /ojail, /gotoco, /sendto, /sendtoplayer, /afix, /dveh, /ann, /annp, /togooc, /checkakun, /ostats, /sethp, /setneeds, /setint, /setvw, /setarmour (/setam), /setskin, /beriitem, /gotoatm, /gotoshop, /gotostorage");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+ Senior Admin] /ban & /oban (<=14 hari), /unban (semua), /noclip, /ahide, /stafflist, /changegender, /clearreports, /clearask, /settime, /setweather, /clearallchat, /clearinv");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+ Head Admin] /ban & /oban (Permanen), /banip, /unbanip, /clearwarn, /healall, /setlevel, /setcharslot, /achangename, /schedulemt (/smt), /addatm, /delatm, /paydaynow, /addshop, /delshop, /addstorage, /delstorage, /txstats");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 5 Owner (users.role=5)] /setmoney, /givemoney, /setbankmoney (/setbmoney), /makeadmin, /aresign (/makeadminoff), /getip, /aka, /akaip");
     return 1;
 }
