@@ -113,7 +113,7 @@ SERVER_SAMP_CEF/
 - **Sudah diverifikasi otomatis:**
   - Backend Rust Tauri v2 (`config.rs`, `gta.rs`, `query.rs`, `news.rs`, `main.rs`) + frontend Vanilla HTML/CSS/JS (0 paket `npm`, 9 direct crates di `Cargo.toml`, `Cargo.lock` tersimpan).
   - `cargo test` lolos pada validasi nickname dan parser protokol SA-MP UDP Query (`'i'`).
-  - `cargo build` menghasilkan executable Windows `launcher/src-tauri/target/debug/nusantara-rp-launcher.exe`.
+  - `cargo build` menghasilkan executable Windows `launcher/src-tauri/target/debug/kota-impian-rp-launcher.exe`.
   - *Catatan teknis build:* `launcher/scripts/build.ps1` otomatis memprioritaskan MinGW-w64 WinLibs di `PATH` agar tidak bentrok dengan LLVM-MinGW UCRT pada target default `x86_64-pc-windows-gnu`.
 - **Perlu tes manual Anda:** Membuka GUI launcher, uji pilih/deteksi folder GTA:SA, query status server lokal saat on/off, dan tombol **MAIN SEKARANG** (Metode A via `samp.exe`).
 
