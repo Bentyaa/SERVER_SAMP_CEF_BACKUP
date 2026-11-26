@@ -30,6 +30,7 @@ enum E_PLAYER_DATA
     bool:pInvOpen,
     bool:pCreditsOpen,
     bool:pBankOpen,
+    bool:pShopOpen,
     pGender,
     pBirthdate[16],
     pOrigin[48],
@@ -186,6 +187,7 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pInvOpen] = false;
     gPlayer[playerid][pCreditsOpen] = false;
     gPlayer[playerid][pBankOpen] = false;
+    gPlayer[playerid][pShopOpen] = false;
 
     Player_ResetCharacterState(playerid);
 }

@@ -300,7 +300,7 @@ public OnCharSelectedLoaded(playerid)
     new welcome[128];
     format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s!", rpName);
     SendClientMessage(playerid, COLOR_SUCCESS, welcome);
-    SendClientMessage(playerid, COLOR_INFO, "Perintah dasar: /tas, /atm, /payday, /stats, /me, /do, /b, /o, /pm, /gantikarakter, /hudsettings.");
+    SendClientMessage(playerid, COLOR_INFO, "Perintah dasar: /tas, /ambil, /loker, /warung, /atm, /payday, /stats, /me, /do, /gantikarakter.");
     return 1;
 }
 
@@ -480,9 +480,9 @@ CMD:gantikarakter(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Tidak dapat ganti karakter saat sedang pingsan.");
         return 1;
     }
-    if (gEconPlayer[playerid][epTxBusy])
+    if (Inv_IsTxBusy(playerid))
     {
-        SendClientMessage(playerid, COLOR_WARNING, "Tunggu transaksi keuangan Anda selesai sebelum ganti karakter.");
+        SendClientMessage(playerid, COLOR_WARNING, "Tunggu transaksi item atau keuangan Anda selesai sebelum ganti karakter.");
         return 1;
     }
     if (!Db_IsConnected())
@@ -493,6 +493,8 @@ CMD:gantikarakter(playerid, const params[])
 
     Player_Save(playerid);
     Bank_Close(playerid);
+    Shop_Close(playerid);
+    Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseCredits(playerid);
     CefBridge_CloseHud(playerid);

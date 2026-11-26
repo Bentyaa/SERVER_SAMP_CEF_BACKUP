@@ -37,11 +37,11 @@ CMD:ahelp(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda tidak memiliki akses admin.");
         return 1;
     }
-    SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Perintah Admin (M1 + Ekonomi) ===");
+    SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Perintah Admin (M1 + Ekonomi + Inventory) ===");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 1+] /kick, /goto, /gethere, /revive");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+] /ban, /sethp, /setneeds, /beriitem, /gotoatm");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+] /setmoney, /givemoney");
-    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+] /addatm, /delatm, /paydaynow");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 2+] /ban, /sethp, /setneeds, /beriitem, /gotoatm, /gotoshop, /gotostorage");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 3+] /setmoney, /givemoney, /clearinv");
+    SendClientMessage(playerid, COLOR_INFO, "[Lv 4+] /addatm, /delatm, /paydaynow, /addshop, /delshop, /addstorage, /delstorage, /txstats");
     SendClientMessage(playerid, COLOR_INFO, "[Lv 5 / RCON] /makeadmin");
     return 1;
 }

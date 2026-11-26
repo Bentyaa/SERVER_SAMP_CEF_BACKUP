@@ -29,10 +29,14 @@ stock CefBridge_Init()
     CEF_RegisterEvent("hud:resetSettings", "OnCefHudResetSettings");
     CEF_RegisterEvent("hud:closeSettings", "OnCefHudCloseSettings");
 
-    // Inventory (Vanilla Opsi Inv-A)
+    // Inventory & Storage (Irisan 2 / BROWSER_ID_INVENTORY = 1003)
     CEF_RegisterEvent("inv:ui_ready", "OnCefInvUiReady");
     CEF_RegisterEvent("inv:use", "OnCefInvUse", Argument_Integer);
+    CEF_RegisterEvent("inv:move", "OnCefInvMove", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer);
+    CEF_RegisterEvent("inv:storage_deposit", "OnCefInvStorageDeposit", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:storage_withdraw", "OnCefInvStorageWithdraw", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:close", "OnCefInvClose");
 
     // Credits UI
@@ -48,6 +52,11 @@ stock CefBridge_Init()
     CEF_RegisterEvent("bank:claim_payday", "OnCefBankClaimPayday");
     CEF_RegisterEvent("bank:history", "OnCefBankHistory");
     CEF_RegisterEvent("bank:close", "OnCefBankClose");
+
+    // Warung & Toko CEF (Irisan 2 / BROWSER_ID_SHOP = 1007)
+    CEF_RegisterEvent("shop:ui_ready", "OnCefShopUiReady");
+    CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String);
+    CEF_RegisterEvent("shop:close", "OnCefShopClose");
 
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
@@ -292,6 +301,34 @@ public CefBridge_CloseBank(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_BANK, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_BANK);
     gPlayer[playerid][pBankOpen] = false;
+    return 1;
+}
+
+stock CefBridge_OpenShop(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pShopOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_SHOP, CEF_URL_SHOP, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_SHOP, 60);
+    gPlayer[playerid][pShopOpen] = true;
+    return 1;
+}
+
+stock CefBridge_CloseShop(playerid)
+{
+    if (!gPlayer[playerid][pShopOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_SHOP, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_SHOP);
+    gPlayer[playerid][pShopOpen] = false;
     return 1;
 }
 

@@ -16,6 +16,7 @@
 #define CEF_URL_INVENTORY           "http://cef/rp_ui/pages/inventory/index.html"
 #define CEF_URL_CREDITS             "http://cef/rp_ui/pages/credits/index.html"
 #define CEF_URL_BANK                "http://cef/rp_ui/pages/bank/index.html"
+#define CEF_URL_SHOP                "http://cef/rp_ui/pages/shop/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -24,6 +25,7 @@
 #define BROWSER_ID_CREDITS          1004
 #define BROWSER_ID_CHARSELECT       1005
 #define BROWSER_ID_BANK             1006
+#define BROWSER_ID_SHOP             1007
 
 #define LOADING_SCREEN_DURATION_MS  3500
 #define MAX_CHARS_PER_ACCOUNT       3
@@ -39,7 +41,7 @@
 #define DEFAULT_START_BANK          25000
 
 #define MAX_INVENTORY_SLOTS         20
-#define MAX_ITEM_CATALOG            16
+#define MAX_ITEM_CATALOG            64
 
 #define COLOR_INFO                  0x38BDF8FF
 #define COLOR_SUCCESS               0x22C55EFF

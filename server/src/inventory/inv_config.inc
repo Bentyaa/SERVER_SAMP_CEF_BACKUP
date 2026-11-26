@@ -1,0 +1,154 @@
+#if defined _SRC_INVENTORY_CONFIG_INC
+    #endinput
+#endif
+#define _SRC_INVENTORY_CONFIG_INC
+
+// Konfigurasi, konstanta result set (terverifikasi runtime MariaDB 10.4.32 + R41-4),
+// state transaksi per-pemain, dan helper rollback/recovery inventory.
+
+#define INV_MAX_SLOTS               MAX_INVENTORY_SLOTS
+#define INV_MAX_WEIGHT_GRAM         20000
+#define INV_MAX_SLOT_QTY            32767
+#define INV_MAX_CATALOG             MAX_ITEM_CATALOG
+#define INV_INTERACT_RANGE          2.5
+
+#define INV_DROP_EXPIRE_MIN         30
+#define INV_MAX_DROPS_PER_CHAR      10
+#define INV_MAX_DROPPED             256
+#define INV_DROP_CLEANUP_MS         60000
+
+#define INV_MAX_STORAGES            128
+#define INV_STORAGE_MAX_SLOTS       30
+#define INV_MAX_SHOPS               64
+#define INV_MAX_SHOP_ITEMS          256
+#define INV_SHOP_MAX_QTY_PER_BUY    ECON_SHOP_MAX_QTY
+
+#define INV_MOVE_COOLDOWN_MS        300
+#define INV_DROP_COOLDOWN_MS        800
+#define INV_STORAGE_COOLDOWN_MS     500
+#define INV_SHOP_COOLDOWN_MS        1200
+
+// Konstanta jumlah result set per template SQL (SELECT di indeks INV_RS_* - 1)
+#define INV_RS_USE                  12
+#define INV_RS_CLEAR                9
+#define INV_RS_MOVE                 20
+#define INV_RS_DROP                 20
+#define INV_RS_PICKUP               19
+#define INV_RS_STORAGE_DEPOSIT      23
+#define INV_RS_STORAGE_WITHDRAW     23
+#define INV_RS_ADMIN_GRANT          17
+
+enum E_INV_PLAYER
+{
+    invSessionSeq,
+    bool:invTxBusy,
+    invLastMoveTick,
+    invLastDropTick,
+    invLastStorageTick,
+    invLastShopTick,
+    invOpenStorageId,
+    bool:invOpenStorageIsPersonal,
+    invOpenStorageAnchorIdx,
+    invOpenShopIdx
+};
+
+new gInvPlayer[MAX_PLAYERS][E_INV_PLAYER];
+
+// Forward declarations untuk integrasi lintas-modul inventory/storage/shop/CEF
+forward Inv_OnEconDbErrorRecovery();
+forward Inv_LoadFromDb(playerid);
+forward Inv_SendFeedback(playerid, bool:ok, const message[]);
+forward Drop_SendNearbyToCef(playerid);
+forward Storage_BroadcastRefresh(storageId);
+forward Shop_SendState(playerid);
+forward Shop_Close(playerid);
+
+stock bool:Inv_IsTxBusy(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return false;
+    }
+    return (gInvPlayer[playerid][invTxBusy] || gEconPlayer[playerid][epTxBusy]);
+}
+
+stock Inv_ResetTxPlayerState(playerid)
+{
+    gInvPlayer[playerid][invSessionSeq]++;
+    gInvPlayer[playerid][invTxBusy] = false;
+    gInvPlayer[playerid][invLastMoveTick] = 0;
+    gInvPlayer[playerid][invLastDropTick] = 0;
+    gInvPlayer[playerid][invLastStorageTick] = 0;
+    gInvPlayer[playerid][invLastShopTick] = 0;
+    gInvPlayer[playerid][invOpenStorageId] = 0;
+    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenShopIdx] = -1;
+}
+
+stock Inv_SanitizeText(const src[], dest[], maxLen)
+{
+    Econ_SanitizeText(src, dest, maxLen);
+}
+
+stock Inv_IssueRollback(playerid, seq, const reason[])
+{
+    new MySQL:tx = Econ_GetTxHandle();
+    if (tx == MYSQL_INVALID_HANDLE)
+    {
+        if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
+        {
+            gInvPlayer[playerid][invTxBusy] = false;
+        }
+        return 0;
+    }
+    mysql_tquery(tx, "ROLLBACK;", "OnInvRollbackDone", "iis", playerid, seq, reason);
+    return 1;
+}
+
+forward OnInvRollbackDone(playerid, seq, const reason[]);
+public OnInvRollbackDone(playerid, seq, const reason[])
+{
+    if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
+    {
+        gInvPlayer[playerid][invTxBusy] = false;
+        if (gPlayer[playerid][pInvOpen])
+        {
+            Inv_SendFeedback(playerid, false, reason);
+        }
+        else if (gPlayer[playerid][pShopOpen])
+        {
+            CEF_EmitEvent(playerid, BROWSER_ID_SHOP, "shop:result", CEF_BOOL(false), CEF_STR(reason));
+        }
+        else
+        {
+            SendClientMessage(playerid, COLOR_ERROR, reason);
+        }
+        Inv_LoadFromDb(playerid);
+    }
+    return 1;
+}
+
+// Dipanggil otomatis dari OnEconInitRollbackDone & OnEconErrorRollbackDone
+public Inv_OnEconDbErrorRecovery()
+{
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new i = gConnectedPlayers[idx];
+        if (IsPlayerConnected(i) && gInvPlayer[i][invTxBusy])
+        {
+            gInvPlayer[i][invTxBusy] = false;
+            if (gPlayer[i][pInvOpen])
+            {
+                Inv_SendFeedback(i, false, "Operasi item dibatalkan karena kesalahan database. Memuat ulang tas...");
+                Inv_LoadFromDb(i);
+            }
+            else if (gPlayer[i][pShopOpen])
+            {
+                CEF_EmitEvent(i, BROWSER_ID_SHOP, "shop:result", CEF_BOOL(false), CEF_STR("Transaksi dibatalkan karena kesalahan database."));
+                Inv_LoadFromDb(i);
+            }
+        }
+    }
+    return 1;
+}

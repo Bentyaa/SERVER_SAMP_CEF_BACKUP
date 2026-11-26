@@ -3,223 +3,33 @@
 #endif
 #define _SRC_INVENTORY_SYSTEM_INC
 
-enum E_ITEM_DEF
-{
-    bool:eItemExists,
-    eItemId,
-    eItemName[48],
-    eItemMaxStack,
-    Float:eItemHeal,
-    Float:eItemArmour,
-    eItemHunger,
-    eItemThirst,
-    eItemStressRelief
-};
-
-enum E_INV_SLOT
-{
-    invItemId,
-    invQty
-};
-
-new gItemCatalog[MAX_ITEM_CATALOG][E_ITEM_DEF];
-new gPlayerInv[MAX_PLAYERS][MAX_INVENTORY_SLOTS][E_INV_SLOT];
-
-stock Inv_InitCatalogDefaults()
-{
-    // Katalog default sinkron dengan server/sql/001_init.sql & 002_m1_core_rp.sql
-    for (new i = 0; i < MAX_ITEM_CATALOG; i++)
-    {
-        gItemCatalog[i][eItemExists] = false;
-        gItemCatalog[i][eItemId] = 0;
-    }
-
-    Inv_RegisterCatalogItem(1, "Air Mineral", 10, 5.0, 0.0, 0, 35, 5);
-    Inv_RegisterCatalogItem(2, "Nasi Goreng", 10, 10.0, 0.0, 40, 0, 5);
-    Inv_RegisterCatalogItem(3, "Kotak P3K", 5, 50.0, 0.0, 0, 0, 0);
-    Inv_RegisterCatalogItem(4, "Rompi Anti Peluru", 2, 0.0, 50.0, 0, 0, 0);
-}
-
-stock Inv_RegisterCatalogItem(id, const name[], maxStack, Float:heal, Float:armour, hunger = 0, thirst = 0, stressRelief = 0)
-{
-    if (id <= 0 || id >= MAX_ITEM_CATALOG)
-    {
-        return 0;
-    }
-    gItemCatalog[id][eItemExists] = true;
-    gItemCatalog[id][eItemId] = id;
-    format(gItemCatalog[id][eItemName], 48, "%s", name);
-    gItemCatalog[id][eItemMaxStack] = maxStack;
-    gItemCatalog[id][eItemHeal] = heal;
-    gItemCatalog[id][eItemArmour] = armour;
-    gItemCatalog[id][eItemHunger] = hunger;
-    gItemCatalog[id][eItemThirst] = thirst;
-    gItemCatalog[id][eItemStressRelief] = stressRelief;
-    return 1;
-}
-
-stock Inv_ResetPlayer(playerid)
-{
-    for (new s = 0; s < MAX_INVENTORY_SLOTS; s++)
-    {
-        gPlayerInv[playerid][s][invItemId] = 0;
-        gPlayerInv[playerid][s][invQty] = 0;
-    }
-}
-
-stock Inv_LoadFromDb(playerid)
-{
-    Inv_ResetPlayer(playerid);
-    if (!Db_IsConnected() || gPlayer[playerid][pCharId] <= 0)
-    {
-        return 0;
-    }
-
-    new query[160];
-    mysql_format(
-        gDbHandle, query, sizeof(query),
-        "SELECT slot, item_id, quantity FROM character_inventory WHERE character_id=%d ORDER BY slot ASC",
-        gPlayer[playerid][pCharId]
-    );
-    mysql_tquery(gDbHandle, query, "OnInvLoaded", "i", playerid);
-    return 1;
-}
-
-forward OnInvLoaded(playerid);
-public OnInvLoaded(playerid)
-{
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
-    {
-        return 1;
-    }
-
-    new rows = cache_num_rows();
-    for (new r = 0; r < rows; r++)
-    {
-        new slot, itemId, qty;
-        cache_get_value_name_int(r, "slot", slot);
-        cache_get_value_name_int(r, "item_id", itemId);
-        cache_get_value_name_int(r, "quantity", qty);
-
-        if (slot >= 0 && slot < MAX_INVENTORY_SLOTS && itemId > 0 && itemId < MAX_ITEM_CATALOG && gItemCatalog[itemId][eItemExists] && qty > 0)
-        {
-            gPlayerInv[playerid][slot][invItemId] = itemId;
-            gPlayerInv[playerid][slot][invQty] = qty;
-        }
-    }
-
-    if (gPlayer[playerid][pInvOpen])
-    {
-        Inv_SyncToCef(playerid);
-    }
-    return 1;
-}
-
-stock Inv_SaveSlotToDb(playerid, slot)
-{
-    if (!Db_IsConnected() || gPlayer[playerid][pCharId] <= 0 || slot < 0 || slot >= MAX_INVENTORY_SLOTS)
-    {
-        return 0;
-    }
-
-    new query[224];
-    if (gPlayerInv[playerid][slot][invItemId] <= 0 || gPlayerInv[playerid][slot][invQty] <= 0)
-    {
-        mysql_format(
-            gDbHandle, query, sizeof(query),
-            "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d",
-            gPlayer[playerid][pCharId], slot
-        );
-    }
-    else
-    {
-        mysql_format(
-            gDbHandle, query, sizeof(query),
-            "INSERT INTO character_inventory (character_id, slot, item_id, quantity) VALUES (%d, %d, %d, %d) ON DUPLICATE KEY UPDATE item_id=VALUES(item_id), quantity=VALUES(quantity)",
-            gPlayer[playerid][pCharId], slot, gPlayerInv[playerid][slot][invItemId], gPlayerInv[playerid][slot][invQty]
-        );
-    }
-    mysql_tquery(gDbHandle, query);
-    return 1;
-}
-
-stock bool:Inv_AddItem(playerid, itemId, qty)
-{
-    if (itemId <= 0 || itemId >= MAX_ITEM_CATALOG || !gItemCatalog[itemId][eItemExists] || qty <= 0)
-    {
-        return false;
-    }
-
-    new maxStack = gItemCatalog[itemId][eItemMaxStack];
-
-    // 1. Coba gabung ke slot existing
-    for (new s = 0; s < MAX_INVENTORY_SLOTS; s++)
-    {
-        if (gPlayerInv[playerid][s][invItemId] == itemId && gPlayerInv[playerid][s][invQty] + qty <= maxStack)
-        {
-            gPlayerInv[playerid][s][invQty] += qty;
-            Inv_SaveSlotToDb(playerid, s);
-            if (gPlayer[playerid][pInvOpen]) Inv_SyncToCef(playerid);
-            return true;
-        }
-    }
-
-    // 2. Cari slot kosong
-    for (new s = 0; s < MAX_INVENTORY_SLOTS; s++)
-    {
-        if (gPlayerInv[playerid][s][invItemId] == 0)
-        {
-            gPlayerInv[playerid][s][invItemId] = itemId;
-            gPlayerInv[playerid][s][invQty] = qty > maxStack ? maxStack : qty;
-            Inv_SaveSlotToDb(playerid, s);
-            if (gPlayer[playerid][pInvOpen]) Inv_SyncToCef(playerid);
-            return true;
-        }
-    }
-
-    return false;
-}
-
-stock Inv_SyncToCef(playerid)
-{
-    if (!gPlayer[playerid][pInvOpen])
-    {
-        return 0;
-    }
-
-    new payload[1024];
-    new entry[96];
-    payload[0] = '\0';
-
-    for (new s = 0; s < MAX_INVENTORY_SLOTS; s++)
-    {
-        new itemId = gPlayerInv[playerid][s][invItemId];
-        new qty = gPlayerInv[playerid][s][invQty];
-        if (itemId > 0 && itemId < MAX_ITEM_CATALOG && gItemCatalog[itemId][eItemExists] && qty > 0)
-        {
-            format(entry, sizeof(entry), "%s%d:%d:%s:%d",
-                payload[0] == '\0' ? "" : "|",
-                s, itemId, gItemCatalog[itemId][eItemName], qty
-            );
-            strcat(payload, entry, sizeof(payload));
-        }
-    }
-
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:sync", CEF_STR(payload));
-    return 1;
-}
+// Koordinator Inventory Irisan 2 (M2b):
+//   - Operasi atomik inv:use (INV_RS_USE=12), inv:move (INV_RS_MOVE=20),
+//     admin /beriitem (INV_RS_ADMIN_GRANT=17), dan /clearinv (INV_RS_CLEAR=9).
+//   - Mendelegasikan drop/pickup ke drop_system.inc dan storage ke storage_system.inc.
+//   - Penjaga jarak & knockdown untuk storage/warung terbuka.
 
 forward OnCefInvUiReady(playerid, browserid);
 public OnCefInvUiReady(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_INVENTORY)
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn])
     {
         return 1;
     }
+    Inv_SendCatalogToCef(playerid);
     Inv_SyncToCef(playerid);
+    Drop_SendNearbyToCef(playerid);
+
+    if (gInvPlayer[playerid][invOpenStorageId] > 0)
+    {
+        Storage_BroadcastRefresh(gInvPlayer[playerid][invOpenStorageId]);
+    }
     return 1;
 }
 
+// =========================================================================
+// Pakai Item Atomik (`inv:use` — INV_RS_USE = 12)
+// =========================================================================
 forward OnCefInvUse(playerid, browserid, slot);
 public OnCefInvUse(playerid, browserid, slot)
 {
@@ -227,62 +37,267 @@ public OnCefInvUse(playerid, browserid, slot)
     {
         return 1;
     }
-
-    // Validasi penuh di sisi server Pawn
-    if (slot < 0 || slot >= MAX_INVENTORY_SLOTS)
+    if (gPlayer[playerid][pKnockedDown])
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_STR("Slot tidak valid."));
+        Inv_SendFeedback(playerid, false, "Tidak dapat menggunakan item saat pingsan.");
+        return 1;
+    }
+    if (Inv_IsTxBusy(playerid))
+    {
+        Inv_SendFeedback(playerid, false, "Tunggu transaksi sebelumnya selesai.");
+        return 1;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        Inv_SendFeedback(playerid, false, "Koneksi database transaksi sedang tidak aktif.");
+        return 1;
+    }
+    if (slot < 0 || slot >= INV_MAX_SLOTS)
+    {
+        Inv_SendFeedback(playerid, false, "Slot tidak valid.");
         return 1;
     }
 
     new itemId = gPlayerInv[playerid][slot][invItemId];
     new qty = gPlayerInv[playerid][slot][invQty];
-    if (itemId <= 0 || itemId >= MAX_ITEM_CATALOG || !gItemCatalog[itemId][eItemExists] || qty <= 0)
+    if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists] || qty <= 0)
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_STR("Slot kosong atau item tidak valid."));
+        Inv_SendFeedback(playerid, false, "Slot kosong atau item tidak valid.");
+        Inv_LoadFromDb(playerid);
+        return 1;
+    }
+    // Tolak jika item tidak punya efek konsumsi (mis. repair_kit untuk Irisan 3)
+    if (gItemCatalog[itemId][eItemHeal] <= 0.0 && gItemCatalog[itemId][eItemArmour] <= 0.0
+        && gItemCatalog[itemId][eItemHunger] <= 0 && gItemCatalog[itemId][eItemThirst] <= 0
+        && gItemCatalog[itemId][eItemStressRelief] <= 0)
+    {
+        Inv_SendFeedback(playerid, false, "Item ini belum dapat dipakai langsung dari tas.");
         return 1;
     }
 
-    if (gItemCatalog[itemId][eItemHeal] > 0.0)
+    new charId = gPlayer[playerid][pCharId];
+    new seq = gInvPlayer[playerid][invSessionSeq];
+    gInvPlayer[playerid][invTxBusy] = true;
+    new enqueueTick = Econ_TxTrackStart();
+
+    static q[1536];
+    new MySQL:tx = Econ_GetTxHandle();
+    mysql_format(tx, q, sizeof(q),
+        "ROLLBACK;START TRANSACTION;" \
+        "SET @char_lock=NULL,@s_item=NULL,@s_qty=0,@del_ok=0,@upd_ok=0,@ok=0;" \
+        "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
+        "SELECT item_id,quantity INTO @s_item,@s_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
+        "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity=1;" \
+        "SET @del_ok=ROW_COUNT();" \
+        "UPDATE character_inventory SET quantity=quantity-1 WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity>1 AND @del_ok=0;" \
+        "SET @upd_ok=ROW_COUNT();" \
+        "SET @ok=IF((@del_ok+@upd_ok)=1,1,0);" \
+        "COMMIT;" \
+        "SELECT @ok AS ok,COALESCE(@s_item,0) AS item_id;",
+        charId, charId, slot,
+        charId, slot, itemId,
+        charId, slot, itemId
+    );
+    mysql_tquery(tx, q, "OnInvUseTxDone", "iiii", charId, playerid, seq, enqueueTick);
+    return 1;
+}
+
+forward OnInvUseTxDone(charId, origPid, seq, enqueueTick);
+public OnInvUseTxDone(charId, origPid, seq, enqueueTick)
+{
+    Econ_TxTrackEnd("OnInvUseTxDone", enqueueTick);
+
+    if (!Econ_AssertResultSet("OnInvUseTxDone", INV_RS_USE))
     {
-        new Float:hp;
-        GetPlayerHealth(playerid, hp);
-        hp += gItemCatalog[itemId][eItemHeal];
-        if (hp > 100.0) hp = 100.0;
-        SetPlayerHealth(playerid, hp);
+        Inv_IssueRollback(origPid, seq, "Gagal memakai item karena kesalahan database.");
+        return 1;
     }
 
-    if (gItemCatalog[itemId][eItemArmour] > 0.0)
+    new ok = 0, itemId = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "item_id", itemId);
+
+    new livePid = Econ_FindOnlineByCharId(charId);
+    if (origPid != INVALID_PLAYER_ID && IsPlayerConnected(origPid) && gInvPlayer[origPid][invSessionSeq] == seq)
     {
-        new Float:ap;
-        GetPlayerArmour(playerid, ap);
-        ap += gItemCatalog[itemId][eItemArmour];
-        if (ap > 100.0) ap = 100.0;
-        SetPlayerArmour(playerid, ap);
+        gInvPlayer[origPid][invTxBusy] = false;
+    }
+    if (livePid != INVALID_PLAYER_ID)
+    {
+        gInvPlayer[livePid][invTxBusy] = false;
+        if (ok == 1 && itemId > 0 && itemId < INV_MAX_CATALOG && gItemCatalog[itemId][eItemExists])
+        {
+            if (gItemCatalog[itemId][eItemHeal] > 0.0)
+            {
+                new Float:hp;
+                GetPlayerHealth(livePid, hp);
+                hp += gItemCatalog[itemId][eItemHeal];
+                if (hp > 100.0) hp = 100.0;
+                SetPlayerHealth(livePid, hp);
+            }
+            if (gItemCatalog[itemId][eItemArmour] > 0.0)
+            {
+                new Float:ap;
+                GetPlayerArmour(livePid, ap);
+                ap += gItemCatalog[itemId][eItemArmour];
+                if (ap > 100.0) ap = 100.0;
+                SetPlayerArmour(livePid, ap);
+            }
+            if (gItemCatalog[itemId][eItemHunger] > 0 || gItemCatalog[itemId][eItemThirst] > 0 || gItemCatalog[itemId][eItemStressRelief] > 0)
+            {
+                Needs_Adjust(livePid,
+                    gItemCatalog[itemId][eItemHunger],
+                    gItemCatalog[itemId][eItemThirst],
+                    -gItemCatalog[itemId][eItemStressRelief]);
+            }
+            Hud_SyncPlayer(livePid, false);
+
+            new msg[96];
+            format(msg, sizeof(msg), "Anda menggunakan %s.", gItemCatalog[itemId][eItemName]);
+            Inv_SendFeedback(livePid, true, msg);
+        }
+        else
+        {
+            Inv_SendFeedback(livePid, false, "Slot sudah berubah. Memuat ulang isi tas...");
+        }
+        Inv_LoadFromDb(livePid);
+    }
+    return 1;
+}
+
+// =========================================================================
+// Pindah / Tumpuk / Tukar / Pisah Slot Atomik (`inv:move` — INV_RS_MOVE = 20)
+// =========================================================================
+forward OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount);
+public OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    {
+        return 1;
+    }
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        Inv_SendFeedback(playerid, false, "Tidak dapat memindahkan item saat pingsan.");
+        return 1;
+    }
+    if (Inv_IsTxBusy(playerid))
+    {
+        Inv_SendFeedback(playerid, false, "Tunggu operasi item sebelumnya selesai.");
+        return 1;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        Inv_SendFeedback(playerid, false, "Koneksi database transaksi sedang tidak aktif.");
+        return 1;
     }
 
-    if (gItemCatalog[itemId][eItemHunger] > 0 || gItemCatalog[itemId][eItemThirst] > 0 || gItemCatalog[itemId][eItemStressRelief] > 0)
+    new nowTick = GetTickCount();
+    if (nowTick - gInvPlayer[playerid][invLastMoveTick] < INV_MOVE_COOLDOWN_MS)
     {
-        Needs_Adjust(playerid,
-            gItemCatalog[itemId][eItemHunger],
-            gItemCatalog[itemId][eItemThirst],
-            -gItemCatalog[itemId][eItemStressRelief]);
+        Inv_SendFeedback(playerid, false, "Terlalu cepat memindahkan slot.");
+        return 1;
     }
 
-    gPlayerInv[playerid][slot][invQty]--;
-    if (gPlayerInv[playerid][slot][invQty] <= 0)
+    if (srcSlot < 0 || srcSlot >= INV_MAX_SLOTS || dstSlot < 0 || dstSlot >= INV_MAX_SLOTS || srcSlot == dstSlot)
     {
-        gPlayerInv[playerid][slot][invItemId] = 0;
-        gPlayerInv[playerid][slot][invQty] = 0;
+        Inv_SendFeedback(playerid, false, "Slot asal atau tujuan tidak valid.");
+        return 1;
     }
 
-    Inv_SaveSlotToDb(playerid, slot);
-    Inv_SyncToCef(playerid);
-    Hud_SyncPlayer(playerid, false);
+    new itemId = gPlayerInv[playerid][srcSlot][invItemId];
+    new srcQty = gPlayerInv[playerid][srcSlot][invQty];
+    if (itemId <= 0 || itemId >= INV_MAX_CATALOG || srcQty <= 0)
+    {
+        Inv_SendFeedback(playerid, false, "Slot asal kosong.");
+        Inv_LoadFromDb(playerid);
+        return 1;
+    }
+    if (amount < 1 || amount > srcQty || amount > INV_MAX_SLOT_QTY)
+    {
+        Inv_SendFeedback(playerid, false, "Jumlah pemindahan tidak valid.");
+        return 1;
+    }
 
-    new msg[96];
-    format(msg, sizeof(msg), "Anda menggunakan %s.", gItemCatalog[itemId][eItemName]);
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_STR(msg));
+    new charId = gPlayer[playerid][pCharId];
+    new seq = gInvPlayer[playerid][invSessionSeq];
+    gInvPlayer[playerid][invLastMoveTick] = nowTick;
+    gInvPlayer[playerid][invTxBusy] = true;
+    new enqueueTick = Econ_TxTrackStart();
+
+    static q[3072];
+    new MySQL:tx = Econ_GetTxHandle();
+    mysql_format(tx, q, sizeof(q),
+        "ROLLBACK;START TRANSACTION;" \
+        "SET @char_lock=NULL,@s_item=NULL,@s_qty=0,@max_stack=0,@d_item=NULL,@d_qty=0,@mode=0,@src_ok=0,@dst_ok=0,@ok=0,@reason=0;" \
+        "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
+        "SELECT ci.item_id,ci.quantity,i.max_stack INTO @s_item,@s_qty,@max_stack FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
+        "SELECT item_id,quantity INTO @d_item,@d_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
+        "SET @mode=IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,0,IF(@d_item IS NULL AND %d<=LEAST(@max_stack,32767),1,IF(@d_item=@s_item AND (@d_qty+%d)<=LEAST(@max_stack,32767),2,IF(@d_item IS NOT NULL AND @d_item<>@s_item AND %d=@s_qty,3,0))));" \
+        "SET @reason=IF(@mode>0,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,2));" \
+        "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @mode IN (1,2) AND @s_qty=%d;" \
+        "SET @src_ok=ROW_COUNT();" \
+        "UPDATE character_inventory SET quantity=quantity-%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @mode IN (1,2) AND @s_qty>%d AND @src_ok=0;" \
+        "SET @src_ok=@src_ok+ROW_COUNT();" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @mode=1 AND @src_ok=1 AND @d_item IS NULL AND @s_item IS NOT NULL;" \
+        "SET @dst_ok=ROW_COUNT();" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @mode=2 AND @src_ok=1 AND @dst_ok=0 AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "SET @dst_ok=@dst_ok+ROW_COUNT();" \
+        "UPDATE character_inventory SET item_id=CASE slot WHEN %d THEN @d_item ELSE @s_item END,quantity=CASE slot WHEN %d THEN @d_qty ELSE @s_qty END WHERE character_id=%d AND ((slot=%d AND item_id=@s_item AND quantity=@s_qty) OR (slot=%d AND item_id=@d_item AND quantity=@d_qty)) AND @mode=3;" \
+        "SET @ok=IF((@mode IN (1,2) AND @src_ok=1 AND @dst_ok=1) OR (@mode=3 AND ROW_COUNT()=2),1,0);" \
+        "COMMIT;" \
+        "SELECT @ok AS ok,@reason AS reason;",
+        charId,
+        charId, srcSlot,
+        charId, dstSlot,
+        itemId, amount, amount, amount, amount,
+        itemId, amount,
+        charId, srcSlot, amount,
+        amount, charId, srcSlot, amount,
+        charId, dstSlot, amount,
+        amount, charId, dstSlot, amount,
+        srcSlot, srcSlot, charId, srcSlot, dstSlot
+    );
+    mysql_tquery(tx, q, "OnInvMoveTxDone", "iiii", charId, playerid, seq, enqueueTick);
+    return 1;
+}
+
+forward OnInvMoveTxDone(charId, origPid, seq, enqueueTick);
+public OnInvMoveTxDone(charId, origPid, seq, enqueueTick)
+{
+    Econ_TxTrackEnd("OnInvMoveTxDone", enqueueTick);
+
+    if (!Econ_AssertResultSet("OnInvMoveTxDone", INV_RS_MOVE))
+    {
+        Inv_IssueRollback(origPid, seq, "Gagal memindahkan slot karena kesalahan database.");
+        return 1;
+    }
+
+    new ok = 0, reason = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "reason", reason);
+
+    new livePid = Econ_FindOnlineByCharId(charId);
+    if (origPid != INVALID_PLAYER_ID && IsPlayerConnected(origPid) && gInvPlayer[origPid][invSessionSeq] == seq)
+    {
+        gInvPlayer[origPid][invTxBusy] = false;
+    }
+    if (livePid != INVALID_PLAYER_ID)
+    {
+        gInvPlayer[livePid][invTxBusy] = false;
+        if (ok == 1)
+        {
+            Inv_SendFeedback(livePid, true, "Slot tas berhasil diperbarui.");
+        }
+        else if (reason == 2)
+        {
+            Inv_SendFeedback(livePid, false, "Tumpukan tujuan penuh atau tidak bisa ditukar sebagian.");
+        }
+        else
+        {
+            Inv_SendFeedback(livePid, false, "Isi slot berubah. Tas dimuat ulang dari server.");
+        }
+        Inv_LoadFromDb(livePid);
+    }
     return 1;
 }
 
@@ -293,34 +308,40 @@ public OnCefInvDrop(playerid, browserid, slot, amount)
     {
         return 1;
     }
+    Drop_ExecuteDrop(playerid, slot, amount);
+    return 1;
+}
 
-    if (slot < 0 || slot >= MAX_INVENTORY_SLOTS || amount <= 0)
+forward OnCefInvPickup(playerid, browserid, dropId);
+public OnCefInvPickup(playerid, browserid, dropId)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_STR("Permintaan buang item tidak valid."));
         return 1;
     }
+    Drop_ExecutePickup(playerid, dropId);
+    return 1;
+}
 
-    new itemId = gPlayerInv[playerid][slot][invItemId];
-    new qty = gPlayerInv[playerid][slot][invQty];
-    if (itemId <= 0 || qty < amount)
+forward OnCefInvStorageDeposit(playerid, browserid, invSlot, dstStSlot, amount);
+public OnCefInvStorageDeposit(playerid, browserid, invSlot, dstStSlot, amount)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_STR("Jumlah item tidak mencukupi."));
         return 1;
     }
+    Storage_Deposit(playerid, invSlot, dstStSlot, amount);
+    return 1;
+}
 
-    gPlayerInv[playerid][slot][invQty] -= amount;
-    if (gPlayerInv[playerid][slot][invQty] <= 0)
+forward OnCefInvStorageWithdraw(playerid, browserid, stSlot, dstInvSlot, amount);
+public OnCefInvStorageWithdraw(playerid, browserid, stSlot, dstInvSlot, amount)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
     {
-        gPlayerInv[playerid][slot][invItemId] = 0;
-        gPlayerInv[playerid][slot][invQty] = 0;
+        return 1;
     }
-
-    Inv_SaveSlotToDb(playerid, slot);
-    Inv_SyncToCef(playerid);
-
-    new msg[96];
-    format(msg, sizeof(msg), "Membuang %dx %s.", amount, gItemCatalog[itemId][eItemName]);
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_STR(msg));
+    Storage_Withdraw(playerid, stSlot, dstInvSlot, amount);
     return 1;
 }
 
@@ -331,8 +352,35 @@ public OnCefInvClose(playerid, browserid)
     {
         return 1;
     }
+    Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
     return 1;
+}
+
+// Dipanggil dari OnHudTick (500ms) untuk menutup loker/warung bila pemain menjauh > 2.5m atau pingsan
+stock Inv_CheckPlayerProximity(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
+    {
+        return;
+    }
+    if (gPlayer[playerid][pInvOpen] && gInvPlayer[playerid][invOpenStorageId] > 0)
+    {
+        if (gPlayer[playerid][pKnockedDown] || IsPlayerInAnyVehicle(playerid) || !Storage_IsPlayerWithinOpenAnchor(playerid))
+        {
+            Storage_CloseForPlayer(playerid);
+            CefBridge_CloseInventory(playerid);
+            SendClientMessage(playerid, COLOR_WARNING, "[LOKER] Anda menjauh dari loker atau pingsan; tampilan loker ditutup.");
+        }
+    }
+    if (gPlayer[playerid][pShopOpen])
+    {
+        if (gPlayer[playerid][pKnockedDown] || IsPlayerInAnyVehicle(playerid) || !Shop_IsPlayerNearOpenShop(playerid))
+        {
+            Shop_Close(playerid);
+            SendClientMessage(playerid, COLOR_WARNING, "[WARUNG] Anda menjauh dari warung atau pingsan; tampilan toko ditutup.");
+        }
+    }
 }
 
 CMD:tas(playerid, const params[])
@@ -350,16 +398,25 @@ CMD:tas(playerid, const params[])
     }
     if (gPlayer[playerid][pInvOpen])
     {
+        Storage_CloseForPlayer(playerid);
         CefBridge_CloseInventory(playerid);
     }
     else
     {
+        if (gPlayer[playerid][pShopOpen])
+        {
+            Shop_Close(playerid);
+        }
+        Storage_CloseForPlayer(playerid);
         CefBridge_OpenInventory(playerid);
     }
     return 1;
 }
 alias:tas("inv", "inventory")
 
+// =========================================================================
+// Perintah Admin Inventory Atomik: /beriitem (INV_RS_ADMIN_GRANT = 17) & /clearinv (INV_RS_CLEAR = 9)
+// =========================================================================
 CMD:beriitem(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn])
@@ -367,31 +424,248 @@ CMD:beriitem(playerid, const params[])
         SendClientMessage(playerid, COLOR_ERROR, "Anda harus masuk terlebih dahulu.");
         return 1;
     }
-    if (gPlayer[playerid][pAdminLevel] < 2 && !IsPlayerAdmin(playerid))
+    if (!Econ_HasAdminLevel(playerid, 2))
     {
         SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 2+) atau RCON.");
         return 1;
     }
-    new itemId, qty;
-    if (sscanf(params, "ii", itemId, qty))
+    if (!Econ_DbIsConnected())
     {
-        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /beriitem [item_id 1-4] [jumlah]");
+        SendClientMessage(playerid, COLOR_ERROR, "Koneksi database transaksi sedang tidak aktif.");
         return 1;
     }
-    if (qty <= 0 || qty > 10)
+
+    // Dukung 2 format: `/beriitem [targetid/nama] [item_id] [qty]` dan shorthand M1 `/beriitem [item_id] [qty]` (untuk diri sendiri)
+    new targetid = INVALID_PLAYER_ID, itemId = 0, qty = 0;
+    if (sscanf(params, "uii", targetid, itemId, qty))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Jumlah harus antara 1 hingga 10.");
+        targetid = playerid;
+        if (sscanf(params, "ii", itemId, qty))
+        {
+            SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /beriitem [id/nama] [item_id 1-8] [jumlah] (atau /beriitem [item_id] [jumlah] untuk diri sendiri)");
+            return 1;
+        }
+    }
+
+    if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
         return 1;
     }
-    if (Inv_AddItem(playerid, itemId, qty))
+    if (Inv_IsTxBusy(targetid))
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "Target sedang menjalankan transaksi item/ekonomi. Coba sesaat lagi.");
+        return 1;
+    }
+    if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists])
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "ID item tidak ditemukan di katalog database.");
+        return 1;
+    }
+    if (qty < 1 || qty > gItemCatalog[itemId][eItemMaxStack] || qty > INV_SHOP_MAX_QTY_PER_BUY)
     {
         new msg[96];
-        format(msg, sizeof(msg), "[TAS] Menerima %dx %s.", qty, gItemCatalog[itemId][eItemName]);
-        SendClientMessage(playerid, COLOR_SUCCESS, msg);
+        format(msg, sizeof(msg), "Jumlah item harus antara 1 hingga %d.", gItemCatalog[itemId][eItemMaxStack]);
+        SendClientMessage(playerid, COLOR_ERROR, msg);
+        return 1;
     }
-    else
+    if (Inv_CalcPlayerWeight(targetid) + (qty * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "Gagal menambahkan item (ID tidak valid atau tas penuh).");
+        SendClientMessage(playerid, COLOR_ERROR, "Tas target akan melebihi batas berat 20,00 kg.");
+        return 1;
+    }
+
+    new dstSlot = Inv_PickBestSlotForItem(targetid, itemId, qty);
+    if (dstSlot == -1)
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Tas target penuh atau tidak ada slot stack yang muat.");
+        return 1;
+    }
+
+    new targetCharId = gPlayer[targetid][pCharId];
+    new targetSeq = gInvPlayer[targetid][invSessionSeq];
+    new targetName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+    new summary[144];
+    format(summary, sizeof(summary), "Admin beri %dx %s (#%d) ke %s -> slot %d",
+        qty, gItemCatalog[itemId][eItemName], itemId, targetName, dstSlot);
+
+    gInvPlayer[targetid][invTxBusy] = true;
+    new enqueueTick = Econ_TxTrackStart();
+
+    static q[2560];
+    new MySQL:tx = Econ_GetTxHandle();
+    mysql_format(tx, q, sizeof(q),
+        "ROLLBACK;START TRANSACTION;" \
+        "SET @char_lock=NULL,@g_item=NULL,@item_weight=0,@max_stack=0,@cur_weight=0,@dst_item=NULL,@dst_qty=0,@can_fit=0,@ins_ok=0,@upd_ok=0,@ok=0,@reason=0;" \
+        "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
+        "SELECT id,weight_gram,max_stack INTO @g_item,@item_weight,@max_stack FROM items WHERE id=%d;" \
+        "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
+        "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
+        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+        "SET @reason=IF(@can_fit=1,0,IF(@g_item IS NULL,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@g_item,%d FROM DUAL WHERE @can_fit=1 AND @dst_item IS NULL AND @g_item IS NOT NULL;" \
+        "SET @ins_ok=ROW_COUNT();" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "SET @upd_ok=ROW_COUNT();" \
+        "SET @ok=IF((@ins_ok+@upd_ok)=1,1,0);" \
+        "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'admin','giveitem',NULLIF(%d,0),NULLIF(%d,0),NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @ok=1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok,@reason AS reason;",
+        targetCharId, itemId, targetCharId, targetCharId, dstSlot,
+        qty, dstSlot, dstSlot, INV_MAX_SLOTS, qty, INV_MAX_WEIGHT_GRAM, qty, qty,
+        qty, INV_MAX_WEIGHT_GRAM,
+        targetCharId, dstSlot, qty,
+        qty, targetCharId, dstSlot, qty,
+        gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], gPlayer[targetid][pUserId], targetCharId, summary
+    );
+
+    mysql_tquery(tx, q, "OnAdminGrantItemDone", "iiiiiiii",
+        playerid, gInvPlayer[playerid][invSessionSeq], targetid, targetSeq, targetCharId, enqueueTick, itemId, qty);
+    return 1;
+}
+
+forward OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, itemId, qty);
+public OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, itemId, qty)
+{
+    Econ_TxTrackEnd("OnAdminGrantItemDone", enqueueTick);
+
+    if (!Econ_AssertResultSet("OnAdminGrantItemDone", INV_RS_ADMIN_GRANT))
+    {
+        Inv_IssueRollback(targetid, targetSeq, "[ADMIN] Pemberian item dibatalkan karena kesalahan database.");
+        if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
+        {
+            SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Pemberian item gagal di database (di-rollback).");
+        }
+        return 1;
+    }
+
+    new ok = 0, reason = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "reason", reason);
+
+    if (IsPlayerConnected(targetid) && gInvPlayer[targetid][invSessionSeq] == targetSeq)
+    {
+        gInvPlayer[targetid][invTxBusy] = false;
+    }
+    new liveTarget = Econ_FindOnlineByCharId(targetCharId);
+    if (liveTarget != INVALID_PLAYER_ID)
+    {
+        gInvPlayer[liveTarget][invTxBusy] = false;
+        Inv_LoadFromDb(liveTarget);
+    }
+
+    if (ok == 1)
+    {
+        new msg[128];
+        if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
+        {
+            format(msg, sizeof(msg), "[ADMIN] Memberikan %dx %s ke karakter #%d.", qty, gItemCatalog[itemId][eItemName], targetCharId);
+            SendClientMessage(adminid, COLOR_SUCCESS, msg);
+        }
+        if (liveTarget != INVALID_PLAYER_ID && liveTarget != adminid)
+        {
+            format(msg, sizeof(msg), "[TAS] Anda menerima %dx %s dari admin.", qty, gItemCatalog[itemId][eItemName]);
+            SendClientMessage(liveTarget, COLOR_SUCCESS, msg);
+        }
+    }
+    else if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
+    {
+        if (reason == 2) SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Gagal: tas target melebihi batas berat 20,00 kg.");
+        else SendClientMessage(adminid, COLOR_ERROR, "[ADMIN] Gagal: slot tujuan target penuh atau sudah berubah.");
+    }
+    return 1;
+}
+
+CMD:clearinv(playerid, const params[])
+{
+    if (!Econ_HasAdminLevel(playerid, 3))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Perintah ini khusus Admin (level 3+) atau RCON.");
+        return 1;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Koneksi database transaksi sedang tidak aktif.");
+        return 1;
+    }
+    new targetid;
+    if (sscanf(params, "u", targetid))
+    {
+        SendClientMessage(playerid, COLOR_INFO, "Penggunaan: /clearinv [id/nama]");
+        return 1;
+    }
+    if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "Target tidak ditemukan atau belum masuk kota.");
+        return 1;
+    }
+    if (Inv_IsTxBusy(targetid))
+    {
+        SendClientMessage(playerid, COLOR_WARNING, "Target sedang menjalankan transaksi item/ekonomi.");
+        return 1;
+    }
+
+    new targetCharId = gPlayer[targetid][pCharId];
+    new targetSeq = gInvPlayer[targetid][invSessionSeq];
+    new targetName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(targetid, targetName, sizeof(targetName));
+    new summary[128];
+    format(summary, sizeof(summary), "Admin mengosongkan seluruh isi tas %s (#%d)", targetName, targetCharId);
+
+    gInvPlayer[targetid][invTxBusy] = true;
+    new enqueueTick = Econ_TxTrackStart();
+
+    static q[1024];
+    new MySQL:tx = Econ_GetTxHandle();
+    mysql_format(tx, q, sizeof(q),
+        "ROLLBACK;START TRANSACTION;" \
+        "SET @char_lock=NULL,@cleared=0;" \
+        "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
+        "DELETE FROM character_inventory WHERE character_id=%d;" \
+        "SET @cleared=ROW_COUNT();" \
+        "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'admin','clearinv',NULLIF(%d,0),NULLIF(%d,0),NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @char_lock IS NOT NULL;" \
+        "COMMIT;" \
+        "SELECT @cleared AS cleared;",
+        targetCharId, targetCharId,
+        gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], gPlayer[targetid][pUserId], targetCharId, summary
+    );
+
+    mysql_tquery(tx, q, "OnAdminClearInvDone", "iiiiii",
+        playerid, gInvPlayer[playerid][invSessionSeq], targetid, targetSeq, targetCharId, enqueueTick);
+    return 1;
+}
+
+forward OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick);
+public OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick)
+{
+    Econ_TxTrackEnd("OnAdminClearInvDone", enqueueTick);
+
+    if (!Econ_AssertResultSet("OnAdminClearInvDone", INV_RS_CLEAR))
+    {
+        Inv_IssueRollback(targetid, targetSeq, "[ADMIN] Pengosongan tas gagal di database (di-rollback).");
+        return 1;
+    }
+
+    new cleared = 0;
+    cache_get_value_name_int(0, "cleared", cleared);
+
+    if (IsPlayerConnected(targetid) && gInvPlayer[targetid][invSessionSeq] == targetSeq)
+    {
+        gInvPlayer[targetid][invTxBusy] = false;
+    }
+    new liveTarget = Econ_FindOnlineByCharId(targetCharId);
+    if (liveTarget != INVALID_PLAYER_ID)
+    {
+        gInvPlayer[liveTarget][invTxBusy] = false;
+        Inv_LoadFromDb(liveTarget);
+        SendClientMessage(liveTarget, COLOR_WARNING, "[ADMIN] Isi tas Anda telah dikosongkan oleh admin.");
+    }
+    if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
+    {
+        new msg[96];
+        format(msg, sizeof(msg), "[ADMIN] Tas karakter #%d dikosongkan (%d slot dihapus).", targetCharId, cleared);
+        SendClientMessage(adminid, COLOR_SUCCESS, msg);
     }
     return 1;
 }
