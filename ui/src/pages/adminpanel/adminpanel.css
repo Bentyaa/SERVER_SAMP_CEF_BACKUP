@@ -14,18 +14,24 @@ body {
 }
 
 .tx-backdrop {
+  position: relative;
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--ki-space-4);
   background: transparent;
+  overflow: hidden;
 }
 
 .tx-shell {
+  position: fixed;
   width: min(1160px, 95vw);
   height: min(680px, 92vh);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tx-shell.is-custom-bounds {
+  transform: none;
 }
 
 .tx-panel {
@@ -39,7 +45,7 @@ body {
   overflow: hidden;
 }
 
-/* Header */
+/* Header (Drag Handle) */
 .tx-header {
   display: flex;
   justify-content: space-between;
@@ -48,6 +54,30 @@ body {
   padding-bottom: var(--ki-space-3);
   border-bottom: 1px solid var(--ki-glass-border-subtle);
   flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+}
+
+.tx-header.is-dragging {
+  cursor: grabbing;
+}
+
+/* Resize Handle Sudut Kanan-Bawah */
+.tx-resize-handle {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  z-index: 20;
+  border-right: 2px solid rgba(var(--ki-gold-bright-rgb), 0.55);
+  border-bottom: 2px solid rgba(var(--ki-gold-bright-rgb), 0.55);
+  border-bottom-right-radius: 4px;
+}
+
+.tx-resize-handle:hover {
+  border-color: var(--ki-gold-bright);
 }
 
 .tx-brand {
@@ -339,17 +369,159 @@ body {
 }
 
 .players-controls {
-  display: grid;
-  grid-template-columns: 1fr 164px;
+  display: flex;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.filter-chips {
+.players-controls .ki-input {
+  flex: 1;
+}
+
+.sort-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.chip-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ki-silver-muted);
+  margin-right: 2px;
+}
+
+.filter-chips,
+.level-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.duration-custom-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dur-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ki-silver-muted);
+}
+
+.dur-box .ki-input {
+  width: 78px;
+  padding: 6px 8px;
+  font-size: var(--ki-text-xs);
+}
+
+.pill-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pill-toolbar .inline-form {
+  flex: 1 1 240px;
+}
+
+.reports-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tickets-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.95fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.report-chat-pane {
+  padding: 10px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(var(--ki-navy-deep-rgb), 0.72);
+  border: 1px solid var(--ki-glass-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.report-chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.chat-bubble {
+  max-width: 88%;
+  padding: 7px 10px;
+  border-radius: var(--ki-radius-xs);
+  border: 1px solid var(--ki-glass-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-bubble--player {
+  align-self: flex-start;
+  background: rgba(var(--ki-navy-elevated-rgb), 0.85);
+}
+
+.chat-bubble--admin {
+  align-self: flex-end;
+  background: rgba(var(--ki-gold-mid-rgb), 0.18);
+  border-color: rgba(var(--ki-gold-bright-rgb), 0.45);
+}
+
+.chat-bubble-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--ki-gold-bright);
+  font-weight: 700;
+}
+
+.chat-bubble--player .chat-bubble-head {
+  color: #7dd3fc;
+}
+
+.chat-bubble-body {
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-light);
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.ticket-card.is-selected {
+  border-color: rgba(var(--ki-gold-bright-rgb), 0.8);
+  background: rgba(var(--ki-gold-mid-rgb), 0.12);
 }
 
 .filter-chip {

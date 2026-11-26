@@ -16,6 +16,14 @@ export const MAX_SETMONEY = 50000000;
 export const MAX_GIVEMONEY = 10000000;
 export const BAN_CONFIRM_THRESHOLD_MIN = 1440;
 export const MAX_JAIL_MINUTES = 1440;
+export const MIN_MOD_SECONDS = 10;
+export const MAX_JAIL_SECONDS = 86400;
+export const MAX_MUTE_SECONDS_LV1 = 3600;
+export const MAX_MUTE_SECONDS_LV2 = 86400;
+export const PANEL_MIN_W = 820;
+export const PANEL_MAX_W = 1520;
+export const PANEL_MIN_H = 500;
+export const PANEL_MAX_H = 920;
 export const ANN_MIN_LEN = 5;
 export const ANN_MAX_LEN = 180;
 export const TICKET_REPLY_MIN_LEN = 5;
@@ -193,29 +201,79 @@ export function validateBanAction({ minutes, reason, maxBanMinutes = 0, canPermB
   };
 }
 
-export function validateMuteAction({ minutes, reason, maxMuteMinutes = 60 } = {}) {
-  const reasonCheck = validateReason(reason);
-  if (!reasonCheck.ok) {
-    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: reasonCheck.error };
-  }
-  const mins = Number.parseInt(String(minutes), 10);
-  const cap = Math.max(1, Number(maxMuteMinutes) || 60);
-  if (!Number.isInteger(mins) || mins < 1 || mins > cap) {
-    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: `Durasi mute harus 1 hingga ${cap} menit.` };
-  }
-  return { ok: true, minutes: mins, reason: reasonCheck.clean, error: "" };
+export function clampPanelBounds({
+  x = 0,
+  y = 0,
+  width = 1160,
+  height = 680,
+  viewportWidth = 1920,
+  viewportHeight = 1080,
+} = {}) {
+  const vw = Math.max(360, Math.trunc(Number(viewportWidth) || 1920));
+  const vh = Math.max(320, Math.trunc(Number(viewportHeight) || 1080));
+  const maxW = Math.min(PANEL_MAX_W, Math.max(320, vw - 16));
+  const maxH = Math.min(PANEL_MAX_H, Math.max(300, vh - 16));
+  const minW = Math.min(PANEL_MIN_W, maxW);
+  const minH = Math.min(PANEL_MIN_H, maxH);
+
+  const clampedW = Math.max(minW, Math.min(maxW, Math.round(Number(width) || 1160)));
+  const clampedH = Math.max(minH, Math.min(maxH, Math.round(Number(height) || 680)));
+  const maxX = Math.max(8, vw - clampedW - 8);
+  const maxY = Math.max(8, vh - clampedH - 8);
+  const clampedX = Math.max(8, Math.min(maxX, Math.round(Number(x) || 8)));
+  const clampedY = Math.max(8, Math.min(maxY, Math.round(Number(y) || 8)));
+
+  return { x: clampedX, y: clampedY, width: clampedW, height: clampedH };
 }
 
-export function validateJailAction({ minutes, reason } = {}) {
+export function validateMuteAction({ minutes = 0, seconds = 0, reason, maxMuteSeconds = null, maxMuteMinutes = 60 } = {}) {
   const reasonCheck = validateReason(reason);
   if (!reasonCheck.ok) {
-    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: reasonCheck.error };
+    return { ok: false, minutes: 0, seconds: 0, totalSeconds: 0, reason: reasonCheck.clean, error: reasonCheck.error };
   }
-  const mins = Number.parseInt(String(minutes), 10);
-  if (!Number.isInteger(mins) || mins < 1 || mins > MAX_JAIL_MINUTES) {
-    return { ok: false, minutes: 0, reason: reasonCheck.clean, error: `Durasi jail harus 1 hingga ${MAX_JAIL_MINUTES} menit.` };
+  const mins = Number.parseInt(String(minutes === "" || minutes === null || minutes === undefined ? 0 : minutes), 10);
+  const secs = Number.parseInt(String(seconds === "" || seconds === null || seconds === undefined ? 0 : seconds), 10);
+  if (!Number.isInteger(mins) || mins < 0 || !Number.isInteger(secs) || secs < 0 || secs > 59) {
+    return { ok: false, minutes: 0, seconds: 0, totalSeconds: 0, reason: reasonCheck.clean, error: "Menit harus >= 0 dan detik harus 0 hingga 59." };
   }
-  return { ok: true, minutes: mins, reason: reasonCheck.clean, error: "" };
+  const totalSeconds = mins * 60 + secs;
+  const capSec = Math.max(MIN_MOD_SECONDS, Number(maxMuteSeconds) || (Math.max(1, Number(maxMuteMinutes) || 60) * 60));
+  if (totalSeconds < MIN_MOD_SECONDS || totalSeconds > capSec) {
+    return {
+      ok: false,
+      minutes: mins,
+      seconds: secs,
+      totalSeconds,
+      reason: reasonCheck.clean,
+      error: `Durasi mute harus ${MIN_MOD_SECONDS} detik hingga ${Math.floor(capSec / 60)} menit.`,
+    };
+  }
+  return { ok: true, minutes: mins, seconds: secs, totalSeconds, reason: reasonCheck.clean, error: "" };
+}
+
+export function validateJailAction({ minutes = 0, seconds = 0, reason, maxJailSeconds = MAX_JAIL_SECONDS } = {}) {
+  const reasonCheck = validateReason(reason);
+  if (!reasonCheck.ok) {
+    return { ok: false, minutes: 0, seconds: 0, totalSeconds: 0, reason: reasonCheck.clean, error: reasonCheck.error };
+  }
+  const mins = Number.parseInt(String(minutes === "" || minutes === null || minutes === undefined ? 0 : minutes), 10);
+  const secs = Number.parseInt(String(seconds === "" || seconds === null || seconds === undefined ? 0 : seconds), 10);
+  if (!Number.isInteger(mins) || mins < 0 || !Number.isInteger(secs) || secs < 0 || secs > 59) {
+    return { ok: false, minutes: 0, seconds: 0, totalSeconds: 0, reason: reasonCheck.clean, error: "Menit harus >= 0 dan detik harus 0 hingga 59." };
+  }
+  const totalSeconds = mins * 60 + secs;
+  const capSec = Math.max(MIN_MOD_SECONDS, Number(maxJailSeconds) || MAX_JAIL_SECONDS);
+  if (totalSeconds < MIN_MOD_SECONDS || totalSeconds > capSec) {
+    return {
+      ok: false,
+      minutes: mins,
+      seconds: secs,
+      totalSeconds,
+      reason: reasonCheck.clean,
+      error: `Durasi jail harus ${MIN_MOD_SECONDS} detik hingga ${Math.floor(capSec / 60)} menit.`,
+    };
+  }
+  return { ok: true, minutes: mins, seconds: secs, totalSeconds, reason: reasonCheck.clean, error: "" };
 }
 
 export function validateMoneyAction(kind, rawAmount, rawReason) {
@@ -303,7 +361,7 @@ export function filterAndSortPlayers(players, { search = "", sortBy = "id", filt
   return sorted;
 }
 
-export function computeActionStates({ self = {}, target = null, capabilities = {}, reason = "", dmText = "" } = {}) {
+export function computeActionStates({ self = {}, target = null, capabilities = {}, reason = "", setAdminReason = "", dmText = "" } = {}) {
   if (!target) {
     return {
       gotoDisabled: true,
@@ -325,6 +383,7 @@ export function computeActionStates({ self = {}, target = null, capabilities = {
   const same = Number(self.id) === Number(target.id);
   const higher = canActByHierarchy(self.adminLevel || 0, target.adminLevel || 0, false, same);
   const reasonOk = validateReason(reason).ok;
+  const setAdminReasonOk = validateReason(setAdminReason).ok || reasonOk;
   const dmOk = validateDmMessage(dmText).ok;
 
   return {
@@ -339,7 +398,7 @@ export function computeActionStates({ self = {}, target = null, capabilities = {
     muteDisabled: !capabilities.mute || !higher || !reasonOk,
     jailDisabled: !capabilities.jail || !higher || !reasonOk,
     moneyDisabled: !capabilities.moneyAdjust || !reasonOk,
-    setAdminDisabled: !capabilities.setAdmin || !higher || !reasonOk,
+    setAdminDisabled: !capabilities.setAdmin || !higher || !setAdminReasonOk,
     // Selalu terkunci hingga modul inventory terverifikasi
     itemActionsDisabled: true,
   };
@@ -570,9 +629,32 @@ export function renderBanRowElement(doc, ban, { canUnban = false, onUnban = null
   return card;
 }
 
-export function renderReportRowElement(doc, ticket, { onAction = null } = {}) {
+export function renderReportChatBubbleElement(doc, msg) {
+  const isAdmin = Boolean(msg?.isAdmin);
+  const wrap = doc.createElement("div");
+  wrap.className = isAdmin ? "chat-bubble chat-bubble--admin" : "chat-bubble chat-bubble--player";
+
+  const head = doc.createElement("div");
+  head.className = "chat-bubble-head";
+  const who = doc.createElement("span");
+  who.textContent = isAdmin ? `[STAF] ${msg?.sender || "Admin"}` : String(msg?.sender || "Pelapor");
+  const ts = doc.createElement("span");
+  ts.textContent = String(msg?.ts || "--:--");
+  head.appendChild(who);
+  head.appendChild(ts);
+
+  const body = doc.createElement("div");
+  body.className = "chat-bubble-body";
+  body.textContent = String(msg?.message || "");
+
+  wrap.appendChild(head);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+export function renderReportRowElement(doc, ticket, { onAction = null, onOpenChat = null, isSelected = false } = {}) {
   const card = doc.createElement("div");
-  card.className = "ticket-card";
+  card.className = isSelected ? "ticket-card is-selected" : "ticket-card";
   card.setAttribute("role", "listitem");
 
   const head = doc.createElement("div");
@@ -625,50 +707,63 @@ export function renderReportRowElement(doc, ticket, { onAction = null } = {}) {
     card.appendChild(resDiv);
   }
 
-  if ((st === "open" || st === "claimed") && typeof onAction === "function") {
+  if (typeof onAction === "function" || typeof onOpenChat === "function") {
     const actRow = doc.createElement("div");
     actRow.className = "ticket-actions";
 
-    const replyInput = doc.createElement("input");
-    replyInput.type = "text";
-    replyInput.className = "ki-input";
-    replyInput.setAttribute("maxlength", String(TICKET_REPLY_MAX_LEN));
-    replyInput.setAttribute("placeholder", "Jawaban/resolusi tiket (min 5 karakter)...");
-    actRow.appendChild(replyInput);
-
-    if (st === "open") {
-      const claimBtn = doc.createElement("button");
-      claimBtn.type = "button";
-      claimBtn.className = "ki-btn ki-btn--ghost ki-btn--sm";
-      claimBtn.textContent = "Claim";
-      claimBtn.addEventListener("click", () => onAction("claim", ticket, ""));
-      actRow.appendChild(claimBtn);
+    if (typeof onOpenChat === "function") {
+      const chatBtn = doc.createElement("button");
+      chatBtn.type = "button";
+      chatBtn.className = "ki-btn ki-btn--secondary ki-btn--sm";
+      chatBtn.textContent = "Chat";
+      chatBtn.addEventListener("click", () => onOpenChat(ticket));
+      actRow.appendChild(chatBtn);
     }
 
-    if (Number.isInteger(onlineId) && onlineId >= 0) {
-      const gotoBtn = doc.createElement("button");
-      gotoBtn.type = "button";
-      gotoBtn.className = "ki-btn ki-btn--ghost ki-btn--sm";
-      gotoBtn.textContent = "Go To";
-      gotoBtn.addEventListener("click", () => onAction("goto_reporter", ticket, ""));
-      actRow.appendChild(gotoBtn);
+    if ((st === "open" || st === "claimed") && typeof onAction === "function") {
+      const replyInput = doc.createElement("input");
+      replyInput.type = "text";
+      replyInput.className = "ki-input";
+      replyInput.setAttribute("maxlength", String(TICKET_REPLY_MAX_LEN));
+      replyInput.setAttribute("placeholder", "Catatan penutupan/resolusi (min 5 kar)...");
+      actRow.appendChild(replyInput);
+
+      if (st === "open") {
+        const claimBtn = doc.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "ki-btn ki-btn--ghost ki-btn--sm";
+        claimBtn.textContent = "Claim";
+        claimBtn.addEventListener("click", () => onAction("claim", ticket, ""));
+        actRow.appendChild(claimBtn);
+      }
+
+      if (Number.isInteger(onlineId) && onlineId >= 0) {
+        const gotoBtn = doc.createElement("button");
+        gotoBtn.type = "button";
+        gotoBtn.className = "ki-btn ki-btn--ghost ki-btn--sm";
+        gotoBtn.textContent = "Go To";
+        gotoBtn.addEventListener("click", () => onAction("goto_reporter", ticket, ""));
+        actRow.appendChild(gotoBtn);
+      }
+
+      const resolveBtn = doc.createElement("button");
+      resolveBtn.type = "button";
+      resolveBtn.className = "ki-btn ki-btn--primary ki-btn--sm";
+      resolveBtn.textContent = "Selesai";
+      resolveBtn.addEventListener("click", () => onAction("resolve", ticket, replyInput.value));
+      actRow.appendChild(resolveBtn);
+
+      const dismissBtn = doc.createElement("button");
+      dismissBtn.type = "button";
+      dismissBtn.className = "ki-btn ki-btn--danger ki-btn--sm";
+      dismissBtn.textContent = "Tutup";
+      dismissBtn.addEventListener("click", () => onAction("dismiss", ticket, replyInput.value));
+      actRow.appendChild(dismissBtn);
     }
 
-    const resolveBtn = doc.createElement("button");
-    resolveBtn.type = "button";
-    resolveBtn.className = "ki-btn ki-btn--primary ki-btn--sm";
-    resolveBtn.textContent = "Jawab / Selesai";
-    resolveBtn.addEventListener("click", () => onAction("resolve", ticket, replyInput.value));
-    actRow.appendChild(resolveBtn);
-
-    const dismissBtn = doc.createElement("button");
-    dismissBtn.type = "button";
-    dismissBtn.className = "ki-btn ki-btn--danger ki-btn--sm";
-    dismissBtn.textContent = "Tutup";
-    dismissBtn.addEventListener("click", () => onAction("dismiss", ticket, replyInput.value));
-    actRow.appendChild(dismissBtn);
-
-    card.appendChild(actRow);
+    if (actRow.children.length > 0) {
+      card.appendChild(actRow);
+    }
   }
 
   return card;
@@ -682,6 +777,10 @@ export function createForceCloseHandler({ onClose = () => {} } = {}) {
 
 function initAdminPanelApp() {
   const els = {
+    txShell: document.getElementById("txShell"),
+    txDragHandle: document.getElementById("txDragHandle"),
+    panelResizeHandle: document.getElementById("panelResizeHandle"),
+    resetLayoutBtn: document.getElementById("resetLayoutBtn"),
     mockBanner: document.getElementById("mockBanner"),
     selfIdentity: document.getElementById("selfIdentity"),
     selfRankBadge: document.getElementById("selfRankBadge"),
@@ -696,7 +795,7 @@ function initAdminPanelApp() {
     playersCountLabel: document.getElementById("playersCountLabel"),
     refreshPlayersBtn: document.getElementById("refreshPlayersBtn"),
     playerSearchInput: document.getElementById("playerSearchInput"),
-    playerSortSelect: document.getElementById("playerSortSelect"),
+    playerSortChips: document.getElementById("playerSortChips"),
     playerFilterChips: document.getElementById("playerFilterChips"),
     playersList: document.getElementById("playersList"),
     inspectorEmpty: document.getElementById("inspectorEmpty"),
@@ -715,14 +814,16 @@ function initAdminPanelApp() {
     reasonCounter: document.getElementById("reasonCounter"),
     actWarnBtn: document.getElementById("actWarnBtn"),
     actKickBtn: document.getElementById("actKickBtn"),
-    modDurationInput: document.getElementById("modDurationInput"),
+    modMinutesInput: document.getElementById("modMinutesInput"),
+    modSecondsInput: document.getElementById("modSecondsInput"),
     actMuteBtn: document.getElementById("actMuteBtn"),
     actJailBtn: document.getElementById("actJailBtn"),
     moneyAmountInput: document.getElementById("moneyAmountInput"),
     actGiveMoneyBtn: document.getElementById("actGiveMoneyBtn"),
     actSetMoneyBtn: document.getElementById("actSetMoneyBtn"),
     moneyAccessBadge: document.getElementById("moneyAccessBadge"),
-    setAdminLevelSelect: document.getElementById("setAdminLevelSelect"),
+    setAdminLevelPills: document.getElementById("setAdminLevelPills"),
+    setAdminReasonInput: document.getElementById("setAdminReasonInput"),
     actSetAdminBtn: document.getElementById("actSetAdminBtn"),
     rankAccessBadge: document.getElementById("rankAccessBadge"),
     itemLockedNotice: document.getElementById("itemLockedNotice"),
@@ -772,7 +873,7 @@ function initAdminPanelApp() {
     dashDm24: document.getElementById("dashDm24"),
     dashLogsList: document.getElementById("dashLogsList"),
     refreshDashBtn: document.getElementById("refreshDashBtn"),
-    bansFilterSelect: document.getElementById("bansFilterSelect"),
+    bansFilterPills: document.getElementById("bansFilterPills"),
     bansSearchInput: document.getElementById("bansSearchInput"),
     bansSearchBtn: document.getElementById("bansSearchBtn"),
     unbanReasonInput: document.getElementById("unbanReasonInput"),
@@ -780,8 +881,8 @@ function initAdminPanelApp() {
     bansPageLabel: document.getElementById("bansPageLabel"),
     bansNextBtn: document.getElementById("bansNextBtn"),
     bansTableList: document.getElementById("bansTableList"),
-    logsCategorySelect: document.getElementById("logsCategorySelect"),
-    logsSecOption: document.getElementById("logsSecOption"),
+    logsCategoryPills: document.getElementById("logsCategoryPills"),
+    logsSecBtn: document.getElementById("logsSecBtn"),
     logsActionInput: document.getElementById("logsActionInput"),
     logsSearchInput: document.getElementById("logsSearchInput"),
     logsSearchBtn: document.getElementById("logsSearchBtn"),
@@ -820,17 +921,17 @@ function initAdminPanelApp() {
     mainHealSelfBtn: document.getElementById("mainHealSelfBtn"),
     mainHealAllReasonInput: document.getElementById("mainHealAllReasonInput"),
     mainHealAllBtn: document.getElementById("mainHealAllBtn"),
-    mainClearRadiusSelect: document.getElementById("mainClearRadiusSelect"),
+    mainClearRadiusPills: document.getElementById("mainClearRadiusPills"),
     mainClearReasonInput: document.getElementById("mainClearReasonInput"),
     mainClearAreaBtn: document.getElementById("mainClearAreaBtn"),
-    annKindSelect: document.getElementById("annKindSelect"),
+    annKindPills: document.getElementById("annKindPills"),
     annMessageInput: document.getElementById("annMessageInput"),
     annSendBtn: document.getElementById("annSendBtn"),
     refreshAnnBtn: document.getElementById("refreshAnnBtn"),
     annHistoryList: document.getElementById("annHistoryList"),
     navReportsCount: document.getElementById("navReportsCount"),
-    reportsKindSelect: document.getElementById("reportsKindSelect"),
-    reportsStatusSelect: document.getElementById("reportsStatusSelect"),
+    reportsKindPills: document.getElementById("reportsKindPills"),
+    reportsStatusPills: document.getElementById("reportsStatusPills"),
     reportsRefreshBtn: document.getElementById("reportsRefreshBtn"),
     reportsPrevBtn: document.getElementById("reportsPrevBtn"),
     reportsPageLabel: document.getElementById("reportsPageLabel"),
@@ -839,6 +940,11 @@ function initAdminPanelApp() {
     reportsClearRepBtn: document.getElementById("reportsClearRepBtn"),
     reportsClearAskBtn: document.getElementById("reportsClearAskBtn"),
     reportsTableList: document.getElementById("reportsTableList"),
+    reportChatTitle: document.getElementById("reportChatTitle"),
+    reportChatRefreshBtn: document.getElementById("reportChatRefreshBtn"),
+    reportChatList: document.getElementById("reportChatList"),
+    reportChatInput: document.getElementById("reportChatInput"),
+    reportChatSendBtn: document.getElementById("reportChatSendBtn"),
   };
 
   const state = {
@@ -855,7 +961,7 @@ function initAdminPanelApp() {
       specTargetId: -1,
       specTargetName: "",
     },
-    capabilities: { itemActionsReady: false, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60 },
+    capabilities: { itemActionsReady: false, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60, maxMuteSeconds: 3600, maxJailSeconds: 86400 },
     players: [],
     selectedId: null,
     selectedCharId: 0,
@@ -866,12 +972,22 @@ function initAdminPanelApp() {
     playerHistory: { warns: [], bans: [] },
     selectedBanPresetMin: 120,
     banUseCustom: false,
+    setAdminLevel: 0,
+    bansFilter: "active",
     bansPage: 1,
     bansHasMore: false,
+    logsCategory: "all",
     logsPage: 1,
     logsHasMore: false,
+    clearRadius: 30,
+    annKind: "info",
+    reportsKind: "all",
+    reportsStatus: "active",
+    reportsRows: [],
     reportsPage: 1,
     reportsHasMore: false,
+    activeReportId: 0,
+    activeReportMessages: [],
     search: "",
     sortBy: "id",
     filterChip: "all",
@@ -920,8 +1036,8 @@ function initAdminPanelApp() {
     els.idsOwnerBox.classList.toggle("hidden", !canIds);
 
     // admin_sec log filter visibility
-    if (els.logsSecOption) {
-      els.logsSecOption.disabled = !state.capabilities.viewSecLogs;
+    if (els.logsSecBtn) {
+      els.logsSecBtn.disabled = !state.capabilities.viewSecLogs;
     }
 
     // Ban cap badge & presets
@@ -973,16 +1089,59 @@ function initAdminPanelApp() {
     els.reportsClearAskBtn.disabled = !c.reportsClear;
   }
 
-  function renderReportsTable(data) {
-    state.reportsPage = Number(data?.page) || 1;
-    state.reportsHasMore = Boolean(data?.hasNext);
-    els.navReportsCount.textContent = String(Number(data?.openCount) || 0);
-    els.reportsPageLabel.textContent = `Hal ${state.reportsPage}`;
-    els.reportsPrevBtn.disabled = state.reportsPage <= 1;
-    els.reportsNextBtn.disabled = !state.reportsHasMore;
+  function selectSetAdminLevel(lvl) {
+    const safeLvl = Math.max(0, Math.min(4, Number.parseInt(String(lvl), 10) || 0));
+    state.setAdminLevel = safeLvl;
+    els.setAdminLevelPills.querySelectorAll(".filter-chip").forEach((btn) => {
+      btn.classList.toggle("is-active", Number(btn.dataset.level) === safeLvl);
+    });
+  }
 
+  function renderReportChat() {
+    const activeTicket = state.reportsRows.find((r) => Number(r.id) === Number(state.activeReportId)) || null;
+    const hasActive = state.activeReportId > 0;
+    const isClosed = Boolean(activeTicket && activeTicket.status !== "open" && activeTicket.status !== "claimed");
+
+    els.reportChatTitle.textContent = hasActive
+      ? `CHAT TIKET #${state.activeReportId}${activeTicket ? ` · ${activeTicket.reporterName || "-"} (${String(activeTicket.status || "").toUpperCase()})` : ""}`
+      : "CHAT TIKET — PILIH TIKET";
+    els.reportChatRefreshBtn.disabled = !hasActive;
+    els.reportChatInput.disabled = !hasActive || isClosed;
+    els.reportChatSendBtn.disabled = !hasActive || isClosed;
+
+    els.reportChatList.replaceChildren();
+    if (!hasActive) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = 'Klik tombol "Chat" atau "Claim" pada tiket di kiri untuk berkomunikasi langsung dengan pelapor.';
+      els.reportChatList.appendChild(empty);
+      return;
+    }
+    if (!state.activeReportMessages.length) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+      empty.textContent = "Belum ada pesan percakapan pada tiket ini.";
+      els.reportChatList.appendChild(empty);
+      return;
+    }
+    for (const m of state.activeReportMessages) {
+      els.reportChatList.appendChild(renderReportChatBubbleElement(document, m));
+    }
+    els.reportChatList.scrollTop = els.reportChatList.scrollHeight;
+  }
+
+  function openReportChat(ticket) {
+    if (!ticket || !ticket.id) return;
+    state.activeReportId = Number(ticket.id);
+    state.activeReportMessages = [];
+    renderReportsTableFromState();
+    renderReportChat();
+    emitCef("admin:req_report_msgs", state.activeReportId);
+  }
+
+  function renderReportsTableFromState() {
     els.reportsTableList.replaceChildren();
-    const rows = Array.isArray(data?.rows) ? data.rows : [];
+    const rows = state.reportsRows;
     if (!rows.length) {
       const empty = document.createElement("div");
       empty.className = "list-empty";
@@ -993,6 +1152,10 @@ function initAdminPanelApp() {
 
     for (const ticket of rows) {
       const el = renderReportRowElement(document, ticket, {
+        isSelected: Number(ticket.id) === Number(state.activeReportId),
+        onOpenChat(tk) {
+          openReportChat(tk);
+        },
         onAction(action, tk, rawNote) {
           if (action === "resolve" || action === "dismiss") {
             const check = validateTicketResolution(rawNote);
@@ -1000,11 +1163,26 @@ function initAdminPanelApp() {
             emitCef("admin:report_action", action, tk.id, check.clean);
             return;
           }
+          if (action === "claim") {
+            state.activeReportId = Number(tk.id);
+          }
           emitCef("admin:report_action", action, tk.id, "");
         },
       });
       els.reportsTableList.appendChild(el);
     }
+  }
+
+  function renderReportsTable(data) {
+    state.reportsPage = Number(data?.page) || 1;
+    state.reportsHasMore = Boolean(data?.hasNext);
+    state.reportsRows = Array.isArray(data?.rows) ? data.rows : [];
+    els.navReportsCount.textContent = String(Number(data?.openCount) || 0);
+    els.reportsPageLabel.textContent = `Hal ${state.reportsPage}`;
+    els.reportsPrevBtn.disabled = state.reportsPage <= 1;
+    els.reportsNextBtn.disabled = !state.reportsHasMore;
+    renderReportsTableFromState();
+    renderReportChat();
   }
 
   function renderAnnouncements(rows) {
@@ -1117,6 +1295,7 @@ function initAdminPanelApp() {
         state.playerNotes = [];
         state.playerIds = null;
         state.playerHistory = { warns: [], bans: [] };
+        selectSetAdminLevel(Math.min(4, Math.max(0, Number(p.adminLevel) || 0)));
         renderPlayersList();
         renderInspector();
         renderPlayerIds();
@@ -1180,6 +1359,7 @@ function initAdminPanelApp() {
       target,
       capabilities: state.capabilities,
       reason: reasonText,
+      setAdminReason: els.setAdminReasonInput.value,
       dmText,
     });
 
@@ -1447,13 +1627,13 @@ function initAdminPanelApp() {
   }
 
   function requestBans(page = 1) {
-    emitCef("admin:req_bans", els.bansFilterSelect.value, sanitizeSingleLine(els.bansSearchInput.value), page);
+    emitCef("admin:req_bans", state.bansFilter, sanitizeSingleLine(els.bansSearchInput.value), page);
   }
 
   function requestLogs(page = 1) {
     emitCef(
       "admin:req_logs",
-      els.logsCategorySelect.value,
+      state.logsCategory,
       sanitizeSingleLine(els.logsActionInput.value),
       sanitizeSingleLine(els.logsSearchInput.value),
       page
@@ -1461,8 +1641,127 @@ function initAdminPanelApp() {
   }
 
   function requestReports(page = 1) {
-    emitCef("admin:req_reports", els.reportsKindSelect.value, els.reportsStatusSelect.value, page);
+    emitCef("admin:req_reports", state.reportsKind, state.reportsStatus, page);
   }
+
+  // =========================================================================
+  // Drag & Resize Panel /tx dengan Batas Aman Viewport + localStorage (Poin #5)
+  // =========================================================================
+  const BOUNDS_STORAGE_KEY = "ki_txpanel_bounds_v1";
+  let currentBounds = null;
+
+  function applyPanelBounds(bounds, persist = false) {
+    if (!els.txShell || !bounds) return;
+    const safe = clampPanelBounds({
+      ...bounds,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    });
+    currentBounds = safe;
+    els.txShell.classList.add("is-custom-bounds");
+    els.txShell.style.left = `${safe.x}px`;
+    els.txShell.style.top = `${safe.y}px`;
+    els.txShell.style.width = `${safe.width}px`;
+    els.txShell.style.height = `${safe.height}px`;
+    if (persist) {
+      try {
+        localStorage.setItem(BOUNDS_STORAGE_KEY, JSON.stringify(safe));
+      } catch {
+        // Abaikan jika storage penuh
+      }
+    }
+  }
+
+  function resetPanelLayout() {
+    currentBounds = null;
+    if (els.txShell) {
+      els.txShell.classList.remove("is-custom-bounds");
+      els.txShell.style.left = "";
+      els.txShell.style.top = "";
+      els.txShell.style.width = "";
+      els.txShell.style.height = "";
+    }
+    try {
+      localStorage.removeItem(BOUNDS_STORAGE_KEY);
+    } catch {
+      // Abaikan
+    }
+  }
+
+  function restoreSavedPanelBounds() {
+    try {
+      const raw = localStorage.getItem(BOUNDS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.width === "number" && typeof parsed.height === "number") {
+        applyPanelBounds(parsed, false);
+      }
+    } catch {
+      // Abaikan bila data rusak
+    }
+  }
+
+  let dragMode = null;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let startRect = null;
+
+  if (els.txDragHandle && els.txShell) {
+    els.txDragHandle.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest("button, input, textarea")) return;
+      const rect = els.txShell.getBoundingClientRect();
+      dragMode = "move";
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      startRect = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+      els.txDragHandle.classList.add("is-dragging");
+      e.preventDefault();
+    });
+  }
+
+  if (els.panelResizeHandle && els.txShell) {
+    els.panelResizeHandle.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      const rect = els.txShell.getBoundingClientRect();
+      dragMode = "resize";
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      startRect = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+      e.preventDefault();
+    });
+  }
+
+  window.addEventListener("mousemove", (e) => {
+    if (!dragMode || !startRect) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (dragMode === "move") {
+      applyPanelBounds({ ...startRect, x: startRect.x + dx, y: startRect.y + dy }, false);
+    } else if (dragMode === "resize") {
+      applyPanelBounds({ ...startRect, width: startRect.width + dx, height: startRect.height + dy }, false);
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!dragMode) return;
+    if (els.txDragHandle) els.txDragHandle.classList.remove("is-dragging");
+    if (currentBounds) applyPanelBounds(currentBounds, true);
+    dragMode = null;
+    startRect = null;
+  });
+
+  window.addEventListener("resize", () => {
+    if (currentBounds) applyPanelBounds(currentBounds, false);
+  });
+
+  if (els.resetLayoutBtn) {
+    els.resetLayoutBtn.addEventListener("click", () => {
+      resetPanelLayout();
+      showFeedback("Posisi dan ukuran panel /tx dikembalikan ke default.", "info");
+    });
+  }
+  restoreSavedPanelBounds();
 
   function closePanel() {
     closeConfirmDialog();
@@ -1510,14 +1809,19 @@ function initAdminPanelApp() {
     });
   });
 
-  // Search, Sort, Filter
+  // Search, Sort (pure-DOM chips), Filter
   els.playerSearchInput.addEventListener("input", () => {
     state.search = els.playerSearchInput.value;
     renderPlayersList();
   });
-  els.playerSortSelect.addEventListener("change", () => {
-    state.sortBy = els.playerSortSelect.value;
-    renderPlayersList();
+  els.playerSortChips.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.sortBy = chip.dataset.sort || "id";
+      els.playerSortChips.querySelectorAll(".filter-chip").forEach((c) => {
+        c.classList.toggle("is-active", c === chip);
+      });
+      renderPlayersList();
+    });
   });
   els.playerFilterChips.querySelectorAll(".filter-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -1528,8 +1832,14 @@ function initAdminPanelApp() {
       renderPlayersList();
     });
   });
+  els.setAdminLevelPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      selectSetAdminLevel(chip.dataset.level);
+    });
+  });
 
   els.actionReasonInput.addEventListener("input", syncActionButtons);
+  els.setAdminReasonInput.addEventListener("input", syncActionButtons);
   els.dmMessageInput.addEventListener("input", syncActionButtons);
   els.banReasonInput.addEventListener("input", syncBanButton);
   els.banCustomMinutesInput.addEventListener("input", syncBanButton);
@@ -1604,12 +1914,13 @@ function initAdminPanelApp() {
       dispatchPlayerAction("unmute", t, 0, check.clean);
     } else {
       const check = validateMuteAction({
-        minutes: els.modDurationInput.value,
+        minutes: els.modMinutesInput.value,
+        seconds: els.modSecondsInput.value,
         reason: els.actionReasonInput.value,
-        maxMuteMinutes: state.capabilities.maxMuteMinutes || 60,
+        maxMuteSeconds: state.capabilities.maxMuteSeconds || (state.capabilities.maxMuteMinutes || 60) * 60,
       });
       if (!check.ok) return showFeedback(check.error, "error");
-      dispatchPlayerAction("mute", t, check.minutes, check.reason);
+      dispatchPlayerAction("mute", t, check.totalSeconds, check.reason);
     }
     els.actionReasonInput.value = "";
     syncActionButtons();
@@ -1623,11 +1934,13 @@ function initAdminPanelApp() {
       dispatchPlayerAction("unjail", t, 0, check.clean);
     } else {
       const check = validateJailAction({
-        minutes: els.modDurationInput.value,
+        minutes: els.modMinutesInput.value,
+        seconds: els.modSecondsInput.value,
         reason: els.actionReasonInput.value,
+        maxJailSeconds: state.capabilities.maxJailSeconds || MAX_JAIL_SECONDS,
       });
       if (!check.ok) return showFeedback(check.error, "error");
-      dispatchPlayerAction("jail", t, check.minutes, check.reason);
+      dispatchPlayerAction("jail", t, check.totalSeconds, check.reason);
     }
     els.actionReasonInput.value = "";
     syncActionButtons();
@@ -1688,14 +2001,27 @@ function initAdminPanelApp() {
     syncBanButton();
   });
 
-  // Daftar Ban & Log Aksi toolbar
+  // Daftar Ban & Log Aksi toolbar (Pure-DOM Pills)
   els.bansSearchBtn.addEventListener("click", () => requestBans(1));
-  els.bansFilterSelect.addEventListener("change", () => requestBans(1));
+  els.bansFilterPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.bansFilter = chip.dataset.banFilter || "active";
+      els.bansFilterPills.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+      requestBans(1);
+    });
+  });
   els.bansPrevBtn.addEventListener("click", () => requestBans(Math.max(1, state.bansPage - 1)));
   els.bansNextBtn.addEventListener("click", () => requestBans(state.bansPage + 1));
 
   els.logsSearchBtn.addEventListener("click", () => requestLogs(1));
-  els.logsCategorySelect.addEventListener("change", () => requestLogs(1));
+  els.logsCategoryPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (chip.disabled) return;
+      state.logsCategory = chip.dataset.logCat || "all";
+      els.logsCategoryPills.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+      requestLogs(1);
+    });
+  });
   els.logsPrevBtn.addEventListener("click", () => requestLogs(Math.max(1, state.logsPage - 1)));
   els.logsNextBtn.addEventListener("click", () => requestLogs(state.logsPage + 1));
 
@@ -1726,7 +2052,10 @@ function initAdminPanelApp() {
   els.actSetAdminBtn.addEventListener("click", () => {
     const t = getSelectedPlayer();
     if (!t) return;
-    const check = validateSetAdminAction(els.setAdminLevelSelect.value, els.actionReasonInput.value);
+    const rawReason = sanitizeSingleLine(els.setAdminReasonInput.value)
+      ? els.setAdminReasonInput.value
+      : els.actionReasonInput.value;
+    const check = validateSetAdminAction(state.setAdminLevel, rawReason);
     if (!check.ok) return showFeedback(check.error, "error");
     const labelMap = ["Pemain (0)", "Helper (1)", "Moderator (2)", "Senior Admin (3)", "Head Admin (4)"];
     openConfirmDialog({
@@ -1766,6 +2095,7 @@ function initAdminPanelApp() {
     dispatchPlayerAction(p.action, p.target, p.numParam, p.reason);
     els.moneyAmountInput.value = "";
     els.actionReasonInput.value = "";
+    els.setAdminReasonInput.value = "";
     els.banReasonInput.value = "";
     syncActionButtons();
     syncBanButton();
@@ -1825,8 +2155,14 @@ function initAdminPanelApp() {
       footerNote: "Server akan membaca ulang users.role >= 4 dari database sebelum mengeksekusi.",
     });
   });
+  els.mainClearRadiusPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.clearRadius = Number(chip.dataset.radius) || 30;
+      els.mainClearRadiusPills.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+    });
+  });
   els.mainClearAreaBtn.addEventListener("click", () => {
-    const check = validateClearAreaAction(els.mainClearRadiusSelect.value, els.mainClearReasonInput.value);
+    const check = validateClearAreaAction(state.clearRadius, els.mainClearReasonInput.value);
     if (!check.ok) return showFeedback(check.error, "error");
     openConfirmDialog({
       eventType: "main_action",
@@ -1840,14 +2176,20 @@ function initAdminPanelApp() {
       footerNote: "Kendaraan berpenumpang dan objek peta tidak akan dihapus.",
     });
   });
+  els.annKindPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.annKind = chip.dataset.annKind || "info";
+      els.annKindPills.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+    });
+  });
   els.annSendBtn.addEventListener("click", () => {
-    const check = validateAnnouncement(els.annKindSelect.value, els.annMessageInput.value);
+    const check = validateAnnouncement(state.annKind, els.annMessageInput.value);
     if (!check.ok) return showFeedback(check.error, "error");
     openConfirmDialog({
       eventType: "announce",
       badge: "Pengumuman Global",
       kind: check.kind,
-      summary: "Mengirim pengumuman ke chat dan toast seluruh pemain online (cooldown 10 detik).",
+      summary: "Mengirim pengumuman ke Banner Atas-Tengah DENGAN suara notifikasi ke seluruh pemain online (cooldown 10 detik).",
       targetLabel: "Seluruh Pemain Online",
       paramLabel: `Kategori: ${check.kind.toUpperCase()}`,
       reason: check.clean,
@@ -1856,12 +2198,42 @@ function initAdminPanelApp() {
   });
   els.refreshAnnBtn.addEventListener("click", () => emitCef("admin:req_announcements"));
 
-  // Tab Tiket handlers (Irisan 5)
+  // Tab Tiket handlers (Pure-DOM Filter Pills + Live Chat 2 Arah)
   els.reportsRefreshBtn.addEventListener("click", () => requestReports(state.reportsPage));
-  els.reportsKindSelect.addEventListener("change", () => requestReports(1));
-  els.reportsStatusSelect.addEventListener("change", () => requestReports(1));
+  els.reportsKindPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.reportsKind = chip.dataset.reportKind || "all";
+      els.reportsKindPills.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+      requestReports(1);
+    });
+  });
+  els.reportsStatusPills.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      state.reportsStatus = chip.dataset.reportStatus || "active";
+      els.reportsStatusPills.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+      requestReports(1);
+    });
+  });
   els.reportsPrevBtn.addEventListener("click", () => requestReports(Math.max(1, state.reportsPage - 1)));
   els.reportsNextBtn.addEventListener("click", () => requestReports(state.reportsPage + 1));
+
+  function sendAdminTicketChat() {
+    if (state.activeReportId <= 0) return;
+    const clean = sanitizeSingleLine(els.reportChatInput.value);
+    if (!clean) return;
+    emitCef("admin:report_send_msg", state.activeReportId, clean);
+    els.reportChatInput.value = "";
+  }
+  els.reportChatRefreshBtn.addEventListener("click", () => {
+    if (state.activeReportId > 0) emitCef("admin:req_report_msgs", state.activeReportId);
+  });
+  els.reportChatSendBtn.addEventListener("click", sendAdminTicketChat);
+  els.reportChatInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendAdminTicketChat();
+    }
+  });
   function confirmClearTickets(action, label) {
     const check = validateReason(els.reportsClearReasonInput.value);
     if (!check.ok) return showFeedback("Isi alasan penutupan massal tiket minimal 10 karakter terlebih dahulu.", "error");
@@ -1983,6 +2355,18 @@ function initAdminPanelApp() {
   onCef("admin:reports", (jsonStr) => {
     const parsed = safeJsonParse(jsonStr, null);
     if (parsed) renderReportsTable(parsed);
+  });
+
+  onCef("admin:report_msgs", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    if (!parsed) return;
+    const tid = Number(parsed.ticketId) || 0;
+    if (tid > 0 && (state.activeReportId === 0 || state.activeReportId === tid)) {
+      state.activeReportId = tid;
+      state.activeReportMessages = Array.isArray(parsed.messages) ? parsed.messages : [];
+      renderReportsTableFromState();
+      renderReportChat();
+    }
   });
 
   onCef("admin:feedback", (ok, message) => {

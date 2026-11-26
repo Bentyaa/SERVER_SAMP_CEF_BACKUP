@@ -247,6 +247,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         bankValue: document.getElementById('bank-value'),
         discordBtn: document.getElementById('discord-btn'),
         discordText: document.getElementById('discord-text'),
+        bannerStack: document.getElementById('hud-banner-stack'),
         toastStack: document.getElementById('hud-toast-stack'),
         statusRow: document.getElementById('status-row'),
         elements: {
@@ -652,8 +653,86 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (DOM.engineDigital) DOM.engineDigital.style.width = `${vehicleState.engine}%`;
     }
 
-    // Toast Notification (0 backdrop-filter, XSS-safe via textContent)
-    const ALLOWED_TOAST_TONES = new Set(['success', 'gold', 'error', 'info']);
+    // Suara chime ringan Web Audio API (khusus Pengumuman Server withSound=true; Admin DM hening)
+    let sharedAudioCtx = null;
+    function playAnnouncementChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!sharedAudioCtx) {
+                sharedAudioCtx = new AudioCtx();
+            }
+            if (sharedAudioCtx.state === 'suspended') {
+                sharedAudioCtx.resume().catch(() => {});
+            }
+            const now = sharedAudioCtx.currentTime;
+            const notes = [
+                { freq: 783.99, start: 0.0, dur: 0.16, peak: 0.16 },
+                { freq: 1046.5, start: 0.13, dur: 0.28, peak: 0.18 }
+            ];
+            for (const n of notes) {
+                const osc = sharedAudioCtx.createOscillator();
+                const gain = sharedAudioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(n.freq, now + n.start);
+                gain.gain.setValueAtTime(0.0001, now + n.start);
+                gain.gain.exponentialRampToValueAtTime(n.peak, now + n.start + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+                osc.connect(gain);
+                gain.connect(sharedAudioCtx.destination);
+                osc.start(now + n.start);
+                osc.stop(now + n.start + n.dur + 0.02);
+            }
+        } catch {
+            // Abaikan bila perangkat tidak memiliki audio output
+        }
+    }
+
+    // Banner Atas-Tengah: Pengumuman Server (+suara) & Admin DM (hening) — 100% textContent
+    const ALLOWED_BANNER_TONES = new Set(['gold', 'warning', 'danger', 'dm']);
+    function showBanner(tone, title, message, durationMs, withSound) {
+        if (!DOM.bannerStack) return;
+        const safeTone = ALLOWED_BANNER_TONES.has(tone) ? tone : 'gold';
+        const duration = Math.max(2500, Math.min(12000, parseInt(durationMs, 10) || 7500));
+
+        while (DOM.bannerStack.children.length >= 2) {
+            DOM.bannerStack.removeChild(DOM.bannerStack.firstElementChild);
+        }
+
+        const bannerEl = document.createElement('div');
+        bannerEl.className = `hud-banner hud-banner--${safeTone}`;
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'hud-banner__title';
+        titleEl.textContent = String(title || 'PENGUMUMAN');
+        bannerEl.appendChild(titleEl);
+
+        const msgEl = document.createElement('div');
+        msgEl.className = 'hud-banner__message';
+        msgEl.textContent = String(message || '');
+        bannerEl.appendChild(msgEl);
+
+        DOM.bannerStack.appendChild(bannerEl);
+        requestAnimationFrame(() => {
+            bannerEl.classList.add('is-visible');
+        });
+
+        if (Boolean(withSound)) {
+            playAnnouncementChime();
+        }
+
+        setTimeout(() => {
+            bannerEl.classList.remove('is-visible');
+            setTimeout(() => {
+                if (bannerEl.parentNode === DOM.bannerStack) {
+                    DOM.bannerStack.removeChild(bannerEl);
+                }
+            }, 240);
+        }, duration);
+    }
+
+    // Toast Tengah-Kanan (0 backdrop-filter, XSS-safe via textContent)
+    const ALLOWED_TOAST_TONES = new Set(['success', 'gold', 'warning', 'error', 'danger', 'info']);
     function showToast(tone, title, message, durationMs) {
         if (!DOM.toastStack) return;
         const safeTone = ALLOWED_TOAST_TONES.has(tone) ? tone : 'info';
@@ -745,6 +824,10 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 
     onCef('hud:toast', function (tone, title, message, durationMs) {
         showToast(tone, title, message, durationMs);
+    });
+
+    onCef('hud:banner', function (tone, title, message, durationMs, withSound) {
+        showBanner(tone, title, message, durationMs, withSound);
     });
 
     // ESC handling when the server uses CEF_ESCAPE_MENU_CUSTOM.

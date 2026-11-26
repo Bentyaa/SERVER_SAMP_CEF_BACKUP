@@ -222,6 +222,12 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+onCef("cef:escape_menu", (visible) => {
+  if (!visible) {
+    emitCef("inv:close");
+  }
+});
+
 onCef("inv:sync", (payload) => {
   itemsBySlot = parseInventoryPayload(String(payload || ""));
   if (!itemsBySlot.has(selectedSlot)) selectedSlot = -1;
