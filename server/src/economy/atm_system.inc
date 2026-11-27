@@ -22,7 +22,8 @@ enum E_ATM_DATA
     atmInterior,
     atmVw,
     STREAMER_TAG_OBJECT:atmObjId,
-    STREAMER_TAG_3D_TEXT_LABEL:atmTextId
+    STREAMER_TAG_3D_TEXT_LABEL:atmTextId,
+    STREAMER_TAG_MAP_ICON:atmMapIconId
 };
 
 new gAtms[ECON_MAX_ATMS][E_ATM_DATA];
@@ -71,6 +72,10 @@ static stock Atm_SpawnVisuals(slot)
     {
         DestroyDynamic3DTextLabel(gAtms[slot][atmTextId]);
     }
+    if (IsValidDynamicMapIcon(gAtms[slot][atmMapIconId]))
+    {
+        DestroyDynamicMapIcon(gAtms[slot][atmMapIconId]);
+    }
 
     gAtms[slot][atmObjId] = CreateDynamicObject(
         ECON_ATM_MODEL,
@@ -102,6 +107,18 @@ static stock Atm_SpawnVisuals(slot)
         gAtms[slot][atmVw],
         gAtms[slot][atmInterior]
     );
+    gAtms[slot][atmMapIconId] = CreateDynamicMapIcon(
+        gAtms[slot][atmX],
+        gAtms[slot][atmY],
+        gAtms[slot][atmZ],
+        52,
+        0,
+        gAtms[slot][atmVw],
+        gAtms[slot][atmInterior],
+        -1,
+        250.0,
+        MAPICON_LOCAL
+    );
     return 1;
 }
 
@@ -121,6 +138,10 @@ static stock Atm_DestroySlot(slot)
         {
             DestroyDynamic3DTextLabel(gAtms[slot][atmTextId]);
         }
+        if (IsValidDynamicMapIcon(gAtms[slot][atmMapIconId]))
+        {
+            DestroyDynamicMapIcon(gAtms[slot][atmMapIconId]);
+        }
         if (gAtmCount > 0)
         {
             gAtmCount--;
@@ -131,6 +152,7 @@ static stock Atm_DestroySlot(slot)
     gAtms[slot][atmLabel][0] = '\0';
     gAtms[slot][atmObjId] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
     gAtms[slot][atmTextId] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    gAtms[slot][atmMapIconId] = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
 }
 
 stock Atm_DestroyAll()

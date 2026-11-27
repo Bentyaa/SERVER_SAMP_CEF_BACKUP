@@ -21,7 +21,9 @@ enum E_SHOP_DEF
     Float:shRotZ,
     shInterior,
     shVirtualWorld,
-    Text3D:shLabelId
+    Text3D:shLabelId,
+    STREAMER_TAG_PICKUP:shPickupId,
+    STREAMER_TAG_MAP_ICON:shMapIconId
 };
 
 enum E_SHOP_ITEM_DEF
@@ -42,13 +44,26 @@ stock Shop_DestroyAll()
 {
     for (new i = 0; i < INV_MAX_SHOPS; i++)
     {
-        if (gShops[i][shActive] && gShops[i][shLabelId] != Text3D:INVALID_STREAMER_ID && gShops[i][shLabelId] != Text3D:0)
+        if (gShops[i][shActive])
         {
-            DestroyDynamic3DTextLabel(gShops[i][shLabelId]);
+            if (gShops[i][shLabelId] != Text3D:INVALID_STREAMER_ID && gShops[i][shLabelId] != Text3D:0)
+            {
+                DestroyDynamic3DTextLabel(gShops[i][shLabelId]);
+            }
+            if (IsValidDynamicPickup(gShops[i][shPickupId]))
+            {
+                DestroyDynamicPickup(gShops[i][shPickupId]);
+            }
+            if (IsValidDynamicMapIcon(gShops[i][shMapIconId]))
+            {
+                DestroyDynamicMapIcon(gShops[i][shMapIconId]);
+            }
         }
         gShops[i][shActive] = false;
         gShops[i][shDbId] = 0;
         gShops[i][shLabelId] = Text3D:0;
+        gShops[i][shPickupId] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+        gShops[i][shMapIconId] = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     }
     for (new j = 0; j < INV_MAX_SHOP_ITEMS; j++)
     {
@@ -144,9 +159,20 @@ stock Shop_SpawnPoint(dbId, const code[], const label[], const sType[], Float:x,
     {
         return 0;
     }
-    if (gShops[idx][shActive] && gShops[idx][shLabelId] != Text3D:INVALID_STREAMER_ID && gShops[idx][shLabelId] != Text3D:0)
+    if (gShops[idx][shActive])
     {
-        DestroyDynamic3DTextLabel(gShops[idx][shLabelId]);
+        if (gShops[idx][shLabelId] != Text3D:INVALID_STREAMER_ID && gShops[idx][shLabelId] != Text3D:0)
+        {
+            DestroyDynamic3DTextLabel(gShops[idx][shLabelId]);
+        }
+        if (IsValidDynamicPickup(gShops[idx][shPickupId]))
+        {
+            DestroyDynamicPickup(gShops[idx][shPickupId]);
+        }
+        if (IsValidDynamicMapIcon(gShops[idx][shMapIconId]))
+        {
+            DestroyDynamicMapIcon(gShops[idx][shMapIconId]);
+        }
     }
 
     gShops[idx][shActive] = true;
@@ -161,9 +187,24 @@ stock Shop_SpawnPoint(dbId, const code[], const label[], const sType[], Float:x,
     gShops[idx][shInterior] = interior;
     gShops[idx][shVirtualWorld] = vw;
 
+    new pickupModel = 2992;
+    new mapIconType = 17;
+    if (!strcmp(gShops[idx][shType], "farmasi", true))
+    {
+        pickupModel = 1240;
+        mapIconType = 22;
+    }
+    else if (!strcmp(gShops[idx][shType], "perkakas", true))
+    {
+        pickupModel = 1277;
+        mapIconType = 48;
+    }
+
     new text[144];
     format(text, sizeof(text), "{E7C48B}[TOKO #%d] %s\n{CBD5E1}Ketik /warung untuk berbelanja", dbId, gShops[idx][shLabel]);
-    gShops[idx][shLabelId] = CreateDynamic3DTextLabel(text, 0xE7C48BFF, x, y, z + 0.40, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, vw, interior);
+    gShops[idx][shLabelId] = CreateDynamic3DTextLabel(text, 0xE7C48BFF, x, y, z + 0.45, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, vw, interior);
+    gShops[idx][shPickupId] = CreateDynamicPickup(pickupModel, 23, x, y, z, vw, interior, -1, 50.0);
+    gShops[idx][shMapIconId] = CreateDynamicMapIcon(x, y, z, mapIconType, 0, vw, interior, -1, 300.0, MAPICON_LOCAL);
     return 1;
 }
 
@@ -740,8 +781,19 @@ CMD:delshop(playerid, const params[])
     {
         DestroyDynamic3DTextLabel(gShops[idx][shLabelId]);
     }
+    if (IsValidDynamicPickup(gShops[idx][shPickupId]))
+    {
+        DestroyDynamicPickup(gShops[idx][shPickupId]);
+    }
+    if (IsValidDynamicMapIcon(gShops[idx][shMapIconId]))
+    {
+        DestroyDynamicMapIcon(gShops[idx][shMapIconId]);
+    }
     gShops[idx][shActive] = false;
     gShops[idx][shDbId] = 0;
+    gShops[idx][shLabelId] = Text3D:0;
+    gShops[idx][shPickupId] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    gShops[idx][shMapIconId] = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
 
     for (new j = 0; j < INV_MAX_SHOP_ITEMS; j++)
     {
