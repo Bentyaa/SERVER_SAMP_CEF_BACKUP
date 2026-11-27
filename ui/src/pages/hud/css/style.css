@@ -302,11 +302,15 @@ body {
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
     transition: opacity var(--ki-dur-base) var(--ki-ease-out), transform var(--ki-dur-base) var(--ki-ease-out);
 }
 
-#vehicle-box.bottom-center, #vehicle-box.bottom-left, #vehicle-box.bottom-right { bottom: 80px; }
-#vehicle-box.top-center, #vehicle-box.top-left, #vehicle-box.top-right { top: 80px; bottom: auto; }
+#vehicle-box.bottom-center, #vehicle-box.bottom-left, #vehicle-box.bottom-right { bottom: 82px; }
+#vehicle-box.top-center, #vehicle-box.top-left, #vehicle-box.top-right { top: 82px; bottom: auto; }
 
 #vehicle-box.hidden { opacity: 0; transform: translateX(-50%) translateY(14px); pointer-events: none; }
 #vehicle-box.disabled { display: none !important; }
@@ -433,6 +437,68 @@ body {
 .digital-label { font-family: var(--ki-font-heading); font-size: 10px; color: var(--ki-silver-muted); width: 28px; }
 .digital-progress { width: 60px; height: 6px; background: rgba(218, 223, 239, 0.14); border-radius: 3px; overflow: hidden; }
 .digital-fill { height: 100%; background: var(--ki-gold-bright); border-radius: 3px; }
+
+/* Bar Indikator Status Kendaraan (Mesin, Lampu, Kunci, Sabuk — 0 backdrop-filter, 0 animasi infinite) */
+.veh-indicators {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.veh-ind {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(5, 16, 45, 0.88);
+    border: 1px solid rgba(218, 223, 239, 0.22);
+    color: rgba(218, 223, 239, 0.55);
+    font-family: var(--ki-font-heading);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    box-shadow: 0 4px 10px rgba(5, 16, 45, 0.55);
+}
+
+.veh-ind i {
+    font-size: 11px;
+}
+
+.veh-ind.is-on {
+    border-color: rgba(34, 197, 94, 0.72);
+    background: rgba(10, 40, 32, 0.92);
+    color: #4ade80;
+}
+
+.veh-ind.is-lights-on {
+    border-color: rgba(250, 204, 21, 0.78);
+    background: rgba(52, 40, 10, 0.92);
+    color: #fde047;
+}
+
+.veh-ind.is-locked {
+    border-color: rgba(251, 113, 133, 0.78);
+    background: rgba(56, 14, 28, 0.92);
+    color: #fb7185;
+}
+
+.veh-ind.is-unlocked {
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #cbd5e1;
+}
+
+.veh-ind.is-warn {
+    border-color: rgba(251, 146, 60, 0.75);
+    background: rgba(56, 26, 10, 0.9);
+    color: #fb923c;
+}
+
+.veh-ind.is-off {
+    border-color: rgba(148, 163, 184, 0.22);
+    color: rgba(148, 163, 184, 0.55);
+}
 
 /* ========================
    SETTINGS MENU (/hudsettings — 0 backdrop-filter, navy + gold glass solid)

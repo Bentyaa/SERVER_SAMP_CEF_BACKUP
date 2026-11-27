@@ -14,6 +14,7 @@
 
 stock Veh_InitAll()
 {
+    gActiveVehCount = 0;
     for (new v = 0; v < MAX_VEHICLES; v++)
     {
         Veh_ClearRuntime(v);
@@ -40,6 +41,7 @@ stock Veh_DestroyAll()
         }
         Veh_ClearRuntime(v);
     }
+    gActiveVehCount = 0;
     VehWorld_DestroyAll();
 }
 
@@ -87,7 +89,7 @@ stock Veh_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:olds
         {
             if (newstate == PLAYER_STATE_DRIVER && !gVehRuntime[vid][vrEngine] && !Veh_IsBicycle(gVehRuntime[vid][vrModel]))
             {
-                Hud_Notify(playerid, "info", "Kendaraan", "Tekan tombol 2 atau ketik /en untuk menyalakan mesin. Gunakan /seatbelt.", 4200);
+                Hud_Notify(playerid, "info", "Kendaraan", "Tekan CTRL Kiri atau ketik /en untuk menyalakan mesin. Gunakan /seatbelt.", 4200);
             }
             if (gVehRuntime[vid][vrType] == VEH_TYPE_RENTAL && gVehRuntime[vid][vrOwnerCharId] == gPlayer[playerid][pCharId])
             {
@@ -114,16 +116,7 @@ stock bool:Veh_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         return false;
     }
 
-    // Driver: tombol 2 (KEY_SUBMISSION) menyalakan/mematikan mesin
-    if ((newkeys & KEY_SUBMISSION) && !(oldkeys & KEY_SUBMISSION))
-    {
-        if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
-        {
-            Veh_ToggleEngine(playerid);
-            return true;
-        }
-    }
-
+    // Mesin kini menggunakan CTRL Kiri melalui OnCefPressKey (VK_LCONTROL 0xA2 / 0x11 scancode 0x1D) atau /en.
     // Driver: klakson H (KEY_CROUCH) di titik Garasi Umum untuk simpan kendaraan cepat
     if ((newkeys & KEY_CROUCH) && !(oldkeys & KEY_CROUCH))
     {

@@ -84,7 +84,10 @@ enum E_PLAYER_DATA
     pLastHudSpeed,
     pLastHudFuel,
     pLastHudEngine,
-    bool:pLastHudSeatbelt
+    bool:pLastHudSeatbelt,
+    bool:pLastHudEngineOn,
+    bool:pLastHudLightsOn,
+    bool:pLastHudLocked
 };
 
 new gPlayer[MAX_PLAYERS][E_PLAYER_DATA];
@@ -181,6 +184,9 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pLastHudFuel] = -1;
     gPlayer[playerid][pLastHudEngine] = -1;
     gPlayer[playerid][pLastHudSeatbelt] = false;
+    gPlayer[playerid][pLastHudEngineOn] = false;
+    gPlayer[playerid][pLastHudLightsOn] = false;
+    gPlayer[playerid][pLastHudLocked] = false;
     Econ_ResetPlayer(playerid);
     Admin_OnCharacterReset(playerid);
 }

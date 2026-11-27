@@ -554,6 +554,29 @@ function bootVehicleApp() {
     renderGrid();
   }
 
+  function applyCatalogChunk(isFirst, isLast, rawJson) {
+    let items = rawJson;
+    if (typeof rawJson === "string") {
+      try {
+        items = JSON.parse(rawJson);
+      } catch {
+        return;
+      }
+    }
+    if (!Array.isArray(items)) return;
+    if (isFirst) {
+      state.catalog = [];
+    }
+    for (const it of items) {
+      if (it && typeof it === "object") {
+        state.catalog.push(it);
+      }
+    }
+    if (isLast || state.catalog.length > 0) {
+      renderGrid();
+    }
+  }
+
   function closeModal() {
     emitCef("veh:close");
   }
@@ -596,6 +619,7 @@ function bootVehicleApp() {
   els.walletBankBtn.addEventListener("click", () => setWallet("bank"));
 
   onCef("veh:state", applyStatePayload);
+  onCef("veh:catalog_chunk", applyCatalogChunk);
   onCef("veh:feedback", (ok, msg) => showFeedback(msg, ok ? "success" : "error"));
   onCef("cef:escape_menu", closeModal);
   window.addEventListener("keydown", (ev) => {

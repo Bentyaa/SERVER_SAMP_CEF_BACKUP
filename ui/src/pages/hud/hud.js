@@ -27,8 +27,8 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         border: true,
         background: true,
         kmh: true,
-        hideFuelFull: true,
-        hideEngineFull: true,
+        hideFuelFull: false,
+        hideEngineFull: false,
         toggles: {
             minimap: true,
             hunger: true,
@@ -62,7 +62,10 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         speed: 0,
         fuel: 100,
         engine: 100,
-        seatbelt: false
+        seatbelt: false,
+        engineOn: false,
+        lightsOn: false,
+        locked: false
     };
 
     // Geometries for SVG rings according to selected Icon Shape
@@ -286,6 +289,15 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         speedUnitDigital: document.getElementById('speed-unit-digital'),
         fuelDigital: document.getElementById('fuel-digital'),
         engineDigital: document.getElementById('engine-digital'),
+        indEngine: document.getElementById('veh-ind-engine'),
+        indEngineText: document.getElementById('veh-ind-engine-text'),
+        indLights: document.getElementById('veh-ind-lights'),
+        indLightsText: document.getElementById('veh-ind-lights-text'),
+        indLock: document.getElementById('veh-ind-lock'),
+        indLockIcon: document.getElementById('veh-ind-lock-icon'),
+        indLockText: document.getElementById('veh-ind-lock-text'),
+        indSeatbelt: document.getElementById('veh-ind-seatbelt'),
+        indSeatbeltText: document.getElementById('veh-ind-seatbelt-text'),
 
         // Settings Menu Elements
         settingsMenu: document.getElementById('settings-menu'),
@@ -597,12 +609,15 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
     }
 
     // Update Vehicle HUD
-    function updateVehicle(show, speed, fuel, engine, seatbelt) {
+    function updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked) {
         vehicleState.show = Boolean(show);
         vehicleState.speed = parseInt(speed, 10) || 0;
         vehicleState.fuel = parseInt(fuel, 10) || 0;
         vehicleState.engine = parseInt(engine, 10) || 0;
         vehicleState.seatbelt = Boolean(seatbelt);
+        if (typeof engineOn !== 'undefined') vehicleState.engineOn = Boolean(engineOn);
+        if (typeof lightsOn !== 'undefined') vehicleState.lightsOn = Boolean(lightsOn);
+        if (typeof locked !== 'undefined') vehicleState.locked = Boolean(locked);
 
         updateVehicleUI();
     }
@@ -634,6 +649,31 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (DOM.seatbelt) {
             DOM.seatbelt.classList.toggle('hidden', vehicleState.seatbelt);
             DOM.seatbelt.classList.toggle('on', vehicleState.seatbelt);
+        }
+
+        // 4. Indikator Status Live (Mesin / Lampu / Kunci / Sabuk — tampil di semua gaya speedo)
+        if (DOM.indEngine) {
+            DOM.indEngine.classList.toggle('is-on', vehicleState.engineOn);
+            DOM.indEngine.classList.toggle('is-off', !vehicleState.engineOn);
+            if (DOM.indEngineText) DOM.indEngineText.textContent = vehicleState.engineOn ? 'MESIN ON' : 'MESIN OFF';
+        }
+        if (DOM.indLights) {
+            DOM.indLights.classList.toggle('is-lights-on', vehicleState.lightsOn);
+            DOM.indLights.classList.toggle('is-off', !vehicleState.lightsOn);
+            if (DOM.indLightsText) DOM.indLightsText.textContent = vehicleState.lightsOn ? 'LAMPU ON' : 'LAMPU';
+        }
+        if (DOM.indLock) {
+            DOM.indLock.classList.toggle('is-locked', vehicleState.locked);
+            DOM.indLock.classList.toggle('is-unlocked', !vehicleState.locked);
+            if (DOM.indLockIcon) {
+                DOM.indLockIcon.className = vehicleState.locked ? 'fas fa-lock' : 'fas fa-unlock';
+            }
+            if (DOM.indLockText) DOM.indLockText.textContent = vehicleState.locked ? 'KUNCI' : 'BUKA';
+        }
+        if (DOM.indSeatbelt) {
+            DOM.indSeatbelt.classList.toggle('is-on', vehicleState.seatbelt);
+            DOM.indSeatbelt.classList.toggle('is-warn', !vehicleState.seatbelt);
+            if (DOM.indSeatbeltText) DOM.indSeatbeltText.textContent = vehicleState.seatbelt ? 'SABUK' : 'LEPAS';
         }
 
         // 2. Circle Style Update
@@ -804,8 +844,8 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         updateInfo(name, id, cash, bank, discord);
     });
 
-    onCef('hud:updateVehicle', function (show, speed, fuel, engine, seatbelt) {
-        updateVehicle(show, speed, fuel, engine, seatbelt);
+    onCef('hud:updateVehicle', function (show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked) {
+        updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked);
     });
 
     onCef('hud:toggle', function (visible) {

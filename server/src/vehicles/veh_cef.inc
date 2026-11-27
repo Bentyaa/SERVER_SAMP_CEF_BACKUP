@@ -148,7 +148,7 @@ public Veh_SendUiState(playerid)
     Admin_JsonEscape(title, escTitle, sizeof(escTitle));
     Admin_JsonEscape(subtitle, escSub, sizeof(escSub));
 
-    static json[8192];
+    static json[3072];
     new entry[320];
     new ownedCount = Veh_CountOwned(playerid);
     new bool:nearShowroom = VehWorld_IsNearShowroom(playerid, 8.0);
@@ -238,38 +238,65 @@ public Veh_SendUiState(playerid)
             gPlayerOwnedVeh[playerid][s][ovTrunkWeightGram] / 1000,
             canStoreHere ? "true" : "false"
         );
-        if (strlen(json) + strlen(entry) + 64 < sizeof(json))
+        if (strlen(json) + strlen(entry) + 16 < sizeof(json))
         {
             strcat(json, entry, sizeof(json));
             addedOwned++;
         }
     }
 
-    strcat(json, "],\"catalog\":[", sizeof(json));
+    strcat(json, "]}", sizeof(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:state", CEF_STR(json));
+
+    // Katalog Showroom dikirim terpisah dalam potongan <= 16 item (< 2000 byte/chunk)
+    // agar selalu jauh di bawah batas 4096 byte string omp-cef v1.4.1.
     if (mode == VEH_UI_SHOWROOM)
     {
-        new addedCat = 0;
-        for (new i = 0; i < gVehCatalogCount; i++)
+        Veh_SendShowroomCatalogChunks(playerid);
+    }
+    return 1;
+}
+
+static stock Veh_SendShowroomCatalogChunks(playerid)
+{
+    static chunk[2560];
+    new entry[192], escName[64], escCat[32];
+    new bool:isFirst = true;
+    new inChunk = 0;
+    format(chunk, sizeof(chunk), "[");
+
+    for (new i = 0; i < gVehCatalogCount; i++)
+    {
+        if (!gVehCatalog[i][vcActive]) continue;
+        Admin_JsonEscape(gVehCatalog[i][vcName], escName, sizeof(escName));
+        Admin_JsonEscape(gVehCatalog[i][vcCategory], escCat, sizeof(escCat));
+        format(entry, sizeof(entry),
+            "%s{\"id\":%d,\"model\":%d,\"name\":\"%s\",\"cat\":\"%s\",\"price\":%d,\"trunkSlots\":%d,\"trunkKg\":%d}",
+            inChunk > 0 ? "," : "",
+            gVehCatalog[i][vcId], gVehCatalog[i][vcModel], escName, escCat,
+            gVehCatalog[i][vcPrice], gVehCatalog[i][vcTrunkSlots], gVehCatalog[i][vcTrunkWeightGram] / 1000
+        );
+
+        if (inChunk >= 16 || (strlen(chunk) + strlen(entry) + 4) >= sizeof(chunk))
         {
-            if (!gVehCatalog[i][vcActive]) continue;
-            new escName[64], escCat[32];
-            Admin_JsonEscape(gVehCatalog[i][vcName], escName, sizeof(escName));
-            Admin_JsonEscape(gVehCatalog[i][vcCategory], escCat, sizeof(escCat));
+            strcat(chunk, "]", sizeof(chunk));
+            CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(false), CEF_STR(chunk));
+            isFirst = false;
+            inChunk = 0;
+            format(chunk, sizeof(chunk), "[");
             format(entry, sizeof(entry),
-                "%s{\"id\":%d,\"model\":%d,\"name\":\"%s\",\"cat\":\"%s\",\"price\":%d,\"trunkSlots\":%d,\"trunkKg\":%d}",
-                addedCat > 0 ? "," : "",
+                "{\"id\":%d,\"model\":%d,\"name\":\"%s\",\"cat\":\"%s\",\"price\":%d,\"trunkSlots\":%d,\"trunkKg\":%d}",
                 gVehCatalog[i][vcId], gVehCatalog[i][vcModel], escName, escCat,
                 gVehCatalog[i][vcPrice], gVehCatalog[i][vcTrunkSlots], gVehCatalog[i][vcTrunkWeightGram] / 1000
             );
-            if (strlen(json) + strlen(entry) + 12 >= sizeof(json)) break;
-            strcat(json, entry, sizeof(json));
-            addedCat++;
         }
-    }
-    strcat(json, "]}", sizeof(json));
 
-    CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:state", CEF_STR(json));
-    return 1;
+        strcat(chunk, entry, sizeof(chunk));
+        inChunk++;
+    }
+
+    strcat(chunk, "]", sizeof(chunk));
+    CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(true), CEF_STR(chunk));
 }
 
 static stock bool:VehCef_ValidateGate(playerid, browserid)

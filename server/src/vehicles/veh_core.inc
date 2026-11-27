@@ -9,9 +9,35 @@
 forward OnPlayerOwnedVehiclesLoaded(playerid, seq);
 forward OnVehGpsClear(playerid, seq);
 
+stock Veh_TrackActive(vid)
+{
+    if (vid <= 0 || vid >= MAX_VEHICLES) return;
+    for (new i = 0; i < gActiveVehCount; i++)
+    {
+        if (gActiveVehIds[i] == vid) return;
+    }
+    if (gActiveVehCount < MAX_VEHICLES)
+    {
+        gActiveVehIds[gActiveVehCount++] = vid;
+    }
+}
+
+stock Veh_UntrackActive(vid)
+{
+    for (new i = 0; i < gActiveVehCount; i++)
+    {
+        if (gActiveVehIds[i] == vid)
+        {
+            gActiveVehIds[i] = gActiveVehIds[--gActiveVehCount];
+            return;
+        }
+    }
+}
+
 stock Veh_ClearRuntime(vid)
 {
     if (vid <= 0 || vid >= MAX_VEHICLES) return;
+    Veh_UntrackActive(vid);
     gVehRuntime[vid][vrActive] = false;
     gVehRuntime[vid][vrType] = VEH_TYPE_NONE;
     gVehRuntime[vid][vrDbId] = 0;
@@ -52,6 +78,7 @@ stock Veh_ResetPlayerCache(playerid)
     gVehPlayer[playerid][vpOpenInsIdx] = -1;
     gVehPlayer[playerid][vpTxBusy] = false;
     gVehPlayer[playerid][vpLastActionTick] = 0;
+    gVehPlayer[playerid][vpLastEngineTick] = 0;
     gVehPlayer[playerid][vpGpsActive] = false;
     gVehPlayer[playerid][vpPendCatId] = 0;
     gVehPlayer[playerid][vpPendModel] = 0;
@@ -137,7 +164,42 @@ public bool:Veh_IsEngineOn(vehicleid)
     {
         return true;
     }
+    if (Veh_IsBicycle(gVehRuntime[vehicleid][vrModel]))
+    {
+        return true;
+    }
     return gVehRuntime[vehicleid][vrEngine];
+}
+
+public bool:Veh_AreLightsOn(vehicleid)
+{
+    if (vehicleid <= 0 || vehicleid >= MAX_VEHICLES || !gVehRuntime[vehicleid][vrActive])
+    {
+        return false;
+    }
+    return gVehRuntime[vehicleid][vrLights];
+}
+
+public bool:Veh_IsLocked(vehicleid)
+{
+    if (vehicleid <= 0 || vehicleid >= MAX_VEHICLES || !gVehRuntime[vehicleid][vrActive])
+    {
+        return false;
+    }
+    return gVehRuntime[vehicleid][vrLocked];
+}
+
+stock Veh_SyncOccupantsHud(vid)
+{
+    if (vid <= 0 || vid >= MAX_VEHICLES) return;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn] && IsPlayerInVehicle(p, vid))
+        {
+            Hud_SyncPlayer(p, true);
+        }
+    }
 }
 
 stock Veh_CountOwned(playerid)
@@ -297,6 +359,7 @@ stock Veh_SpawnOwnedSlot(playerid, slotIdx, Float:x, Float:y, Float:z, Float:a, 
 
     Veh_ClearRuntime(vid);
     gVehRuntime[vid][vrActive] = true;
+    Veh_TrackActive(vid);
     gVehRuntime[vid][vrType] = VEH_TYPE_OWNED;
     gVehRuntime[vid][vrDbId] = gPlayerOwnedVeh[playerid][slotIdx][ovDbId];
     gVehRuntime[vid][vrOwnerCharId] = gPlayer[playerid][pCharId];
@@ -551,6 +614,7 @@ public Veh_AdminSpawn(adminid, modelid, color1, color2)
 
     Veh_ClearRuntime(vid);
     gVehRuntime[vid][vrActive] = true;
+    Veh_TrackActive(vid);
     gVehRuntime[vid][vrType] = VEH_TYPE_ADMIN;
     gVehRuntime[vid][vrOwnerCharId] = gPlayer[adminid][pCharId];
     gVehRuntime[vid][vrOwnerPid] = adminid;
@@ -751,13 +815,24 @@ public OnVehGpsClear(playerid, seq)
     return 1;
 }
 
-stock bool:Veh_ToggleEngine(playerid)
+public bool:Veh_ToggleEngine(playerid)
 {
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return false;
+    }
     if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
     {
         Hud_Notify(playerid, "error", "Mesin", "Anda harus menjadi pengemudi kendaraan.", 3200);
         return false;
     }
+    new now = GetTickCount();
+    if (gVehPlayer[playerid][vpLastEngineTick] != 0 && (now - gVehPlayer[playerid][vpLastEngineTick]) < 450)
+    {
+        return false;
+    }
+    gVehPlayer[playerid][vpLastEngineTick] = now;
+
     new vid = GetPlayerVehicleID(playerid);
     if (vid <= 0 || vid >= MAX_VEHICLES || !IsValidVehicle(vid))
     {
@@ -774,6 +849,7 @@ stock bool:Veh_ToggleEngine(playerid)
     {
         // Fallback aman untuk kendaraan tak terdaftar
         gVehRuntime[vid][vrActive] = true;
+        Veh_TrackActive(vid);
         gVehRuntime[vid][vrType] = VEH_TYPE_ADMIN;
         gVehRuntime[vid][vrModel] = model;
         gVehRuntime[vid][vrFuel] = 100;
@@ -803,7 +879,7 @@ stock bool:Veh_ToggleEngine(playerid)
         Veh_ApplyParams(vid);
         Hud_Notify(playerid, "info", "Mesin", "Mesin kendaraan DIMATIKAN.", 2800);
     }
-    Hud_SyncPlayer(playerid, true);
+    Veh_SyncOccupantsHud(vid);
     return true;
 }
 
@@ -817,8 +893,18 @@ stock bool:Veh_ToggleLights(playerid)
     new vid = GetPlayerVehicleID(playerid);
     if (vid <= 0 || vid >= MAX_VEHICLES || !IsValidVehicle(vid)) return false;
 
+    if (!gVehRuntime[vid][vrActive])
+    {
+        gVehRuntime[vid][vrActive] = true;
+        Veh_TrackActive(vid);
+        gVehRuntime[vid][vrType] = VEH_TYPE_ADMIN;
+        gVehRuntime[vid][vrModel] = GetVehicleModel(vid);
+        gVehRuntime[vid][vrFuel] = 100;
+    }
+
     gVehRuntime[vid][vrLights] = !gVehRuntime[vid][vrLights];
     Veh_ApplyParams(vid);
+    Veh_SyncOccupantsHud(vid);
     Hud_Notify(playerid, "info", "Lampu Kendaraan", gVehRuntime[vid][vrLights] ? "Lampu utama DINYALAKAN." : "Lampu utama DIMATIKAN.", 2600);
     return true;
 }
@@ -838,6 +924,7 @@ stock bool:Veh_ToggleLockByVid(playerid, vid, bool:fromUi = false)
 
     gVehRuntime[vid][vrLocked] = !gVehRuntime[vid][vrLocked];
     Veh_ApplyParams(vid);
+    Veh_SyncOccupantsHud(vid);
     if (gVehRuntime[vid][vrType] == VEH_TYPE_OWNED)
     {
         Veh_SaveOwnedRuntime(vid, false);

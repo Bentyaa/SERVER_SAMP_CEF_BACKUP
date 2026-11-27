@@ -620,7 +620,7 @@ public OnVehInsertedToDb(charId, model, color1, color2, price, trunkSlots, trunk
     }
 
     new msg[160];
-    format(msg, sizeof(msg), "Selamat! Anda membeli %s (Plat %s) seharga $%d. Tekan 2 atau /en untuk menyalakan mesin.", name, plate, price);
+    format(msg, sizeof(msg), "Selamat! Anda membeli %s (Plat %s) seharga $%d. Tekan CTRL Kiri atau /en untuk menyalakan mesin.", name, plate, price);
     Hud_Notify(livePid, "success", "Showroom Kota Impian", msg, 6000);
     return 1;
 }
@@ -892,10 +892,11 @@ stock bool:VehWorld_TakeFromGarage(playerid, garageIdx, vehDbId)
 // =========================================================================
 stock VehWorld_FuelAndRentalSecondTick()
 {
-    for (new v = 1; v < MAX_VEHICLES; v++)
+    // Iterasi terpadat O(kendaraan aktif) agar bebas lonjakan tick/long-callback
+    for (new i = gActiveVehCount - 1; i >= 0; i--)
     {
-        if (!gVehRuntime[v][vrActive]) continue;
-        if (!IsValidVehicle(v))
+        new v = gActiveVehIds[i];
+        if (v <= 0 || v >= MAX_VEHICLES || !gVehRuntime[v][vrActive] || !IsValidVehicle(v))
         {
             Veh_ClearRuntime(v);
             continue;
@@ -997,13 +998,14 @@ stock bool:VehWorld_StartRefuel(playerid, reqLiters = 0)
     if (!gVehRuntime[vid][vrActive])
     {
         gVehRuntime[vid][vrActive] = true;
+        Veh_TrackActive(vid);
         gVehRuntime[vid][vrType] = VEH_TYPE_ADMIN;
         gVehRuntime[vid][vrModel] = model;
         gVehRuntime[vid][vrFuel] = 50;
     }
     if (gVehRuntime[vid][vrEngine])
     {
-        Hud_Notify(playerid, "error", "SPBU", "Matikan mesin kendaraan terlebih dahulu (/en atau tombol 2) demi keselamatan.", 4000);
+        Hud_Notify(playerid, "error", "SPBU", "Matikan mesin kendaraan terlebih dahulu (/en atau CTRL Kiri) demi keselamatan.", 4000);
         return false;
     }
     new curFuel = gVehRuntime[vid][vrFuel];
@@ -1165,6 +1167,7 @@ public OnVehRentalPaid(charId, playerid, bool:ok, modelId)
 
     Veh_ClearRuntime(vid);
     gVehRuntime[vid][vrActive] = true;
+    Veh_TrackActive(vid);
     gVehRuntime[vid][vrType] = VEH_TYPE_RENTAL;
     gVehRuntime[vid][vrOwnerCharId] = gPlayer[playerid][pCharId];
     gVehRuntime[vid][vrOwnerPid] = playerid;

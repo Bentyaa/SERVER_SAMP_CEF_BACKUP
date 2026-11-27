@@ -195,6 +195,7 @@ enum E_VEH_PLAYER
     vpOpenInsIdx,
     bool:vpTxBusy,
     vpLastActionTick,
+    vpLastEngineTick,
     bool:vpGpsActive,
     vpGpsTimer,
     // Pending async payment context (diverifikasi dengan vpSessionSeq + charId)
@@ -214,6 +215,8 @@ enum E_VEH_PLAYER
 };
 
 new gVehRuntime[MAX_VEHICLES][E_VEH_RUNTIME];
+new gActiveVehIds[MAX_VEHICLES];
+new gActiveVehCount = 0;
 new gPlayerOwnedVeh[MAX_PLAYERS][VEH_MAX_OWNED_PER_CHAR][E_OWNED_VEH_CACHE];
 new gVehPlayer[MAX_PLAYERS][E_VEH_PLAYER];
 
@@ -294,6 +297,9 @@ stock bool:Veh_IsMotorbike(modelid)
 forward Veh_GetFuelPct(vehicleid);
 forward bool:Veh_HasSeatbelt(playerid);
 forward bool:Veh_IsEngineOn(vehicleid);
+forward bool:Veh_AreLightsOn(vehicleid);
+forward bool:Veh_IsLocked(vehicleid);
+forward bool:Veh_ToggleEngine(playerid);
 forward bool:Veh_CanUseRepairKit(playerid);
 forward Veh_ApplyRepairKit(playerid);
 forward Veh_OnTrunkClosed(vehicleid);

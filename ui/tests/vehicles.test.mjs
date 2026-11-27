@@ -126,14 +126,34 @@ test("Langkah 2 — backend server/src/vehicles/* aman: 0 %s SQL, 0 mysql_query,
   assert.ok(worldPts.includes("sold_at=NOW()"), "Jual kendaraan wajib soft-sell (sold_at=NOW()), 0 DELETE");
   assert.equal(/\bDELETE\s+FROM\s+vehicles\b/i.test(worldPts), false, "Dilarang DELETE FROM vehicles");
 
-  // Integrasi HUD Speedometer live, Bagasi `owner_type='vehicle'`, Repair Kit, & main.pwn
+  // Integrasi HUD Speedometer live (8 arg termasuk engineOn/lightsOn/locked), Bagasi, Repair Kit, Left Ctrl, & Chunking <4KB
   assert.match(cfg, /#define\s+BROWSER_ID_VEHICLE\s+1010/);
   assert.match(cfg, /CEF_URL_VEHICLE\s+"http:\/\/cef\/rp_ui\/pages\/vehicle\/index\.html"/);
-  assert.ok(hud.includes("Veh_GetFuelPct(vehId)") && hud.includes("Veh_HasSeatbelt(playerid)"), "HUD Speedometer wajib memakai bahan bakar & seatbelt nyata");
+  assert.ok(
+    hud.includes("Veh_GetFuelPct(vehId)") &&
+      hud.includes("Veh_HasSeatbelt(playerid)") &&
+      hud.includes("Veh_IsEngineOn(vehId)") &&
+      hud.includes("Veh_AreLightsOn(vehId)") &&
+      hud.includes("Veh_IsLocked(vehId)"),
+    "HUD Speedometer wajib mengirim BBM, seatbelt, mesin, lampu, & kunci nyata"
+  );
   assert.ok(storage.includes("Storage_OpenVehicleTrunk") && storage.includes("'vehicle'"), "Bagasi wajib memakai storages owner_type='vehicle'");
   assert.ok(inv.includes("Veh_CanUseRepairKit") && inv.includes("Veh_ApplyRepairKit"), "Item repair_kit wajib terintegrasi dengan perbaikan kendaraan");
   assert.ok(mainPwn.includes("ManualVehicleEngineAndLights()"), "main.pwn wajib mengaktifkan ManualVehicleEngineAndLights()");
   assert.ok(mainPwn.includes("Veh_InitAll()") && mainPwn.includes("Veh_DestroyAll()") && mainPwn.includes("public OnVehicleDeath"), "Hook siklus hidup kendaraan wajib lengkap di main.pwn");
+
+  // Showroom catalog dikirim chunked (<= 16 item/chunk, jauh di bawah batas 4096 byte omp-cef)
+  const vehCef = readRel("server/src/vehicles/veh_cef.inc");
+  const bridge = readRel("server/src/cef/cef_bridge.inc");
+  assert.ok(vehCef.includes("veh:catalog_chunk") && vehCef.includes("Veh_SendShowroomCatalogChunks"), "Katalog Showroom wajib di-chunk via veh:catalog_chunk (< 4096 byte)");
+  assert.ok(worldPts.includes("gActiveVehCount") && worldPts.includes("gActiveVehIds"), "Tick BBM/Rental wajib iterasi O(aktif) via gActiveVehIds");
+  assert.equal(sys.includes("KEY_SUBMISSION"), false, "Keybind tombol 2 (KEY_SUBMISSION) tidak boleh lagi digunakan untuk mesin");
+  assert.ok(bridge.includes("0xA2") && bridge.includes("Veh_ToggleEngine(playerid)"), "Keybind mesin wajib menggunakan CTRL Kiri (VK_LCONTROL 0xA2)");
+
+  const hudHtml = fs.readFileSync(path.join(UI_SRC, "pages/hud/index.html"), "utf8");
+  for (const indId of ["veh-ind-engine", "veh-ind-lights", "veh-ind-lock", "veh-ind-seatbelt"]) {
+    assert.ok(hudHtml.includes(`id="${indId}"`), `Indikator HUD kendaraan #${indId} wajib ada`);
+  }
 
   for (const cmd of ["en", "lampu", "sl", "seatbelt", "park", "bagasi", "gpsoff"]) {
     assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(core), `Command /${cmd} wajib ada di veh_core.inc`);

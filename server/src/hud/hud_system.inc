@@ -8,6 +8,9 @@
 
 forward Veh_GetFuelPct(vehicleid);
 forward bool:Veh_HasSeatbelt(playerid);
+forward bool:Veh_IsEngineOn(vehicleid);
+forward bool:Veh_AreLightsOn(vehicleid);
+forward bool:Veh_IsLocked(vehicleid);
 
 stock Hud_SyncPlayer(playerid, bool:force = false)
 {
@@ -63,6 +66,9 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
     new fuelPct = 100;
     new enginePct = 100;
     new bool:seatbelt = false;
+    new bool:engineOn = false;
+    new bool:lightsOn = false;
+    new bool:locked = false;
     if (inVeh)
     {
         new vehId = GetPlayerVehicleID(playerid);
@@ -75,6 +81,9 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
         if (enginePct > 100) enginePct = 100;
         fuelPct = Veh_GetFuelPct(vehId);
         seatbelt = Veh_HasSeatbelt(playerid);
+        engineOn = Veh_IsEngineOn(vehId);
+        lightsOn = Veh_AreLightsOn(vehId);
+        locked = Veh_IsLocked(vehId);
     }
 
     if (force
@@ -82,16 +91,23 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
         || (inVeh && (speedKmh != gPlayer[playerid][pLastHudSpeed]
             || fuelPct != gPlayer[playerid][pLastHudFuel]
             || enginePct != gPlayer[playerid][pLastHudEngine]
-            || seatbelt != gPlayer[playerid][pLastHudSeatbelt])))
+            || seatbelt != gPlayer[playerid][pLastHudSeatbelt]
+            || engineOn != gPlayer[playerid][pLastHudEngineOn]
+            || lightsOn != gPlayer[playerid][pLastHudLightsOn]
+            || locked != gPlayer[playerid][pLastHudLocked])))
     {
         gPlayer[playerid][pLastHudInVeh] = inVeh;
         gPlayer[playerid][pLastHudSpeed] = speedKmh;
         gPlayer[playerid][pLastHudFuel] = fuelPct;
         gPlayer[playerid][pLastHudEngine] = enginePct;
         gPlayer[playerid][pLastHudSeatbelt] = seatbelt;
-        // hud:updateVehicle(show, speed, fuel, engine, seatbelt)
+        gPlayer[playerid][pLastHudEngineOn] = engineOn;
+        gPlayer[playerid][pLastHudLightsOn] = lightsOn;
+        gPlayer[playerid][pLastHudLocked] = locked;
+        // hud:updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked)
         CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:updateVehicle",
-            CEF_BOOL(inVeh), CEF_INT(speedKmh), CEF_INT(fuelPct), CEF_INT(enginePct), CEF_BOOL(seatbelt));
+            CEF_BOOL(inVeh), CEF_INT(speedKmh), CEF_INT(fuelPct), CEF_INT(enginePct),
+            CEF_BOOL(seatbelt), CEF_BOOL(engineOn), CEF_BOOL(lightsOn), CEF_BOOL(locked));
     }
 
     return 1;
