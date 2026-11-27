@@ -40,6 +40,7 @@ enum E_PLAYER_DATA
     bool:pShopOpen,
     bool:pAdminPanelOpen,
     bool:pTicketOpen,
+    bool:pVehicleUiOpen,
     pGender,
     pBirthdate[16],
     pOrigin[48],
@@ -80,7 +81,10 @@ enum E_PLAYER_DATA
     pLastHudCash,
     pLastHudBank,
     bool:pLastHudInVeh,
-    pLastHudSpeed
+    pLastHudSpeed,
+    pLastHudFuel,
+    pLastHudEngine,
+    bool:pLastHudSeatbelt
 };
 
 new gPlayer[MAX_PLAYERS][E_PLAYER_DATA];
@@ -174,6 +178,9 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pLastHudBank] = -999999999;
     gPlayer[playerid][pLastHudInVeh] = false;
     gPlayer[playerid][pLastHudSpeed] = -1;
+    gPlayer[playerid][pLastHudFuel] = -1;
+    gPlayer[playerid][pLastHudEngine] = -1;
+    gPlayer[playerid][pLastHudSeatbelt] = false;
     Econ_ResetPlayer(playerid);
     Admin_OnCharacterReset(playerid);
 }
@@ -201,6 +208,7 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pShopOpen] = false;
     gPlayer[playerid][pAdminPanelOpen] = false;
     gPlayer[playerid][pTicketOpen] = false;
+    gPlayer[playerid][pVehicleUiOpen] = false;
 
     Player_ResetCharacterState(playerid);
     Admin_ResetPlayer(playerid);

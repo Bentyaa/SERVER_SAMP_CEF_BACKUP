@@ -1,0 +1,115 @@
+<!--
+  Panel Kendaraan Terpadu CEF UI — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+  Mendukung 5 mode: Showroom, Garasi Kota, Kendaraan Saya (/myv), Rental, & Asuransi.
+  Halaman in-game: html & body transparan penuh, tepat 1 backdrop-filter (.veh-panel),
+  0 innerHTML (render aman via textContent), 0 <select> native.
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kendaraan — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./vehicle.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">MODE MOCK KENDARAAN CEF</div>
+
+  <main id="vehApp" class="veh-backdrop">
+    <div class="veh-shell">
+      <!-- Backdrop-Filter Layer #1 (seluruh kartu kendaraan & .ki-well = 0 blur) -->
+      <section class="veh-panel glass-card glass-card--strong" aria-label="Panel Kendaraan Kota Impian">
+        <header class="veh-header">
+          <div class="veh-brand">
+            <div class="veh-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <h1 id="vehTitle" class="ki-heading ki-heading--gold">KENDARAAN KOTA IMPIAN</h1>
+              <p id="vehSubtitle" class="veh-subtitle">Memuat data kendaraan...</p>
+            </div>
+          </div>
+
+          <div class="veh-header-right">
+            <div class="veh-balance-pill ki-well">
+              <span class="bal-item">Tunai: <strong id="vehCashValue" class="bal-cash">$0</strong></span>
+              <span class="bal-sep">|</span>
+              <span class="bal-item">Bank: <strong id="vehBankValue" class="bal-bank">$0</strong></span>
+            </div>
+            <span id="vehSlotBadge" class="slot-pill ki-well">Slot: 0 / 5</span>
+            <button id="vehCloseBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <!-- Sub-bar: Mode tabs / Kategori Showroom / Pembayaran -->
+        <div class="veh-subbar">
+          <div id="showroomTabRow" class="veh-pill-row hidden" role="group" aria-label="Mode Showroom">
+            <button id="srTabBuyBtn" class="veh-chip is-active" type="button">Beli Kendaraan</button>
+            <button id="srTabSellBtn" class="veh-chip" type="button">Jual Milik Saya (50%)</button>
+          </div>
+
+          <div id="showroomCatRow" class="veh-pill-row hidden" role="group" aria-label="Kategori Kendaraan">
+            <button class="veh-chip is-active" data-cat="all" type="button">Semua</button>
+            <button class="veh-chip" data-cat="motor" type="button">Motor</button>
+            <button class="veh-chip" data-cat="truk" type="button">Truk &amp; Van</button>
+            <button class="veh-chip" data-cat="suv" type="button">SUV</button>
+            <button class="veh-chip" data-cat="classic" type="button">Classic</button>
+            <button class="veh-chip" data-cat="compact" type="button">Compact</button>
+            <button class="veh-chip" data-cat="luxury" type="button">Luxury</button>
+          </div>
+
+          <div id="walletSwitchWrap" class="wallet-switch ki-tabs hidden" role="radiogroup" aria-label="Metode Pembayaran">
+            <button id="walletCashBtn" class="ki-tab is-active" type="button" role="radio" aria-checked="true">Tunai</button>
+            <button id="walletBankBtn" class="ki-tab" type="button" role="radio" aria-checked="false">Bank</button>
+          </div>
+        </div>
+
+        <div id="vehSearchRow" class="veh-search-row hidden">
+          <input id="vehSearchInput" class="ki-input" type="text" maxlength="40" autocomplete="off" placeholder="Cari nama kendaraan atau ID model..." />
+        </div>
+
+        <div id="vehFeedback" class="veh-feedback hidden" role="status" aria-live="polite"></div>
+
+        <div class="veh-body">
+          <!-- Kolom Kiri: Daftar Katalog / Kendaraan Milik / Pilihan Rental / Klaim Asuransi -->
+          <section class="veh-list-col" aria-label="Daftar Kendaraan">
+            <div id="vehGrid" class="veh-grid"></div>
+          </section>
+
+          <!-- Kolom Kanan: Inspektor Detail & Aksi -->
+          <aside class="veh-inspector ki-well" aria-label="Detail & Aksi Kendaraan">
+            <h2 id="inspHeading" class="ki-heading ki-heading--gold">DETAIL KENDARAAN</h2>
+
+            <div class="insp-hero">
+              <span id="inspBadge" class="insp-badge">PILIH UNIT</span>
+              <strong id="inspName" class="insp-name">Belum Ada Pilihan</strong>
+              <p id="inspDesc" class="insp-desc">Pilih salah satu kendaraan di daftar sebelah kiri untuk melihat detail &amp; aksi.</p>
+            </div>
+
+            <div id="inspStats" class="insp-rows"></div>
+
+            <!-- Pilihan Warna (Hanya tampil pada Showroom Beli, 0 <select>) -->
+            <div id="colorPickerBlock" class="color-picker-block hidden">
+              <span class="insp-key">Warna Utama Kendaraan</span>
+              <div id="colorSwatchRow" class="color-swatches" role="group" aria-label="Pilih warna kendaraan"></div>
+            </div>
+
+            <div id="inspPriceBox" class="insp-price-box hidden">
+              <span id="inspPriceLabel" class="insp-key">HARGA</span>
+              <strong id="inspPriceValue" class="insp-price-val">$0</strong>
+            </div>
+
+            <div id="inspActions" class="insp-actions"></div>
+            <p id="inspHint" class="insp-hint">Transaksi ekonomi diproses atomik melalui server Kota Impian Roleplay.</p>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script defer src="../../shared/glass-tilt.js"></script>
+  <script type="module" src="./vehicle.js"></script>
+</body>
+</html>

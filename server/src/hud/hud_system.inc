@@ -6,6 +6,9 @@
 // Integrasi HUD untuk ASYRAFI HUD (kredit UI: ASYRAFI STUDIOS)
 // Hanya mengirim event ke CEF jika ada perubahan nilai (hemat FPS & bandwidth).
 
+forward Veh_GetFuelPct(vehicleid);
+forward bool:Veh_HasSeatbelt(playerid);
+
 stock Hud_SyncPlayer(playerid, bool:force = false)
 {
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pHudOpen])
@@ -57,7 +60,9 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
 
     new bool:inVeh = IsPlayerInAnyVehicle(playerid);
     new speedKmh = 0;
+    new fuelPct = 100;
     new enginePct = 100;
+    new bool:seatbelt = false;
     if (inVeh)
     {
         new vehId = GetPlayerVehicleID(playerid);
@@ -68,15 +73,25 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
         enginePct = floatround((vehHp / 1000.0) * 100.0, floatround_round);
         if (enginePct < 0) enginePct = 0;
         if (enginePct > 100) enginePct = 100;
+        fuelPct = Veh_GetFuelPct(vehId);
+        seatbelt = Veh_HasSeatbelt(playerid);
     }
 
-    if (force || inVeh != gPlayer[playerid][pLastHudInVeh] || (inVeh && speedKmh != gPlayer[playerid][pLastHudSpeed]))
+    if (force
+        || inVeh != gPlayer[playerid][pLastHudInVeh]
+        || (inVeh && (speedKmh != gPlayer[playerid][pLastHudSpeed]
+            || fuelPct != gPlayer[playerid][pLastHudFuel]
+            || enginePct != gPlayer[playerid][pLastHudEngine]
+            || seatbelt != gPlayer[playerid][pLastHudSeatbelt])))
     {
         gPlayer[playerid][pLastHudInVeh] = inVeh;
         gPlayer[playerid][pLastHudSpeed] = speedKmh;
+        gPlayer[playerid][pLastHudFuel] = fuelPct;
+        gPlayer[playerid][pLastHudEngine] = enginePct;
+        gPlayer[playerid][pLastHudSeatbelt] = seatbelt;
         // hud:updateVehicle(show, speed, fuel, engine, seatbelt)
         CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:updateVehicle",
-            CEF_BOOL(inVeh), CEF_INT(speedKmh), CEF_INT(100), CEF_INT(enginePct), CEF_BOOL(false));
+            CEF_BOOL(inVeh), CEF_INT(speedKmh), CEF_INT(fuelPct), CEF_INT(enginePct), CEF_BOOL(seatbelt));
     }
 
     return 1;

@@ -26,6 +26,7 @@ forward OnAdminAkaLoaded(adminid, seq, const headerLabel[]);
 forward OnAdminCheckAkunLoaded(adminid, seq, const username[]);
 forward OnAdminOstatsLoaded(adminid, seq, const charName[]);
 forward OnAdminModSecondTick();
+forward Veh_OnSecondTick();
 
 // =========================================================================
 // 1. Titik Cek Ban #1 (OnPlayerConnect) & Capture Serial GPCI
@@ -306,6 +307,7 @@ public OnAdminModSecondTick()
         }
     }
     AdminTools_SecondTick();
+    Veh_OnSecondTick();
 
     static sReportTimeoutTick = 0;
     sReportTimeoutTick++;

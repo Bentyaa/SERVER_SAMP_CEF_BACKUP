@@ -1,0 +1,432 @@
+/*
+ * Panel Kendaraan Terpadu CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Halaman in-game: html, body, dan .veh-backdrop transparan penuh.
+ * Batas kinerja: tepat 1 lapisan backdrop-filter pada .veh-panel (.glass-card--strong);
+ * seluruh kartu, .ki-well, chip warna, & inspektor = 0 backdrop-filter.
+ */
+
+html,
+body {
+  background: transparent !important;
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
+.veh-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ki-space-4);
+  background: transparent;
+}
+
+.veh-shell {
+  width: min(1000px, 95vw);
+}
+
+.veh-panel {
+  padding: var(--ki-space-5) var(--ki-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-3);
+}
+
+.veh-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ki-space-3);
+  padding-bottom: var(--ki-space-3);
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+  flex-wrap: wrap;
+}
+
+.veh-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-3);
+}
+
+.veh-logo-wrap {
+  width: 60px;
+  height: 38px;
+  padding: 4px 6px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(var(--ki-navy-deep-rgb), 0.86);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.veh-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.veh-brand h1 {
+  margin: 0;
+  font-size: var(--ki-text-xl);
+}
+
+.veh-subtitle {
+  margin: 2px 0 0;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+}
+
+.veh-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-2);
+  flex-wrap: wrap;
+}
+
+.veh-balance-pill,
+.slot-pill {
+  padding: 6px 12px;
+  font-size: var(--ki-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.veh-balance-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bal-cash {
+  color: var(--ki-status-success);
+}
+
+.bal-bank {
+  color: var(--ki-gold-bright);
+}
+
+.bal-sep {
+  color: var(--ki-silver-muted);
+}
+
+.slot-pill {
+  font-weight: 700;
+  color: var(--ki-silver-light);
+}
+
+.veh-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ki-space-2);
+  flex-wrap: wrap;
+}
+
+.veh-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.veh-chip {
+  padding: 6px 11px;
+  border-radius: var(--ki-radius-xs);
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(5, 16, 45, 0.78);
+  color: var(--ki-silver-mid);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.veh-chip:hover {
+  border-color: var(--ki-glass-border-gold);
+  color: var(--ki-silver-light);
+}
+
+.veh-chip.is-active {
+  border-color: var(--ki-gold-bright);
+  background: rgba(var(--ki-gold-mid-rgb), 0.22);
+  color: var(--ki-gold-bright);
+}
+
+.wallet-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 170px;
+}
+
+.veh-search-row input {
+  width: 100%;
+}
+
+.veh-feedback {
+  padding: 9px 12px;
+  border-radius: var(--ki-radius-sm);
+  font-size: var(--ki-text-xs);
+  border: 1px solid var(--ki-glass-border-gold);
+  background: rgba(var(--ki-gold-mid-rgb), 0.16);
+  color: var(--ki-gold-bright);
+}
+
+.veh-feedback.is-success {
+  border-color: rgba(var(--ki-status-success-rgb), 0.55);
+  background: rgba(var(--ki-status-success-rgb), 0.14);
+  color: var(--ki-status-success);
+}
+
+.veh-feedback.is-error {
+  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
+  background: rgba(var(--ki-status-danger-rgb), 0.15);
+  color: var(--ki-status-danger);
+}
+
+.veh-body {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: var(--ki-space-4);
+  align-items: start;
+}
+
+.veh-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ki-space-2);
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.veh-card {
+  padding: 12px;
+  border-radius: var(--ki-radius-sm);
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(5, 16, 45, 0.82);
+  color: var(--ki-silver-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--ki-dur-fast) var(--ki-ease-out);
+}
+
+.veh-card:hover {
+  border-color: var(--ki-glass-border-gold);
+  background: rgba(21, 28, 55, 0.94);
+  transform: translateY(-2px);
+}
+
+.veh-card.is-selected {
+  border-color: var(--ki-gold-bright);
+  box-shadow: 0 0 0 1px rgba(231, 196, 139, 0.52);
+  background: rgba(30, 36, 70, 0.95);
+}
+
+.veh-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.veh-card-name {
+  font-weight: 700;
+  font-size: var(--ki-text-sm);
+  color: var(--ki-silver-light);
+}
+
+.veh-card-sub {
+  font-size: 11px;
+  color: var(--ki-silver-muted);
+}
+
+.veh-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(21, 28, 55, 0.85);
+  color: var(--ki-silver-light);
+  white-space: nowrap;
+}
+
+.veh-tag--active {
+  border-color: rgba(var(--ki-status-success-rgb), 0.55);
+  color: var(--ki-status-success);
+}
+
+.veh-tag--garage {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #38bdf8;
+}
+
+.veh-tag--insurance {
+  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
+  color: var(--ki-status-danger);
+}
+
+.veh-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--ki-glass-border-subtle);
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.veh-card-price {
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-base);
+  color: var(--ki-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.veh-empty {
+  grid-column: 1 / -1;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ki-silver-muted);
+  font-size: var(--ki-text-xs);
+  border: 1px dashed var(--ki-glass-border-subtle);
+  border-radius: var(--ki-radius-sm);
+}
+
+.veh-inspector {
+  padding: var(--ki-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.veh-inspector h2 {
+  margin: 0;
+  font-size: var(--ki-text-base);
+}
+
+.insp-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+}
+
+.insp-badge {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(var(--ki-gold-mid-rgb), 0.2);
+  border: 1px solid var(--ki-glass-border-gold);
+  color: var(--ki-gold-bright);
+}
+
+.insp-name {
+  font-size: var(--ki-text-lg);
+  color: var(--ki-silver-light);
+}
+
+.insp-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+  line-height: 1.4;
+}
+
+.insp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.insp-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.insp-key {
+  color: var(--ki-silver-muted);
+  font-size: 11px;
+}
+
+.insp-val {
+  color: var(--ki-silver-light);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.color-picker-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.color-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.color-swatch {
+  height: 26px;
+  border-radius: var(--ki-radius-xs);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+}
+
+.color-swatch.is-active {
+  border-color: var(--ki-gold-bright);
+  box-shadow: 0 0 0 1px rgba(231, 196, 139, 0.7);
+}
+
+.insp-price-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: var(--ki-radius-xs);
+  background: rgba(5, 16, 45, 0.84);
+  border: 1px solid var(--ki-glass-border-gold);
+}
+
+.insp-price-val {
+  font-family: var(--ki-font-heading);
+  font-size: var(--ki-text-xl);
+  color: var(--ki-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.insp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.insp-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  color: var(--ki-silver-muted);
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veh-card {
+    transition: none;
+  }
+  .veh-card:hover {
+    transform: none;
+  }
+}

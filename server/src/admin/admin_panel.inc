@@ -135,6 +135,7 @@ stock AdminPanel_Open(playerid)
     }
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
     if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+    if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
 
     return CefBridge_OpenAdmin(playerid);
 }
@@ -2177,8 +2178,13 @@ public OnCefAdminMainAction(playerid, browserid, const action[], const paramStr[
     }
     if (!strcmp(action, "veh_spawn", true))
     {
-        Admin_LogAuthDenied(playerid, "cef:veh_spawn_locked");
-        AdminPanel_SendFeedback(playerid, false, "Spawn kendaraan terkunci: Menunggu modul kendaraan.");
+        new modelId = 0, c1 = 1, c2 = 1;
+        if (sscanf(paramStr, "p<~>dI(1)I(1)", modelId, c1, c2))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Masukkan ID model kendaraan 400..611 (contoh: 560 untuk Sultan).");
+            return 1;
+        }
+        AdminWorld_VehicleSpawn(playerid, modelId, c1, c2, true);
         return 1;
     }
     if (!strcmp(action, "heal_self", true))

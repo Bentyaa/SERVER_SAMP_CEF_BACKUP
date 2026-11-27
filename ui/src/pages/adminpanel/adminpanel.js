@@ -150,6 +150,14 @@ export function validateCoordsInput(rawX, rawY, rawZ, rawInt = 0, rawVw = 0) {
   return { ok: true, x, y, z, interior, vw, error: "" };
 }
 
+export function validateSpawnVehicleModel(rawModel) {
+  const model = Number.parseInt(String(rawModel ?? "").trim(), 10);
+  if (!Number.isFinite(model) || model < 400 || model > 611) {
+    return { ok: false, error: "ID model kendaraan harus angka 400 hingga 611 (mis. 560 Sultan)." };
+  }
+  return { ok: true, model };
+}
+
 export function validateClearAreaAction(rawRadius, rawReason) {
   const r = Number(rawRadius);
   if (!Number.isFinite(r) || r < 5 || r > MAX_CLEAR_AREA_RADIUS) {
@@ -955,6 +963,9 @@ function initAdminPanelApp() {
     mainModeGodBtn: document.getElementById("mainModeGodBtn"),
     mainModeNoclipBtn: document.getElementById("mainModeNoclipBtn"),
     mainHideBtn: document.getElementById("mainHideBtn"),
+    mainVehPresetPills: document.getElementById("mainVehPresetPills"),
+    mainVehModelInput: document.getElementById("mainVehModelInput"),
+    mainVehSpawnBtn: document.getElementById("mainVehSpawnBtn"),
     mainVehFixBtn: document.getElementById("mainVehFixBtn"),
     mainVehDelBtn: document.getElementById("mainVehDelBtn"),
     mainWaypointBtn: document.getElementById("mainWaypointBtn"),
@@ -1135,6 +1146,7 @@ function initAdminPanelApp() {
     els.mainTpBackBtn.disabled = !c.tpCoords || !s.hasBackPos;
     els.mainTpCoordsBtn.disabled = !c.tpCoords;
 
+    els.mainVehSpawnBtn.disabled = !c.vehFixDel;
     els.mainVehFixBtn.disabled = !c.vehFixDel;
     els.mainVehDelBtn.disabled = !c.vehFixDel;
 
@@ -2286,6 +2298,20 @@ function initAdminPanelApp() {
     );
     if (!check.ok) return showFeedback(check.error, "error");
     emitCef("admin:main_action", "tp_coords", `${check.x}~${check.y}~${check.z}~${check.interior}~${check.vw}`);
+  });
+  els.mainVehPresetPills.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("button[data-veh-model]");
+    if (!btn) return;
+    const m = btn.dataset.vehModel || "560";
+    els.mainVehModelInput.value = m;
+    els.mainVehPresetPills.querySelectorAll(".filter-chip").forEach((b) => {
+      b.classList.toggle("is-active", b === btn);
+    });
+  });
+  els.mainVehSpawnBtn.addEventListener("click", () => {
+    const check = validateSpawnVehicleModel(els.mainVehModelInput.value);
+    if (!check.ok) return showFeedback(check.error, "error");
+    emitCef("admin:main_action", "veh_spawn", `${check.model}~1~1`);
   });
   els.mainVehFixBtn.addEventListener("click", () => emitCef("admin:main_action", "veh_fix", ""));
   els.mainVehDelBtn.addEventListener("click", () => emitCef("admin:main_action", "veh_delete", ""));
