@@ -123,7 +123,8 @@ test("Irisan 1 — matriks hak aksi terpusat dan 15 command inti + 5 command tra
   assert.match(cfg, /5,\s*\/\/\s*ACT_MONEY_ADJUST/);
   assert.match(cfg, /5,\s*\/\/\s*ACT_SET_ADMIN/);
   assert.match(cfg, /2,\s*\/\/\s*ACT_ITEM_PANEL/);
-  assert.match(cfg, /3\s*\/\/\s*ACT_CLEAR_INV/);
+  assert.match(cfg, /3,?\s*\/\/\s*ACT_CLEAR_INV/);
+  assert.match(cfg, /3\s*\/\/\s*ACT_SET_FACTION/);
 
   const cmds = readRel("server/src/commands/admin_cmds.inc");
   const expected15 = [

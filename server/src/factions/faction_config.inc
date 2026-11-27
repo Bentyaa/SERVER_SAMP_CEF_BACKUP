@@ -71,6 +71,26 @@
 
 #define FACTION_HUNT_LIC_FEE        1000
 #define FACTION_EMS_REVIVE_BONUS    250
+#define FACTION_PEDAGANG_COOK_COST  15
+#define FACTION_DISPATCH_MAX        8
+#define FACTION_ORDER_MAX           8
+
+#define FACTION_PEDAGANG_KITCHEN_X  583.2484
+#define FACTION_PEDAGANG_KITCHEN_Y  -1813.5142
+#define FACTION_PEDAGANG_KITCHEN_Z  6.9772
+
+enum E_FACTION_CALL
+{
+    bool:fcActive,
+    fcId,
+    fcCallerPid,
+    fcCallerName[MAX_PLAYER_NAME + 1],
+    fcMessage[96],
+    Float:fcPosX,
+    Float:fcPosY,
+    Float:fcPosZ,
+    fcClaimedByPid
+};
 
 enum E_FACTION_DEF
 {
@@ -140,6 +160,8 @@ enum E_FACTION_PLAYER
 {
     fpSessionSeq,
     bool:fpDuty,
+    fpDutyStartTick,
+    fpShiftActionCount,
     fpSavedSkin,
     bool:fpCuffed,
     bool:fpTxBusy,
@@ -152,7 +174,7 @@ enum E_FACTION_PLAYER
     E_CRIME_ACT:fpCrimeAct,
     fpCrimeNodeIdx,
     fpCrimeTimer,
-    // Pending async kontekstual (vault/tilang/komponen/jual gelap/izin)
+    // Pending async kontekstual (vault/tilang/komponen/jual gelap/izin/tagihan/masak)
     fpPendAmount,
     fpPendTargetPid,
     fpPendTargetCharId,
@@ -162,6 +184,13 @@ enum E_FACTION_PLAYER
 
 new gFactions[FACTION_MAX_ID + 1][E_FACTION_DEF];
 new gFactionPlayer[MAX_PLAYERS][E_FACTION_PLAYER];
+
+new gDispatchCalls[FACTION_DISPATCH_MAX][E_FACTION_CALL];
+new gDispatchSeq = 0;
+new gGojekOrders[FACTION_ORDER_MAX][E_FACTION_CALL];
+new gGojekOrderSeq = 0;
+new gTransOrders[FACTION_ORDER_MAX][E_FACTION_CALL];
+new gTransOrderSeq = 0;
 
 new gRobberyNodes[CRIME_MAX_ROBBERY][E_CRIME_NODE];
 new gRobberyCount = 0;
@@ -284,6 +313,8 @@ stock Faction_Broadcast(factionId, const tone[], const title[], const msg[], boo
 }
 
 forward Faction_SendUiState(playerid);
+forward Faction_SendUiLogs(playerid);
 forward Faction_SendUiFeedback(playerid, bool:ok, const message[]);
 forward Faction_OnSecondTick();
 forward bool:Faction_IsNearOwnBrankas(playerid, factionId);
+forward FactionCore_SetMemberFactionPublic(targetid, newFactionId, newRank);

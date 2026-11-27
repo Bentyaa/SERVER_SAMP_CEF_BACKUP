@@ -257,6 +257,37 @@
                           <button id="actClearInvBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Clear Inv (Lv 3+)</button>
                         </div>
                       </div>
+
+                      <!-- Blok Set Faksi (Lv 3+ Senior Admin · Pure-DOM Pills, 0 <select>) -->
+                      <div id="factionSection" class="action-group">
+                        <div class="group-title-row">
+                          <span class="group-title">Penugasan Faksi (Lv 3+ · Set Faksi)</span>
+                          <span id="factionAccessBadge" class="mini-badge">Senior Lv 3+</span>
+                        </div>
+                        <div id="setFactionPills" class="level-pills" role="group" aria-label="Pilih faksi target">
+                          <button class="filter-chip is-active" data-faction="0" type="button">0 · Warga</button>
+                          <button class="filter-chip" data-faction="1" type="button">1 · SAPD</button>
+                          <button class="filter-chip" data-faction="2" type="button">2 · EMS</button>
+                          <button class="filter-chip" data-faction="3" type="button">3 · Pemda</button>
+                          <button class="filter-chip" data-faction="4" type="button">4 · Bengkel</button>
+                          <button class="filter-chip" data-faction="5" type="button">5 · Pedagang</button>
+                          <button class="filter-chip" data-faction="6" type="button">6 · Gojek</button>
+                          <button class="filter-chip" data-faction="7" type="button">7 · Trans</button>
+                          <button class="filter-chip" data-faction="8" type="button">8 · Sindikat</button>
+                        </div>
+                        <div id="setFactionRankPills" class="level-pills" role="group" aria-label="Pilih pangkat faksi">
+                          <button class="filter-chip is-active" data-frank="1" type="button">Rank 1</button>
+                          <button class="filter-chip" data-frank="2" type="button">Rank 2</button>
+                          <button class="filter-chip" data-frank="3" type="button">Rank 3</button>
+                          <button class="filter-chip" data-frank="4" type="button">Rank 4</button>
+                          <button class="filter-chip" data-frank="5" type="button">Rank 5 (Wakil)</button>
+                          <button class="filter-chip" data-frank="6" type="button">Rank 6 (Leader)</button>
+                        </div>
+                        <div class="inline-form">
+                          <input id="setFactionReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan set faksi (min 10 kar, atau isi Alasan Moderasi di atas)..." />
+                          <button id="actSetFactionBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Set Faksi</button>
+                        </div>
+                      </div>
                     </div>
 
                     <!-- Sub-Tab 2: Info & Player Notes -->
@@ -270,6 +301,7 @@
                         <div class="info-cell"><span class="info-key">Bank (Read-only)</span><strong id="infoBank" class="info-val info-val--gold">-</strong></div>
                         <div class="info-cell"><span class="info-key">Interior / VW / Warn</span><strong id="infoWorld" class="info-val">-</strong></div>
                         <div class="info-cell"><span class="info-key">Status Jail / Mute</span><strong id="infoModState" class="info-val">-</strong></div>
+                        <div class="info-cell"><span class="info-key">Faksi / Pangkat</span><strong id="infoFaction" class="info-val">Warga Sipil</strong></div>
                       </div>
                       <div class="info-coords-box">
                         <span class="info-key">Koordinat &amp; Jaringan</span>

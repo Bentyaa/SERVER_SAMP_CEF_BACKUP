@@ -121,6 +121,9 @@ stock CefBridge_Init()
     CEF_RegisterEvent("faction:vault_action", "OnCefFactionVaultAction", Argument_String, Argument_Integer);
     CEF_RegisterEvent("faction:member_action", "OnCefFactionMemberAction", Argument_String, Argument_Integer);
     CEF_RegisterEvent("faction:gps", "OnCefFactionGps", Argument_Integer);
+    CEF_RegisterEvent("faction:submit_report", "OnCefFactionSubmitReport", Argument_String, Argument_String);
+    CEF_RegisterEvent("faction:action", "OnCefFactionAction", Argument_String, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("faction:req_logs", "OnCefFactionReqLogs");
 
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }

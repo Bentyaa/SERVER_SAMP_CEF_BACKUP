@@ -4,9 +4,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  FACTION_PANEL_PROFILES,
+  formatShiftDuration,
   formatUsd,
+  getFactionPanelProfile,
+  parseFactionLogsPayload,
   parseFactionStatePayload,
+  renderDutyLogRow,
   renderFactionMemberRow,
+  validateDutyReport,
   validateVaultAmount,
 } from "../src/pages/faction/faction.js";
 
@@ -16,6 +22,7 @@ const UI_SRC = path.resolve(__dirname, "..", "src");
 
 function createFakeDocRejectingInnerHtml() {
   function makeNode(tag) {
+    const attrs = new Map();
     const children = [];
     const node = {
       tagName: tag.toUpperCase(),
@@ -23,6 +30,12 @@ function createFakeDocRejectingInnerHtml() {
       textContent: "",
       type: "",
       children,
+      setAttribute(k, v) {
+        attrs.set(k, String(v));
+      },
+      getAttribute(k) {
+        return attrs.get(k);
+      },
       append(...nodes) {
         children.push(...nodes);
       },
@@ -51,6 +64,7 @@ test("M6-01 — migrasi 007_factions_crime.sql idempoten, 8 faksi, brankas terpa
   assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS ic_jail_expires_at"), "Kolom characters.ic_jail_expires_at (DATETIME DB) wajib ada");
   assert.ok(sql.includes("CREATE TABLE IF NOT EXISTS factions"), "Tabel factions wajib ada");
   assert.ok(sql.includes("CREATE TABLE IF NOT EXISTS criminal_records"), "Tabel criminal_records wajib ada");
+  assert.ok(sql.includes("CREATE TABLE IF NOT EXISTS faction_duty_logs"), "Tabel faction_duty_logs wajib ada");
   assert.ok(sql.includes("('faction', 1, 'Brankas SAPD'") && sql.includes("('faction', 8, 'Brankas Sindikat'"), "Seluruh 8 brankas faksi wajib menyatu di storages");
   assert.equal(/\bDELETE\s+FROM\b/i.test(sql), false, "Migrasi 007 dilarang memuat DELETE FROM");
   assert.equal(/\bHOPE\s+INDO\b/i.test(sql), false, "Nama server lama tidak boleh tersisa di SQL 007");
@@ -100,6 +114,31 @@ test("M6-03 — parser, validasi kas faksi, dan renderer anggota bebas XSS", () 
   });
   assert.equal(row.children[0].children[0].textContent, `[ID 5] ${xss}`);
   assert.equal(row.children[0].children[1].textContent, `Rank 2 · ${xss}`);
+
+  // Verifikasi 7 panel Goodside + 1 Sindikat memiliki profil tema, judul, tab, dan kategori laporan yang berbeda-beda
+  const titles = new Set();
+  const themes = new Set();
+  const opsTabs = new Set();
+  for (let fid = 1; fid <= 8; fid++) {
+    const prof = getFactionPanelProfile(fid);
+    assert.equal(prof.id, fid);
+    titles.add(prof.panelTitle);
+    themes.add(prof.theme);
+    opsTabs.add(prof.opsTabLabel);
+    assert.ok(prof.reportCategories.length >= 4, `Faksi #${fid} wajib memiliki minimal 4 kategori laporan`);
+  }
+  assert.equal(Object.keys(FACTION_PANEL_PROFILES).length, 8);
+  assert.equal(titles.size, 8, "Setiap faksi (1..8) wajib memiliki judul panel berbeda");
+  assert.equal(themes.size, 8, "Setiap faksi (1..8) wajib memiliki tema warna berbeda");
+  assert.equal(opsTabs.size, 8, "Setiap faksi (1..8) wajib memiliki tab mekanik berbeda");
+
+  assert.equal(formatShiftDuration(3665), "01:01:05");
+  assert.equal(validateDutyReport("Patroli", "ok").ok, false);
+  assert.equal(validateDutyReport("Patroli Kota", "Patroli pusat kota aman kondusif").ok, true);
+  assert.equal(parseFactionLogsPayload(JSON.stringify({ logs: [{ name: "A", type: "report", summary: "B", ts: "27/11 21:00" }] })).length, 1);
+
+  const logEl = renderDutyLogRow(fakeDoc, { name: xss, type: "report", summary: xss, ts: "27/11 21:00" });
+  assert.equal(logEl.children[0].children[1].textContent, xss);
 });
 
 test("M6-04 — verifikasi statis Pawn modul factions: 0 %s SQL, 0 mysql_query, 0 gettime() DB, 0 pCash/pBank langsung, 0 HOPE, BROWSER_ID_FACTION=1012", () => {

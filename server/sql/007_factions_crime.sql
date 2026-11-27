@@ -310,3 +310,18 @@ INSERT INTO hunting_points (id, pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, interi
     (22, -666.0000, -2306.0000, 32.1700,  0.0,   0.0,  -85.0, 0, 0, 1)
 ON DUPLICATE KEY UPDATE
     pos_x = VALUES(pos_x), pos_y = VALUES(pos_y), pos_z = VALUES(pos_z), active = VALUES(active);
+
+-- 10. Log Duty, Laporan Shift & Kegiatan Per-Faksi (`faction_duty_logs` — idempoten)
+CREATE TABLE IF NOT EXISTS faction_duty_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    faction_id TINYINT UNSIGNED NOT NULL,
+    char_id INT UNSIGNED NOT NULL,
+    char_name VARCHAR(32) NOT NULL,
+    action_type VARCHAR(24) NOT NULL DEFAULT 'report',
+    summary VARCHAR(180) NOT NULL,
+    duration_sec INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_fac_duty_logs (faction_id, id),
+    KEY idx_fac_duty_char (char_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

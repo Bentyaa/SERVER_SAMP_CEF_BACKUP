@@ -140,7 +140,8 @@ enum E_ADMIN_ACTION
     ACT_VIEW_IDENTIFIERS,
     ACT_SET_ADMIN,
     ACT_ITEM_PANEL,
-    ACT_CLEAR_INV
+    ACT_CLEAR_INV,
+    ACT_SET_FACTION
 };
 
 // Level minimal per aksi — SATU sumber kebenaran
@@ -191,7 +192,8 @@ stock const gAdminActionMinLevel[E_ADMIN_ACTION] =
     5,  // ACT_VIEW_IDENTIFIERS (users.role=5 + re-check DB, bukan RCON polos)
     5,  // ACT_SET_ADMIN        (users.role=5 + re-check DB, bukan RCON polos)
     2,  // ACT_ITEM_PANEL       (Give Item — Moderator+, selaras /beriitem)
-    3   // ACT_CLEAR_INV        (Clear Inv — Senior Admin+, selaras /clearinv)
+    3,  // ACT_CLEAR_INV        (Clear Inv — Senior Admin+, selaras /clearinv)
+    3   // ACT_SET_FACTION      (Set Faksi — Senior Admin+, selaras /setfaction)
 };
 
 // Aksi destruktif Lv 4+ yang WAJIB membaca ulang users.role dari DB (async) sebelum eksekusi
@@ -209,7 +211,8 @@ stock const bool:gAdminActionNeedsDbCheck[E_ADMIN_ACTION] =
     true,  // ACT_VIEW_IDENTIFIERS
     true,  // ACT_SET_ADMIN
     false, // ACT_ITEM_PANEL
-    false  // ACT_CLEAR_INV
+    false, // ACT_CLEAR_INV
+    false  // ACT_SET_FACTION
 };
 
 // Aksi sensitif Lv 5 yang TIDAK BOLEH mengandalkan RCON polos (wajib akun users.role = 5)
@@ -224,7 +227,8 @@ stock const bool:gAdminActionForbidsRconOnly[E_ADMIN_ACTION] =
     true,  // ACT_VIEW_IDENTIFIERS
     true,  // ACT_SET_ADMIN
     false, // ACT_ITEM_PANEL
-    false  // ACT_CLEAR_INV
+    false, // ACT_CLEAR_INV
+    false  // ACT_SET_FACTION
 };
 
 enum E_ADMIN_RL_BUCKET

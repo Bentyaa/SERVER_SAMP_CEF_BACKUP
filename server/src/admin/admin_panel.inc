@@ -232,7 +232,7 @@ public AdminPanel_SendInit(playerid)
         "\"viewSecLogs\":%s,\"announce\":%s,\"godMode\":%s,\"tpWaypoint\":%s,\"tpCoords\":%s," \
         "\"vehFixDel\":%s,\"clearArea\":%s,\"toggleIds\":%s,\"copyCoords\":%s,\"noclip\":%s," \
         "\"reportsHandle\":%s,\"reportsClear\":%s,\"toggleHide\":%s," \
-        "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":%s,\"clearInv\":%s," \
+        "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":%s,\"clearInv\":%s,\"setFaction\":%s," \
         "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxMuteSeconds\":%d,\"maxJailSeconds\":%d,\"minModSeconds\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
         "\"reasonMinLen\":%d,\"itemActionsReady\":true,\"irisan\":5}}",
         Admin_HasActionPerm(playerid, ACT_OPEN_PANEL) ? "true" : "false",
@@ -280,6 +280,7 @@ public AdminPanel_SendInit(playerid)
         Admin_HasActionPerm(playerid, ACT_SET_ADMIN) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ITEM_PANEL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_CLEAR_INV) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_SET_FACTION) ? "true" : "false",
         Admin_GetMaxBanMinutes(lvl),
         Admin_CanPermBan(lvl) ? "true" : "false",
         (lvl >= 2) ? ADMIN_MUTE_MAX_MIN_LV2 : ADMIN_MUTE_MAX_MIN_LV1,
@@ -403,13 +404,14 @@ public AdminPanel_SendPlayers(playerid)
         format(item, sizeof(item),
             "%s{\"id\":%d,\"charId\":%d,\"userId\":%d,\"name\":\"%s\",\"account\":\"%s\"," \
             "\"ping\":%d,\"distance\":%d,\"playtimeSec\":%d,\"sessionSec\":%d," \
-            "\"adminLevel\":%d,\"rankName\":\"%s\",\"duty\":%s," \
+            "\"adminLevel\":%d,\"rankName\":\"%s\",\"duty\":%s,\"factionId\":%d,\"factionRank\":%d," \
             "\"jailed\":%s,\"muted\":%s,\"warns\":%d,\"frozen\":%s,\"ko\":%s,\"spectating\":%s}",
             added > 0 ? "," : "",
             p, gPlayer[p][pCharId], gPlayer[p][pUserId], escName, escAcc,
             GetPlayerPing(p), dist, gPlayer[p][pPlaytimeSec], sessionSec,
             pLvl, escRank,
             Admin_IsDuty(p) ? "true" : "false",
+            gPlayer[p][pFactionId], gPlayer[p][pFactionRank],
             gAdminState[p][asJailed] ? "true" : "false",
             gAdminState[p][asMuted] ? "true" : "false",
             gAdminState[p][asActiveWarnCount],
@@ -481,6 +483,7 @@ public AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId)
         "\"level\":%d,\"ping\":%d,\"playtimeSec\":%d,\"sessionSec\":%d," \
         "\"health\":%d,\"armour\":%d,\"hunger\":%d,\"thirst\":%d,\"stress\":%d," \
         "\"cash\":%d,\"bank\":%d,\"interior\":%d,\"vw\":%d,\"inVehicle\":%s," \
+        "\"factionId\":%d,\"factionRank\":%d," \
         "\"posX\":%.2f,\"posY\":%.2f,\"posZ\":%.2f,\"notesReady\":true}",
         targetid, gPlayer[targetid][pCharId], gPlayer[targetid][pUserId], escName, escAcc,
         Admin_GetLevel(targetid), escRank,
@@ -498,6 +501,7 @@ public AdminPanel_SendPlayerInfo(playerid, targetid, expectedCharId)
         gPlayer[targetid][pCash], gPlayer[targetid][pBank],
         GetPlayerInterior(targetid), GetPlayerVirtualWorld(targetid),
         IsPlayerInAnyVehicle(targetid) ? "true" : "false",
+        gPlayer[targetid][pFactionId], gPlayer[targetid][pFactionRank],
         x, y, z
     );
 
@@ -1637,6 +1641,75 @@ public OnCefAdminPlayerAction(playerid, browserid, const action[], targetid, tar
         {
             AdminPanel_SendFeedback(playerid, true, "Memproses pengosongan tas atomik...");
         }
+        return 1;
+    }
+
+    // Aksi Set Faksi (Senior Admin Level 3+, terpadu dengan sistem faksi & audit_logs)
+    if (!strcmp(action, "setfaction", true))
+    {
+        if (!Admin_HasActionPerm(playerid, ACT_SET_FACTION))
+        {
+            Admin_LogAuthDenied(playerid, "cef:setfaction", targetid);
+            AdminPanel_SendFeedback(playerid, false, "Izin Set Faksi minimal Senior Admin (Level 3).");
+            return 1;
+        }
+        if (!Admin_CanActOn(playerid, targetid, true))
+        {
+            Admin_LogHierarchyDenied(playerid, targetid, "setfaction");
+            AdminPanel_SendFeedback(playerid, false, "Tidak dapat mengubah faksi admin dengan level setara atau lebih tinggi.");
+            return 1;
+        }
+        new fid = numParam / 10;
+        new rank = numParam % 10;
+        if (fid < 0 || fid > 8)
+        {
+            AdminPanel_SendFeedback(playerid, false, "ID Faksi tidak valid (0=Warga hingga 8=Sindikat).");
+            return 1;
+        }
+        if (fid == 0) rank = 0;
+        else if (rank < 1 || rank > 6)
+        {
+            AdminPanel_SendFeedback(playerid, false, "Pangkat faksi harus antara Rank 1 hingga Rank 6.");
+            return 1;
+        }
+        new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+        if (!Admin_ValidateReason(textParam, cleanReason, sizeof(cleanReason)))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Alasan Set Faksi wajib diisi minimal 10 karakter (maksimal 120 karakter).");
+            return 1;
+        }
+        if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "setfaction"))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat sebelum mengubah faksi lagi.");
+            return 1;
+        }
+        if (!CallLocalFunction("FactionCore_SetMemberFactionPublic", "iii", targetid, fid, rank))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Gagal menerapkan penugasan faksi pada pemain target.");
+            return 1;
+        }
+
+        new tName[MAX_PLAYER_NAME + 1], summary[224], msg[144];
+        Player_GetRpName(targetid, tName, sizeof(tName));
+        format(summary, sizeof(summary), "Panel /tx setfaction %s -> faksi #%d rank %d (%s)", tName, fid, rank, cleanReason);
+        Db_AuditLog("admin", "setfaction", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId],
+            gPlayer[targetid][pUserId], gPlayer[targetid][pCharId], summary);
+
+        if (fid == 0)
+        {
+            format(msg, sizeof(msg), "%s dilepas dari faksi (menjadi Warga Sipil).", tName);
+        }
+        else
+        {
+            format(msg, sizeof(msg), "%s ditempatkan di Faksi #%d (Rank %d).", tName, fid, rank);
+        }
+        if (targetid != playerid)
+        {
+            Hud_Notify(targetid, "info", "Penugasan Faksi", msg, 4800);
+        }
+        AdminPanel_SendPlayers(playerid);
+        AdminPanel_SendPlayerInfo(playerid, targetid, targetCharId);
+        AdminPanel_SendFeedback(playerid, true, msg);
         return 1;
     }
 

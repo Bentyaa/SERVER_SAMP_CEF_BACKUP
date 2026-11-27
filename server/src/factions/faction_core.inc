@@ -9,6 +9,7 @@
 forward OnFactionsLoaded();
 forward OnFactionVaultDepositDone(charId, playerid, ok, extraArg);
 forward OnFactionVaultWithdrawDone(charId, playerid, ok, extraArg);
+forward OnFactionDutyLogInserted(playerid, seq);
 
 static stock FactionCore_DestroyLabel(&STREAMER_TAG_3D_TEXT_LABEL:id)
 {
@@ -58,6 +59,24 @@ stock FactionCore_InitHandles()
     gBlackMarketLbl = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     gBlackMarketPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
     gFederalJailLbl = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    for (new c = 0; c < FACTION_DISPATCH_MAX; c++)
+    {
+        gDispatchCalls[c][fcActive] = false;
+        gDispatchCalls[c][fcId] = 0;
+        gDispatchCalls[c][fcCallerPid] = INVALID_PLAYER_ID;
+        gDispatchCalls[c][fcClaimedByPid] = INVALID_PLAYER_ID;
+    }
+    for (new g = 0; g < FACTION_ORDER_MAX; g++)
+    {
+        gGojekOrders[g][fcActive] = false;
+        gGojekOrders[g][fcId] = 0;
+        gGojekOrders[g][fcCallerPid] = INVALID_PLAYER_ID;
+        gGojekOrders[g][fcClaimedByPid] = INVALID_PLAYER_ID;
+        gTransOrders[g][fcActive] = false;
+        gTransOrders[g][fcId] = 0;
+        gTransOrders[g][fcCallerPid] = INVALID_PLAYER_ID;
+        gTransOrders[g][fcClaimedByPid] = INVALID_PLAYER_ID;
+    }
 }
 
 stock FactionCore_DestroyAll()
@@ -91,6 +110,8 @@ stock FactionCore_ResetPlayer(playerid)
     }
     gFactionPlayer[playerid][fpSessionSeq]++;
     gFactionPlayer[playerid][fpDuty] = false;
+    gFactionPlayer[playerid][fpDutyStartTick] = 0;
+    gFactionPlayer[playerid][fpShiftActionCount] = 0;
     gFactionPlayer[playerid][fpSavedSkin] = DEFAULT_SPAWN_SKIN;
     gFactionPlayer[playerid][fpCuffed] = false;
     gFactionPlayer[playerid][fpTxBusy] = false;
@@ -191,7 +212,7 @@ public OnFactionsLoaded()
         cache_get_value_name_int(r, "veh_color2", gFactions[fid][fdVehColor2]);
 
         new lbl[160];
-        format(lbl, sizeof(lbl), "{F5C842}[DUTY · %s]\n{FFFFFF}%s\n{38BDF8}Tekan ALT atau /duty",
+        format(lbl, sizeof(lbl), "{F5C842}[PANEL DUTY · %s]\n{FFFFFF}%s\n{38BDF8}Tekan ALT: Panel Duty · /duty: Toggle Cepat",
             gFactions[fid][fdTag], gFactions[fid][fdName]);
         gFactions[fid][fdDutyLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ] + 0.5, 14.0,
@@ -245,6 +266,129 @@ public bool:Faction_IsNearOwnBrankas(playerid, factionId)
 }
 
 // =========================================================================
+// Log Duty & Kegiatan Per-Faksi (`faction_duty_logs`) + Antrean Dispatch/Order
+// =========================================================================
+stock FactionCore_GetDutyElapsedSec(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !gFactionPlayer[playerid][fpDuty] || gFactionPlayer[playerid][fpDutyStartTick] == 0)
+    {
+        return 0;
+    }
+    new diff = GetTickCount() - gFactionPlayer[playerid][fpDutyStartTick];
+    return (diff > 0) ? (diff / 1000) : 0;
+}
+
+stock FactionCore_LogDutyActivity(factionId, playerid, const actionType[], const summary[], durationSec = 0)
+{
+    if (!Db_IsConnected() || factionId < 1 || factionId > FACTION_MAX_ID) return;
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] <= 0) return;
+
+    new pName[MAX_PLAYER_NAME + 1], cleanType[25], cleanSum[176];
+    Player_GetRpName(playerid, pName, sizeof(pName));
+    Econ_SanitizeText(actionType, cleanType, sizeof(cleanType));
+    Econ_SanitizeText(summary, cleanSum, sizeof(cleanSum));
+    if (cleanSum[0] == '\0') format(cleanSum, sizeof(cleanSum), "-");
+
+    static q[512];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "INSERT INTO faction_duty_logs (faction_id, char_id, char_name, action_type, summary, duration_sec) " \
+        "VALUES (%d, %d, '%e', '%e', '%e', %d)",
+        factionId, gPlayer[playerid][pCharId], pName, cleanType, cleanSum, durationSec);
+    mysql_tquery(gDbHandle, q, "OnFactionDutyLogInserted", "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+}
+
+public OnFactionDutyLogInserted(playerid, seq)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || gFactionPlayer[playerid][fpSessionSeq] != seq) return 1;
+    if (gPlayer[playerid][pFactionUiOpen])
+    {
+        Faction_SendUiLogs(playerid);
+    }
+    return 1;
+}
+
+stock FactionCore_OnDisconnectDutyLog(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !gPlayer[playerid][pLoggedIn] || !gFactionPlayer[playerid][fpDuty]) return;
+    new fid = gPlayer[playerid][pFactionId];
+    if (fid < 1 || fid > FACTION_MAX_ID) return;
+    new sec = FactionCore_GetDutyElapsedSec(playerid);
+    new sum[144];
+    format(sum, sizeof(sum), "Shift berakhir (keluar kota) — durasi %d mnt %d dtk · %d kegiatan",
+        sec / 60, sec % 60, gFactionPlayer[playerid][fpShiftActionCount]);
+    FactionCore_LogDutyActivity(fid, playerid, "duty_end", sum, sec);
+}
+
+stock FactionCore_AddDispatch911(callerPid, const msg[])
+{
+    new slot = 0;
+    for (new i = 0; i < FACTION_DISPATCH_MAX; i++)
+    {
+        if (!gDispatchCalls[i][fcActive])
+        {
+            slot = i;
+            break;
+        }
+        if (gDispatchCalls[i][fcId] < gDispatchCalls[slot][fcId]) slot = i;
+    }
+    gDispatchSeq++;
+    gDispatchCalls[slot][fcActive] = true;
+    gDispatchCalls[slot][fcId] = gDispatchSeq;
+    gDispatchCalls[slot][fcCallerPid] = callerPid;
+    Player_GetRpName(callerPid, gDispatchCalls[slot][fcCallerName], MAX_PLAYER_NAME + 1);
+    Econ_SanitizeText(msg, gDispatchCalls[slot][fcMessage], 96);
+    GetPlayerPos(callerPid, gDispatchCalls[slot][fcPosX], gDispatchCalls[slot][fcPosY], gDispatchCalls[slot][fcPosZ]);
+    gDispatchCalls[slot][fcClaimedByPid] = INVALID_PLAYER_ID;
+    return gDispatchSeq;
+}
+
+stock FactionCore_AddGojekOrder(callerPid, const msg[])
+{
+    new slot = 0;
+    for (new i = 0; i < FACTION_ORDER_MAX; i++)
+    {
+        if (!gGojekOrders[i][fcActive])
+        {
+            slot = i;
+            break;
+        }
+        if (gGojekOrders[i][fcId] < gGojekOrders[slot][fcId]) slot = i;
+    }
+    gGojekOrderSeq++;
+    gGojekOrders[slot][fcActive] = true;
+    gGojekOrders[slot][fcId] = gGojekOrderSeq;
+    gGojekOrders[slot][fcCallerPid] = callerPid;
+    Player_GetRpName(callerPid, gGojekOrders[slot][fcCallerName], MAX_PLAYER_NAME + 1);
+    Econ_SanitizeText(msg, gGojekOrders[slot][fcMessage], 96);
+    GetPlayerPos(callerPid, gGojekOrders[slot][fcPosX], gGojekOrders[slot][fcPosY], gGojekOrders[slot][fcPosZ]);
+    gGojekOrders[slot][fcClaimedByPid] = INVALID_PLAYER_ID;
+    return gGojekOrderSeq;
+}
+
+stock FactionCore_AddTransOrder(callerPid, const msg[])
+{
+    new slot = 0;
+    for (new i = 0; i < FACTION_ORDER_MAX; i++)
+    {
+        if (!gTransOrders[i][fcActive])
+        {
+            slot = i;
+            break;
+        }
+        if (gTransOrders[i][fcId] < gTransOrders[slot][fcId]) slot = i;
+    }
+    gTransOrderSeq++;
+    gTransOrders[slot][fcActive] = true;
+    gTransOrders[slot][fcId] = gTransOrderSeq;
+    gTransOrders[slot][fcCallerPid] = callerPid;
+    Player_GetRpName(callerPid, gTransOrders[slot][fcCallerName], MAX_PLAYER_NAME + 1);
+    Econ_SanitizeText(msg, gTransOrders[slot][fcMessage], 96);
+    GetPlayerPos(callerPid, gTransOrders[slot][fcPosX], gTransOrders[slot][fcPosY], gTransOrders[slot][fcPosZ]);
+    gTransOrders[slot][fcClaimedByPid] = INVALID_PLAYER_ID;
+    return gTransOrderSeq;
+}
+
+// =========================================================================
 // Duty Toggle, Brankas Terpadu (`storages`), Garasi Dinas, Kas Faksi Atomik
 // =========================================================================
 stock bool:FactionCore_ToggleDuty(playerid, bool:requireLocation = true)
@@ -255,9 +399,15 @@ stock bool:FactionCore_ToggleDuty(playerid, bool:requireLocation = true)
         Hud_Notify(playerid, "warning", "Faksi", "Anda belum tergabung dalam faksi mana pun.", 3800);
         return false;
     }
-    if (requireLocation && !IsPlayerInRangeOfPoint(playerid, 4.5, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]))
+    // Mulai shift (ON DUTY) wajib di titik Duty markas; akhiri shift (OFF DUTY) boleh kapan saja
+    if (!gFactionPlayer[playerid][fpDuty] && requireLocation
+        && !IsPlayerInRangeOfPoint(playerid, 6.0, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]))
     {
-        Hud_Notify(playerid, "warning", "Duty Faksi", "Datangi titik Duty markas faksi Anda (gunakan GPS di /faksi).", 4200);
+        Hud_Notify(playerid, "warning", "Duty Faksi", "Datangi titik Panel Duty markas faksi Anda (gunakan GPS di /faksi) untuk memulai shift.", 4500);
+        if (gPlayer[playerid][pFactionUiOpen])
+        {
+            Faction_SendUiFeedback(playerid, false, "Datangi titik Duty markas faksi Anda (<= 6m) untuk memulai shift ON DUTY.");
+        }
         return false;
     }
 
@@ -265,21 +415,39 @@ stock bool:FactionCore_ToggleDuty(playerid, bool:requireLocation = true)
     {
         gFactionPlayer[playerid][fpSavedSkin] = GetPlayerSkin(playerid);
         gFactionPlayer[playerid][fpDuty] = true;
+        gFactionPlayer[playerid][fpDutyStartTick] = GetTickCount();
+        gFactionPlayer[playerid][fpShiftActionCount] = 0;
         SetPlayerSkin(playerid, gFactions[fid][fdDutySkin]);
         if (fid == FACTION_SAPD)
         {
             SetPlayerArmour(playerid, 100.0);
             gPlayer[playerid][pArmour] = 100.0;
         }
-        new msg[128];
+        new rName[32], logSum[144], msg[128];
+        Faction_GetRankName(fid, gPlayer[playerid][pFactionRank], rName, sizeof(rName));
+        format(logSum, sizeof(logSum), "Memulai shift ON DUTY (%s · Rank %d)", rName, gPlayer[playerid][pFactionRank]);
+        FactionCore_LogDutyActivity(fid, playerid, "duty_start", logSum, 0);
         format(msg, sizeof(msg), "Anda kini ON DUTY sebagai anggota %s [%s].", gFactions[fid][fdName], gFactions[fid][fdTag]);
         Hud_Notify(playerid, "success", "Duty Aktif", msg, 4500);
+        if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiFeedback(playerid, true, msg);
     }
     else
     {
+        new elapsedSec = FactionCore_GetDutyElapsedSec(playerid);
+        new actionsDone = gFactionPlayer[playerid][fpShiftActionCount];
         gFactionPlayer[playerid][fpDuty] = false;
+        gFactionPlayer[playerid][fpDutyStartTick] = 0;
+        gFactionPlayer[playerid][fpShiftActionCount] = 0;
         SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
-        Hud_Notify(playerid, "info", "Duty Selesai", "Anda kini OFF DUTY dan kembali berpakaian sipil.", 4000);
+
+        new logSum[144], msg[144];
+        format(logSum, sizeof(logSum), "Menyelesaikan shift OFF DUTY — durasi %d mnt %d dtk · %d kegiatan",
+            elapsedSec / 60, elapsedSec % 60, actionsDone);
+        FactionCore_LogDutyActivity(fid, playerid, "duty_end", logSum, elapsedSec);
+        format(msg, sizeof(msg), "Shift selesai (%d mnt %d dtk, %d kegiatan tercatat di Log Duty).",
+            elapsedSec / 60, elapsedSec % 60, actionsDone);
+        Hud_Notify(playerid, "info", "Duty Selesai", msg, 4500);
+        if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiFeedback(playerid, true, msg);
     }
     Hud_SyncPlayer(playerid, true);
     if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiState(playerid);
@@ -522,6 +690,19 @@ stock bool:FactionCore_SetMemberFaction(targetid, newFactionId, newRank)
             newFactionId, newRank, gPlayer[targetid][pCharId]);
         mysql_tquery(gDbHandle, q);
     }
-    if (gPlayer[targetid][pFactionUiOpen]) Faction_SendUiState(targetid);
+    if (gPlayer[targetid][pFactionUiOpen])
+    {
+        if (newFactionId == FACTION_NONE) CefBridge_CloseFaction(targetid);
+        else
+        {
+            Faction_SendUiState(targetid);
+            Faction_SendUiLogs(targetid);
+        }
+    }
     return true;
+}
+
+public FactionCore_SetMemberFactionPublic(targetid, newFactionId, newRank)
+{
+    return FactionCore_SetMemberFaction(targetid, newFactionId, newRank) ? 1 : 0;
 }

@@ -38,6 +38,7 @@ stock Faction_OnPlayerConnect(playerid)
 
 stock Faction_OnPlayerDisconnect(playerid)
 {
+    FactionCore_OnDisconnectDutyLog(playerid);
     CefBridge_CloseFaction(playerid);
     FactionCore_ResetPlayer(playerid);
 }
@@ -130,9 +131,9 @@ stock bool:Faction_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         if (fid >= 1 && fid <= FACTION_MAX_ID && gFactions[fid][fdActive]
             && GetPlayerInterior(playerid) == 0 && GetPlayerVirtualWorld(playerid) == 0)
         {
-            if (IsPlayerInRangeOfPoint(playerid, 3.2, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]))
+            if (IsPlayerInRangeOfPoint(playerid, 3.8, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]))
             {
-                FactionCore_ToggleDuty(playerid, true);
+                FactionCef_Open(playerid);
                 return true;
             }
             if (IsPlayerInRangeOfPoint(playerid, 3.2, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ]))
@@ -176,7 +177,7 @@ CMD:faksi(playerid, const params[])
     FactionCef_Open(playerid);
     return 1;
 }
-alias:faksi("fmenu", "faction")
+alias:faksi("fmenu", "faction", "panelduty")
 
 CMD:duty(playerid, const params[])
 {
@@ -315,7 +316,7 @@ CMD:jualgelap(playerid, const params[])
 CMD:setfaction(playerid, const params[])
 {
     if (!gPlayer[playerid][pLoggedIn]) return 1;
-    if (Admin_GetLevel(playerid) < 3)
+    if (!Admin_HasActionPerm(playerid, ACT_SET_FACTION))
     {
         Admin_LogAuthDenied(playerid, "cmd:setfaction");
         Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah /setfaction khusus Senior Admin (Level 3+).", 3800);
