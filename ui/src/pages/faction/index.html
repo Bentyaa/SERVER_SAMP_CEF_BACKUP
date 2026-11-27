@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Faksi — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./faction.css" />
+</head>
+<body>
+  <main class="fac-backdrop">
+    <section class="fac-shell">
+      <div class="fac-panel glass-card glass-card--strong">
+        <header class="fac-header">
+          <div class="fac-brand">
+            <div class="fac-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <h1 id="facTitle" class="ki-heading ki-heading--gold">PANEL FAKSI KOTA IMPIAN</h1>
+              <p id="facSubtitle" class="fac-subtitle">Memuat data faksi...</p>
+            </div>
+          </div>
+
+          <div class="fac-header-right">
+            <div id="facVaultPill" class="fac-pill ki-well">Kas Faksi: <strong id="facVaultVal" class="val-gold">$0</strong></div>
+            <div id="facDutyPill" class="status-badge is-warn">OFF DUTY</div>
+            <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <div id="feedbackBanner" class="fac-feedback hidden" role="status" aria-live="polite"></div>
+
+        <section class="fac-grid">
+          <!-- Kolom Kiri: Daftar Anggota Online & Manajemen Rank -->
+          <div class="fac-col">
+            <div class="section-heading">
+              <span>ANGGOTA ONLINE</span>
+              <span id="onlineSummary" class="status-badge is-info">0 Online · 0 Duty</span>
+            </div>
+            <div id="membersList" class="members-list"></div>
+          </div>
+
+          <!-- Kolom Kanan: Duty, Kas Faksi, GPS Markas & Panduan Perintah -->
+          <aside class="fac-side">
+            <div class="ki-well side-card">
+              <div class="side-kicker">OPERASIONAL & GPS MARKAS</div>
+              <div class="action-grid">
+                <button id="toggleDutyBtn" type="button" class="ki-btn ki-btn--primary">Mulai / Selesai Duty</button>
+                <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" data-gps="1">GPS Titik Duty</button>
+                <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" data-gps="2">GPS Brankas Faksi</button>
+                <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" data-gps="3">GPS Garasi Dinas</button>
+                <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" data-gps="4">GPS Penjara Federal</button>
+                <button type="button" class="ki-btn ki-btn--ghost ki-btn--sm" data-gps="5">GPS Toko Komponen</button>
+              </div>
+            </div>
+
+            <div class="ki-well side-card">
+              <div class="side-kicker">KAS FAKSI ATOMIK</div>
+              <div class="vault-meta">
+                <span>Tunai Anda: <strong id="selfCashVal" class="val-green">$0</strong></span>
+                <span>Saldo Kas: <strong id="sideVaultVal" class="val-gold">$0</strong></span>
+              </div>
+              <input id="vaultAmountInput" type="number" class="ki-input" min="100" max="5000000" placeholder="Nominal ($100 - $5.000.000)..." />
+              <div class="vault-actions">
+                <button id="vaultDepBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Setor Kas</button>
+                <button id="vaultWdBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tarik Kas (Rank 5+)</button>
+              </div>
+            </div>
+
+            <div class="ki-well side-card">
+              <div class="side-kicker">PERINTAH CEPAT FAKSI</div>
+              <p id="facCommandsHint" class="side-desc">/duty · /brankas · /fveh · /r [radio] · /invite [id]</p>
+            </div>
+          </aside>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./faction.js"></script>
+</body>
+</html>

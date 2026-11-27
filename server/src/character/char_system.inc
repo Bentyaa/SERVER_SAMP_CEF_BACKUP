@@ -206,14 +206,17 @@ public OnCefCharSelect(playerid, browserid, charId)
     gPlayer[playerid][pCharPending] = true;
     new ip[45];
     GetPlayerIp(playerid, ip, sizeof(ip));
-    static query[1536];
+    static query[2048];
     mysql_format(
         gDbHandle, query, sizeof(query),
         "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \
         "c.payday_minutes, c.payday_accrued, c.health, c.armour, c.hunger, c.thirst, c.stress, c.knocked_down, " \
-        "c.level, c.job_id, c.job_exp, c.has_ktp, c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
+        "c.level, c.job_id, c.job_exp, c.has_ktp, c.faction_id, c.faction_rank, c.has_sim, c.has_hunt_license, c.has_bpjs, c.wanted_level, " \
+        "c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
         "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)), 0) AS jail_rem_sec, " \
         "IFNULL(c.jail_reason, '') AS jail_reason, " \
+        "IF(c.ic_jail_expires_at IS NOT NULL AND c.ic_jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.ic_jail_expires_at)), 0) AS ic_jail_rem_sec, " \
+        "IFNULL(c.ic_jail_reason, '') AS ic_jail_reason, " \
         "IF(c.mute_expires_at IS NOT NULL AND c.mute_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.mute_expires_at)), 0) AS mute_rem_sec, " \
         "IFNULL(c.mute_reason, '') AS mute_reason, " \
         "(SELECT COUNT(*) FROM player_warns pw WHERE pw.user_id = c.user_id AND pw.active = 1) AS active_warns, " \
@@ -290,12 +293,21 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "thirst", gPlayer[playerid][pThirst]);
     cache_get_value_name_int(0, "stress", gPlayer[playerid][pStress]);
     cache_get_value_name_int(0, "knocked_down", knocked);
-    new hasKtpInt = 0;
+    new hasKtpInt = 0, hasSimInt = 0, hasHuntInt = 0, hasBpjsInt = 0;
     cache_get_value_name_int(0, "level", gPlayer[playerid][pLevel]);
     cache_get_value_name_int(0, "job_id", gPlayer[playerid][pJobId]);
     cache_get_value_name_int(0, "job_exp", gPlayer[playerid][pJobExp]);
     cache_get_value_name_int(0, "has_ktp", hasKtpInt);
     gPlayer[playerid][pHasKtp] = (hasKtpInt != 0);
+    cache_get_value_name_int(0, "faction_id", gPlayer[playerid][pFactionId]);
+    cache_get_value_name_int(0, "faction_rank", gPlayer[playerid][pFactionRank]);
+    cache_get_value_name_int(0, "has_sim", hasSimInt);
+    gPlayer[playerid][pHasSim] = (hasSimInt != 0);
+    cache_get_value_name_int(0, "has_hunt_license", hasHuntInt);
+    gPlayer[playerid][pHasHuntLicense] = (hasHuntInt != 0);
+    cache_get_value_name_int(0, "has_bpjs", hasBpjsInt);
+    gPlayer[playerid][pHasBpjs] = (hasBpjsInt != 0);
+    cache_get_value_name_int(0, "wanted_level", gPlayer[playerid][pWantedLevel]);
     cache_get_value_name_int(0, "playtime_sec", gPlayer[playerid][pPlaytimeSec]);
     cache_get_value_name_float(0, "pos_x", gPlayer[playerid][pPosX]);
     cache_get_value_name_float(0, "pos_y", gPlayer[playerid][pPosY]);
@@ -305,12 +317,16 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "virtual_world", gPlayer[playerid][pVirtualWorld]);
 
     // Muat sisa durasi Jail & Mute dari jam DB (nol gettime() Pawn) + jumlah warn aktif
-    new jailRem = 0, muteRem = 0, activeWarns = 0;
+    new jailRem = 0, icJailRem = 0, muteRem = 0, activeWarns = 0;
+    new icJailReason[161];
     cache_get_value_name_int(0, "jail_rem_sec", jailRem);
+    cache_get_value_name_int(0, "ic_jail_rem_sec", icJailRem);
+    cache_get_value_name(0, "ic_jail_reason", icJailReason, sizeof(icJailReason));
     cache_get_value_name_int(0, "mute_rem_sec", muteRem);
     cache_get_value_name_int(0, "active_warns", activeWarns);
     cache_get_value_name(0, "jail_reason", gAdminState[playerid][asJailReason], 161);
     cache_get_value_name(0, "mute_reason", gAdminState[playerid][asMuteReason], 161);
+    CallLocalFunction("Faction_ApplyLoadedIcJail", "iis", playerid, icJailRem, icJailReason);
 
     gAdminState[playerid][asActiveWarnCount] = (activeWarns > 0) ? activeWarns : 0;
     if (jailRem > 0)
@@ -569,6 +585,7 @@ CMD:gantikarakter(playerid, const params[])
     Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseJob(playerid);
+    CefBridge_CloseFaction(playerid);
     CefBridge_CloseCredits(playerid);
     CefBridge_CloseHud(playerid);
     Inv_ResetPlayer(playerid);

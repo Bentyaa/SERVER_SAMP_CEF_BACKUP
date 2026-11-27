@@ -479,12 +479,12 @@ stock Veh_DespawnPlayerVehicles(playerid, bool:saveFirst = true)
         gPlayerOwnedVeh[playerid][s][ovSampVehId] = INVALID_VEHICLE_ID;
     }
 
-    // Despawn rental & kendaraan kerja milik pemain ini
+    // Despawn rental, kerja & kendaraan faksi milik pemain ini
     new charId = gPlayer[playerid][pCharId];
     for (new v = 1; v < MAX_VEHICLES; v++)
     {
         if (!gVehRuntime[v][vrActive]) continue;
-        if ((gVehRuntime[v][vrType] == VEH_TYPE_RENTAL || gVehRuntime[v][vrType] == VEH_TYPE_JOB)
+        if ((gVehRuntime[v][vrType] == VEH_TYPE_RENTAL || gVehRuntime[v][vrType] == VEH_TYPE_JOB || gVehRuntime[v][vrType] == VEH_TYPE_FACTION)
             && (gVehRuntime[v][vrOwnerPid] == playerid || (charId > 0 && gVehRuntime[v][vrOwnerCharId] == charId)))
         {
             if (IsValidVehicle(v)) DestroyVehicle(v);
@@ -663,6 +663,60 @@ public Veh_SpawnJobVehicle(playerid, modelid, Float:x, Float:y, Float:z, Float:a
     Veh_TrackActive(vid);
     gVehRuntime[vid][vrType] = VEH_TYPE_JOB;
     gVehRuntime[vid][vrOwnerCharId] = gPlayer[playerid][pCharId];
+    gVehRuntime[vid][vrOwnerPid] = playerid;
+    gVehRuntime[vid][vrModel] = modelid;
+    format(gVehRuntime[vid][vrPlate], 17, "%s", plate);
+    gVehRuntime[vid][vrColor1] = color1;
+    gVehRuntime[vid][vrColor2] = color2;
+    gVehRuntime[vid][vrFuel] = 100;
+    gVehRuntime[vid][vrEngine] = true;
+    gVehRuntime[vid][vrLights] = false;
+    gVehRuntime[vid][vrLocked] = false;
+    Veh_ApplyParams(vid);
+
+    PutPlayerInVehicle(playerid, vid, 0);
+    Hud_SyncPlayer(playerid, true);
+    return vid;
+}
+
+forward Veh_SpawnFactionVehicle(playerid, modelid, Float:x, Float:y, Float:z, Float:a, color1, color2, const plate[]);
+public Veh_SpawnFactionVehicle(playerid, modelid, Float:x, Float:y, Float:z, Float:a, color1, color2, const plate[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || modelid < 400 || modelid > 611)
+    {
+        return INVALID_VEHICLE_ID;
+    }
+
+    // Hapus kendaraan dinas lama milik pemain ini agar tidak spam unit
+    new charId = gPlayer[playerid][pCharId];
+    for (new v = 1; v < MAX_VEHICLES; v++)
+    {
+        if (gVehRuntime[v][vrActive] && gVehRuntime[v][vrType] == VEH_TYPE_FACTION
+            && (gVehRuntime[v][vrOwnerPid] == playerid || (charId > 0 && gVehRuntime[v][vrOwnerCharId] == charId)))
+        {
+            if (IsValidVehicle(v)) DestroyVehicle(v);
+            Veh_ClearRuntime(v);
+        }
+    }
+
+    new vid = CreateVehicle(modelid, x, y, z + 0.35, a, color1, color2, -1, false);
+    if (vid == INVALID_VEHICLE_ID || vid <= 0 || vid >= MAX_VEHICLES)
+    {
+        return INVALID_VEHICLE_ID;
+    }
+
+    LinkVehicleToInterior(vid, 0);
+    SetVehicleVirtualWorld(vid, 0);
+    if (plate[0] != '\0')
+    {
+        SetVehicleNumberPlate(vid, plate);
+    }
+
+    Veh_ClearRuntime(vid);
+    gVehRuntime[vid][vrActive] = true;
+    Veh_TrackActive(vid);
+    gVehRuntime[vid][vrType] = VEH_TYPE_FACTION;
+    gVehRuntime[vid][vrOwnerCharId] = charId;
     gVehRuntime[vid][vrOwnerPid] = playerid;
     gVehRuntime[vid][vrModel] = modelid;
     format(gVehRuntime[vid][vrPlate], 17, "%s", plate);

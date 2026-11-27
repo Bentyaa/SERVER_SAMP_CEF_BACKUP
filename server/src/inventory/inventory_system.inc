@@ -833,6 +833,7 @@ CMD:tas(playerid, const params[])
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         Storage_CloseForPlayer(playerid);
         CefBridge_OpenInventory(playerid);

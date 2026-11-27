@@ -114,6 +114,14 @@ stock CefBridge_Init()
     CEF_RegisterEvent("job:gps", "OnCefJobGps", Argument_Integer);
     CEF_RegisterEvent("job:pasar_sell", "OnCefJobPasarSell", Argument_Integer, Argument_Integer, Argument_String);
 
+    // Sistem Faksi (/faksi — BROWSER_ID_FACTION = 1012)
+    CEF_RegisterEvent("faction:ui_ready", "OnCefFactionUiReady");
+    CEF_RegisterEvent("faction:close", "OnCefFactionClose");
+    CEF_RegisterEvent("faction:toggle_duty", "OnCefFactionToggleDuty");
+    CEF_RegisterEvent("faction:vault_action", "OnCefFactionVaultAction", Argument_String, Argument_Integer);
+    CEF_RegisterEvent("faction:member_action", "OnCefFactionMemberAction", Argument_String, Argument_Integer);
+    CEF_RegisterEvent("faction:gps", "OnCefFactionGps", Argument_Integer);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -128,6 +136,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         || gPlayer[playerid][pTicketOpen]
         || gPlayer[playerid][pVehicleUiOpen]
         || gPlayer[playerid][pJobUiOpen]
+        || gPlayer[playerid][pFactionUiOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -552,6 +561,38 @@ public CefBridge_CloseJob(playerid)
     return 1;
 }
 
+forward CefBridge_OpenFaction(playerid);
+public CefBridge_OpenFaction(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pFactionUiOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_FACTION, CEF_URL_FACTION, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_FACTION, 64);
+    gPlayer[playerid][pFactionUiOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseFaction(playerid);
+public CefBridge_CloseFaction(playerid)
+{
+    if (!gPlayer[playerid][pFactionUiOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_FACTION, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_FACTION);
+    gPlayer[playerid][pFactionUiOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -574,6 +615,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pJobUiOpen])
         {
             CefBridge_CloseJob(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pFactionUiOpen])
+        {
+            CefBridge_CloseFaction(playerid);
             return 1;
         }
         if (gPlayer[playerid][pBankOpen])
@@ -618,7 +664,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         }
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
-            || gPlayer[playerid][pJobUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen]
             || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
             || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {
@@ -639,7 +685,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         }
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
-            || gPlayer[playerid][pJobUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen]
             || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
             || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {

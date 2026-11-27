@@ -440,6 +440,9 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
     "server/src/vehicles/veh_world_points.inc",
     "server/src/jobs/job_disnaker_pasar.inc",
     "server/src/jobs/job_worker.inc",
+    "server/src/factions/faction_core.inc",
+    "server/src/factions/faction_services.inc",
+    "server/src/factions/faction_crime.inc",
   ];
   for (const rel of files) {
     const txt = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
@@ -751,6 +754,12 @@ test("Revisi Audit Alert Menyeluruh — 0 kebocoran SendClientMessage notifikasi
     "server/src/jobs/job_worker.inc",
     "server/src/jobs/job_cef.inc",
     "server/src/jobs/job_system.inc",
+    "server/src/factions/faction_config.inc",
+    "server/src/factions/faction_core.inc",
+    "server/src/factions/faction_services.inc",
+    "server/src/factions/faction_crime.inc",
+    "server/src/factions/faction_cef.inc",
+    "server/src/factions/faction_system.inc",
   ];
 
   for (const rel of zeroScmFiles) {

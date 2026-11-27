@@ -21,6 +21,7 @@
 #define CEF_URL_TICKET              "http://cef/rp_ui/pages/ticket/index.html"
 #define CEF_URL_VEHICLE             "http://cef/rp_ui/pages/vehicle/index.html"
 #define CEF_URL_JOB                 "http://cef/rp_ui/pages/job/index.html"
+#define CEF_URL_FACTION             "http://cef/rp_ui/pages/faction/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -34,6 +35,7 @@
 #define BROWSER_ID_TICKET           1009
 #define BROWSER_ID_VEHICLE          1010
 #define BROWSER_ID_JOB              1011
+#define BROWSER_ID_FACTION          1012
 
 #define LOADING_SCREEN_DURATION_MS  3500
 #define DEFAULT_PLAYER_MAX_CHARS    1

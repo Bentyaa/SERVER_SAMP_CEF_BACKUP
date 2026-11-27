@@ -1,0 +1,302 @@
+/*
+ * Panel Faksi CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Halaman in-game: html, body, dan .fac-backdrop transparan penuh.
+ * Batas kinerja: tepat 1 lapisan backdrop-filter pada .fac-panel (.glass-card--strong);
+ * seluruh kartu, .ki-well, tombol & baris anggota = 0 backdrop-filter.
+ */
+
+html,
+body {
+  background: transparent !important;
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
+.fac-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ki-space-4);
+  background: transparent;
+}
+
+.fac-shell {
+  width: min(980px, 94vw);
+}
+
+.fac-panel {
+  padding: var(--ki-space-5) var(--ki-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-3);
+}
+
+.fac-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ki-space-3);
+  padding-bottom: var(--ki-space-3);
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+  flex-wrap: wrap;
+}
+
+.fac-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-3);
+}
+
+.fac-logo-wrap {
+  width: 58px;
+  height: 36px;
+  padding: 4px 6px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(var(--ki-navy-deep-rgb), 0.86);
+  border: 1px solid var(--ki-glass-border-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fac-logo-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.fac-brand h1 {
+  margin: 0;
+  font-size: var(--ki-text-xl);
+}
+
+.fac-subtitle {
+  margin: 2px 0 0;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+}
+
+.fac-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--ki-space-2);
+  flex-wrap: wrap;
+}
+
+.fac-pill {
+  padding: 6px 12px;
+  font-size: var(--ki-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.val-gold {
+  color: var(--ki-gold-bright);
+}
+
+.val-green {
+  color: var(--ki-status-success);
+}
+
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.status-badge.is-ok {
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.48);
+  color: #86efac;
+}
+
+.status-badge.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.status-badge.is-info {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.fac-feedback {
+  padding: 9px 14px;
+  border-radius: var(--ki-radius-sm);
+  font-size: var(--ki-text-sm);
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-deep-rgb), 0.9);
+}
+
+.fac-feedback.is-ok {
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #bbf7d0;
+}
+
+.fac-feedback.is-err {
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.fac-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--ki-space-4);
+  min-height: 390px;
+  max-height: 66vh;
+}
+
+.fac-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-2);
+  min-height: 0;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--ki-text-xs);
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: var(--ki-gold-soft);
+}
+
+.members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.member-row {
+  padding: 10px 12px;
+  border-radius: var(--ki-radius-md);
+  background: rgba(var(--ki-navy-deep-rgb), 0.78);
+  border: 1px solid var(--ki-glass-border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.member-name {
+  font-weight: 700;
+  font-size: var(--ki-text-sm);
+  color: #fff;
+}
+
+.member-meta {
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.member-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-mid-rgb), 0.85);
+  color: var(--ki-silver-light);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  border-color: var(--ki-gold-bright);
+  color: #fff;
+}
+
+.mini-btn.is-danger {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+}
+
+.fac-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ki-space-3);
+  overflow-y: auto;
+}
+
+.side-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.side-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ki-gold-soft);
+}
+
+.side-desc {
+  margin: 0;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+  line-height: 1.5;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.action-grid #toggleDutyBtn {
+  grid-column: 1 / -1;
+}
+
+.vault-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.vault-actions .ki-btn {
+  flex: 1;
+}
+
+.empty-state {
+  padding: 18px;
+  border-radius: var(--ki-radius-md);
+  border: 1px dashed var(--ki-glass-border-subtle);
+  text-align: center;
+  font-size: var(--ki-text-xs);
+  color: var(--ki-silver-mid);
+}

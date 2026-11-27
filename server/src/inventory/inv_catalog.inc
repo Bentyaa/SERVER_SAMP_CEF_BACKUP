@@ -135,6 +135,13 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(12, "bijih_emas",    "Emas Murni",          "material",   25,  250, "",                    1279, "Logam mulia langka hasil peleburan. Nilai jual tinggi di Pasar Tambang.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(13, "kayu_log",      "Kayu Mentah",         "material",   20,  600, "",                    1463, "Batang kayu hasil tebangan. Gergaji dan kemas di pos Tukang Kayu.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(14, "kayu_kemas",    "Kayu Kemas",          "material",   20,  450, "",                    1463, "Kayu olahan siap dijual di Pasar Kayu Kemas.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(15, "kanabis_mentah","Daun Kanabis",        "illegal",    25,  200, "",                   19473, "Tanaman ilegal mentah dari ladang tersembunyi.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(16, "kanabis_olah",  "Paket Kanabis",       "illegal",    25,  150, "",                    1279, "Barang terlarang siap jual di Pengepul Pasar Gelap.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(17, "uranium_mentah","Bijih Uranium",       "illegal",    20,  500, "",                    3632, "Material radioaktif ilegal mentah.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(18, "uranium_olah",  "Kapsul Uranium",      "illegal",    20,  350, "",                    1279, "Kapsul uranium terlarang bernilai tinggi di Pasar Gelap.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(19, "daging_rusa",   "Daging Rusa",         "material",   20,  400, "",                    2804, "Hasil buruan hutan. Jual legal di Pasar #4.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(20, "kulit_rusa",    "Kulit Rusa",          "material",   20,  300, "",                    1279, "Kulit hasil berburu bernilai tinggi. Jual di Pasar #4.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(21, "komponen_bengkel","Komponen Bengkel",  "tool",       50,  150, "",                   19627, "Suku cadang mekanik untuk perbaikan & pengecatan kendaraan.", true, true, 0.0, 0.0, 0, 0, 0);
 }
 
 stock Inv_LoadCatalogFromDb()
@@ -219,7 +226,7 @@ stock Inv_SendCatalogToCef(playerid)
         return 0;
     }
 
-    static payload[3072];
+    static payload[3800];
     new entry[320];
     payload[0] = '\0';
 
