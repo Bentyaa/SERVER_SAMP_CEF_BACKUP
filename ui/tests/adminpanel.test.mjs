@@ -45,6 +45,8 @@ import {
   validateNoteText,
   validateReason,
   validateSetAdminAction,
+  validateSetFactionAction,
+  formatFactionLabel,
   validateSpawnVehicleModel,
   validateTicketResolution,
 } from "../src/pages/adminpanel/adminpanel.js";
@@ -128,6 +130,11 @@ test("A-19 — struktur UI /tx: 0 innerHTML, maks 1 backdrop-filter, html/body t
   assert.ok(html.includes('id="itemReasonInput"'), "Input alasan item wajib ada di HTML");
   assert.ok(html.includes('id="actGiveItemBtn"'), "Tombol Give Item wajib ada di HTML");
   assert.ok(html.includes('id="actClearInvBtn"'), "Tombol Clear Inv wajib ada di HTML");
+  // Set Faksi di panel /tx (pure-DOM pills, 0 <select>)
+  assert.ok(html.includes('id="setFactionPills"'), "Pilihan chip Set Faksi wajib ada di HTML");
+  assert.ok(html.includes('id="setFactionRankPills"'), "Pilihan chip Pangkat Faksi wajib ada di HTML");
+  assert.ok(html.includes('id="actSetFactionBtn"'), "Tombol Set Faksi wajib ada di HTML");
+  assert.ok(html.includes('id="infoFaction"'), "Info Faksi pemain wajib ada di sub-tab Info");
   // Konfirmasi 2 langkah ada
   assert.ok(html.includes('id="confirmOverlay"'), "Dialog konfirmasi 2 langkah wajib ada");
 });
@@ -275,6 +282,34 @@ test("A-03, A-04, A-14 — hierarki ketat & aksi item (Give Item Lv 2+, Clear In
   assert.equal(validateGiveItemAction({ itemId: 1, qty: 2, maxStack: 10, reason: "pendek" }).ok, false);
   assert.equal(validateGiveItemAction({ itemId: 1, qty: 2, maxStack: 10, reason: "Kompensasi uji coba inventory" }).ok, true);
 
+  // Validasi Set Faksi di /tx (Lv 3+, encode fid*10+rank, 0=Warga)
+  assert.equal(validateSetFactionAction(9, 1, "Penugasan tidak valid melebihi 8").ok, false);
+  assert.equal(validateSetFactionAction(1, 7, "Penugasan pangkat melebihi rank 6").ok, false);
+  assert.equal(validateSetFactionAction(1, 6, "pendek").ok, false);
+  const sfOk = validateSetFactionAction(1, 6, "Penunjukan Kapolres resmi Kota Impian");
+  assert.equal(sfOk.ok, true);
+  assert.equal(sfOk.encodedParam, 16);
+  const sfClear = validateSetFactionAction(0, 5, "Pelepasan anggota faksi atas permintaan");
+  assert.equal(sfClear.ok, true);
+  assert.equal(sfClear.encodedParam, 0);
+  assert.equal(formatFactionLabel(0, 0), "Warga Sipil");
+  assert.ok(formatFactionLabel(2, 4).includes("EMS") && formatFactionLabel(2, 4).includes("Rank 4"));
+
+  const seniorSetFac = computeActionStates({
+    self: { id: 1, adminLevel: 3, spectating: false },
+    target: { id: 5, adminLevel: 0 },
+    capabilities: { ...helperCaps, setFaction: true },
+    setFactionReason: "Penempatan resmi ke Kepolisian SAPD",
+  });
+  assert.equal(seniorSetFac.setFactionDisabled, false);
+  const modSetFac = computeActionStates({
+    self: { id: 2, adminLevel: 2, spectating: false },
+    target: { id: 5, adminLevel: 0 },
+    capabilities: { ...helperCaps, setFaction: false },
+    setFactionReason: "Penempatan resmi ke Kepolisian SAPD",
+  });
+  assert.equal(modSetFac.setFactionDisabled, true);
+
   const fakeDoc = createFakeDocumentRejectingInnerHtml();
   const xss = '<img src=x onerror="alert(1)">';
   const chipEl = renderItemCatalogChipElement(fakeDoc, { id: 4, name: xss }, true);
@@ -356,6 +391,7 @@ test("A-21 & keamanan Pawn Irisan 2 — spectate terisolasi, BROWSER_ID_ADMIN=10
   // Aksi item di server wajib otoritatif via Inv_AdminGrantItem / Inv_AdminClearInventory + cek izin & hierarki
   assert.ok(panel.includes("Inv_AdminGrantItem(") && panel.includes("Inv_AdminClearInventory("), "Server /tx wajib memakai API atomik Inv_AdminGrantItem & Inv_AdminClearInventory");
   assert.ok(panel.includes("ACT_ITEM_PANEL") && panel.includes("ACT_CLEAR_INV"), "Server /tx wajib menegakkan ACT_ITEM_PANEL & ACT_CLEAR_INV");
+  assert.ok(panel.includes("ACT_SET_FACTION") && panel.includes("FactionCore_SetMemberFactionPublic"), "Server /tx wajib menegakkan ACT_SET_FACTION dan memanggil FactionCore_SetMemberFactionPublic");
   assert.ok(panel.includes("AdminPanel_SendItemCatalog"), "Server /tx wajib mengirim katalog item DB via admin:item_catalog");
 });
 
@@ -440,6 +476,9 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
     "server/src/vehicles/veh_world_points.inc",
     "server/src/jobs/job_disnaker_pasar.inc",
     "server/src/jobs/job_worker.inc",
+    "server/src/factions/faction_core.inc",
+    "server/src/factions/faction_services.inc",
+    "server/src/factions/faction_crime.inc",
   ];
   for (const rel of files) {
     const txt = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
@@ -751,6 +790,12 @@ test("Revisi Audit Alert Menyeluruh — 0 kebocoran SendClientMessage notifikasi
     "server/src/jobs/job_worker.inc",
     "server/src/jobs/job_cef.inc",
     "server/src/jobs/job_system.inc",
+    "server/src/factions/faction_config.inc",
+    "server/src/factions/faction_core.inc",
+    "server/src/factions/faction_services.inc",
+    "server/src/factions/faction_crime.inc",
+    "server/src/factions/faction_cef.inc",
+    "server/src/factions/faction_system.inc",
   ];
 
   for (const rel of zeroScmFiles) {

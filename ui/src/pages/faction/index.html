@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Duty Faksi — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./faction.css" />
+</head>
+<body>
+  <main class="fac-backdrop">
+    <section class="fac-shell">
+      <div id="facPanel" class="fac-panel glass-card glass-card--strong theme-sapd">
+        <!-- Header Dinamis Per-Faksi -->
+        <header class="fac-header">
+          <div class="fac-brand">
+            <div class="fac-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <div class="fac-title-row">
+                <span id="facEmblemBadge" class="fac-emblem">PANEL DUTY</span>
+                <h1 id="facTitle" class="ki-heading">PANEL FAKSI KOTA IMPIAN</h1>
+              </div>
+              <p id="facSubtitle" class="fac-subtitle">Memuat identitas faksi...</p>
+            </div>
+          </div>
+
+          <div class="fac-header-right">
+            <div class="fac-pill ki-well">Kas: <strong id="facVaultVal" class="val-gold">$0</strong></div>
+            <div id="facDutyPill" class="status-badge is-warn">OFF DUTY</div>
+            <button id="refreshBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Muat Ulang</button>
+            <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <!-- Strip Shift Duty + Timer Live + Tab Navigasi Khusus Faksi -->
+        <div class="fac-shift-strip ki-well">
+          <div class="shift-metrics">
+            <div class="metric-item">
+              <span class="metric-label">STATUS SHIFT</span>
+              <strong id="shiftTimerVal" class="metric-val">00:00:00</strong>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">KEGIATAN SHIFT</span>
+              <strong id="shiftActionsVal" class="metric-val">0 aksi</strong>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">PERSONEL AKTIF</span>
+              <strong id="onlineSummary" class="metric-val">0 Online · 0 Duty</strong>
+            </div>
+          </div>
+
+          <div class="shift-controls">
+            <span id="nearDutyHint" class="near-hint">Buka di Titik Duty untuk mulai shift</span>
+            <button id="toggleDutyBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Mulai Shift (On Duty)</button>
+          </div>
+        </div>
+
+        <nav class="fac-tabs" role="tablist" aria-label="Menu Panel Faksi">
+          <button id="tabBtnOps" type="button" class="fac-tab is-active" data-tab="ops" role="tab" aria-selected="true">Operasional Faksi</button>
+          <button id="tabBtnDuty" type="button" class="fac-tab" data-tab="duty" role="tab" aria-selected="false">Laporan &amp; Log Duty</button>
+          <button id="tabBtnRoster" type="button" class="fac-tab" data-tab="roster" role="tab" aria-selected="false">Personel &amp; Kas</button>
+        </nav>
+
+        <div id="feedbackBanner" class="fac-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- TAB 1: RUANG MEKANIK KHUSUS PER-FAKSI (Dirender 100% berbeda untuk tiap faksi 1..8) -->
+        <section id="viewOps" class="fac-view is-active" role="tabpanel">
+          <div id="factionWorkspace" class="fac-workspace"></div>
+        </section>
+
+        <!-- TAB 2: LAPORAN SHIFT & LOG KEGIATAN PERSISTEN (faction_duty_logs) -->
+        <section id="viewDuty" class="fac-view" role="tabpanel">
+          <div class="duty-grid">
+            <div class="ki-well side-card">
+              <div class="side-kicker" id="reportCardTitle">FORMULIR LAPORAN KEGIATAN SHIFT</div>
+              <p id="reportCardHint" class="side-desc">Catat kegiatan dinas Anda ke buku log resmi faksi.</p>
+              <div id="reportCategoryPills" class="pill-group" role="group" aria-label="Kategori laporan"></div>
+              <input id="reportNoteInput" type="text" class="ki-input" maxlength="140" autocomplete="off" placeholder="Tulis ringkasan kegiatan duty (min 5 karakter)..." />
+              <button id="submitReportBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Simpan Laporan Kegiatan</button>
+            </div>
+
+            <div class="fac-col">
+              <div class="section-heading">
+                <span id="logsHeading">LOG DUTY &amp; KEGIATAN TERBARU</span>
+                <span id="logsCountBadge" class="status-badge is-info">0 catatan</span>
+              </div>
+              <div id="dutyLogsList" class="scroll-list" role="list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: PERSONEL ONLINE, MANAJEMEN RANK & KAS FAKSI ATOMIK -->
+        <section id="viewRoster" class="fac-view" role="tabpanel">
+          <div class="roster-grid">
+            <div class="fac-col">
+              <div class="section-heading">
+                <span id="rosterHeading">ANGGOTA ONLINE</span>
+                <span id="rosterRankHint" class="status-badge is-info">Rank 1</span>
+              </div>
+              <div id="membersList" class="scroll-list" role="list"></div>
+            </div>
+
+            <aside class="fac-side">
+              <div class="ki-well side-card">
+                <div class="side-kicker">KAS FAKSI ATOMIK</div>
+                <div class="vault-meta">
+                  <span>Tunai Anda: <strong id="selfCashVal" class="val-green">$0</strong></span>
+                  <span>Saldo Kas: <strong id="sideVaultVal" class="val-gold">$0</strong></span>
+                </div>
+                <input id="vaultAmountInput" type="number" class="ki-input" min="100" max="5000000" placeholder="Nominal ($100 - $5.000.000)..." />
+                <div class="vault-actions">
+                  <button id="vaultDepBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Setor Kas</button>
+                  <button id="vaultWdBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tarik Kas (Rank 5+)</button>
+                </div>
+              </div>
+
+              <div class="ki-well side-card">
+                <div class="side-kicker">PERINTAH CHAT CEPAT FAKSI</div>
+                <p id="facCommandsHint" class="side-desc">/duty · /brankas · /fveh · /r [radio]</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./faction.js"></script>
+</body>
+</html>

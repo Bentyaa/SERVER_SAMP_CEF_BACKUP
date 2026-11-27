@@ -215,6 +215,12 @@ stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
         return IsPlayerInRangeOfPoint(playerid, 4.5, vx, vy, vz);
     }
 
+    new facId = gInvPlayer[playerid][invOpenStorageFactionId];
+    if (facId > 0)
+    {
+        return (CallLocalFunction("Faction_IsNearOwnBrankas", "ii", playerid, facId) != 0);
+    }
+
     new anchorIdx = gInvPlayer[playerid][invOpenStorageAnchorIdx];
     if (anchorIdx < 0 || anchorIdx >= INV_MAX_STORAGES || !gStorages[anchorIdx][stActive])
     {
@@ -234,6 +240,7 @@ public Storage_CloseForPlayer(playerid)
     gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
+    gInvPlayer[playerid][invOpenStorageFactionId] = 0;
     Storage_ClearPlayerCache(playerid);
     if (prevVehId > 0)
     {
@@ -745,6 +752,7 @@ public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }
@@ -837,6 +845,98 @@ public OnVehicleTrunkLoaded(playerid, seq, sampVehId)
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+        CefBridge_OpenInventory(playerid);
+    }
+    else
+    {
+        Storage_BroadcastRefresh(dbId);
+    }
+    return 1;
+}
+
+// =========================================================================
+// Brankas Faksi Terpadu (`owner_type = 'faction'`, 8 Faksi dalam 1 sistem)
+// =========================================================================
+forward OnFactionVaultEnsured(playerid, seq, factionId);
+forward OnFactionVaultLoaded(playerid, seq, factionId);
+
+forward Storage_OpenFactionVault(playerid, factionId, const label[]);
+public Storage_OpenFactionVault(playerid, factionId, const label[])
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !Db_IsConnected() || factionId <= 0)
+    {
+        return 0;
+    }
+    new cleanLabel[49];
+    Inv_SanitizeText(label, cleanLabel, sizeof(cleanLabel));
+    if (cleanLabel[0] == '\0') format(cleanLabel, sizeof(cleanLabel), "Brankas Faksi");
+
+    new q[384];
+    mysql_format(
+        gDbHandle, q, sizeof(q),
+        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('faction', %d, '%e', 25, 200000)",
+        factionId, cleanLabel
+    );
+    mysql_tquery(gDbHandle, q, "OnFactionVaultEnsured", "iii", playerid, gInvPlayer[playerid][invSessionSeq], factionId);
+    return 1;
+}
+
+public OnFactionVaultEnsured(playerid, seq, factionId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    new q[192];
+    mysql_format(
+        gDbHandle, q, sizeof(q),
+        "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='faction' AND owner_id=%d LIMIT 1",
+        factionId
+    );
+    mysql_tquery(gDbHandle, q, "OnFactionVaultLoaded", "iii", playerid, seq, factionId);
+    return 1;
+}
+
+public OnFactionVaultLoaded(playerid, seq, factionId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    if (cache_num_rows() <= 0)
+    {
+        Hud_Notify(playerid, "error", "Brankas Faksi", "Gagal membuka Brankas Faksi.", 3800);
+        return 1;
+    }
+
+    new dbId = 0, maxSlots = 25, maxWeight = 200000;
+    new label[49];
+    cache_get_value_name_int(0, "id", dbId);
+    cache_get_value_name(0, "label", label, sizeof(label));
+    cache_get_value_name_int(0, "max_slots", maxSlots);
+    cache_get_value_name_int(0, "max_weight_gram", maxWeight);
+
+    Storage_ClearPlayerCache(playerid);
+    gInvPlayer[playerid][invOpenStorageId] = dbId;
+    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenStorageVehId] = 0;
+    gInvPlayer[playerid][invOpenStorageFactionId] = factionId;
+    format(gPlayerStorageLabel[playerid], 49, "%s", label);
+    gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
+    gPlayerStorageMaxWeight[playerid] = maxWeight;
+
+    if (!gPlayer[playerid][pInvOpen])
+    {
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }

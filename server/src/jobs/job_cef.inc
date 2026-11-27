@@ -46,6 +46,7 @@ static stock JobCef_CloseCompetingModals(playerid)
     if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
     if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
     if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+    if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
 }
 

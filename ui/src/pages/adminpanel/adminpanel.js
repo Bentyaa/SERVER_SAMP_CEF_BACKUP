@@ -321,6 +321,42 @@ export function validateSetAdminAction(rawLevel, rawReason) {
   return { ok: true, level: lvl, reason: reasonCheck.clean, error: "" };
 }
 
+export const FACTION_OPTIONS = Object.freeze([
+  { id: 0, tag: "WARGA", name: "Warga Sipil (Lepas Faksi)" },
+  { id: 1, tag: "SAPD", name: "Kepolisian Kota Impian" },
+  { id: 2, tag: "EMS", name: "Rumah Sakit & Medis Kota Impian" },
+  { id: 3, tag: "PEMDA", name: "Pemerintah Kota Impian" },
+  { id: 4, tag: "BENGKEL", name: "Bengkel & Mekanik Kota" },
+  { id: 5, tag: "PEDAGANG", name: "Pedagang & Restoran Kota" },
+  { id: 6, tag: "GOJEK", name: "Gojek Kota Impian" },
+  { id: 7, tag: "TRANS", name: "Trans Kota Impian" },
+  { id: 8, tag: "SINDIKAT", name: "Sindikat Kota Impian" },
+]);
+
+export function formatFactionLabel(factionId, rank = 0) {
+  const fid = Number.parseInt(String(factionId ?? 0), 10) || 0;
+  const r = Number.parseInt(String(rank ?? 0), 10) || 0;
+  const found = FACTION_OPTIONS.find((f) => f.id === fid);
+  if (!found || fid === 0) return "Warga Sipil";
+  return `${found.tag} · ${found.name} (Rank ${Math.max(1, Math.min(6, r))})`;
+}
+
+export function validateSetFactionAction(rawFactionId, rawRank, rawReason) {
+  const fid = Number.parseInt(String(rawFactionId ?? ""), 10);
+  if (!Number.isInteger(fid) || fid < 0 || fid > 8) {
+    return { ok: false, factionId: 0, rank: 0, encodedParam: 0, reason: "", error: "ID Faksi harus antara 0 (Warga) hingga 8 (Sindikat)." };
+  }
+  const rank = fid === 0 ? 0 : Number.parseInt(String(rawRank ?? ""), 10);
+  if (fid > 0 && (!Number.isInteger(rank) || rank < 1 || rank > 6)) {
+    return { ok: false, factionId: fid, rank: 0, encodedParam: 0, reason: "", error: "Pangkat faksi harus antara Rank 1 hingga Rank 6." };
+  }
+  const reasonCheck = validateReason(rawReason);
+  if (!reasonCheck.ok) {
+    return { ok: false, factionId: fid, rank, encodedParam: fid * 10 + rank, reason: reasonCheck.clean, error: reasonCheck.error };
+  }
+  return { ok: true, factionId: fid, rank, encodedParam: fid * 10 + rank, reason: reasonCheck.clean, error: "" };
+}
+
 export function validateGiveItemAction({ itemId, qty, maxStack = 50, reason } = {}) {
   const id = Number.parseInt(String(itemId ?? ""), 10);
   if (!Number.isInteger(id) || id < 1) {
@@ -402,6 +438,7 @@ export function computeActionStates({
   reason = "",
   setAdminReason = "",
   itemReason = "",
+  setFactionReason = "",
   dmText = "",
   selectedItemId = 0,
 } = {}) {
@@ -421,6 +458,7 @@ export function computeActionStates({
       setAdminDisabled: true,
       giveItemDisabled: true,
       clearInvDisabled: true,
+      setFactionDisabled: true,
       itemActionsDisabled: true,
     };
   }
@@ -431,10 +469,12 @@ export function computeActionStates({
   const reasonOk = validateReason(reason).ok;
   const setAdminReasonOk = validateReason(setAdminReason).ok || reasonOk;
   const itemReasonOk = validateReason(itemReason).ok || reasonOk;
+  const setFactionReasonOk = validateReason(setFactionReason).ok || reasonOk;
   const dmOk = validateDmMessage(dmText).ok;
 
   const giveItemDisabled = !capabilities.itemPanel || !canActOrSelf || !itemReasonOk || Number(selectedItemId) <= 0;
   const clearInvDisabled = !capabilities.clearInv || !canActOrSelf || !itemReasonOk;
+  const setFactionDisabled = !capabilities.setFaction || !canActOrSelf || !setFactionReasonOk;
 
   return {
     gotoDisabled: !capabilities.goto || same || Boolean(self.spectating),
@@ -451,6 +491,7 @@ export function computeActionStates({
     setAdminDisabled: !capabilities.setAdmin || !higher || !setAdminReasonOk,
     giveItemDisabled,
     clearInvDisabled,
+    setFactionDisabled,
     itemActionsDisabled: giveItemDisabled && clearInvDisabled,
   };
 }
@@ -535,6 +576,15 @@ export function renderPlayerRowElement(doc, player, isSelected = false) {
     b.className = "p-badge";
     b.textContent = "SPEC";
     badgesEl.appendChild(b);
+  }
+  if (Number(player.factionId) > 0) {
+    const fOpt = FACTION_OPTIONS.find((f) => f.id === Number(player.factionId));
+    if (fOpt) {
+      const b = doc.createElement("span");
+      b.className = "p-badge";
+      b.textContent = fOpt.tag;
+      badgesEl.appendChild(b);
+    }
   }
 
   btn.appendChild(badgesEl);
@@ -884,6 +934,11 @@ function initAdminPanelApp() {
     itemReasonInput: document.getElementById("itemReasonInput"),
     actGiveItemBtn: document.getElementById("actGiveItemBtn"),
     actClearInvBtn: document.getElementById("actClearInvBtn"),
+    factionAccessBadge: document.getElementById("factionAccessBadge"),
+    setFactionPills: document.getElementById("setFactionPills"),
+    setFactionRankPills: document.getElementById("setFactionRankPills"),
+    setFactionReasonInput: document.getElementById("setFactionReasonInput"),
+    actSetFactionBtn: document.getElementById("actSetFactionBtn"),
     infoPlaytime: document.getElementById("infoPlaytime"),
     infoSession: document.getElementById("infoSession"),
     infoHealth: document.getElementById("infoHealth"),
@@ -892,6 +947,7 @@ function initAdminPanelApp() {
     infoBank: document.getElementById("infoBank"),
     infoWorld: document.getElementById("infoWorld"),
     infoModState: document.getElementById("infoModState"),
+    infoFaction: document.getElementById("infoFaction"),
     infoCoords: document.getElementById("infoCoords"),
     noteAddInput: document.getElementById("noteAddInput"),
     noteAddBtn: document.getElementById("noteAddBtn"),
@@ -1023,9 +1079,11 @@ function initAdminPanelApp() {
       specTargetId: -1,
       specTargetName: "",
     },
-    capabilities: { itemPanel: false, clearInv: false, itemActionsReady: true, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60, maxMuteSeconds: 3600, maxJailSeconds: 86400 },
+    capabilities: { itemPanel: false, clearInv: false, setFaction: false, itemActionsReady: true, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60, maxMuteSeconds: 3600, maxJailSeconds: 86400 },
     itemCatalog: [],
     selectedItemId: 0,
+    setFactionId: 0,
+    setFactionRank: 1,
     players: [],
     selectedId: null,
     selectedCharId: 0,
@@ -1101,6 +1159,9 @@ function initAdminPanelApp() {
         els.itemAccessBadge.textContent = "Terkunci (Min. Lv 2)";
       }
     }
+    if (els.factionAccessBadge) {
+      els.factionAccessBadge.textContent = state.capabilities.setFaction ? "Senior Lv 3+ · Aktif" : "Terkunci (Min. Lv 3)";
+    }
 
     // IDs visibility
     const canIds = Boolean(state.capabilities.viewIdentifiers);
@@ -1168,6 +1229,25 @@ function initAdminPanelApp() {
     els.setAdminLevelPills.querySelectorAll(".filter-chip").forEach((btn) => {
       btn.classList.toggle("is-active", Number(btn.dataset.level) === safeLvl);
     });
+  }
+
+  function selectSetFaction(fid, rank = null) {
+    const safeFid = Math.max(0, Math.min(8, Number.parseInt(String(fid), 10) || 0));
+    state.setFactionId = safeFid;
+    if (rank !== null) {
+      state.setFactionRank = Math.max(1, Math.min(6, Number.parseInt(String(rank), 10) || 1));
+    }
+    if (els.setFactionPills) {
+      els.setFactionPills.querySelectorAll(".filter-chip").forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.faction) === safeFid);
+      });
+    }
+    if (els.setFactionRankPills) {
+      els.setFactionRankPills.querySelectorAll(".filter-chip").forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.frank) === state.setFactionRank);
+        btn.disabled = safeFid === 0;
+      });
+    }
   }
 
   function getSelectedCatalogItem() {
@@ -1410,6 +1490,7 @@ function initAdminPanelApp() {
         state.playerIds = null;
         state.playerHistory = { warns: [], bans: [] };
         selectSetAdminLevel(Math.min(4, Math.max(0, Number(p.adminLevel) || 0)));
+        selectSetFaction(Number(p.factionId) || 0, Math.max(1, Number(p.factionRank) || 1));
         renderPlayersList();
         renderInspector();
         renderPlayerIds();
@@ -1475,6 +1556,7 @@ function initAdminPanelApp() {
       reason: reasonText,
       setAdminReason: els.setAdminReasonInput.value,
       itemReason: els.itemReasonInput ? els.itemReasonInput.value : "",
+      setFactionReason: els.setFactionReasonInput ? els.setFactionReasonInput.value : "",
       dmText,
       selectedItemId: state.selectedItemId,
     });
@@ -1495,6 +1577,7 @@ function initAdminPanelApp() {
     els.actSetAdminBtn.disabled = states.setAdminDisabled;
     if (els.actGiveItemBtn) els.actGiveItemBtn.disabled = states.giveItemDisabled;
     if (els.actClearInvBtn) els.actClearInvBtn.disabled = states.clearInvDisabled;
+    if (els.actSetFactionBtn) els.actSetFactionBtn.disabled = states.setFactionDisabled;
   }
 
   function renderPlayerInfoFields() {
@@ -1508,6 +1591,7 @@ function initAdminPanelApp() {
       els.infoBank.textContent = "-";
       els.infoWorld.textContent = "-";
       els.infoModState.textContent = "-";
+      if (els.infoFaction) els.infoFaction.textContent = "-";
       els.infoCoords.textContent = "-";
       return;
     }
@@ -1522,6 +1606,7 @@ function initAdminPanelApp() {
     const jailTxt = info.jailed ? `Jail ${formatDurationSec(info.jailRemSec)}` : "Bebas";
     const muteTxt = info.muted ? `Mute ${formatDurationSec(info.muteRemSec)}` : "Chat Aktif";
     els.infoModState.textContent = `${jailTxt} · ${muteTxt}`;
+    if (els.infoFaction) els.infoFaction.textContent = formatFactionLabel(info.factionId, info.factionRank);
     els.infoCoords.textContent = `${Number(info.posX).toFixed(2)}, ${Number(info.posY).toFixed(2)}, ${Number(info.posZ).toFixed(2)} (${info.ping}ms)`;
   }
 
@@ -1963,11 +2048,27 @@ function initAdminPanelApp() {
       selectSetAdminLevel(chip.dataset.level);
     });
   });
+  if (els.setFactionPills) {
+    els.setFactionPills.querySelectorAll(".filter-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        selectSetFaction(chip.dataset.faction);
+      });
+    });
+  }
+  if (els.setFactionRankPills) {
+    els.setFactionRankPills.querySelectorAll(".filter-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (chip.disabled) return;
+        selectSetFaction(state.setFactionId, chip.dataset.frank);
+      });
+    });
+  }
 
   els.actionReasonInput.addEventListener("input", syncActionButtons);
   els.setAdminReasonInput.addEventListener("input", syncActionButtons);
   if (els.itemReasonInput) els.itemReasonInput.addEventListener("input", syncActionButtons);
   if (els.itemQtyInput) els.itemQtyInput.addEventListener("input", syncActionButtons);
+  if (els.setFactionReasonInput) els.setFactionReasonInput.addEventListener("input", syncActionButtons);
   els.dmMessageInput.addEventListener("input", syncActionButtons);
   els.banReasonInput.addEventListener("input", syncBanButton);
   els.banCustomMinutesInput.addEventListener("input", syncBanButton);
@@ -2250,6 +2351,30 @@ function initAdminPanelApp() {
     });
   });
 
+  if (els.actSetFactionBtn) {
+    els.actSetFactionBtn.addEventListener("click", () => {
+      const t = getSelectedPlayer();
+      if (!t) return;
+      const rawReason = sanitizeSingleLine(els.setFactionReasonInput?.value || "")
+        ? els.setFactionReasonInput.value
+        : els.actionReasonInput.value;
+      const check = validateSetFactionAction(state.setFactionId, state.setFactionRank, rawReason);
+      if (!check.ok) return showFeedback(check.error, "error");
+      openConfirmDialog({
+        badge: "Set Faksi (Lv 3+)",
+        action: "setfaction",
+        target: t,
+        numParam: check.encodedParam,
+        reason: check.reason,
+        textParam: check.reason,
+        summary: "Penugasan faksi pemain akan langsung diperbarui ke MariaDB dan menyinkronkan Panel Duty faksi.",
+        targetLabel: `${t.name} (ID: ${t.id})`,
+        paramLabel: `${formatFactionLabel(t.factionId, t.factionRank)} -> ${formatFactionLabel(check.factionId, check.rank)}`,
+        footerNote: "Tercatat permanen di audit_logs (action: setfaction). Duty aktif lama akan dihentikan otomatis.",
+      });
+    });
+  }
+
   els.confirmCancelBtn.addEventListener("click", closeConfirmDialog);
   els.confirmProceedBtn.addEventListener("click", () => {
     const p = state.pendingConfirm;
@@ -2276,6 +2401,7 @@ function initAdminPanelApp() {
     els.actionReasonInput.value = "";
     els.setAdminReasonInput.value = "";
     if (els.itemReasonInput) els.itemReasonInput.value = "";
+    if (els.setFactionReasonInput) els.setFactionReasonInput.value = "";
     els.banReasonInput.value = "";
     syncActionButtons();
     syncBanButton();
@@ -2597,7 +2723,7 @@ function initAdminPanelApp() {
       "admin:init",
       JSON.stringify({
         self: { id: 0, charId: 1, userId: 1, name: "Raka Mahendra", account: "owner_raka", adminLevel: 5, rankName: "Owner", duty: true, spectating: false, specTargetId: -1, specTargetName: "" },
-        capabilities: { openPanel: true, aduty: true, viewDashboard: true, viewPlayers: true, goto: true, bring: true, spectate: true, healPlayer: true, dm: true, freeze: true, warn: true, kick: true, mute: true, jail: true, ban24h: true, ban14d: true, banPerm: true, unwarn: true, unbanOwn: true, unbanAny: true, viewHistory: true, notesViewAdd: true, noteRevoke: true, viewBans: true, viewLogs: true, viewSecLogs: true, moneyAdjust: true, viewIdentifiers: true, setAdmin: true, itemPanel: true, clearInv: true, maxBanMinutes: 2147483647, canPermBan: true, maxMuteMinutes: 1440, itemActionsReady: true },
+        capabilities: { openPanel: true, aduty: true, viewDashboard: true, viewPlayers: true, goto: true, bring: true, spectate: true, healPlayer: true, dm: true, freeze: true, warn: true, kick: true, mute: true, jail: true, ban24h: true, ban14d: true, banPerm: true, unwarn: true, unbanOwn: true, unbanAny: true, viewHistory: true, notesViewAdd: true, noteRevoke: true, viewBans: true, viewLogs: true, viewSecLogs: true, moneyAdjust: true, viewIdentifiers: true, setAdmin: true, itemPanel: true, clearInv: true, setFaction: true, maxBanMinutes: 2147483647, canPermBan: true, maxMuteMinutes: 1440, itemActionsReady: true },
       })
     );
     simulateServerEvent(
