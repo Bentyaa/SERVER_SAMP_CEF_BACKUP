@@ -18,6 +18,8 @@
 forward OnAdminAnnouncementsLoaded(playerid, seq);
 forward OnAdminDisconnectMarkerExpire(slot);
 forward AdminWorld_SpawnDisconnectMarker(playerid, reason);
+forward Veh_AdminSpawn(adminid, modelid, color1, color2);
+forward Veh_OnAdminDestroyVehicle(vehicleid);
 
 // Pool penanda 3D Text lokasi pemain disconnect / timeout / crash (Poin #9)
 enum E_DISCONNECT_MARKER
@@ -515,6 +517,7 @@ stock bool:AdminWorld_VehicleDelete(playerid, bool:fromPanel = false)
             RemovePlayerFromVehicle(p);
         }
     }
+    Veh_OnAdminDestroyVehicle(vid);
     DestroyVehicle(vid);
 
     new summary[128];
@@ -522,6 +525,44 @@ stock bool:AdminWorld_VehicleDelete(playerid, bool:fromPanel = false)
     Db_AuditLog("admin", "veh_delete", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
     Hud_Notify(playerid, "success", "Hapus Kendaraan", "Kendaraan yang Anda kendarai telah dihapus.", 4000);
     if (fromPanel) AdminPanel_SendFeedback(playerid, true, "Kendaraan berhasil dihapus.");
+    return true;
+}
+
+stock bool:AdminWorld_VehicleSpawn(playerid, modelId, color1 = 1, color2 = 1, bool:fromPanel = false)
+{
+    if (!Admin_HasActionPerm(playerid, ACT_VEH_FIX_DEL))
+    {
+        Admin_LogAuthDenied(playerid, "veh_spawn");
+        Hud_Notify(playerid, "error", "Spawn Kendaraan", "Spawn Vehicle khusus Moderator (Level 2+).", 4000);
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Spawn Vehicle khusus Moderator (Level 2+).");
+        return false;
+    }
+    if (modelId < 400 || modelId > 611)
+    {
+        Hud_Notify(playerid, "error", "Spawn Kendaraan", "Model kendaraan harus berupa angka 400 hingga 611.", 4000);
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Model kendaraan harus angka 400..611 (mis. 560 Sultan).");
+        return false;
+    }
+    if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "veh_spawn"))
+    {
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat.");
+        return false;
+    }
+
+    new vid = Veh_AdminSpawn(playerid, modelId, color1, color2);
+    if (vid == INVALID_VEHICLE_ID)
+    {
+        Hud_Notify(playerid, "error", "Spawn Kendaraan", "Gagal spawn kendaraan (batas kendaraan server penuh).", 4000);
+        if (fromPanel) AdminPanel_SendFeedback(playerid, false, "Gagal spawn kendaraan (slot penuh).");
+        return false;
+    }
+
+    new summary[128], msg[128];
+    format(summary, sizeof(summary), "Spawn Vehicle model %d (VID %d) via %s", modelId, vid, fromPanel ? "/tx" : "/veh");
+    Db_AuditLog("admin", "veh_spawn", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
+    format(msg, sizeof(msg), "Kendaraan sementara Model %d (VID %d) berhasil di-spawn.", modelId, vid);
+    Hud_Notify(playerid, "success", "Spawn Kendaraan", msg, 4000);
+    if (fromPanel) AdminPanel_SendFeedback(playerid, true, msg);
     return true;
 }
 
@@ -686,6 +727,7 @@ stock bool:AdminWorld_ClearArea(playerid, Float:radius, const rawReason[], bool:
         }
         if (occupied) continue;
 
+        Veh_OnAdminDestroyVehicle(vid);
         DestroyVehicle(vid);
         deleted++;
     }

@@ -19,6 +19,7 @@
 #define CEF_URL_SHOP                "http://cef/rp_ui/pages/shop/index.html"
 #define CEF_URL_ADMIN               "http://cef/rp_ui/pages/adminpanel/index.html"
 #define CEF_URL_TICKET              "http://cef/rp_ui/pages/ticket/index.html"
+#define CEF_URL_VEHICLE             "http://cef/rp_ui/pages/vehicle/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -30,6 +31,7 @@
 #define BROWSER_ID_SHOP             1007
 #define BROWSER_ID_ADMIN            1008
 #define BROWSER_ID_TICKET           1009
+#define BROWSER_ID_VEHICLE          1010
 
 #define LOADING_SCREEN_DURATION_MS  3500
 #define DEFAULT_PLAYER_MAX_CHARS    1

@@ -45,6 +45,7 @@ import {
   validateNoteText,
   validateReason,
   validateSetAdminAction,
+  validateSpawnVehicleModel,
   validateTicketResolution,
 } from "../src/pages/adminpanel/adminpanel.js";
 import {
@@ -435,6 +436,8 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
     "server/src/admin/admin_tools.inc",
     "server/src/admin/admin_panel.inc",
     "server/src/commands/admin_cmds.inc",
+    "server/src/vehicles/veh_core.inc",
+    "server/src/vehicles/veh_world_points.inc",
   ];
   for (const rel of files) {
     const txt = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
@@ -501,15 +504,20 @@ test("Irisan 4 — validasi Tab Main & Pengumuman, kunci Spawn Vehicle/NoClip, &
   assert.equal(validateClearAreaAction("50", "pendek").ok, false);
   assert.equal(validateClearAreaAction("50", "Membersihkan kendaraan terbengkalai di LSPD").ok, true);
 
-  // HTML Tab Main: tombol Spawn Vehicle tetap disabled + label sesuai desain (NoClip aktif di Irisan 5)
+  // HTML Tab Main: Spawn Vehicle kini aktif (Lv 2+, pure-DOM chips + input model 400..611, 0 <select>)
   const html = fs.readFileSync(path.join(UI_SRC, "pages/adminpanel/index.html"), "utf8");
-  assert.ok(html.includes(LOCKED_VEH_SPAWN_LABEL), "Label Spawn Vehicle terkunci wajib tampil di HTML");
-  assert.match(html, /id="mainVehSpawnBtn"[^>]*disabled/);
+  assert.ok(html.includes('id="mainVehPresetPills"'), "Chip preset kendaraan Tab Main wajib ada");
+  assert.ok(html.includes('id="mainVehModelInput"'), "Input model kendaraan Tab Main wajib ada");
+  assert.ok(html.includes('id="mainVehSpawnBtn"'), "Tombol Spawn Vehicle Tab Main wajib ada");
+  assert.equal(/id="mainVehSpawnBtn"[^>]*disabled/.test(html), false, "Tombol Spawn Vehicle tidak boleh lagi terkunci permanen");
+  assert.equal(validateSpawnVehicleModel("399").ok, false);
+  assert.equal(validateSpawnVehicleModel("612").ok, false);
+  assert.equal(validateSpawnVehicleModel("560").ok, true);
   assert.ok(html.includes('id="mainModeNoclipBtn"'), "Tombol NoClip wajib ada di Tab Main");
   assert.ok(html.includes('id="mainClearAreaBtn"'), "Tombol Clear Area wajib ada di Tab Main");
   assert.ok(html.includes('id="annSendBtn"'), "Tombol Kirim Pengumuman wajib ada di Tab Pengumuman");
 
-  // Verifikasi statis modul dunia Irisan 4
+  // Verifikasi statis modul dunia Irisan 4 & unlock Spawn Vehicle M3
   const world = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_world.inc"), "utf8");
   const core = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_core.inc"), "utf8");
   const panel = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_panel.inc"), "utf8");
@@ -522,7 +530,7 @@ test("Irisan 4 — validasi Tab Main & Pengumuman, kunci Spawn Vehicle/NoClip, &
   assert.ok(world.includes("ADMIN_PEND_HEAL_ALL") && core.includes("ADMIN_PEND_HEAL_ALL"), "Heal All wajib melewati re-check DB async");
   assert.ok(world.includes("IsPlayerInVehicle"), "Clear Area wajib memeriksa kendaraan berpenghuni");
   assert.equal(/\bDestroyDynamicObject\s*\(/.test(world), false, "Clear Area tidak boleh menghapus objek dunia");
-  assert.ok(panel.includes("Menunggu modul kendaraan"), "Server harus menolak aksi veh_spawn palsu");
+  assert.ok(panel.includes("AdminWorld_VehicleSpawn(") && world.includes("AdminWorld_VehicleSpawn("), "Aksi veh_spawn wajib melalui AdminWorld_VehicleSpawn + audit");
   assert.ok(rpChat.includes("gAdminOocDisabled"), "/togooc wajib diterapkan pada CMD:o");
 
   const expectedWorldCmds = [
@@ -731,6 +739,11 @@ test("Revisi Audit Alert Menyeluruh — 0 kebocoran SendClientMessage notifikasi
     "server/src/world/world_props.inc",
     "server/src/world/world_dokter.inc",
     "server/src/world/world_system.inc",
+    "server/src/vehicles/veh_config.inc",
+    "server/src/vehicles/veh_core.inc",
+    "server/src/vehicles/veh_world_points.inc",
+    "server/src/vehicles/veh_cef.inc",
+    "server/src/vehicles/veh_system.inc",
   ];
 
   for (const rel of zeroScmFiles) {

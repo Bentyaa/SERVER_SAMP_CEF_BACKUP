@@ -56,6 +56,7 @@ enum E_INV_PLAYER
     invOpenStorageId,
     bool:invOpenStorageIsPersonal,
     invOpenStorageAnchorIdx,
+    invOpenStorageVehId,
     invOpenShopIdx
 };
 
@@ -93,6 +94,7 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invOpenStorageId] = 0;
     gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenShopIdx] = -1;
 }
 

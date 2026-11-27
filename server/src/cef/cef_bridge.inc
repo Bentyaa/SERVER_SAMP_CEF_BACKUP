@@ -6,6 +6,7 @@
 forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
 forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
+forward bool:Veh_ToggleEngine(playerid);
 
 stock CefBridge_Init()
 {
@@ -93,6 +94,18 @@ stock CefBridge_Init()
     CEF_RegisterEvent("ticket:send_msg", "OnCefTicketSendMsg", Argument_String);
     CEF_RegisterEvent("ticket:close", "OnCefTicketClose");
 
+    // Sistem Kendaraan Terpadu (Showroom, Garasi, /myv, Rental, Asuransi — BROWSER_ID_VEHICLE = 1010)
+    CEF_RegisterEvent("veh:ui_ready", "OnCefVehUiReady");
+    CEF_RegisterEvent("veh:close", "OnCefVehClose");
+    CEF_RegisterEvent("veh:buy", "OnCefVehBuy", Argument_Integer, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("veh:sell", "OnCefVehSell", Argument_Integer);
+    CEF_RegisterEvent("veh:garage_store", "OnCefVehGarageStore", Argument_Integer);
+    CEF_RegisterEvent("veh:garage_take", "OnCefVehGarageTake", Argument_Integer);
+    CEF_RegisterEvent("veh:myv_action", "OnCefVehMyvAction", Argument_String, Argument_Integer);
+    CEF_RegisterEvent("veh:rental_rent", "OnCefVehRentalRent", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("veh:rental_return", "OnCefVehRentalReturn");
+    CEF_RegisterEvent("veh:insurance_claim", "OnCefVehInsuranceClaim", Argument_Integer, Argument_String);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -105,6 +118,7 @@ public CefBridge_SyncEscapeCapture(playerid)
     }
     new bool:anyModalOpen = (gPlayer[playerid][pAdminPanelOpen]
         || gPlayer[playerid][pTicketOpen]
+        || gPlayer[playerid][pVehicleUiOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -123,6 +137,8 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
         CEF_EnableKey(playerid, 0x1B, true);
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
+        CEF_EnableKey(playerid, 0xA2, false);
+        CEF_EnableKey(playerid, 0x11, false);
         CEF_SetKeyCapture(playerid, true);
     }
     else if (hotbarActive)
@@ -130,6 +146,9 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true);
+        // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
+        CEF_EnableKey(playerid, 0xA2, true);
+        CEF_EnableKey(playerid, 0x11, true);
         CEF_SetKeyCapture(playerid, true);
     }
     else
@@ -137,6 +156,8 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
+        CEF_EnableKey(playerid, 0xA2, false);
+        CEF_EnableKey(playerid, 0x11, false);
         CEF_SetKeyCapture(playerid, false);
     }
     return 1;
@@ -458,9 +479,40 @@ public CefBridge_CloseTicket(playerid)
     return 1;
 }
 
+forward CefBridge_OpenVehicle(playerid);
+public CefBridge_OpenVehicle(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pVehicleUiOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_VEHICLE, CEF_URL_VEHICLE, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_VEHICLE, 65);
+    gPlayer[playerid][pVehicleUiOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseVehicle(playerid);
+public CefBridge_CloseVehicle(playerid)
+{
+    if (!gPlayer[playerid][pVehicleUiOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_VEHICLE, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_VEHICLE);
+    gPlayer[playerid][pVehicleUiOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
-    #pragma unused scancode
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
     {
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -471,6 +523,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pTicketOpen])
         {
             CefBridge_CloseTicket(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pVehicleUiOpen])
+        {
+            CefBridge_CloseVehicle(playerid);
             return 1;
         }
         if (gPlayer[playerid][pBankOpen])
@@ -514,13 +571,36 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             return 1;
         }
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
-            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pBankOpen]
-            || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCreditsOpen]
-            || gPlayer[playerid][pHudSettingsOpen])
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
+            || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {
             return 1;
         }
         Inv_UseSlot(playerid, key - 0x31, true);
+        return 1;
+    }
+    else if ((key == 0xA2 || (key == 0x11 && (scancode == 0 || scancode == 0x1D))) && down && !repeat && IsPlayerConnected(playerid))
+    {
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0)
+        {
+            return 1;
+        }
+        if (CEF_IsChatInputOpen(playerid))
+        {
+            return 1;
+        }
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
+            || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
+        {
+            return 1;
+        }
+        if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+        {
+            Veh_ToggleEngine(playerid);
+        }
         return 1;
     }
     return 1;

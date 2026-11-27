@@ -9,6 +9,9 @@
 //   - Mendelegasikan drop/pickup ke drop_system.inc dan storage ke storage_system.inc.
 //   - Penjaga jarak & knockdown untuk storage/warung terbuka.
 
+forward bool:Veh_CanUseRepairKit(playerid);
+forward Veh_ApplyRepairKit(playerid);
+
 forward OnCefInvUiReady(playerid, browserid);
 public OnCefInvUiReady(playerid, browserid)
 {
@@ -90,8 +93,17 @@ public Inv_UseSlot(playerid, slot, bool:fromHotbar)
         }
         return 0;
     }
-    // Tolak jika item tidak punya efek konsumsi (mis. repair_kit untuk Irisan 3)
-    if (gItemCatalog[itemId][eItemHeal] <= 0.0 && gItemCatalog[itemId][eItemArmour] <= 0.0
+    // Item #8 (`repair_kit` — Kotak Perkakas) untuk perbaikan kendaraan terdekat
+    new bool:isRepairKit = !strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true);
+    if (isRepairKit)
+    {
+        if (!Veh_CanUseRepairKit(playerid))
+        {
+            if (!fromHotbar) Inv_SendFeedback(playerid, false, "Berdirilah dekat kendaraan yang rusak (<= 4m) untuk memakai Kotak Perkakas.");
+            return 0;
+        }
+    }
+    else if (gItemCatalog[itemId][eItemHeal] <= 0.0 && gItemCatalog[itemId][eItemArmour] <= 0.0
         && gItemCatalog[itemId][eItemHunger] <= 0 && gItemCatalog[itemId][eItemThirst] <= 0
         && gItemCatalog[itemId][eItemStressRelief] <= 0)
     {
@@ -172,34 +184,42 @@ public OnInvUseTxDone(charId, origPid, seq, enqueueTick)
         gInvPlayer[livePid][invTxBusy] = false;
         if (ok == 1 && itemId > 0 && itemId < INV_MAX_CATALOG && gItemCatalog[itemId][eItemExists])
         {
-            if (gItemCatalog[itemId][eItemHeal] > 0.0)
+            if (!strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true))
             {
-                new Float:hp;
-                GetPlayerHealth(livePid, hp);
-                hp += gItemCatalog[itemId][eItemHeal];
-                if (hp > 100.0) hp = 100.0;
-                SetPlayerHealth(livePid, hp);
+                Veh_ApplyRepairKit(livePid);
+                Inv_SendFeedback(livePid, true, "Kendaraan terdekat berhasil diperbaiki dengan Kotak Perkakas.");
             }
-            if (gItemCatalog[itemId][eItemArmour] > 0.0)
+            else
             {
-                new Float:ap;
-                GetPlayerArmour(livePid, ap);
-                ap += gItemCatalog[itemId][eItemArmour];
-                if (ap > 100.0) ap = 100.0;
-                SetPlayerArmour(livePid, ap);
-            }
-            if (gItemCatalog[itemId][eItemHunger] > 0 || gItemCatalog[itemId][eItemThirst] > 0 || gItemCatalog[itemId][eItemStressRelief] > 0)
-            {
-                Needs_Adjust(livePid,
-                    gItemCatalog[itemId][eItemHunger],
-                    gItemCatalog[itemId][eItemThirst],
-                    -gItemCatalog[itemId][eItemStressRelief]);
-            }
-            Hud_SyncPlayer(livePid, false);
+                if (gItemCatalog[itemId][eItemHeal] > 0.0)
+                {
+                    new Float:hp;
+                    GetPlayerHealth(livePid, hp);
+                    hp += gItemCatalog[itemId][eItemHeal];
+                    if (hp > 100.0) hp = 100.0;
+                    SetPlayerHealth(livePid, hp);
+                }
+                if (gItemCatalog[itemId][eItemArmour] > 0.0)
+                {
+                    new Float:ap;
+                    GetPlayerArmour(livePid, ap);
+                    ap += gItemCatalog[itemId][eItemArmour];
+                    if (ap > 100.0) ap = 100.0;
+                    SetPlayerArmour(livePid, ap);
+                }
+                if (gItemCatalog[itemId][eItemHunger] > 0 || gItemCatalog[itemId][eItemThirst] > 0 || gItemCatalog[itemId][eItemStressRelief] > 0)
+                {
+                    Needs_Adjust(livePid,
+                        gItemCatalog[itemId][eItemHunger],
+                        gItemCatalog[itemId][eItemThirst],
+                        -gItemCatalog[itemId][eItemStressRelief]);
+                }
+                Hud_SyncPlayer(livePid, false);
 
-            new msg[96];
-            format(msg, sizeof(msg), "Anda menggunakan %s.", gItemCatalog[itemId][eItemName]);
-            Inv_SendFeedback(livePid, true, msg);
+                new msg[96];
+                format(msg, sizeof(msg), "Anda menggunakan %s.", gItemCatalog[itemId][eItemName]);
+                Inv_SendFeedback(livePid, true, msg);
+            }
         }
         else
         {
@@ -811,6 +831,7 @@ CMD:tas(playerid, const params[])
         if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
         if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         Storage_CloseForPlayer(playerid);
         CefBridge_OpenInventory(playerid);

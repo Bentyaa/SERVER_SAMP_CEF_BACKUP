@@ -199,8 +199,22 @@ public OnStoragesLoaded()
     return 1;
 }
 
+forward Veh_OnTrunkClosed(vehicleid);
+
 stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
 {
+    new vehId = gInvPlayer[playerid][invOpenStorageVehId];
+    if (vehId > 0 && vehId < MAX_VEHICLES)
+    {
+        if (!IsValidVehicle(vehId) || GetVehicleVirtualWorld(vehId) != GetPlayerVirtualWorld(playerid))
+        {
+            return false;
+        }
+        new Float:vx, Float:vy, Float:vz;
+        GetVehiclePos(vehId, vx, vy, vz);
+        return IsPlayerInRangeOfPoint(playerid, 4.5, vx, vy, vz);
+    }
+
     new anchorIdx = gInvPlayer[playerid][invOpenStorageAnchorIdx];
     if (anchorIdx < 0 || anchorIdx >= INV_MAX_STORAGES || !gStorages[anchorIdx][stActive])
     {
@@ -215,10 +229,16 @@ stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
 
 public Storage_CloseForPlayer(playerid)
 {
+    new prevVehId = gInvPlayer[playerid][invOpenStorageVehId];
     gInvPlayer[playerid][invOpenStorageId] = 0;
     gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenStorageVehId] = 0;
     Storage_ClearPlayerCache(playerid);
+    if (prevVehId > 0)
+    {
+        Veh_OnTrunkClosed(prevVehId);
+    }
     return 1;
 }
 
@@ -723,6 +743,98 @@ public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
         if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
         if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+        CefBridge_OpenInventory(playerid);
+    }
+    else
+    {
+        Storage_BroadcastRefresh(dbId);
+    }
+    return 1;
+}
+
+// =========================================================================
+// Bagasi Kendaraan Terpadu (`owner_type = 'vehicle'`, reuse UI Inventory 2-kolom)
+// =========================================================================
+forward OnVehicleTrunkEnsured(playerid, seq, vehDbId, sampVehId);
+forward OnVehicleTrunkLoaded(playerid, seq, sampVehId);
+
+forward Storage_OpenVehicleTrunk(playerid, vehDbId, sampVehId, const label[], maxSlots, maxWeight);
+public Storage_OpenVehicleTrunk(playerid, vehDbId, sampVehId, const label[], maxSlots, maxWeight)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !Db_IsConnected() || vehDbId <= 0)
+    {
+        return 0;
+    }
+    new cleanLabel[49];
+    Inv_SanitizeText(label, cleanLabel, sizeof(cleanLabel));
+    if (cleanLabel[0] == '\0') format(cleanLabel, sizeof(cleanLabel), "Bagasi Kendaraan");
+    new clampedSlots = (maxSlots < 1) ? 15 : ((maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots);
+    new clampedWeight = (maxWeight < 1000) ? 30000 : maxWeight;
+
+    new q[384];
+    mysql_format(
+        gDbHandle, q, sizeof(q),
+        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('vehicle', %d, '%e', %d, %d)",
+        vehDbId, cleanLabel, clampedSlots, clampedWeight
+    );
+    mysql_tquery(gDbHandle, q, "OnVehicleTrunkEnsured", "iiii", playerid, gInvPlayer[playerid][invSessionSeq], vehDbId, sampVehId);
+    return 1;
+}
+
+public OnVehicleTrunkEnsured(playerid, seq, vehDbId, sampVehId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    new q[192];
+    mysql_format(
+        gDbHandle, q, sizeof(q),
+        "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='vehicle' AND owner_id=%d LIMIT 1",
+        vehDbId
+    );
+    mysql_tquery(gDbHandle, q, "OnVehicleTrunkLoaded", "iii", playerid, seq, sampVehId);
+    return 1;
+}
+
+public OnVehicleTrunkLoaded(playerid, seq, sampVehId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    if (cache_num_rows() <= 0)
+    {
+        Hud_Notify(playerid, "error", "Bagasi", "Gagal membuka bagasi kendaraan.", 3800);
+        Veh_OnTrunkClosed(sampVehId);
+        return 1;
+    }
+
+    new dbId = 0, maxSlots = 15, maxWeight = 30000;
+    new label[49];
+    cache_get_value_name_int(0, "id", dbId);
+    cache_get_value_name(0, "label", label, sizeof(label));
+    cache_get_value_name_int(0, "max_slots", maxSlots);
+    cache_get_value_name_int(0, "max_weight_gram", maxWeight);
+
+    Storage_ClearPlayerCache(playerid);
+    gInvPlayer[playerid][invOpenStorageId] = dbId;
+    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenStorageVehId] = sampVehId;
+    format(gPlayerStorageLabel[playerid], 49, "%s", label);
+    gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
+    gPlayerStorageMaxWeight[playerid] = maxWeight;
+
+    if (!gPlayer[playerid][pInvOpen])
+    {
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }

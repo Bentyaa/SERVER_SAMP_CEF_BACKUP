@@ -5,6 +5,8 @@
 
 // Sistem Multi-Karakter & Pemilihan/Pembuatan Karakter CEF (Fase M1)
 
+forward Veh_OnCharLoaded(playerid);
+
 static const gStarterSkinsMale[] = { 299, 101, 29, 60, 170, 240 };
 static const gStarterSkinsFemale[] = { 192, 56, 93, 141, 211, 233 };
 
@@ -335,13 +337,14 @@ public OnCharSelectedLoaded(playerid)
 
     CefBridge_CloseCharSelect(playerid);
     Inv_LoadFromDb(playerid);
+    Veh_OnCharLoaded(playerid);
     Player_SpawnCharacter(playerid);
     CefBridge_OpenHud(playerid);
 
     new rpName[MAX_PLAYER_NAME + 1];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
     new welcome[144];
-    format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s! Gunakan /tas, /warung, /loker, /atm, /report, /ask.", rpName);
+    format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s! Gunakan /tas, /myv, /garasi, /atm, /report.", rpName);
     Hud_Notify(playerid, "success", "Kota Impian Roleplay", welcome, 5500);
     return 1;
 }

@@ -499,18 +499,28 @@
                   <p class="field-hint">God Mode (Lv 2+) &amp; NoClip (Lv 3+) wajib ON DUTY; otomatis mati saat Off Duty, pingsan, atau demosi.</p>
                 </article>
 
-                <!-- Vehicle (Kendaraan Dikendarai) -->
+                <!-- Vehicle (Kendaraan Dikendarai & Spawn Admin) -->
                 <article class="main-card ki-well">
                   <div class="pane-head">
-                    <h2 class="ki-heading">VEHICLE (DIKENDARAI)</h2>
+                    <h2 class="ki-heading">VEHICLE (ADMIN LV 2+)</h2>
                     <span class="mini-badge">Lv 2+</span>
                   </div>
-                  <div class="action-grid">
+                  <div id="mainVehPresetPills" class="filter-chips" role="group" aria-label="Preset model kendaraan">
+                    <button class="filter-chip is-active" data-veh-model="560" type="button">Sultan · 560</button>
+                    <button class="filter-chip" data-veh-model="522" type="button">NRG-500 · 522</button>
+                    <button class="filter-chip" data-veh-model="411" type="button">Infernus · 411</button>
+                    <button class="filter-chip" data-veh-model="468" type="button">Sanchez · 468</button>
+                    <button class="filter-chip" data-veh-model="487" type="button">Maverick · 487</button>
+                  </div>
+                  <div class="inline-form">
+                    <input id="mainVehModelInput" class="ki-input" type="number" min="400" max="611" value="560" placeholder="Model 400-611" aria-label="ID Model Kendaraan" />
+                    <button id="mainVehSpawnBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button">Spawn Vehicle</button>
+                  </div>
+                  <div class="action-grid action-grid--2">
                     <button id="mainVehFixBtn" class="ki-btn ki-btn--secondary ki-btn--sm" type="button">Fix Vehicle</button>
                     <button id="mainVehDelBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button">Delete Vehicle</button>
-                    <button id="mainVehSpawnBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Spawn (Terkunci)</button>
                   </div>
-                  <p id="vehSpawnLockedNote" class="field-hint">Spawn kendaraan: Menunggu modul kendaraan.</p>
+                  <p id="vehSpawnReadyNote" class="field-hint">Spawn kendaraan sementara (model 400–611) diaudit otomatis. Fix/Delete khusus kendaraan yang sedang dikendarai.</p>
                 </article>
 
                 <!-- Teleport -->

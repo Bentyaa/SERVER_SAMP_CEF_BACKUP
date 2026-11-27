@@ -222,6 +222,26 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Indikator Status Kendaraan Live (Mesin / Lampu / Kunci / Sabuk — tampil di semua gaya speedo, 0 blur) -->
+            <div class="veh-indicators" id="veh-indicators">
+                <div class="veh-ind is-off" id="veh-ind-engine" title="Mesin (CTRL Kiri / /en)">
+                    <i class="fas fa-power-off" id="veh-ind-engine-icon"></i>
+                    <span id="veh-ind-engine-text">MESIN</span>
+                </div>
+                <div class="veh-ind is-off" id="veh-ind-lights" title="Lampu (/lampu)">
+                    <i class="fas fa-lightbulb" id="veh-ind-lights-icon"></i>
+                    <span id="veh-ind-lights-text">LAMPU</span>
+                </div>
+                <div class="veh-ind is-unlocked" id="veh-ind-lock" title="Kunci Pintu (/sl)">
+                    <i class="fas fa-unlock" id="veh-ind-lock-icon"></i>
+                    <span id="veh-ind-lock-text">BUKA</span>
+                </div>
+                <div class="veh-ind is-warn" id="veh-ind-seatbelt" title="Sabuk Pengaman (/seatbelt)">
+                    <i class="fas fa-user-shield" id="veh-ind-seatbelt-icon"></i>
+                    <span id="veh-ind-seatbelt-text">LEPAS</span>
+                </div>
+            </div>
         </div>
     </div>
 

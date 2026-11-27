@@ -41,6 +41,7 @@
 #include "admin/admin_tools.inc"
 #include "admin/admin_panel.inc"
 #include "world/world_system.inc"
+#include "vehicles/veh_system.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -60,6 +61,7 @@ public OnGameModeInit()
     UsePlayerPedAnims();
     DisableInteriorEnterExits();
     EnableStuntBonusForAll(false);
+    ManualVehicleEngineAndLights();
 
     AddPlayerClass(DEFAULT_SPAWN_SKIN, DEFAULT_SPAWN_X, DEFAULT_SPAWN_Y, DEFAULT_SPAWN_Z, DEFAULT_SPAWN_A,
         WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
@@ -82,13 +84,14 @@ public OnGameModeInit()
     Atm_LoadFromDb();
     Inv_LoadCatalogFromDb();
     World_InitAll();
+    Veh_InitAll();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
     gModTimer = SetTimer("OnAdminModSecondTick", 1000, true);
 
-    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi + Inventory + Admin + Akses Dunia Mapping aktif).");
+    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi + Inventory + Admin + Akses Dunia + Kendaraan Lengkap aktif).");
     return 1;
 }
 
@@ -108,6 +111,7 @@ public OnGameModeExit()
         }
     }
 
+    Veh_DestroyAll();
     World_DestroyAll();
     Atm_DestroyAll();
     Drop_DestroyAll();
@@ -124,6 +128,7 @@ public OnPlayerConnect(playerid)
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
     World_ResetPlayer(playerid);
+    Veh_OnPlayerConnect(playerid);
     AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
@@ -156,7 +161,9 @@ public OnPlayerDisconnect(playerid, reason)
     Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseAdmin(playerid);
+    CefBridge_CloseVehicle(playerid);
     CefBridge_CloseHud(playerid);
+    Veh_OnPlayerDisconnect(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
     World_ResetPlayer(playerid);
@@ -324,14 +331,23 @@ public OnPlayerUpdate(playerid)
 
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
-    #pragma unused newstate, oldstate
+    Veh_OnPlayerStateChange(playerid, newstate, oldstate);
     Admin_OnTargetStateChange(playerid);
     return 1;
 }
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
-    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+    if (!Veh_OnKeyStateChange(playerid, newkeys, oldkeys))
+    {
+        World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+    }
+    return 1;
+}
+
+public OnVehicleDeath(vehicleid, killerid)
+{
+    Veh_OnVehicleDeath(vehicleid, killerid);
     return 1;
 }
 
