@@ -9,7 +9,7 @@
 //   !pKnockedDown, pAdminPanelOpen, level & Admin_HasActionPerm (dari gAdminActionMinLevel),
 //   targetCharId (anti slot-reuse), hierarki ketat, alasan >= 10 karakter, dan rate limit.
 // - Aksi Lv 5 (givemoney, setmoney, setadmin) wajib users.role = 5 + re-check DB async.
-// - Uang HANYA melalui Econ_* API. Aksi item terkunci ("Menunggu inventory terverifikasi").
+// - Uang HANYA melalui Econ_* API. Aksi item (Give Item Lv 2+, Clear Inv Lv 3+) melalui API atomik Inv_Admin*.
 // - Nol %s di SQL, nol mysql_query sinkron, nol gettime() Pawn.
 
 #define ADMIN_PANEL_REFRESH_COOLDOWN_MS 800
@@ -229,9 +229,9 @@ public AdminPanel_SendInit(playerid)
         "\"viewSecLogs\":%s,\"announce\":%s,\"godMode\":%s,\"tpWaypoint\":%s,\"tpCoords\":%s," \
         "\"vehFixDel\":%s,\"clearArea\":%s,\"toggleIds\":%s,\"copyCoords\":%s,\"noclip\":%s," \
         "\"reportsHandle\":%s,\"reportsClear\":%s,\"toggleHide\":%s," \
-        "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":false," \
+        "\"moneyAdjust\":%s,\"viewIdentifiers\":%s,\"setAdmin\":%s,\"itemPanel\":%s,\"clearInv\":%s," \
         "\"maxBanMinutes\":%d,\"canPermBan\":%s,\"maxMuteMinutes\":%d,\"maxMuteSeconds\":%d,\"maxJailSeconds\":%d,\"minModSeconds\":%d,\"maxSetMoney\":%d,\"maxGiveMoney\":%d," \
-        "\"reasonMinLen\":%d,\"itemActionsReady\":false,\"irisan\":5}}",
+        "\"reasonMinLen\":%d,\"itemActionsReady\":true,\"irisan\":5}}",
         Admin_HasActionPerm(playerid, ACT_OPEN_PANEL) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_ADUTY) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_DASHBOARD) ? "true" : "false",
@@ -275,6 +275,8 @@ public AdminPanel_SendInit(playerid)
         Admin_HasActionPerm(playerid, ACT_MONEY_ADJUST) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_VIEW_IDENTIFIERS) ? "true" : "false",
         Admin_HasActionPerm(playerid, ACT_SET_ADMIN) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_ITEM_PANEL) ? "true" : "false",
+        Admin_HasActionPerm(playerid, ACT_CLEAR_INV) ? "true" : "false",
         Admin_GetMaxBanMinutes(lvl),
         Admin_CanPermBan(lvl) ? "true" : "false",
         (lvl >= 2) ? ADMIN_MUTE_MAX_MIN_LV2 : ADMIN_MUTE_MAX_MIN_LV1,
@@ -288,6 +290,46 @@ public AdminPanel_SendInit(playerid)
     strcat(json, capsPart, sizeof(json));
 
     CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:init", CEF_STR(json));
+    return 1;
+}
+
+stock AdminPanel_SendItemCatalog(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pAdminPanelOpen])
+    {
+        return 0;
+    }
+
+    static json[3072];
+    new entry[192], escName[96], escCat[48];
+    new added = 0;
+    format(json, sizeof(json), "{\"items\":[");
+
+    for (new id = 1; id < INV_MAX_CATALOG; id++)
+    {
+        if (!gItemCatalog[id][eItemExists])
+        {
+            continue;
+        }
+        new maxAllow = gItemCatalog[id][eItemMaxStack];
+        if (maxAllow > INV_SHOP_MAX_QTY_PER_BUY) maxAllow = INV_SHOP_MAX_QTY_PER_BUY;
+
+        Admin_JsonEscape(gItemCatalog[id][eItemName], escName, sizeof(escName));
+        Admin_JsonEscape(gItemCatalog[id][eItemCategory], escCat, sizeof(escCat));
+        format(entry, sizeof(entry),
+            "%s{\"id\":%d,\"name\":\"%s\",\"category\":\"%s\",\"maxStack\":%d,\"weightGram\":%d}",
+            added > 0 ? "," : "",
+            id, escName, escCat, maxAllow, gItemCatalog[id][eItemWeightGram]
+        );
+        if (strlen(json) + strlen(entry) + 8 >= sizeof(json))
+        {
+            break;
+        }
+        strcat(json, entry, sizeof(json));
+        added++;
+    }
+    strcat(json, "]}", sizeof(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:item_catalog", CEF_STR(json));
     return 1;
 }
 
@@ -569,17 +611,31 @@ static stock AdminPanel_EmitDashboardJson(playerid, kicks24, warns24, bans24, dm
         if (diff > 0) uptimeSec = diff / 1000;
     }
 
+    new activeShops = 0, activeStorages = 0, catalogItems = 0;
+    for (new s = 0; s < INV_MAX_SHOPS; s++)
+    {
+        if (gShops[s][shActive]) activeShops++;
+    }
+    for (new st = 0; st < INV_MAX_STORAGES; st++)
+    {
+        if (gStorages[st][stActive]) activeStorages++;
+    }
+    for (new it = 1; it < INV_MAX_CATALOG; it++)
+    {
+        if (gItemCatalog[it][eItemExists]) catalogItems++;
+    }
+
     static json[3584];
     format(json, sizeof(json),
         "{\"online\":%d,\"maxPlayers\":%d,\"dutyAdmins\":%d,\"uptimeSec\":%d,\"tickRate\":%d," \
         "\"dbOk\":%s,\"econDbOk\":%s," \
-        "\"txStats\":{\"ready\":false,\"activeAtms\":%d,\"note\":\"Fallback aman — statistik inventory menunggu verifikasi port-inventory\"}," \
+        "\"txStats\":{\"ready\":true,\"activeAtms\":%d,\"activeShops\":%d,\"activeStorages\":%d,\"catalogItems\":%d,\"note\":\"Ekonomi, Inventory, Storage & Warung aktif (terverifikasi).\"}," \
         "\"mod24h\":{\"kicks\":%d,\"warns\":%d,\"bans\":%d,\"dms\":%d}," \
         "\"recentLogs\":%s}",
         online, GetMaxPlayers(), dutyAdmins, uptimeSec, GetServerTickRate(),
         Db_IsConnected() ? "true" : "false",
         Econ_DbIsConnected() ? "true" : "false",
-        gAtmCount,
+        gAtmCount, activeShops, activeStorages, catalogItems,
         kicks24, warns24, bans24, dms24,
         logsArrayJson
     );
@@ -1089,6 +1145,7 @@ public OnCefAdminReady(playerid, browserid)
         return 1;
     }
     AdminPanel_SendInit(playerid);
+    AdminPanel_SendItemCatalog(playerid);
     AdminPanel_SendPlayers(playerid);
     AdminPanel_QueryDashboard(playerid);
     AdminWorld_SendCoords(playerid);
@@ -1174,15 +1231,6 @@ public OnCefAdminPlayerAction(playerid, browserid, const action[], targetid, tar
 {
     if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_OPEN_PANEL, "cef:player_action"))
     {
-        return 1;
-    }
-
-    // Aksi item SELALU terkunci di sisi server sampai port-inventory terverifikasi
-    if (!strcmp(action, "giveitem", true) || !strcmp(action, "clearinv", true)
-        || !strcmp(action, "item", true) || !strcmp(action, "setitem", true))
-    {
-        Admin_LogAuthDenied(playerid, "cef:item_locked", targetid);
-        AdminPanel_SendFeedback(playerid, false, "Aksi item terkunci: Menunggu inventory terverifikasi.");
         return 1;
     }
 
@@ -1514,6 +1562,78 @@ public OnCefAdminPlayerAction(playerid, browserid, const action[], targetid, tar
             return 1;
         }
         Admin_ExecuteBanNow(playerid, targetid, gPlayer[targetid][pUserId], targetCharId, numParam, cleanReason);
+        return 1;
+    }
+
+    // Aksi Item & Inventory terverifikasi (Give Item Lv 2+, Clear Inv Lv 3+, 100% atomik Inv_Admin*)
+    if (!strcmp(action, "giveitem", true))
+    {
+        if (!Admin_HasActionPerm(playerid, ACT_ITEM_PANEL))
+        {
+            Admin_LogAuthDenied(playerid, "cef:giveitem", targetid);
+            AdminPanel_SendFeedback(playerid, false, "Izin Give Item minimal Moderator (Level 2).");
+            return 1;
+        }
+        if (!Admin_CanActOn(playerid, targetid, true))
+        {
+            Admin_LogHierarchyDenied(playerid, targetid, "giveitem");
+            AdminPanel_SendFeedback(playerid, false, "Tidak dapat memberikan item ke admin dengan level setara atau lebih tinggi.");
+            return 1;
+        }
+        new qty = 0, rawReason[ADMIN_REASON_MAX_LEN + 1];
+        rawReason[0] = '\0';
+        if (sscanf(textParam, "p<~>is[121]", qty, rawReason))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Format parameter Give Item tidak valid (jumlah & alasan wajib diisi).");
+            return 1;
+        }
+        new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+        if (!Admin_ValidateReason(rawReason, cleanReason, sizeof(cleanReason)))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Alasan Give Item wajib diisi minimal 10 karakter (maksimal 120 karakter).");
+            return 1;
+        }
+        if (!Admin_CheckRateLimit(playerid, ADMIN_RL_ACTION, "giveitem"))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Terlalu cepat! Tunggu sesaat sebelum memberi item lagi.");
+            return 1;
+        }
+        if (Inv_AdminGrantItem(playerid, targetid, numParam, qty, cleanReason, true))
+        {
+            AdminPanel_SendFeedback(playerid, true, "Memproses pemberian item atomik ke tas target...");
+        }
+        return 1;
+    }
+
+    if (!strcmp(action, "clearinv", true))
+    {
+        if (!Admin_HasActionPerm(playerid, ACT_CLEAR_INV))
+        {
+            Admin_LogAuthDenied(playerid, "cef:clearinv", targetid);
+            AdminPanel_SendFeedback(playerid, false, "Izin Clear Inv minimal Senior Admin (Level 3).");
+            return 1;
+        }
+        if (!Admin_CanActOn(playerid, targetid, true))
+        {
+            Admin_LogHierarchyDenied(playerid, targetid, "clearinv");
+            AdminPanel_SendFeedback(playerid, false, "Tidak dapat mengosongkan tas admin dengan level setara atau lebih tinggi.");
+            return 1;
+        }
+        new cleanReason[ADMIN_REASON_MAX_LEN + 1];
+        if (!Admin_ValidateReason(textParam, cleanReason, sizeof(cleanReason)))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Alasan Clear Inv wajib diisi minimal 10 karakter (maksimal 120 karakter).");
+            return 1;
+        }
+        if (!Admin_CheckRateLimit(playerid, ADMIN_RL_HEAVY, "clearinv"))
+        {
+            AdminPanel_SendFeedback(playerid, false, "Tunggu 5 detik sebelum mengosongkan tas pemain lain.");
+            return 1;
+        }
+        if (Inv_AdminClearInventory(playerid, targetid, cleanReason, true))
+        {
+            AdminPanel_SendFeedback(playerid, true, "Memproses pengosongan tas atomik...");
+        }
         return 1;
     }
 

@@ -820,80 +820,83 @@ CMD:tas(playerid, const params[])
 alias:tas("inv", "inventory")
 
 // =========================================================================
-// Perintah Admin Inventory Atomik: /beriitem (INV_RS_ADMIN_GRANT = 17) & /clearinv (INV_RS_CLEAR = 9)
+// API & Perintah Admin Inventory Atomik:
+//   - Inv_AdminGrantItem / /beriitem (INV_RS_ADMIN_GRANT = 17, Lv 2+)
+//   - Inv_AdminClearInventory / /clearinv (INV_RS_CLEAR = 9, Lv 3+)
 // =========================================================================
-CMD:beriitem(playerid, const params[])
+static stock Inv_AdminReply(adminid, bool:fromPanel, bool:ok, const message[])
 {
-    if (!gPlayer[playerid][pLoggedIn])
+    if (!IsPlayerConnected(adminid))
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Anda harus masuk terlebih dahulu.", 3800);
-        return 1;
+        return;
     }
-    if (!Econ_HasAdminLevel(playerid, 2))
+    Hud_Notify(adminid, ok ? "success" : "error", "Admin Item", message, 4200);
+    if (fromPanel || gPlayer[adminid][pAdminPanelOpen])
     {
-        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 2+) atau RCON.", 3800);
-        return 1;
+        AdminPanel_SendFeedback(adminid, ok, message);
     }
+}
+
+stock bool:Inv_AdminGrantItem(adminid, targetid, itemId, qty, const reason[], bool:fromPanel = false)
+{
     if (!Econ_DbIsConnected())
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Koneksi database transaksi sedang tidak aktif.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Koneksi database transaksi sedang tidak aktif.");
+        return false;
     }
-
-    // Dukung 2 format: `/beriitem [targetid/nama] [item_id] [qty]` dan shorthand M1 `/beriitem [item_id] [qty]` (untuk diri sendiri)
-    new targetid = INVALID_PLAYER_ID, itemId = 0, qty = 0;
-    if (sscanf(params, "uii", targetid, itemId, qty))
-    {
-        targetid = playerid;
-        if (sscanf(params, "ii", itemId, qty))
-        {
-            Hud_Notify(playerid, "info", "Penggunaan /beriitem", "/beriitem [id/nama] [item_id 1-8] [jumlah] (atau /beriitem [item_id] [jumlah]).", 4500);
-            return 1;
-        }
-    }
-
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Target tidak ditemukan atau belum masuk kota.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Target tidak ditemukan atau belum masuk kota.");
+        return false;
     }
     if (Inv_IsTxBusy(targetid))
     {
-        Hud_Notify(playerid, "warning", "Admin Item", "Target sedang menjalankan transaksi item/ekonomi. Coba sesaat lagi.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Target sedang menjalankan transaksi item/ekonomi. Coba sesaat lagi.");
+        return false;
     }
     if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists])
     {
-        Hud_Notify(playerid, "error", "Admin Item", "ID item tidak ditemukan di katalog database.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "ID item tidak ditemukan di katalog database.");
+        return false;
     }
-    if (qty < 1 || qty > gItemCatalog[itemId][eItemMaxStack] || qty > INV_SHOP_MAX_QTY_PER_BUY)
+    new maxAllow = gItemCatalog[itemId][eItemMaxStack];
+    if (maxAllow > INV_SHOP_MAX_QTY_PER_BUY) maxAllow = INV_SHOP_MAX_QTY_PER_BUY;
+    if (qty < 1 || qty > maxAllow)
     {
         new msg[96];
-        format(msg, sizeof(msg), "Jumlah item harus antara 1 hingga %d.", gItemCatalog[itemId][eItemMaxStack]);
-        Hud_Notify(playerid, "error", "Admin Item", msg, 3800);
-        return 1;
+        format(msg, sizeof(msg), "Jumlah item harus antara 1 hingga %d.", maxAllow);
+        Inv_AdminReply(adminid, fromPanel, false, msg);
+        return false;
     }
     if (Inv_CalcPlayerWeight(targetid) + (qty * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Tas target akan melebihi batas berat 20,00 kg.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Tas target akan melebihi batas berat 20,00 kg.");
+        return false;
     }
 
     new dstSlot = Inv_PickBestSlotForItem(targetid, itemId, qty);
     if (dstSlot == -1)
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Tas target penuh atau tidak ada slot stack yang muat.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Tas target penuh atau tidak ada slot stack yang muat.");
+        return false;
     }
 
     new targetCharId = gPlayer[targetid][pCharId];
     new targetSeq = gInvPlayer[targetid][invSessionSeq];
-    new targetName[MAX_PLAYER_NAME + 1];
+    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
-    new summary[144];
-    format(summary, sizeof(summary), "Admin beri %dx %s (#%d) ke %s -> slot %d",
-        qty, gItemCatalog[itemId][eItemName], itemId, targetName, dstSlot);
+    new summary[224];
+    if (reason[0] != '\0')
+    {
+        format(summary, sizeof(summary), "Admin %s beri %dx %s (#%d) ke %s -> slot %d — Alasan: %s",
+            adminName, qty, gItemCatalog[itemId][eItemName], itemId, targetName, dstSlot, reason);
+    }
+    else
+    {
+        format(summary, sizeof(summary), "Admin %s beri %dx %s (#%d) ke %s -> slot %d",
+            adminName, qty, gItemCatalog[itemId][eItemName], itemId, targetName, dstSlot);
+    }
 
     gInvPlayer[targetid][invTxBusy] = true;
     new enqueueTick = Econ_TxTrackStart();
@@ -922,16 +925,16 @@ CMD:beriitem(playerid, const params[])
         qty, INV_MAX_WEIGHT_GRAM,
         targetCharId, dstSlot, qty,
         qty, targetCharId, dstSlot, qty,
-        gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], gPlayer[targetid][pUserId], targetCharId, summary
+        gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], gPlayer[targetid][pUserId], targetCharId, summary
     );
 
-    mysql_tquery(tx, q, "OnAdminGrantItemDone", "iiiiiiii",
-        playerid, gInvPlayer[playerid][invSessionSeq], targetid, targetSeq, targetCharId, enqueueTick, itemId, qty);
-    return 1;
+    mysql_tquery(tx, q, "OnAdminGrantItemDone", "iiiiiiiii",
+        adminid, gInvPlayer[adminid][invSessionSeq], targetid, targetSeq, targetCharId, enqueueTick, itemId, qty, fromPanel ? 1 : 0);
+    return true;
 }
 
-forward OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, itemId, qty);
-public OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, itemId, qty)
+forward OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, itemId, qty, fromPanel);
+public OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, itemId, qty, fromPanel)
 {
     Econ_TxTrackEnd("OnAdminGrantItemDone", enqueueTick);
 
@@ -940,7 +943,7 @@ public OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId
         Inv_IssueRollback(targetid, targetSeq, "Pemberian item dibatalkan karena kesalahan database.");
         if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
         {
-            Hud_Notify(adminid, "error", "Admin Item", "Pemberian item gagal di database (di-rollback).", 4200);
+            Inv_AdminReply(adminid, fromPanel != 0, false, "Pemberian item gagal di database (di-rollback).");
         }
         return 1;
     }
@@ -962,61 +965,68 @@ public OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId
 
     if (ok == 1)
     {
-        new msg[128];
+        new msg[144];
+        new targetName[MAX_PLAYER_NAME + 1];
+        if (liveTarget != INVALID_PLAYER_ID) Player_GetRpName(liveTarget, targetName, sizeof(targetName));
+        else format(targetName, sizeof(targetName), "Karakter #%d", targetCharId);
+
         if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
         {
-            format(msg, sizeof(msg), "Memberikan %dx %s ke karakter #%d.", qty, gItemCatalog[itemId][eItemName], targetCharId);
-            Hud_Notify(adminid, "success", "Admin Item", msg, 4000);
+            format(msg, sizeof(msg), "Berhasil memberikan %dx %s kepada %s.", qty, gItemCatalog[itemId][eItemName], targetName);
+            Inv_AdminReply(adminid, fromPanel != 0, true, msg);
+            if (fromPanel != 0 && liveTarget != INVALID_PLAYER_ID && gPlayer[adminid][pAdminPanelOpen])
+            {
+                AdminPanel_SendPlayerInfo(adminid, liveTarget, targetCharId);
+            }
         }
         if (liveTarget != INVALID_PLAYER_ID && liveTarget != adminid)
         {
             format(msg, sizeof(msg), "Anda menerima %dx %s dari admin.", qty, gItemCatalog[itemId][eItemName]);
-            Hud_Notify(liveTarget, "success", "Tas", msg, 4000);
+            Hud_Notify(liveTarget, "success", "Item Diterima", msg, 4200);
         }
     }
     else if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
     {
-        if (reason == 2) Hud_Notify(adminid, "error", "Admin Item", "Gagal: tas target melebihi batas berat 20,00 kg.", 4000);
-        else Hud_Notify(adminid, "error", "Admin Item", "Gagal: slot tujuan target penuh atau sudah berubah.", 4000);
+        if (reason == 2) Inv_AdminReply(adminid, fromPanel != 0, false, "Gagal: tas target melebihi batas berat 20,00 kg.");
+        else Inv_AdminReply(adminid, fromPanel != 0, false, "Gagal: slot tujuan target penuh atau sudah berubah.");
     }
     return 1;
 }
 
-CMD:clearinv(playerid, const params[])
+stock bool:Inv_AdminClearInventory(adminid, targetid, const reason[], bool:fromPanel = false)
 {
-    if (!Econ_HasAdminLevel(playerid, 3))
-    {
-        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (level 3+) atau RCON.", 3800);
-        return 1;
-    }
     if (!Econ_DbIsConnected())
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Koneksi database transaksi sedang tidak aktif.", 3800);
-        return 1;
-    }
-    new targetid;
-    if (sscanf(params, "u", targetid))
-    {
-        Hud_Notify(playerid, "info", "Penggunaan /clearinv", "/clearinv [id/nama]", 4000);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Koneksi database transaksi sedang tidak aktif.");
+        return false;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
     {
-        Hud_Notify(playerid, "error", "Admin Item", "Target tidak ditemukan atau belum masuk kota.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Target tidak ditemukan atau belum masuk kota.");
+        return false;
     }
     if (Inv_IsTxBusy(targetid))
     {
-        Hud_Notify(playerid, "warning", "Admin Item", "Target sedang menjalankan transaksi item/ekonomi.", 3800);
-        return 1;
+        Inv_AdminReply(adminid, fromPanel, false, "Target sedang menjalankan transaksi item/ekonomi.");
+        return false;
     }
 
     new targetCharId = gPlayer[targetid][pCharId];
     new targetSeq = gInvPlayer[targetid][invSessionSeq];
-    new targetName[MAX_PLAYER_NAME + 1];
+    new adminName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(adminid, adminName, sizeof(adminName));
     Player_GetRpName(targetid, targetName, sizeof(targetName));
-    new summary[128];
-    format(summary, sizeof(summary), "Admin mengosongkan seluruh isi tas %s (#%d)", targetName, targetCharId);
+    new summary[224];
+    if (reason[0] != '\0')
+    {
+        format(summary, sizeof(summary), "Admin %s mengosongkan seluruh isi tas %s (#%d) — Alasan: %s",
+            adminName, targetName, targetCharId, reason);
+    }
+    else
+    {
+        format(summary, sizeof(summary), "Admin %s mengosongkan seluruh isi tas %s (#%d)",
+            adminName, targetName, targetCharId);
+    }
 
     gInvPlayer[targetid][invTxBusy] = true;
     new enqueueTick = Econ_TxTrackStart();
@@ -1033,22 +1043,26 @@ CMD:clearinv(playerid, const params[])
         "COMMIT;" \
         "SELECT @cleared AS cleared;",
         targetCharId, targetCharId,
-        gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], gPlayer[targetid][pUserId], targetCharId, summary
+        gPlayer[adminid][pUserId], gPlayer[adminid][pCharId], gPlayer[targetid][pUserId], targetCharId, summary
     );
 
-    mysql_tquery(tx, q, "OnAdminClearInvDone", "iiiiii",
-        playerid, gInvPlayer[playerid][invSessionSeq], targetid, targetSeq, targetCharId, enqueueTick);
-    return 1;
+    mysql_tquery(tx, q, "OnAdminClearInvDone", "iiiiiii",
+        adminid, gInvPlayer[adminid][invSessionSeq], targetid, targetSeq, targetCharId, enqueueTick, fromPanel ? 1 : 0);
+    return true;
 }
 
-forward OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick);
-public OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick)
+forward OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, fromPanel);
+public OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId, enqueueTick, fromPanel)
 {
     Econ_TxTrackEnd("OnAdminClearInvDone", enqueueTick);
 
     if (!Econ_AssertResultSet("OnAdminClearInvDone", INV_RS_CLEAR))
     {
-        Inv_IssueRollback(targetid, targetSeq, "[ADMIN] Pengosongan tas gagal di database (di-rollback).");
+        Inv_IssueRollback(targetid, targetSeq, "Pengosongan tas gagal di database (di-rollback).");
+        if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
+        {
+            Inv_AdminReply(adminid, fromPanel != 0, false, "Pengosongan tas gagal di database (di-rollback).");
+        }
         return 1;
     }
 
@@ -1064,13 +1078,88 @@ public OnAdminClearInvDone(adminid, adminSeq, targetid, targetSeq, targetCharId,
     {
         gInvPlayer[liveTarget][invTxBusy] = false;
         Inv_LoadFromDb(liveTarget);
-        Hud_Notify(liveTarget, "warning", "Tas", "Isi tas Anda telah dikosongkan oleh admin.", 4500);
+        if (liveTarget != adminid)
+        {
+            Hud_Notify(liveTarget, "warning", "Tas Dikosongkan", "Seluruh isi tas Anda telah dikosongkan oleh admin.", 4500);
+        }
     }
     if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
     {
-        new msg[96];
-        format(msg, sizeof(msg), "Tas karakter #%d dikosongkan (%d slot dihapus).", targetCharId, cleared);
-        Hud_Notify(adminid, "success", "Admin Item", msg, 4000);
+        new targetName[MAX_PLAYER_NAME + 1], msg[144];
+        if (liveTarget != INVALID_PLAYER_ID) Player_GetRpName(liveTarget, targetName, sizeof(targetName));
+        else format(targetName, sizeof(targetName), "Karakter #%d", targetCharId);
+        format(msg, sizeof(msg), "Tas %s dikosongkan (%d slot dihapus).", targetName, cleared);
+        Inv_AdminReply(adminid, fromPanel != 0, true, msg);
+        if (fromPanel != 0 && liveTarget != INVALID_PLAYER_ID && gPlayer[adminid][pAdminPanelOpen])
+        {
+            AdminPanel_SendPlayerInfo(adminid, liveTarget, targetCharId);
+        }
     }
+    return 1;
+}
+
+CMD:beriitem(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        Hud_Notify(playerid, "error", "Admin Item", "Anda harus masuk terlebih dahulu.", 3800);
+        return 1;
+    }
+    if (!Admin_HasActionPerm(playerid, ACT_ITEM_PANEL))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:beriitem");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Admin (min. Moderator / Level 2).", 3800);
+        return 1;
+    }
+
+    // Dukung 2 format: `/beriitem [targetid/nama] [item_id] [qty]` dan shorthand M1 `/beriitem [item_id] [qty]` (untuk diri sendiri)
+    new targetid = INVALID_PLAYER_ID, itemId = 0, qty = 0;
+    if (sscanf(params, "uii", targetid, itemId, qty))
+    {
+        targetid = playerid;
+        if (sscanf(params, "ii", itemId, qty))
+        {
+            Hud_Notify(playerid, "info", "Penggunaan /beriitem", "/beriitem [id/nama] [item_id 1-8] [jumlah] (atau /beriitem [item_id] [jumlah]).", 4500);
+            return 1;
+        }
+    }
+
+    if (targetid != playerid && IsPlayerConnected(targetid) && !Admin_CanActOn(playerid, targetid, true))
+    {
+        Admin_LogHierarchyDenied(playerid, targetid, "beriitem");
+        Hud_Notify(playerid, "error", "Admin Item", "Tidak dapat memberikan item ke admin dengan level setara atau lebih tinggi.", 3800);
+        return 1;
+    }
+
+    Inv_AdminGrantItem(playerid, targetid, itemId, qty, "", false);
+    return 1;
+}
+
+CMD:clearinv(playerid, const params[])
+{
+    if (!gPlayer[playerid][pLoggedIn])
+    {
+        Hud_Notify(playerid, "error", "Admin Item", "Anda harus masuk terlebih dahulu.", 3800);
+        return 1;
+    }
+    if (!Admin_HasActionPerm(playerid, ACT_CLEAR_INV))
+    {
+        Admin_LogAuthDenied(playerid, "cmd:clearinv");
+        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah ini khusus Senior Admin (Level 3+).", 3800);
+        return 1;
+    }
+    new targetid;
+    if (sscanf(params, "u", targetid))
+    {
+        Hud_Notify(playerid, "info", "Penggunaan /clearinv", "/clearinv [id/nama]", 4000);
+        return 1;
+    }
+    if (targetid != playerid && IsPlayerConnected(targetid) && !Admin_CanActOn(playerid, targetid, true))
+    {
+        Admin_LogHierarchyDenied(playerid, targetid, "clearinv");
+        Hud_Notify(playerid, "error", "Admin Item", "Tidak dapat mengosongkan tas admin dengan level setara atau lebih tinggi.", 3800);
+        return 1;
+    }
+    Inv_AdminClearInventory(playerid, targetid, "", false);
     return 1;
 }

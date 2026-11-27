@@ -139,7 +139,8 @@ enum E_ADMIN_ACTION
     ACT_MONEY_ADJUST,
     ACT_VIEW_IDENTIFIERS,
     ACT_SET_ADMIN,
-    ACT_ITEM_PANEL
+    ACT_ITEM_PANEL,
+    ACT_CLEAR_INV
 };
 
 // Level minimal per aksi — SATU sumber kebenaran
@@ -189,7 +190,8 @@ stock const gAdminActionMinLevel[E_ADMIN_ACTION] =
     5,  // ACT_MONEY_ADJUST     (users.role=5 + re-check DB, bukan RCON polos)
     5,  // ACT_VIEW_IDENTIFIERS (users.role=5 + re-check DB, bukan RCON polos)
     5,  // ACT_SET_ADMIN        (users.role=5 + re-check DB, bukan RCON polos)
-    ADMIN_LOCKED_LEVEL // ACT_ITEM_PANEL ("Menunggu inventory terverifikasi")
+    2,  // ACT_ITEM_PANEL       (Give Item — Moderator+, selaras /beriitem)
+    3   // ACT_CLEAR_INV        (Clear Inv — Senior Admin+, selaras /clearinv)
 };
 
 // Aksi destruktif Lv 4+ yang WAJIB membaca ulang users.role dari DB (async) sebelum eksekusi
@@ -206,7 +208,8 @@ stock const bool:gAdminActionNeedsDbCheck[E_ADMIN_ACTION] =
     true,  // ACT_MONEY_ADJUST
     true,  // ACT_VIEW_IDENTIFIERS
     true,  // ACT_SET_ADMIN
-    false  // ACT_ITEM_PANEL
+    false, // ACT_ITEM_PANEL
+    false  // ACT_CLEAR_INV
 };
 
 // Aksi sensitif Lv 5 yang TIDAK BOLEH mengandalkan RCON polos (wajib akun users.role = 5)
@@ -220,7 +223,8 @@ stock const bool:gAdminActionForbidsRconOnly[E_ADMIN_ACTION] =
     true,  // ACT_MONEY_ADJUST
     true,  // ACT_VIEW_IDENTIFIERS
     true,  // ACT_SET_ADMIN
-    false
+    false, // ACT_ITEM_PANEL
+    false  // ACT_CLEAR_INV
 };
 
 enum E_ADMIN_RL_BUCKET

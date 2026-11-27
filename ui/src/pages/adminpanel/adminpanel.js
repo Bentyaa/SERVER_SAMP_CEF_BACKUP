@@ -313,6 +313,32 @@ export function validateSetAdminAction(rawLevel, rawReason) {
   return { ok: true, level: lvl, reason: reasonCheck.clean, error: "" };
 }
 
+export function validateGiveItemAction({ itemId, qty, maxStack = 50, reason } = {}) {
+  const id = Number.parseInt(String(itemId ?? ""), 10);
+  if (!Number.isInteger(id) || id < 1) {
+    return { ok: false, itemId: 0, qty: 0, reason: "", error: "Pilih item dari katalog terlebih dahulu." };
+  }
+  const cap = Math.max(1, Math.min(50, Number.parseInt(String(maxStack ?? 50), 10) || 50));
+  const amount = Number.parseInt(String(qty ?? ""), 10);
+  if (!Number.isInteger(amount) || amount < 1 || amount > cap) {
+    return { ok: false, itemId: id, qty: 0, reason: "", error: `Jumlah item harus antara 1 hingga ${cap}.` };
+  }
+  const reasonCheck = validateReason(reason);
+  if (!reasonCheck.ok) {
+    return { ok: false, itemId: id, qty: amount, reason: reasonCheck.clean, error: reasonCheck.error };
+  }
+  return { ok: true, itemId: id, qty: amount, reason: reasonCheck.clean, error: "" };
+}
+
+export function renderItemCatalogChipElement(doc, item, isSelected = false) {
+  const btn = doc.createElement("button");
+  btn.type = "button";
+  btn.className = isSelected ? "filter-chip is-active" : "filter-chip";
+  btn.setAttribute("data-item-id", String(Number(item?.id) || 0));
+  btn.textContent = `#${Number(item?.id) || 0} ${String(item?.name || "Item")}`;
+  return btn;
+}
+
 export function canActByHierarchy(actorLevel, targetLevel, allowSelf = false, samePlayer = false) {
   if (samePlayer) return Boolean(allowSelf);
   return Number(actorLevel) > Number(targetLevel);
@@ -361,7 +387,16 @@ export function filterAndSortPlayers(players, { search = "", sortBy = "id", filt
   return sorted;
 }
 
-export function computeActionStates({ self = {}, target = null, capabilities = {}, reason = "", setAdminReason = "", dmText = "" } = {}) {
+export function computeActionStates({
+  self = {},
+  target = null,
+  capabilities = {},
+  reason = "",
+  setAdminReason = "",
+  itemReason = "",
+  dmText = "",
+  selectedItemId = 0,
+} = {}) {
   if (!target) {
     return {
       gotoDisabled: true,
@@ -376,15 +411,22 @@ export function computeActionStates({ self = {}, target = null, capabilities = {
       jailDisabled: true,
       moneyDisabled: true,
       setAdminDisabled: true,
+      giveItemDisabled: true,
+      clearInvDisabled: true,
       itemActionsDisabled: true,
     };
   }
 
   const same = Number(self.id) === Number(target.id);
   const higher = canActByHierarchy(self.adminLevel || 0, target.adminLevel || 0, false, same);
+  const canActOrSelf = canActByHierarchy(self.adminLevel || 0, target.adminLevel || 0, true, same);
   const reasonOk = validateReason(reason).ok;
   const setAdminReasonOk = validateReason(setAdminReason).ok || reasonOk;
+  const itemReasonOk = validateReason(itemReason).ok || reasonOk;
   const dmOk = validateDmMessage(dmText).ok;
+
+  const giveItemDisabled = !capabilities.itemPanel || !canActOrSelf || !itemReasonOk || Number(selectedItemId) <= 0;
+  const clearInvDisabled = !capabilities.clearInv || !canActOrSelf || !itemReasonOk;
 
   return {
     gotoDisabled: !capabilities.goto || same || Boolean(self.spectating),
@@ -399,8 +441,9 @@ export function computeActionStates({ self = {}, target = null, capabilities = {
     jailDisabled: !capabilities.jail || !higher || !reasonOk,
     moneyDisabled: !capabilities.moneyAdjust || !reasonOk,
     setAdminDisabled: !capabilities.setAdmin || !higher || !setAdminReasonOk,
-    // Selalu terkunci hingga modul inventory terverifikasi
-    itemActionsDisabled: true,
+    giveItemDisabled,
+    clearInvDisabled,
+    itemActionsDisabled: giveItemDisabled && clearInvDisabled,
   };
 }
 
@@ -826,7 +869,13 @@ function initAdminPanelApp() {
     setAdminReasonInput: document.getElementById("setAdminReasonInput"),
     actSetAdminBtn: document.getElementById("actSetAdminBtn"),
     rankAccessBadge: document.getElementById("rankAccessBadge"),
-    itemLockedNotice: document.getElementById("itemLockedNotice"),
+    itemAccessBadge: document.getElementById("itemAccessBadge"),
+    itemCatalogPills: document.getElementById("itemCatalogPills"),
+    itemSelectedMeta: document.getElementById("itemSelectedMeta"),
+    itemQtyInput: document.getElementById("itemQtyInput"),
+    itemReasonInput: document.getElementById("itemReasonInput"),
+    actGiveItemBtn: document.getElementById("actGiveItemBtn"),
+    actClearInvBtn: document.getElementById("actClearInvBtn"),
     infoPlaytime: document.getElementById("infoPlaytime"),
     infoSession: document.getElementById("infoSession"),
     infoHealth: document.getElementById("infoHealth"),
@@ -866,6 +915,8 @@ function initAdminPanelApp() {
     dashDbStatus: document.getElementById("dashDbStatus"),
     dashEconDbStatus: document.getElementById("dashEconDbStatus"),
     dashAtmCount: document.getElementById("dashAtmCount"),
+    dashShopCount: document.getElementById("dashShopCount"),
+    dashInvSummary: document.getElementById("dashInvSummary"),
     dashTxStatsNote: document.getElementById("dashTxStatsNote"),
     dashKick24: document.getElementById("dashKick24"),
     dashWarn24: document.getElementById("dashWarn24"),
@@ -961,7 +1012,9 @@ function initAdminPanelApp() {
       specTargetId: -1,
       specTargetName: "",
     },
-    capabilities: { itemActionsReady: false, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60, maxMuteSeconds: 3600, maxJailSeconds: 86400 },
+    capabilities: { itemPanel: false, clearInv: false, itemActionsReady: true, maxBanMinutes: 0, canPermBan: false, maxMuteMinutes: 60, maxMuteSeconds: 3600, maxJailSeconds: 86400 },
+    itemCatalog: [],
+    selectedItemId: 0,
     players: [],
     selectedId: null,
     selectedCharId: 0,
@@ -1028,7 +1081,15 @@ function initAdminPanelApp() {
 
     els.moneyAccessBadge.textContent = state.capabilities.moneyAdjust ? "Owner Lv 5 · Aktif" : "Terkunci (Khusus Lv 5)";
     els.rankAccessBadge.textContent = state.capabilities.setAdmin ? "Owner Lv 5 · Aktif" : "Terkunci (Khusus Lv 5)";
-    els.itemLockedNotice.textContent = LOCKED_ITEM_LABEL;
+    if (els.itemAccessBadge) {
+      if (state.capabilities.itemPanel && state.capabilities.clearInv) {
+        els.itemAccessBadge.textContent = "Give & Clear · Aktif";
+      } else if (state.capabilities.itemPanel) {
+        els.itemAccessBadge.textContent = "Give Item · Aktif (Lv 2+)";
+      } else {
+        els.itemAccessBadge.textContent = "Terkunci (Min. Lv 2)";
+      }
+    }
 
     // IDs visibility
     const canIds = Boolean(state.capabilities.viewIdentifiers);
@@ -1095,6 +1156,47 @@ function initAdminPanelApp() {
     els.setAdminLevelPills.querySelectorAll(".filter-chip").forEach((btn) => {
       btn.classList.toggle("is-active", Number(btn.dataset.level) === safeLvl);
     });
+  }
+
+  function getSelectedCatalogItem() {
+    return state.itemCatalog.find((it) => Number(it.id) === Number(state.selectedItemId)) || null;
+  }
+
+  function renderItemCatalogPills() {
+    if (!els.itemCatalogPills) return;
+    els.itemCatalogPills.replaceChildren();
+    if (!state.itemCatalog.length) {
+      if (els.itemSelectedMeta) {
+        els.itemSelectedMeta.textContent = "Belum ada item pada katalog database.";
+      }
+      return;
+    }
+    if (!getSelectedCatalogItem()) {
+      state.selectedItemId = Number(state.itemCatalog[0].id) || 0;
+    }
+    for (const item of state.itemCatalog) {
+      const active = Number(item.id) === Number(state.selectedItemId);
+      const chip = renderItemCatalogChipElement(document, item, active);
+      chip.addEventListener("click", () => {
+        state.selectedItemId = Number(item.id) || 0;
+        renderItemCatalogPills();
+        syncActionButtons();
+      });
+      els.itemCatalogPills.appendChild(chip);
+    }
+    const sel = getSelectedCatalogItem();
+    if (sel && els.itemSelectedMeta) {
+      const cap = Math.max(1, Number(sel.maxStack) || 10);
+      const wg = Number(sel.weightGram) || 0;
+      const wgStr = wg >= 1000 ? `${(wg / 1000).toFixed(2).replace(".", ",")} kg` : `${wg} g`;
+      els.itemSelectedMeta.textContent = `Terpilih: #${sel.id} ${sel.name} · Maks stack: ${cap} · Berat/unit: ${wgStr} · Wajib alasan >= ${REASON_MIN_LEN} karakter.`;
+      if (els.itemQtyInput) {
+        els.itemQtyInput.max = String(cap);
+        const curQty = Number.parseInt(els.itemQtyInput.value, 10);
+        if (!Number.isInteger(curQty) || curQty < 1) els.itemQtyInput.value = "1";
+        else if (curQty > cap) els.itemQtyInput.value = String(cap);
+      }
+    }
   }
 
   function renderReportChat() {
@@ -1360,7 +1462,9 @@ function initAdminPanelApp() {
       capabilities: state.capabilities,
       reason: reasonText,
       setAdminReason: els.setAdminReasonInput.value,
+      itemReason: els.itemReasonInput ? els.itemReasonInput.value : "",
       dmText,
+      selectedItemId: state.selectedItemId,
     });
 
     const isSpecTarget = Boolean(target && state.self.spectating && state.self.specTargetId === target.id);
@@ -1377,6 +1481,8 @@ function initAdminPanelApp() {
     els.actGiveMoneyBtn.disabled = states.moneyDisabled;
     els.actSetMoneyBtn.disabled = states.moneyDisabled;
     els.actSetAdminBtn.disabled = states.setAdminDisabled;
+    if (els.actGiveItemBtn) els.actGiveItemBtn.disabled = states.giveItemDisabled;
+    if (els.actClearInvBtn) els.actClearInvBtn.disabled = states.clearInvDisabled;
   }
 
   function renderPlayerInfoFields() {
@@ -1584,7 +1690,15 @@ function initAdminPanelApp() {
 
     const txStats = data.txStats || {};
     els.dashAtmCount.textContent = String(Number(txStats.activeAtms) || 0);
-    els.dashTxStatsNote.textContent = txStats.note || "Fallback aman /txstats.";
+    if (els.dashShopCount) {
+      els.dashShopCount.textContent = String(Number(txStats.activeShops) || 0);
+    }
+    if (els.dashInvSummary) {
+      const stCount = Number(txStats.activeStorages) || 0;
+      const catCount = Number(txStats.catalogItems) || 0;
+      els.dashInvSummary.textContent = `${stCount} loker · ${catCount} item`;
+    }
+    els.dashTxStatsNote.textContent = txStats.note || "Statistik sistem aktif.";
 
     const mod24 = data.mod24h || {};
     els.dashKick24.textContent = String(Number(mod24.kicks) || 0);
@@ -1840,6 +1954,8 @@ function initAdminPanelApp() {
 
   els.actionReasonInput.addEventListener("input", syncActionButtons);
   els.setAdminReasonInput.addEventListener("input", syncActionButtons);
+  if (els.itemReasonInput) els.itemReasonInput.addEventListener("input", syncActionButtons);
+  if (els.itemQtyInput) els.itemQtyInput.addEventListener("input", syncActionButtons);
   els.dmMessageInput.addEventListener("input", syncActionButtons);
   els.banReasonInput.addEventListener("input", syncBanButton);
   els.banCustomMinutesInput.addEventListener("input", syncBanButton);
@@ -2071,6 +2187,57 @@ function initAdminPanelApp() {
     });
   });
 
+  els.actGiveItemBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    const item = getSelectedCatalogItem();
+    if (!item) return showFeedback("Pilih item dari katalog terlebih dahulu.", "error");
+    const rawReason = sanitizeSingleLine(els.itemReasonInput?.value || "")
+      ? els.itemReasonInput.value
+      : els.actionReasonInput.value;
+    const check = validateGiveItemAction({
+      itemId: item.id,
+      qty: els.itemQtyInput?.value,
+      maxStack: item.maxStack,
+      reason: rawReason,
+    });
+    if (!check.ok) return showFeedback(check.error, "error");
+    openConfirmDialog({
+      badge: "Give Item (Lv 2+)",
+      action: "giveitem",
+      target: t,
+      numParam: check.itemId,
+      reason: check.reason,
+      textParam: `${check.qty}~${check.reason}`,
+      summary: "Item akan diberikan secara atomik ke tas pemain target melalui transaksi MariaDB.",
+      targetLabel: `${t.name} (ID: ${t.id})`,
+      paramLabel: `${check.qty}x ${item.name} (#${item.id})`,
+      footerNote: "Tercatat permanen di audit_logs (action: giveitem) & batas berat 20,00 kg tetap ditegakkan.",
+    });
+  });
+
+  els.actClearInvBtn.addEventListener("click", () => {
+    const t = getSelectedPlayer();
+    if (!t) return;
+    const rawReason = sanitizeSingleLine(els.itemReasonInput?.value || "")
+      ? els.itemReasonInput.value
+      : els.actionReasonInput.value;
+    const check = validateReason(rawReason);
+    if (!check.ok) return showFeedback(check.error, "error");
+    openConfirmDialog({
+      badge: "Clear Inventory (Lv 3+)",
+      action: "clearinv",
+      target: t,
+      numParam: 0,
+      reason: check.clean,
+      textParam: check.clean,
+      summary: "PERHATIAN: Seluruh isi slot tas pemain target akan dikosongkan permanen.",
+      targetLabel: `${t.name} (ID: ${t.id})`,
+      paramLabel: "Kosongkan Seluruh Tas (20 Slot)",
+      footerNote: "Operasi atomik di MariaDB & tercatat permanen di audit_logs (action: clearinv).",
+    });
+  });
+
   els.confirmCancelBtn.addEventListener("click", closeConfirmDialog);
   els.confirmProceedBtn.addEventListener("click", () => {
     const p = state.pendingConfirm;
@@ -2092,10 +2259,11 @@ function initAdminPanelApp() {
       els.reportsClearReasonInput.value = "";
       return;
     }
-    dispatchPlayerAction(p.action, p.target, p.numParam, p.reason);
+    dispatchPlayerAction(p.action, p.target, p.numParam, p.textParam !== undefined ? p.textParam : p.reason);
     els.moneyAmountInput.value = "";
     els.actionReasonInput.value = "";
     els.setAdminReasonInput.value = "";
+    if (els.itemReasonInput) els.itemReasonInput.value = "";
     els.banReasonInput.value = "";
     syncActionButtons();
     syncBanButton();
@@ -2263,9 +2431,16 @@ function initAdminPanelApp() {
     const parsed = safeJsonParse(jsonStr, null);
     if (!parsed) return;
     if (parsed.self) state.self = { ...state.self, ...parsed.self };
-    if (parsed.capabilities) state.capabilities = { ...parsed.capabilities, itemActionsReady: false };
+    if (parsed.capabilities) state.capabilities = { ...state.capabilities, ...parsed.capabilities };
     renderHeader();
     renderInspector();
+  });
+
+  onCef("admin:item_catalog", (jsonStr) => {
+    const parsed = safeJsonParse(jsonStr, null);
+    state.itemCatalog = Array.isArray(parsed?.items) ? parsed.items : [];
+    renderItemCatalogPills();
+    syncActionButtons();
   });
 
   onCef("admin:players", (jsonStr) => {
@@ -2396,7 +2571,22 @@ function initAdminPanelApp() {
       "admin:init",
       JSON.stringify({
         self: { id: 0, charId: 1, userId: 1, name: "Raka Mahendra", account: "owner_raka", adminLevel: 5, rankName: "Owner", duty: true, spectating: false, specTargetId: -1, specTargetName: "" },
-        capabilities: { openPanel: true, aduty: true, viewDashboard: true, viewPlayers: true, goto: true, bring: true, spectate: true, healPlayer: true, dm: true, freeze: true, warn: true, kick: true, mute: true, jail: true, ban24h: true, ban14d: true, banPerm: true, unwarn: true, unbanOwn: true, unbanAny: true, viewHistory: true, notesViewAdd: true, noteRevoke: true, viewBans: true, viewLogs: true, viewSecLogs: true, moneyAdjust: true, viewIdentifiers: true, setAdmin: true, maxBanMinutes: 2147483647, canPermBan: true, maxMuteMinutes: 1440, itemActionsReady: false },
+        capabilities: { openPanel: true, aduty: true, viewDashboard: true, viewPlayers: true, goto: true, bring: true, spectate: true, healPlayer: true, dm: true, freeze: true, warn: true, kick: true, mute: true, jail: true, ban24h: true, ban14d: true, banPerm: true, unwarn: true, unbanOwn: true, unbanAny: true, viewHistory: true, notesViewAdd: true, noteRevoke: true, viewBans: true, viewLogs: true, viewSecLogs: true, moneyAdjust: true, viewIdentifiers: true, setAdmin: true, itemPanel: true, clearInv: true, maxBanMinutes: 2147483647, canPermBan: true, maxMuteMinutes: 1440, itemActionsReady: true },
+      })
+    );
+    simulateServerEvent(
+      "admin:item_catalog",
+      JSON.stringify({
+        items: [
+          { id: 1, name: "Air Mineral", category: "consumable", maxStack: 10, weightGram: 250 },
+          { id: 2, name: "Nasi Goreng", category: "consumable", maxStack: 10, weightGram: 350 },
+          { id: 3, name: "Kotak P3K", category: "medical", maxStack: 5, weightGram: 600 },
+          { id: 4, name: "Rompi Anti Peluru", category: "armor", maxStack: 2, weightGram: 2500 },
+          { id: 5, name: "Minuman Soda Sprunk", category: "consumable", maxStack: 10, weightGram: 330 },
+          { id: 6, name: "Burger Ayam", category: "consumable", maxStack: 10, weightGram: 300 },
+          { id: 7, name: "Perban Medis", category: "medical", maxStack: 10, weightGram: 150 },
+          { id: 8, name: "Kotak Perkakas", category: "tool", maxStack: 3, weightGram: 1500 },
+        ],
       })
     );
     simulateServerEvent(

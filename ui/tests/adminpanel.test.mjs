@@ -27,6 +27,7 @@ import {
   formatUsd,
   renderAuditLogRowElement,
   renderBanRowElement,
+  renderItemCatalogChipElement,
   renderNoteRowElement,
   renderPlayerRowElement,
   renderReportChatBubbleElement,
@@ -37,6 +38,7 @@ import {
   validateClearAreaAction,
   validateCoordsInput,
   validateDmMessage,
+  validateGiveItemAction,
   validateJailAction,
   validateMoneyAction,
   validateMuteAction,
@@ -119,10 +121,12 @@ test("A-19 — struktur UI /tx: 0 innerHTML, maks 1 backdrop-filter, html/body t
     assert.ok(html.includes(`data-subtab="${sub}"`), `Sub-tab ${sub} wajib ada`);
   }
 
-  // Badge item terkunci & tombol disabled
-  assert.ok(html.includes(LOCKED_ITEM_LABEL), "Label item terkunci wajib tampil di HTML");
-  assert.match(html, /id="actGiveItemBtn"[^>]*disabled/);
-  assert.match(html, /id="actClearInvBtn"[^>]*disabled/);
+  // Aksi Item & Inventory terbuka (pure-DOM chips, 0 <select>, tombol Give Item & Clear Inv ada)
+  assert.ok(html.includes('id="itemCatalogPills"'), "Daftar chip item katalog wajib ada di HTML");
+  assert.ok(html.includes('id="itemQtyInput"'), "Input jumlah item wajib ada di HTML");
+  assert.ok(html.includes('id="itemReasonInput"'), "Input alasan item wajib ada di HTML");
+  assert.ok(html.includes('id="actGiveItemBtn"'), "Tombol Give Item wajib ada di HTML");
+  assert.ok(html.includes('id="actClearInvBtn"'), "Tombol Clear Inv wajib ada di HTML");
   // Konfirmasi 2 langkah ada
   assert.ok(html.includes('id="confirmOverlay"'), "Dialog konfirmasi 2 langkah wajib ada");
 });
@@ -194,24 +198,26 @@ test("A-08 & A-13 — validasi alasan >= 10 karakter, DM 5-160 karakter, cap uan
   assert.equal(validateSetAdminAction("2", "Promosi Moderator masa percobaan").ok, true);
 });
 
-test("A-03, A-04, A-14 — hierarki ketat & tombol item selalu terkunci di computeActionStates", () => {
+test("A-03, A-04, A-14 — hierarki ketat & aksi item (Give Item Lv 2+, Clear Inv Lv 3+) di computeActionStates", () => {
   assert.equal(canActByHierarchy(1, 2, false, false), false);
   assert.equal(canActByHierarchy(2, 2, false, false), false);
   assert.equal(canActByHierarchy(2, 1, false, false), true);
   assert.equal(canActByHierarchy(5, 5, false, true), false);
+  assert.equal(canActByHierarchy(5, 5, true, true), true);
 
   const helperCaps = {
     goto: true, bring: true, spectate: true, freeze: true, healPlayer: true,
-    dm: true, warn: true, kick: true, moneyAdjust: false, setAdmin: false, itemPanel: false,
+    dm: true, warn: true, kick: true, moneyAdjust: false, setAdmin: false, itemPanel: false, clearInv: false,
   };
 
-  // Helper (Lv 1) menargetkan Moderator (Lv 2) -> bring, freeze, warn, kick ditolak
+  // Helper (Lv 1) menargetkan Moderator (Lv 2) -> bring, freeze, warn, kick, item ditolak
   const vsHigher = computeActionStates({
     self: { id: 1, adminLevel: 1, spectating: false },
     target: { id: 2, adminLevel: 2 },
     capabilities: helperCaps,
     reason: "Alasan moderasi cukup panjang",
     dmText: "Pesan DM valid untuk tes",
+    selectedItemId: 1,
   });
   assert.equal(vsHigher.bringDisabled, true);
   assert.equal(vsHigher.freezeDisabled, true);
@@ -219,21 +225,60 @@ test("A-03, A-04, A-14 — hierarki ketat & tombol item selalu terkunci di compu
   assert.equal(vsHigher.kickDisabled, true);
   assert.equal(vsHigher.moneyDisabled, true);
   assert.equal(vsHigher.setAdminDisabled, true);
+  assert.equal(vsHigher.giveItemDisabled, true);
+  assert.equal(vsHigher.clearInvDisabled, true);
   assert.equal(vsHigher.itemActionsDisabled, true);
 
-  // Owner (Lv 5) menargetkan Pemain (Lv 0) dengan alasan valid -> semua aktif KECUALI item
+  // Moderator (Lv 2) menargetkan Pemain (Lv 0) -> Give Item aktif, Clear Inv tetap terkunci (Lv 3+)
+  const modVsPlayer = computeActionStates({
+    self: { id: 2, adminLevel: 2, spectating: false },
+    target: { id: 5, adminLevel: 0 },
+    capabilities: { ...helperCaps, itemPanel: true, clearInv: false },
+    reason: "",
+    itemReason: "Kompensasi bug kehilangan item",
+    dmText: "",
+    selectedItemId: 2,
+  });
+  assert.equal(modVsPlayer.giveItemDisabled, false);
+  assert.equal(modVsPlayer.clearInvDisabled, true);
+
+  // Owner (Lv 5) menargetkan Pemain (Lv 0) & diri sendiri -> Give Item dan Clear Inv aktif
   const ownerVsPlayer = computeActionStates({
     self: { id: 0, adminLevel: 5, spectating: false },
     target: { id: 5, adminLevel: 0 },
-    capabilities: { ...helperCaps, moneyAdjust: true, setAdmin: true },
+    capabilities: { ...helperCaps, moneyAdjust: true, setAdmin: true, itemPanel: true, clearInv: true },
     reason: "Alasan moderasi lengkap dan valid",
     dmText: "Pesan DM resmi dari Owner",
+    selectedItemId: 1,
   });
   assert.equal(ownerVsPlayer.warnDisabled, false);
   assert.equal(ownerVsPlayer.kickDisabled, false);
   assert.equal(ownerVsPlayer.moneyDisabled, false);
   assert.equal(ownerVsPlayer.setAdminDisabled, false);
-  assert.equal(ownerVsPlayer.itemActionsDisabled, true);
+  assert.equal(ownerVsPlayer.giveItemDisabled, false);
+  assert.equal(ownerVsPlayer.clearInvDisabled, false);
+
+  const ownerSelf = computeActionStates({
+    self: { id: 0, adminLevel: 5, spectating: false },
+    target: { id: 0, adminLevel: 5 },
+    capabilities: { ...helperCaps, itemPanel: true, clearInv: true },
+    itemReason: "Uji coba pemberian item mandiri",
+    selectedItemId: 3,
+  });
+  assert.equal(ownerSelf.giveItemDisabled, false);
+  assert.equal(ownerSelf.clearInvDisabled, false);
+
+  // Validasi Give Item & XSS-safe chip renderer
+  assert.equal(validateGiveItemAction({ itemId: 0, qty: 1, maxStack: 10, reason: "Alasan valid minimal 10 kar" }).ok, false);
+  assert.equal(validateGiveItemAction({ itemId: 1, qty: 11, maxStack: 10, reason: "Alasan valid minimal 10 kar" }).ok, false);
+  assert.equal(validateGiveItemAction({ itemId: 1, qty: 2, maxStack: 10, reason: "pendek" }).ok, false);
+  assert.equal(validateGiveItemAction({ itemId: 1, qty: 2, maxStack: 10, reason: "Kompensasi uji coba inventory" }).ok, true);
+
+  const fakeDoc = createFakeDocumentRejectingInnerHtml();
+  const xss = '<img src=x onerror="alert(1)">';
+  const chipEl = renderItemCatalogChipElement(fakeDoc, { id: 4, name: xss }, true);
+  assert.equal(chipEl.textContent, `#4 ${xss}`);
+  assert.equal(chipEl.className, "filter-chip is-active");
 });
 
 test("A-16 — renderer baris pemain & log audit tahan XSS (0 innerHTML, literal textContent)", () => {
@@ -307,8 +352,10 @@ test("A-21 & keamanan Pawn Irisan 2 — spectate terisolasi, BROWSER_ID_ADMIN=10
   }
   assert.ok(/alias:tx\("ap",\s*"admin"\)/.test(panel), "Alias /ap dan /admin untuk /tx wajib ada");
 
-  // Server menolak event item palsu
-  assert.ok(panel.includes("Menunggu inventory terverifikasi"), "Server harus menolak aksi item palsu");
+  // Aksi item di server wajib otoritatif via Inv_AdminGrantItem / Inv_AdminClearInventory + cek izin & hierarki
+  assert.ok(panel.includes("Inv_AdminGrantItem(") && panel.includes("Inv_AdminClearInventory("), "Server /tx wajib memakai API atomik Inv_AdminGrantItem & Inv_AdminClearInventory");
+  assert.ok(panel.includes("ACT_ITEM_PANEL") && panel.includes("ACT_CLEAR_INV"), "Server /tx wajib menegakkan ACT_ITEM_PANEL & ACT_CLEAR_INV");
+  assert.ok(panel.includes("AdminPanel_SendItemCatalog"), "Server /tx wajib mengirim katalog item DB via admin:item_catalog");
 });
 
 test("A-09..A-12 — validasi Ban bertingkat, Mute/Jail, Player Notes, & renderer Irisan 3 bebas XSS", () => {
