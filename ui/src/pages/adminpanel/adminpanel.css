@@ -788,6 +788,12 @@ body {
   font-size: var(--ki-text-xs);
 }
 
+.inline-form .item-qty-input {
+  flex: 0 0 76px;
+  text-align: center;
+  font-family: var(--ki-font-mono);
+}
+
 .field-hint {
   margin: 0;
   font-size: 11px;

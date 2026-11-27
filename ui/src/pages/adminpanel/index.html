@@ -240,16 +240,21 @@
                         </div>
                       </div>
 
-                      <!-- Blok Item TERKUNCI (A-14) -->
-                      <div class="action-group action-group--locked">
+                      <!-- Blok Item & Inventory (Terverifikasi · Pure-DOM Chips, 0 <select>) -->
+                      <div id="itemSection" class="action-group">
                         <div class="group-title-row">
-                          <span class="group-title">Aksi Item &amp; Inventory</span>
-                          <span class="mini-badge mini-badge--locked">Terkunci</span>
+                          <span class="group-title">Aksi Item &amp; Inventory (Lv 2+ Beri · Lv 3+ Hapus)</span>
+                          <span id="itemAccessBadge" class="mini-badge">Lv 2+ / Lv 3+</span>
                         </div>
-                        <p id="itemLockedNotice" class="locked-notice">Menunggu inventory terverifikasi</p>
+                        <div id="itemCatalogPills" class="level-pills" role="group" aria-label="Pilih item katalog"></div>
+                        <p id="itemSelectedMeta" class="field-hint">Memuat katalog item dari database...</p>
+                        <div class="inline-form">
+                          <input id="itemQtyInput" class="ki-input item-qty-input" type="number" min="1" max="50" value="1" aria-label="Jumlah item" />
+                          <input id="itemReasonInput" class="ki-input" type="text" maxlength="120" autocomplete="off" placeholder="Alasan item (min 10 kar, atau isi Alasan Moderasi di atas)..." />
+                        </div>
                         <div class="action-grid action-grid--2">
-                          <button id="actGiveItemBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Give Item (Terkunci)</button>
-                          <button id="actClearInvBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button" disabled>Clear Inv (Terkunci)</button>
+                          <button id="actGiveItemBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Give Item</button>
+                          <button id="actClearInvBtn" class="ki-btn ki-btn--danger ki-btn--sm" type="button" disabled>Clear Inv (Lv 3+)</button>
                         </div>
                       </div>
                     </div>
@@ -385,6 +390,8 @@
                     <div class="status-row"><span>Database Utama (samp_cef_rp)</span><strong id="dashDbStatus" class="status-pill">-</strong></div>
                     <div class="status-row"><span>Database Ekonomi (Transaksi Atomik)</span><strong id="dashEconDbStatus" class="status-pill">-</strong></div>
                     <div class="status-row"><span>Titik ATM Aktif</span><strong id="dashAtmCount">-</strong></div>
+                    <div class="status-row"><span>Warung / Toko / Apotek Aktif</span><strong id="dashShopCount">-</strong></div>
+                    <div class="status-row"><span>Loker &amp; Katalog Item</span><strong id="dashInvSummary">-</strong></div>
                   </div>
                   <p id="dashTxStatsNote" class="field-hint">Memuat status /txstats...</p>
                 </article>
