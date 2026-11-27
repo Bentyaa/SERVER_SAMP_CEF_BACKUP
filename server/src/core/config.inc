@@ -38,10 +38,10 @@
 #define KNOCKDOWN_RECOVERY_SEC      60
 
 #define DEFAULT_SPAWN_SKIN          299
-#define DEFAULT_SPAWN_X             1715.2720
-#define DEFAULT_SPAWN_Y             -1912.2260
-#define DEFAULT_SPAWN_Z             13.5665
-#define DEFAULT_SPAWN_A             0.0
+#define DEFAULT_SPAWN_X             1698.4928
+#define DEFAULT_SPAWN_Y             -2329.6863
+#define DEFAULT_SPAWN_Z             13.5469
+#define DEFAULT_SPAWN_A             49.2119
 #define DEFAULT_START_CASH          5000
 #define DEFAULT_START_BANK          25000
 
