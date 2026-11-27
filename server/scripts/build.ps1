@@ -24,7 +24,7 @@ $argsList = @(
     "-o$outFile",
     "-i$includeDir",
     "-i$srcDir",
-    "-O2",
+    "-O1",
     "-;+",
     "-(+",
     "-d3"
