@@ -129,6 +129,12 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(6, "chicken_burger", "Burger Ayam",         "consumable", 10,  300, "burger_chicken.png", 2703,  "Burger renyah cepat saji (+12 HP, +45 Lapar, -5 Stres).", true, true, 12.0,  0.0, 45,  0, 5);
     Inv_RegisterCatalogItem(7, "bandage",        "Perban Medis",        "medical",    10,  150, "bandage.png",        11736, "Pertolongan pertama luka ringan (+20 HP).", true, true, 20.0,  0.0,  0,  0, 0);
     Inv_RegisterCatalogItem(8, "repair_kit",     "Kotak Perkakas",      "tool",        3, 1500, "advancedkit.png",    19921, "Peralatan perbaikan dasar kendaraan.", true, true,  0.0,  0.0,  0,  0, 0);
+    Inv_RegisterCatalogItem(9,  "batu_kotor",    "Batu Kotor",          "material",   25,  400, "",                    3930, "Batu mentah hasil tambang. Cuci di sungai tambang sebelum dilebur.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(10, "batu_bersih",   "Batu Bersih",         "material",   25,  350, "",                    3930, "Batu tambang bersih siap dilebur di tungku peleburan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(11, "bijih_besi",    "Besi Olahan",         "material",   25,  350, "",                    1279, "Hasil peleburan bijih tambang. Jual di Pasar Hasil Tambang.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(12, "bijih_emas",    "Emas Murni",          "material",   25,  250, "",                    1279, "Logam mulia langka hasil peleburan. Nilai jual tinggi di Pasar Tambang.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(13, "kayu_log",      "Kayu Mentah",         "material",   20,  600, "",                    1463, "Batang kayu hasil tebangan. Gergaji dan kemas di pos Tukang Kayu.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(14, "kayu_kemas",    "Kayu Kemas",          "material",   20,  450, "",                    1463, "Kayu olahan siap dijual di Pasar Kayu Kemas.", true, true, 0.0, 0.0, 0, 0, 0);
 }
 
 stock Inv_LoadCatalogFromDb()

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Disnaker & Pasar — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./job.css" />
+</head>
+<body>
+  <main class="job-backdrop">
+    <section class="job-shell">
+      <div class="job-panel glass-card glass-card--strong">
+        <header class="job-header">
+          <div class="job-brand">
+            <div class="job-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <h1 id="jobTitle" class="ki-heading ki-heading--gold">DISNAKER KOTA IMPIAN</h1>
+              <p id="jobSubtitle" class="job-subtitle">Memuat data layanan pekerjaan...</p>
+            </div>
+          </div>
+
+          <div class="job-header-right">
+            <div class="job-pill ki-well">
+              <span class="bal-cash">Tunai: <strong id="cashVal">$0</strong></span>
+              <span class="bal-sep">|</span>
+              <span class="bal-bank">Bank: <strong id="bankVal">$0</strong></span>
+            </div>
+            <div id="jobMetaPill" class="job-pill job-meta-pill ki-well">Profesi: Pengangguran · EXP 0</div>
+            <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">TUTUP (ESC)</button>
+          </div>
+        </header>
+
+        <div id="feedbackBanner" class="job-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- MODE 1: DISNAKER -->
+        <section id="disnakerView" class="job-grid">
+          <div class="job-list-col">
+            <div class="section-heading">
+              <span>DAFTAR PEKERJAAN KOTA</span>
+              <span id="ktpBadge" class="status-badge is-warn">KTP: Belum Punya</span>
+            </div>
+            <div id="jobCardsList" class="job-cards-list"></div>
+          </div>
+
+          <aside class="job-side-col">
+            <div class="ki-well side-card">
+              <div class="side-kicker">DETAIL & ALUR KERJA</div>
+              <h2 id="detailJobName" class="side-title">Pilih Pekerjaan</h2>
+              <p id="detailJobDesc" class="side-desc">Klik salah satu pekerjaan di sebelah kiri untuk melihat alur kerja, estimasi penghasilan, dan tombol GPS lokasi.</p>
+              <ul id="detailJobSteps" class="step-list"></ul>
+              <div id="detailGpsRow" class="gps-row"></div>
+              <div class="side-actions">
+                <button id="selectJobBtn" type="button" class="ki-btn ki-btn--primary">Ambil Pekerjaan Ini</button>
+              </div>
+            </div>
+
+            <div class="ki-well side-card ktp-card">
+              <div class="ktp-head">
+                <div>
+                  <div class="side-kicker">ADMINISTRASI KEPENDUDUKAN</div>
+                  <h3 class="ktp-title">Kartu Tanda Penduduk (KTP)</h3>
+                </div>
+                <span id="ktpPriceTag" class="price-tag">$1.500</span>
+              </div>
+              <p id="ktpDesc" class="side-desc">Dokumen identitas resmi warga Kota Impian. Pembayaran diproses secara atomik melalui kas kota.</p>
+              <div class="wallet-pills" id="ktpWalletPills">
+                <button type="button" class="pill-btn is-active" data-ktp-wallet="cash">Bayar Tunai</button>
+                <button type="button" class="pill-btn" data-ktp-wallet="bank">Bayar Bank</button>
+              </div>
+              <button id="buyKtpBtn" type="button" class="ki-btn ki-btn--primary">Buat KTP ($1.500)</button>
+            </div>
+          </aside>
+        </section>
+
+        <!-- MODE 2: PASAR KOTA -->
+        <section id="pasarView" class="job-grid hidden">
+          <div class="job-list-col">
+            <div class="section-heading">
+              <span>KOMODITAS DI TAS ANDA</span>
+              <span id="pasarStallBadge" class="status-badge is-info">Pasar Kota</span>
+            </div>
+            <div id="pasarBagList" class="job-cards-list"></div>
+          </div>
+
+          <aside class="job-side-col">
+            <div class="ki-well side-card">
+              <div class="side-kicker">DAFTAR HARGA KIOS INI</div>
+              <div id="pasarPricesList" class="price-list"></div>
+            </div>
+
+            <div class="ki-well side-card">
+              <div class="side-kicker">TRANSAKSI PENJUALAN</div>
+              <h2 id="sellItemTitle" class="side-title">Pilih Barang di Kiri</h2>
+              <p id="sellItemMeta" class="side-desc">Klik salah satu komoditas di tas Anda untuk dijual ke kios Pasar.</p>
+
+              <div class="qty-row">
+                <label for="sellQtyInput" class="qty-label">Jumlah Jual</label>
+                <input id="sellQtyInput" type="number" class="ki-input qty-input" min="1" max="100" value="1" />
+                <div class="qty-presets">
+                  <button id="qtyOneBtn" type="button" class="pill-btn">1</button>
+                  <button id="qtyHalfBtn" type="button" class="pill-btn">1/2</button>
+                  <button id="qtyAllBtn" type="button" class="pill-btn">Semua</button>
+                </div>
+              </div>
+
+              <div class="wallet-pills" id="sellWalletPills">
+                <button type="button" class="pill-btn is-active" data-sell-wallet="cash">Terima Tunai</button>
+                <button type="button" class="pill-btn" data-sell-wallet="bank">Masuk Bank</button>
+              </div>
+
+              <div class="total-bar">
+                <span>Estimasi Pendapatan</span>
+                <strong id="sellTotalVal" class="total-val">$0</strong>
+              </div>
+
+              <button id="sellConfirmBtn" type="button" class="ki-btn ki-btn--primary" disabled>Jual Komoditas</button>
+            </div>
+          </aside>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./job.js"></script>
+</body>
+</html>

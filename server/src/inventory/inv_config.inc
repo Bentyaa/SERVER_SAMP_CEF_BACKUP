@@ -41,6 +41,8 @@
 #define INV_RS_STORAGE_DEPOSIT      23
 #define INV_RS_STORAGE_WITHDRAW     23
 #define INV_RS_ADMIN_GRANT          17
+#define INV_RS_JOB_GRANT            17
+#define INV_RS_JOB_CONSUME          13
 
 enum E_INV_PLAYER
 {

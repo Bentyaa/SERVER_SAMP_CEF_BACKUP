@@ -74,6 +74,45 @@ stock Inv_PickBestSlotForItem(playerid, itemId, qty)
     return -1;
 }
 
+stock Inv_CountItem(playerid, itemId)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || itemId <= 0 || itemId >= INV_MAX_CATALOG)
+    {
+        return 0;
+    }
+    new total = 0;
+    for (new s = 0; s < INV_MAX_SLOTS; s++)
+    {
+        if (gPlayerInv[playerid][s][invItemId] == itemId && gPlayerInv[playerid][s][invQty] > 0)
+        {
+            total += gPlayerInv[playerid][s][invQty];
+        }
+    }
+    return total;
+}
+
+stock Inv_FindSlotWithItem(playerid, itemId, minQty = 1)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || itemId <= 0 || itemId >= INV_MAX_CATALOG || minQty < 1)
+    {
+        return -1;
+    }
+    new bestSlot = -1;
+    new bestQty = 0;
+    for (new s = 0; s < INV_MAX_SLOTS; s++)
+    {
+        if (gPlayerInv[playerid][s][invItemId] == itemId && gPlayerInv[playerid][s][invQty] >= minQty)
+        {
+            if (gPlayerInv[playerid][s][invQty] > bestQty)
+            {
+                bestQty = gPlayerInv[playerid][s][invQty];
+                bestSlot = s;
+            }
+        }
+    }
+    return bestSlot;
+}
+
 public Inv_SendFeedback(playerid, bool:ok, const message[])
 {
     if (!IsPlayerConnected(playerid))
@@ -181,6 +220,10 @@ public OnInvLoaded(playerid, seq)
     if (gPlayer[playerid][pShopOpen])
     {
         Shop_SendState(playerid);
+    }
+    if (gPlayer[playerid][pJobUiOpen])
+    {
+        CallLocalFunction("Job_SendUiState", "i", playerid);
     }
     return 1;
 }

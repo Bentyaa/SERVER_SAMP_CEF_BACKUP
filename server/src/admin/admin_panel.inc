@@ -136,6 +136,7 @@ stock AdminPanel_Open(playerid)
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
     if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
     if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+    if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
 
     return CefBridge_OpenAdmin(playerid);
 }
