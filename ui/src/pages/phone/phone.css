@@ -1,0 +1,441 @@
+/*
+ * Smartphone CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * - Transparan di luar perangkat; tepat 1 backdrop-filter (.phone-device.glass-card--strong);
+ * - 0 backdrop-filter pada seluruh komponen dalam phone.css.
+ */
+
+html,
+body {
+  background: transparent !important;
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
+.phone-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 24px 30px;
+  background: transparent;
+}
+
+.phone-shell {
+  width: min(392px, 92vw);
+}
+
+.phone-device {
+  height: min(670px, 86vh);
+  border-radius: 28px;
+  padding: 14px 15px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 2px solid rgba(245, 200, 66, 0.36);
+}
+
+.phone-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+}
+
+.phone-status-left,
+.phone-status-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-clock {
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-num {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 200, 66, 0.16);
+  border: 1px solid rgba(245, 200, 66, 0.45);
+  color: var(--ki-gold-bright);
+  font-weight: 700;
+}
+
+.status-signal {
+  color: var(--ki-silver-mid);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.mini-close {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-deep-rgb), 0.88);
+  color: var(--ki-silver-light);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-close:hover {
+  border-color: var(--ki-gold-bright);
+  color: #fff;
+}
+
+.call-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+.call-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+}
+
+.call-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.phone-feedback {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: rgba(var(--ki-navy-deep-rgb), 0.94);
+  border: 1px solid var(--ki-glass-border-subtle);
+}
+
+.phone-feedback.is-ok {
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #bbf7d0;
+}
+
+.phone-feedback.is-err {
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.phone-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-view {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.app-view.is-active {
+  display: flex;
+}
+
+.hero-card {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-logo {
+  width: 40px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.hero-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.hero-sub {
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.bank-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ki-glass-border-subtle);
+}
+
+.bank-strip .lbl {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ki-silver-mid);
+}
+
+.bank-strip strong {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.val-green { color: var(--ki-status-success); }
+.val-gold  { color: var(--ki-gold-bright); }
+
+.docs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.doc-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(var(--ki-navy-deep-rgb), 0.85);
+  border: 1px solid var(--ki-glass-border-subtle);
+  color: var(--ki-silver-mid);
+}
+
+.doc-pill.is-owned {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #86efac;
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.app-tile {
+  padding: 13px 8px;
+  border-radius: 14px;
+  background: rgba(var(--ki-navy-deep-rgb), 0.84);
+  border: 1px solid var(--ki-glass-border-subtle);
+  color: var(--ki-silver-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.app-tile:hover {
+  border-color: var(--ki-gold-bright);
+  color: #fff;
+}
+
+.tile-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(245, 200, 66, 0.18);
+  border: 1px solid rgba(245, 200, 66, 0.45);
+  color: var(--ki-gold-bright);
+}
+
+.tile-badge.is-warn { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+.tile-badge.is-info { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+.tile-badge.is-ok   { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+
+.tile-label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.app-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #fff;
+}
+
+.mini-meta {
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.phone-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 3px;
+}
+
+.p-card {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(var(--ki-navy-deep-rgb), 0.85);
+  border: 1px solid var(--ki-glass-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.p-card-title {
+  font-weight: 700;
+  color: #fff;
+}
+
+.p-card-body {
+  font-size: 12px;
+  color: var(--ki-silver-light);
+  word-break: break-word;
+}
+
+.p-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inline-row {
+  display: flex;
+  gap: 6px;
+}
+
+.inline-row .ki-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.input-num {
+  max-width: 115px;
+}
+
+.svc-card {
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.svc-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--ki-gold-soft);
+}
+
+.svc-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.svc-btns,
+.gps-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+}
+
+.pill-pair {
+  display: flex;
+  gap: 5px;
+}
+
+.mini-btn {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-mid-rgb), 0.88);
+  color: var(--ki-silver-light);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-btn.is-active,
+.mini-btn:hover {
+  border-color: var(--ki-gold-bright);
+  color: #fff;
+}
+
+.mini-btn.is-ok     { border-color: rgba(34, 197, 94, 0.55); color: #86efac; }
+.mini-btn.is-danger { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+
+.phone-dock {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ki-glass-border-subtle);
+}
+
+.dock-btn {
+  padding: 6px 2px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ki-silver-mid);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dock-btn.is-active,
+.dock-btn:hover {
+  background: rgba(245, 200, 66, 0.16);
+  border-color: rgba(245, 200, 66, 0.45);
+  color: #fff;
+}
+
+.empty-state {
+  padding: 16px;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px dashed var(--ki-glass-border-subtle);
+  color: var(--ki-silver-mid);
+  font-size: 11px;
+}

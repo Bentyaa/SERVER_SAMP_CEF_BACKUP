@@ -44,6 +44,7 @@
 #include "vehicles/veh_system.inc"
 #include "jobs/job_system.inc"
 #include "factions/faction_system.inc"
+#include "lifestyle/lifestyle_system.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -89,13 +90,14 @@ public OnGameModeInit()
     Veh_InitAll();
     Job_InitAll();
     Faction_InitAll();
+    Lifestyle_InitAll();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
     gModTimer = SetTimer("OnAdminModSecondTick", 1000, true);
 
-    print("[CORE] OnGameModeInit selesai (Fase M1-M6: Ekonomi + Inventory + Admin + Dunia + Kendaraan + Pekerjaan + Faksi & Kriminal aktif).");
+    print("[CORE] OnGameModeInit selesai (Fase M1-M7: Ekonomi + Inventory + Admin + Dunia + Kendaraan + Pekerjaan + Faksi + Lifestyle/HP/Wardrobe/Radial aktif).");
     return 1;
 }
 
@@ -115,6 +117,7 @@ public OnGameModeExit()
         }
     }
 
+    Lifestyle_DestroyAll();
     Faction_DestroyAll();
     Job_DestroyAll();
     Veh_DestroyAll();
@@ -137,6 +140,7 @@ public OnPlayerConnect(playerid)
     Veh_OnPlayerConnect(playerid);
     Job_OnPlayerConnect(playerid);
     Faction_OnPlayerConnect(playerid);
+    Lifestyle_OnPlayerConnect(playerid);
     AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
@@ -172,7 +176,11 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseVehicle(playerid);
     CefBridge_CloseJob(playerid);
     CefBridge_CloseFaction(playerid);
+    CefBridge_ClosePhone(playerid);
+    CefBridge_CloseWardrobe(playerid);
+    CefBridge_CloseRadial(playerid);
     CefBridge_CloseHud(playerid);
+    Lifestyle_OnPlayerDisconnect(playerid);
     Faction_OnPlayerDisconnect(playerid);
     Job_OnPlayerDisconnect(playerid);
     Veh_OnPlayerDisconnect(playerid);
@@ -267,6 +275,7 @@ public OnPlayerSpawn(playerid)
         {
             Faction_OnPlayerSpawn(playerid);
         }
+        Lifestyle_OnPlayerSpawn(playerid);
     }
 
     Hud_SyncPlayer(playerid, true);
@@ -304,6 +313,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         Admin_OnPlayerKnockdown(playerid);
         Job_OnPlayerDeath(playerid);
         Faction_OnPlayerDeath(playerid);
+        Lifestyle_OnPlayerDeath(playerid);
 
         SetSpawnInfo(
             playerid,
@@ -363,10 +373,19 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         {
             if (!Faction_OnKeyStateChange(playerid, newkeys, oldkeys))
             {
-                World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+                if (!Lifestyle_OnKeyStateChange(playerid, newkeys, oldkeys))
+                {
+                    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+                }
             }
         }
     }
+    return 1;
+}
+
+public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, modelid, boneid, Float:fOffsetX, Float:fOffsetY, Float:fOffsetZ, Float:fRotX, Float:fRotY, Float:fRotZ, Float:fScaleX, Float:fScaleY, Float:fScaleZ)
+{
+    Wardrobe_OnEditAttachedObject(playerid, _:response, index, modelid, boneid, fOffsetX, fOffsetY, fOffsetZ, fRotX, fRotY, fRotZ, fScaleX, fScaleY, fScaleZ);
     return 1;
 }
 

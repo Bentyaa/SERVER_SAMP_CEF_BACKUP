@@ -310,6 +310,7 @@ public OnAdminModSecondTick()
     Veh_OnSecondTick();
     CallLocalFunction("Job_OnSecondTick", "");
     CallLocalFunction("Faction_OnSecondTick", "");
+    CallLocalFunction("Lifestyle_OnSecondTick", "");
 
     static sReportTimeoutTick = 0;
     sReportTimeoutTick++;

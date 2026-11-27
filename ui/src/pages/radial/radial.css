@@ -1,0 +1,233 @@
+/*
+ * Radial Menu & 32 Emotes CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * - Transparan penuh di luar panel; tepat 1 backdrop-filter (.rad-panel.glass-card--strong);
+ * - 0 backdrop-filter di radial.css.
+ */
+
+html,
+body {
+  background: transparent !important;
+  color: var(--ki-silver-light);
+  font-family: var(--ki-font-body);
+}
+
+.rad-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ki-space-4);
+  background: transparent;
+}
+
+.rad-shell {
+  width: min(880px, 94vw);
+}
+
+.rad-panel {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rad-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ki-glass-border-subtle);
+  flex-wrap: wrap;
+}
+
+.rad-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rad-logo {
+  width: 44px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.rad-brand h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.rad-sub {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.rad-header-right {
+  display: flex;
+  gap: 8px;
+}
+
+.rad-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.rad-tab {
+  padding: 7px 14px;
+  border-radius: var(--ki-radius-sm);
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-deep-rgb), 0.8);
+  color: var(--ki-silver-mid);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rad-tab.is-active,
+.rad-tab:hover {
+  border-color: var(--ki-gold-bright);
+  background: rgba(245, 200, 66, 0.16);
+  color: #fff;
+}
+
+.rad-view {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 330px;
+  max-height: 58vh;
+}
+
+.rad-view.is-active {
+  display: flex;
+}
+
+.radial-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.rad-tile {
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: rgba(var(--ki-navy-deep-rgb), 0.86);
+  border: 1px solid var(--ki-glass-border-subtle);
+  color: var(--ki-silver-light);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rad-tile:hover {
+  border-color: var(--ki-gold-bright);
+  background: rgba(245, 200, 66, 0.14);
+  color: #fff;
+}
+
+.rad-tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rad-tile-code {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(245, 200, 66, 0.16);
+  border: 1px solid rgba(245, 200, 66, 0.42);
+  color: var(--ki-gold-bright);
+}
+
+.rad-tile-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.rad-tile-sub {
+  font-size: 11px;
+  color: var(--ki-silver-mid);
+}
+
+.emote-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pill-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rad-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ki-glass-border-subtle);
+  background: rgba(var(--ki-navy-deep-rgb), 0.84);
+  color: var(--ki-silver-light);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rad-chip.is-active,
+.rad-chip:hover {
+  border-color: var(--ki-gold-bright);
+  background: rgba(245, 200, 66, 0.18);
+  color: #fff;
+}
+
+.search-input {
+  max-width: 230px;
+}
+
+.emotes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.emote-btn {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: rgba(var(--ki-navy-deep-rgb), 0.84);
+  border: 1px solid var(--ki-glass-border-subtle);
+  color: var(--ki-silver-light);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.emote-btn:hover {
+  border-color: var(--ki-gold-bright);
+  color: #fff;
+}
+
+.emote-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.emote-cmd {
+  font-size: 10px;
+  color: var(--ki-gold-soft);
+}

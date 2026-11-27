@@ -43,6 +43,11 @@ enum E_PLAYER_DATA
     bool:pVehicleUiOpen,
     bool:pJobUiOpen,
     bool:pFactionUiOpen,
+    bool:pPhoneOpen,
+    bool:pWardrobeOpen,
+    bool:pRadialOpen,
+    pPhoneNumber[16],
+    bool:pHideWeapons,
     pJobId,
     pJobExp,
     bool:pHasKtp,
@@ -183,6 +188,8 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pHasHuntLicense] = false;
     gPlayer[playerid][pHasBpjs] = false;
     gPlayer[playerid][pWantedLevel] = 0;
+    gPlayer[playerid][pPhoneNumber][0] = '\0';
+    gPlayer[playerid][pHideWeapons] = false;
     gPlayer[playerid][pPlaytimeSec] = 0;
     gPlayer[playerid][pLastOocTick] = 0;
     gPlayer[playerid][pPosX] = DEFAULT_SPAWN_X;
@@ -237,6 +244,9 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pVehicleUiOpen] = false;
     gPlayer[playerid][pJobUiOpen] = false;
     gPlayer[playerid][pFactionUiOpen] = false;
+    gPlayer[playerid][pPhoneOpen] = false;
+    gPlayer[playerid][pWardrobeOpen] = false;
+    gPlayer[playerid][pRadialOpen] = false;
 
     Player_ResetCharacterState(playerid);
     Admin_ResetPlayer(playerid);

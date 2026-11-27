@@ -125,6 +125,36 @@ stock CefBridge_Init()
     CEF_RegisterEvent("faction:action", "OnCefFactionAction", Argument_String, Argument_Integer, Argument_Integer, Argument_String);
     CEF_RegisterEvent("faction:req_logs", "OnCefFactionReqLogs");
 
+    // Fase M7: Smartphone CEF (BROWSER_ID_PHONE = 1013)
+    CEF_RegisterEvent("phone:ui_ready", "OnCefPhoneUiReady");
+    CEF_RegisterEvent("phone:close", "OnCefPhoneClose");
+    CEF_RegisterEvent("phone:add_contact", "OnCefPhoneAddContact", Argument_String, Argument_String);
+    CEF_RegisterEvent("phone:req_messages", "OnCefPhoneReqMessages", Argument_String);
+    CEF_RegisterEvent("phone:send_sms", "OnCefPhoneSendSms", Argument_String, Argument_String);
+    CEF_RegisterEvent("phone:req_posts", "OnCefPhoneReqPosts", Argument_String);
+    CEF_RegisterEvent("phone:create_post", "OnCefPhoneCreatePost", Argument_String, Argument_String);
+    CEF_RegisterEvent("phone:service_call", "OnCefPhoneServiceCall", Argument_String, Argument_String);
+    CEF_RegisterEvent("phone:dial", "OnCefPhoneDial", Argument_String);
+    CEF_RegisterEvent("phone:call_action", "OnCefPhoneCallAction", Argument_String);
+    CEF_RegisterEvent("phone:gps", "OnCefPhoneGps", Argument_Integer);
+
+    // Fase M7: Wardrobe, 0.3.DL Skin & Aksesoris/Toys CEF (BROWSER_ID_WARDROBE = 1014)
+    CEF_RegisterEvent("wardrobe:ui_ready", "OnCefWardrobeUiReady");
+    CEF_RegisterEvent("wardrobe:close", "OnCefWardrobeClose");
+    CEF_RegisterEvent("wardrobe:buy_skin", "OnCefWardrobeBuySkin", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("wardrobe:wear_skin", "OnCefWardrobeWearSkin", Argument_Integer);
+    CEF_RegisterEvent("wardrobe:buy_toy", "OnCefWardrobeBuyToy", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("wardrobe:toggle_toy", "OnCefWardrobeToggleToy", Argument_Integer);
+    CEF_RegisterEvent("wardrobe:edit_toy", "OnCefWardrobeEditToy", Argument_Integer);
+    CEF_RegisterEvent("wardrobe:remove_toy", "OnCefWardrobeRemoveToy", Argument_Integer);
+    CEF_RegisterEvent("wardrobe:toggle_weapons", "OnCefWardrobeToggleWeapons");
+
+    // Fase M7: Radial Menu & Emotes CEF (BROWSER_ID_RADIAL = 1015)
+    CEF_RegisterEvent("radial:ui_ready", "OnCefRadialUiReady");
+    CEF_RegisterEvent("radial:close", "OnCefRadialClose");
+    CEF_RegisterEvent("radial:action", "OnCefRadialAction", Argument_String);
+    CEF_RegisterEvent("radial:emote", "OnCefRadialEmote", Argument_Integer);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -140,6 +170,9 @@ public CefBridge_SyncEscapeCapture(playerid)
         || gPlayer[playerid][pVehicleUiOpen]
         || gPlayer[playerid][pJobUiOpen]
         || gPlayer[playerid][pFactionUiOpen]
+        || gPlayer[playerid][pPhoneOpen]
+        || gPlayer[playerid][pWardrobeOpen]
+        || gPlayer[playerid][pRadialOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -596,6 +629,72 @@ public CefBridge_CloseFaction(playerid)
     return 1;
 }
 
+stock CefBridge_OpenPhone(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pPhoneOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_PHONE, CEF_URL_PHONE, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_PHONE, 66);
+    gPlayer[playerid][pPhoneOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_ClosePhone(playerid);
+public CefBridge_ClosePhone(playerid)
+{
+    if (!gPlayer[playerid][pPhoneOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_PHONE, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_PHONE);
+    gPlayer[playerid][pPhoneOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_OpenWardrobe(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pWardrobeOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_WARDROBE, CEF_URL_WARDROBE, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_WARDROBE, 65);
+    gPlayer[playerid][pWardrobeOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseWardrobe(playerid);
+public CefBridge_CloseWardrobe(playerid)
+{
+    if (!gPlayer[playerid][pWardrobeOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_WARDROBE, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_WARDROBE);
+    gPlayer[playerid][pWardrobeOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_OpenRadial(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pRadialOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_RADIAL, CEF_URL_RADIAL, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_RADIAL, 67);
+    gPlayer[playerid][pRadialOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseRadial(playerid);
+public CefBridge_CloseRadial(playerid)
+{
+    if (!gPlayer[playerid][pRadialOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_RADIAL, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_RADIAL);
+    gPlayer[playerid][pRadialOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -623,6 +722,21 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pFactionUiOpen])
         {
             CefBridge_CloseFaction(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pPhoneOpen])
+        {
+            CefBridge_ClosePhone(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pWardrobeOpen])
+        {
+            CefBridge_CloseWardrobe(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pRadialOpen])
+        {
+            CefBridge_CloseRadial(playerid);
             return 1;
         }
         if (gPlayer[playerid][pBankOpen])
