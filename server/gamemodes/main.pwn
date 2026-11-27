@@ -40,6 +40,7 @@
 #include "admin/admin_reports.inc"
 #include "admin/admin_tools.inc"
 #include "admin/admin_panel.inc"
+#include "world/world_system.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -80,13 +81,14 @@ public OnGameModeInit()
     Admin_LoadRanksFromDb();
     Atm_LoadFromDb();
     Inv_LoadCatalogFromDb();
+    World_InitAll();
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
     gSaveTimer = SetTimer("OnAutoSaveTick", 300000, true);
     gModTimer = SetTimer("OnAdminModSecondTick", 1000, true);
 
-    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi Irisan 1 + Inventory Irisan 2 aktif).");
+    print("[CORE] OnGameModeInit selesai (Fase M1 + Ekonomi + Inventory + Admin + Akses Dunia Mapping aktif).");
     return 1;
 }
 
@@ -106,6 +108,7 @@ public OnGameModeExit()
         }
     }
 
+    World_DestroyAll();
     Atm_DestroyAll();
     Drop_DestroyAll();
     Storage_DestroyAll();
@@ -120,6 +123,7 @@ public OnPlayerConnect(playerid)
     Player_AddConnected(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
+    World_ResetPlayer(playerid);
     AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
@@ -155,6 +159,7 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseHud(playerid);
     Player_ResetData(playerid);
     Inv_ResetPlayer(playerid);
+    World_ResetPlayer(playerid);
     return 1;
 }
 
@@ -321,6 +326,12 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 {
     #pragma unused newstate, oldstate
     Admin_OnTargetStateChange(playerid);
+    return 1;
+}
+
+public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
+{
+    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
     return 1;
 }
 

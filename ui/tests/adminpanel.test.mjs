@@ -725,6 +725,12 @@ test("Revisi Audit Alert Menyeluruh — 0 kebocoran SendClientMessage notifikasi
     "server/src/admin/admin_panel.inc",
     "server/src/admin/admin_spectate.inc",
     "server/src/admin/admin_noclip.inc",
+    "server/src/world/world_doors.inc",
+    "server/src/world/world_gates_buttons.inc",
+    "server/src/world/world_tolls.inc",
+    "server/src/world/world_props.inc",
+    "server/src/world/world_dokter.inc",
+    "server/src/world/world_system.inc",
   ];
 
   for (const rel of zeroScmFiles) {
