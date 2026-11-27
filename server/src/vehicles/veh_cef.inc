@@ -29,6 +29,7 @@ static stock VehCef_CloseCompetingModals(playerid)
     }
     if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
     if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+    if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
 }
 

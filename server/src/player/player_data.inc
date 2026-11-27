@@ -41,6 +41,10 @@ enum E_PLAYER_DATA
     bool:pAdminPanelOpen,
     bool:pTicketOpen,
     bool:pVehicleUiOpen,
+    bool:pJobUiOpen,
+    pJobId,
+    pJobExp,
+    bool:pHasKtp,
     pGender,
     pBirthdate[16],
     pOrigin[48],
@@ -163,6 +167,9 @@ stock Player_ResetCharacterState(playerid)
         gKnockAmmo[playerid][ws] = 0;
     }
     gPlayer[playerid][pLevel] = 1;
+    gPlayer[playerid][pJobId] = 0;
+    gPlayer[playerid][pJobExp] = 0;
+    gPlayer[playerid][pHasKtp] = false;
     gPlayer[playerid][pPlaytimeSec] = 0;
     gPlayer[playerid][pLastOocTick] = 0;
     gPlayer[playerid][pPosX] = DEFAULT_SPAWN_X;
@@ -215,6 +222,7 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pAdminPanelOpen] = false;
     gPlayer[playerid][pTicketOpen] = false;
     gPlayer[playerid][pVehicleUiOpen] = false;
+    gPlayer[playerid][pJobUiOpen] = false;
 
     Player_ResetCharacterState(playerid);
     Admin_ResetPlayer(playerid);

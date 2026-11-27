@@ -744,6 +744,7 @@ public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
         if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }
@@ -835,6 +836,7 @@ public OnVehicleTrunkLoaded(playerid, seq, sampVehId)
         if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
         if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
         CefBridge_OpenInventory(playerid);
     }

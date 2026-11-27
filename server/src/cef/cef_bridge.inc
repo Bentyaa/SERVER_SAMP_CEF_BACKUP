@@ -106,6 +106,14 @@ stock CefBridge_Init()
     CEF_RegisterEvent("veh:rental_return", "OnCefVehRentalReturn");
     CEF_RegisterEvent("veh:insurance_claim", "OnCefVehInsuranceClaim", Argument_Integer, Argument_String);
 
+    // Sistem Pekerjaan (Disnaker) & Pasar Kota (BROWSER_ID_JOB = 1011)
+    CEF_RegisterEvent("job:ui_ready", "OnCefJobUiReady");
+    CEF_RegisterEvent("job:close", "OnCefJobClose");
+    CEF_RegisterEvent("job:select", "OnCefJobSelect", Argument_Integer);
+    CEF_RegisterEvent("job:buy_ktp", "OnCefJobBuyKtp", Argument_String);
+    CEF_RegisterEvent("job:gps", "OnCefJobGps", Argument_Integer);
+    CEF_RegisterEvent("job:pasar_sell", "OnCefJobPasarSell", Argument_Integer, Argument_Integer, Argument_String);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -119,6 +127,7 @@ public CefBridge_SyncEscapeCapture(playerid)
     new bool:anyModalOpen = (gPlayer[playerid][pAdminPanelOpen]
         || gPlayer[playerid][pTicketOpen]
         || gPlayer[playerid][pVehicleUiOpen]
+        || gPlayer[playerid][pJobUiOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -511,6 +520,38 @@ public CefBridge_CloseVehicle(playerid)
     return 1;
 }
 
+forward CefBridge_OpenJob(playerid);
+public CefBridge_OpenJob(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pJobUiOpen])
+    {
+        return 1;
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_JOB, CEF_URL_JOB, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_JOB, 64);
+    gPlayer[playerid][pJobUiOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseJob(playerid);
+public CefBridge_CloseJob(playerid)
+{
+    if (!gPlayer[playerid][pJobUiOpen])
+    {
+        return 0;
+    }
+    CEF_FocusBrowser(playerid, BROWSER_ID_JOB, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_JOB);
+    gPlayer[playerid][pJobUiOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -528,6 +569,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pVehicleUiOpen])
         {
             CefBridge_CloseVehicle(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pJobUiOpen])
+        {
+            CefBridge_CloseJob(playerid);
             return 1;
         }
         if (gPlayer[playerid][pBankOpen])
@@ -572,6 +618,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         }
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen]
             || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
             || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {
@@ -592,6 +639,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         }
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen]
             || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
             || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {

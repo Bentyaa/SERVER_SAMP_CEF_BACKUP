@@ -479,12 +479,13 @@ stock Veh_DespawnPlayerVehicles(playerid, bool:saveFirst = true)
         gPlayerOwnedVeh[playerid][s][ovSampVehId] = INVALID_VEHICLE_ID;
     }
 
-    // Despawn rental milik pemain ini
+    // Despawn rental & kendaraan kerja milik pemain ini
     new charId = gPlayer[playerid][pCharId];
     for (new v = 1; v < MAX_VEHICLES; v++)
     {
         if (!gVehRuntime[v][vrActive]) continue;
-        if (gVehRuntime[v][vrType] == VEH_TYPE_RENTAL && (gVehRuntime[v][vrOwnerPid] == playerid || (charId > 0 && gVehRuntime[v][vrOwnerCharId] == charId)))
+        if ((gVehRuntime[v][vrType] == VEH_TYPE_RENTAL || gVehRuntime[v][vrType] == VEH_TYPE_JOB)
+            && (gVehRuntime[v][vrOwnerPid] == playerid || (charId > 0 && gVehRuntime[v][vrOwnerCharId] == charId)))
         {
             if (IsValidVehicle(v)) DestroyVehicle(v);
             Veh_ClearRuntime(v);
@@ -636,6 +637,48 @@ public Veh_AdminSpawn(adminid, modelid, color1, color2)
     return vid;
 }
 
+forward Veh_SpawnJobVehicle(playerid, modelid, Float:x, Float:y, Float:z, Float:a, color1, color2, const plate[]);
+public Veh_SpawnJobVehicle(playerid, modelid, Float:x, Float:y, Float:z, Float:a, color1, color2, const plate[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || modelid < 400 || modelid > 611)
+    {
+        return INVALID_VEHICLE_ID;
+    }
+
+    new vid = CreateVehicle(modelid, x, y, z + 0.35, a, color1, color2, -1, false);
+    if (vid == INVALID_VEHICLE_ID || vid <= 0 || vid >= MAX_VEHICLES)
+    {
+        return INVALID_VEHICLE_ID;
+    }
+
+    LinkVehicleToInterior(vid, 0);
+    SetVehicleVirtualWorld(vid, 0);
+    if (plate[0] != '\0')
+    {
+        SetVehicleNumberPlate(vid, plate);
+    }
+
+    Veh_ClearRuntime(vid);
+    gVehRuntime[vid][vrActive] = true;
+    Veh_TrackActive(vid);
+    gVehRuntime[vid][vrType] = VEH_TYPE_JOB;
+    gVehRuntime[vid][vrOwnerCharId] = gPlayer[playerid][pCharId];
+    gVehRuntime[vid][vrOwnerPid] = playerid;
+    gVehRuntime[vid][vrModel] = modelid;
+    format(gVehRuntime[vid][vrPlate], 17, "%s", plate);
+    gVehRuntime[vid][vrColor1] = color1;
+    gVehRuntime[vid][vrColor2] = color2;
+    gVehRuntime[vid][vrFuel] = 100;
+    gVehRuntime[vid][vrEngine] = true;
+    gVehRuntime[vid][vrLights] = false;
+    gVehRuntime[vid][vrLocked] = false;
+    Veh_ApplyParams(vid);
+
+    PutPlayerInVehicle(playerid, vid, 0);
+    Hud_SyncPlayer(playerid, true);
+    return vid;
+}
+
 public Veh_OnAdminDestroyVehicle(vehicleid)
 {
     if (vehicleid <= 0 || vehicleid >= MAX_VEHICLES || !gVehRuntime[vehicleid][vrActive])
@@ -723,6 +766,10 @@ stock Veh_HandleVehicleDeath(vehicleid)
         {
             Hud_Notify(pid, "warning", "Rental Kendaraan", "Kendaraan rental Anda rusak/hancur dan masa sewa berakhir.", 4800);
         }
+    }
+    else if (vtype == VEH_TYPE_JOB)
+    {
+        CallLocalFunction("Job_OnJobVehicleDestroyed", "i", vehicleid);
     }
 
     DestroyVehicle(vehicleid);

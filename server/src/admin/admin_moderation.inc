@@ -308,6 +308,7 @@ public OnAdminModSecondTick()
     }
     AdminTools_SecondTick();
     Veh_OnSecondTick();
+    CallLocalFunction("Job_OnSecondTick", "");
 
     static sReportTimeoutTick = 0;
     sReportTimeoutTick++;

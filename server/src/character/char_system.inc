@@ -211,7 +211,7 @@ public OnCefCharSelect(playerid, browserid, charId)
         gDbHandle, query, sizeof(query),
         "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \
         "c.payday_minutes, c.payday_accrued, c.health, c.armour, c.hunger, c.thirst, c.stress, c.knocked_down, " \
-        "c.level, c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
+        "c.level, c.job_id, c.job_exp, c.has_ktp, c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
         "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)), 0) AS jail_rem_sec, " \
         "IFNULL(c.jail_reason, '') AS jail_reason, " \
         "IF(c.mute_expires_at IS NOT NULL AND c.mute_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.mute_expires_at)), 0) AS mute_rem_sec, " \
@@ -290,7 +290,12 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "thirst", gPlayer[playerid][pThirst]);
     cache_get_value_name_int(0, "stress", gPlayer[playerid][pStress]);
     cache_get_value_name_int(0, "knocked_down", knocked);
+    new hasKtpInt = 0;
     cache_get_value_name_int(0, "level", gPlayer[playerid][pLevel]);
+    cache_get_value_name_int(0, "job_id", gPlayer[playerid][pJobId]);
+    cache_get_value_name_int(0, "job_exp", gPlayer[playerid][pJobExp]);
+    cache_get_value_name_int(0, "has_ktp", hasKtpInt);
+    gPlayer[playerid][pHasKtp] = (hasKtpInt != 0);
     cache_get_value_name_int(0, "playtime_sec", gPlayer[playerid][pPlaytimeSec]);
     cache_get_value_name_float(0, "pos_x", gPlayer[playerid][pPosX]);
     cache_get_value_name_float(0, "pos_y", gPlayer[playerid][pPosY]);
@@ -563,6 +568,7 @@ CMD:gantikarakter(playerid, const params[])
     Shop_Close(playerid);
     Storage_CloseForPlayer(playerid);
     CefBridge_CloseInventory(playerid);
+    CefBridge_CloseJob(playerid);
     CefBridge_CloseCredits(playerid);
     CefBridge_CloseHud(playerid);
     Inv_ResetPlayer(playerid);
