@@ -118,8 +118,8 @@
             "main 1"
         ],
         "side_scripts": [
-            "mapping",
-            "ferris_wheels"
+            "filterscripts/mapping",
+            "filterscripts/ferris_wheels"
         ]
     },
     "rcon": {
