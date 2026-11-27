@@ -18,6 +18,8 @@ server/scriptfiles/cef/rp_ui/
 server/scriptfiles/cef/*.pak
 server/scriptfiles/cef/*.pak.manifest
 server/scriptfiles/cef/*.json
+server/models/*.dff
+server/models/*.txd
 
 # Logs
 *.log

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radial Menu &amp; Emotes — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./radial.css" />
+</head>
+<body>
+  <main class="rad-backdrop">
+    <section class="rad-shell">
+      <div class="rad-panel glass-card glass-card--strong">
+        <header class="rad-header">
+          <div class="rad-brand">
+            <img src="../../assets/brand/logo-128.png" alt="Kota Impian" class="rad-logo" />
+            <div>
+              <h1 class="ki-heading ki-heading--gold">RADIAL MENU &amp; EMOTES RP</h1>
+              <p class="rad-sub">Akses cepat interaksi warga, kendaraan, identitas, &amp; 32 animasi roleplay (Tekan N / ESC)</p>
+            </div>
+          </div>
+          <div class="rad-header-right">
+            <button id="stopAnimQuickBtn" type="button" class="ki-btn ki-btn--danger ki-btn--sm">Hentikan Animasi</button>
+            <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <nav class="rad-tabs" role="tablist" aria-label="Mode Menu Radial">
+          <button type="button" class="rad-tab is-active" data-mode="quick" role="tab" aria-selected="true">Aksi Cepat (Radial)</button>
+          <button type="button" class="rad-tab" data-mode="emotes" role="tab" aria-selected="false">32 Emote &amp; Animasi RP</button>
+        </nav>
+
+        <!-- MODE 1: RADIAL QUICK ACTIONS -->
+        <section id="mode-quick" class="rad-view is-active">
+          <div id="quickActionsGrid" class="radial-grid"></div>
+        </section>
+
+        <!-- MODE 2: 32 EMOTE & ANIMASI RP -->
+        <section id="mode-emotes" class="rad-view">
+          <div class="emote-toolbar">
+            <div id="emoteCatPills" class="pill-group" role="group" aria-label="Kategori emote"></div>
+            <input id="emoteSearchInput" type="text" class="ki-input search-input" maxlength="32" autocomplete="off" placeholder="Cari emote (/e duduk, lambai...)" />
+          </div>
+          <div id="emotesGrid" class="emotes-grid" role="list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./radial.js"></script>
+</body>
+</html>

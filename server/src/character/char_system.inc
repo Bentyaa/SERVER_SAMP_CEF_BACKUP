@@ -212,6 +212,7 @@ public OnCefCharSelect(playerid, browserid, charId)
         "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \
         "c.payday_minutes, c.payday_accrued, c.health, c.armour, c.hunger, c.thirst, c.stress, c.knocked_down, " \
         "c.level, c.job_id, c.job_exp, c.has_ktp, c.faction_id, c.faction_rank, c.has_sim, c.has_hunt_license, c.has_bpjs, c.wanted_level, " \
+        "IFNULL(c.phone_number, '') AS phone_number, c.hide_weapons, " \
         "c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
         "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)), 0) AS jail_rem_sec, " \
         "IFNULL(c.jail_reason, '') AS jail_reason, " \
@@ -308,6 +309,22 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "has_bpjs", hasBpjsInt);
     gPlayer[playerid][pHasBpjs] = (hasBpjsInt != 0);
     cache_get_value_name_int(0, "wanted_level", gPlayer[playerid][pWantedLevel]);
+    new hideWeapInt = 0;
+    cache_get_value_name(0, "phone_number", gPlayer[playerid][pPhoneNumber], 16);
+    cache_get_value_name_int(0, "hide_weapons", hideWeapInt);
+    gPlayer[playerid][pHideWeapons] = (hideWeapInt != 0);
+    if (gPlayer[playerid][pPhoneNumber][0] == '\0' && gPlayer[playerid][pCharId] > 0)
+    {
+        format(gPlayer[playerid][pPhoneNumber], 16, "555-%04d", 1000 + gPlayer[playerid][pCharId]);
+        if (Db_IsConnected())
+        {
+            new phQ[160];
+            mysql_format(gDbHandle, phQ, sizeof(phQ),
+                "UPDATE characters SET phone_number='%e' WHERE id=%d",
+                gPlayer[playerid][pPhoneNumber], gPlayer[playerid][pCharId]);
+            mysql_tquery(gDbHandle, phQ);
+        }
+    }
     cache_get_value_name_int(0, "playtime_sec", gPlayer[playerid][pPlaytimeSec]);
     cache_get_value_name_float(0, "pos_x", gPlayer[playerid][pPosX]);
     cache_get_value_name_float(0, "pos_y", gPlayer[playerid][pPosY]);
@@ -359,6 +376,7 @@ public OnCharSelectedLoaded(playerid)
     CefBridge_CloseCharSelect(playerid);
     Inv_LoadFromDb(playerid);
     Veh_OnCharLoaded(playerid);
+    CallLocalFunction("Lifestyle_OnCharLoaded", "i", playerid);
     Player_SpawnCharacter(playerid);
     CefBridge_OpenHud(playerid);
 
@@ -500,6 +518,17 @@ public OnCharCreateInserted(playerid)
     // Tugaskan nomor rekening bank 8 digit unik (10000000 + id, async & aman duplikat)
     Econ_AssignCharAccountAsync(charId, INVALID_PLAYER_ID, 0, 0);
 
+    // Tugaskan nomor HP unik (555-XXXX) & masukkan skin awal ke lemari pribadi
+    new initPh[16], phInitQ[224];
+    format(initPh, sizeof(initPh), "555-%04d", 1000 + charId);
+    mysql_format(gDbHandle, phInitQ, sizeof(phInitQ),
+        "UPDATE characters SET phone_number='%e' WHERE id=%d", initPh, charId);
+    mysql_tquery(gDbHandle, phInitQ);
+    mysql_format(gDbHandle, phInitQ, sizeof(phInitQ),
+        "INSERT IGNORE INTO character_wardrobe (char_id, skin_id, label) VALUES (%d, %d, 'Pakaian Awal')",
+        charId, gPendingCharSkin[playerid]);
+    mysql_tquery(gDbHandle, phInitQ);
+
     // Berikan starter items langsung di DB untuk karakter baru (2x Air Mineral, 1x Nasi Goreng)
     new invQ[256];
     mysql_format(
@@ -586,6 +615,9 @@ CMD:gantikarakter(playerid, const params[])
     CefBridge_CloseInventory(playerid);
     CefBridge_CloseJob(playerid);
     CefBridge_CloseFaction(playerid);
+    CefBridge_ClosePhone(playerid);
+    CefBridge_CloseWardrobe(playerid);
+    CefBridge_CloseRadial(playerid);
     CefBridge_CloseCredits(playerid);
     CefBridge_CloseHud(playerid);
     Inv_ResetPlayer(playerid);

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wardrobe &amp; Fashion — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./wardrobe.css" />
+</head>
+<body>
+  <main class="wd-backdrop">
+    <section class="wd-shell">
+      <div class="wd-panel glass-card glass-card--strong">
+        <header class="wd-header">
+          <div class="wd-brand">
+            <div class="wd-logo-wrap">
+              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            </div>
+            <div>
+              <h1 class="ki-heading ki-heading--gold">WARDROBE, SKIN 0.3.DL &amp; FASHION</h1>
+              <p id="wdSubtitle" class="wd-subtitle">Toko Baju, Lemari Pribadi, Aksesoris Badan (Toys) &amp; Visual Senjata</p>
+            </div>
+          </div>
+
+          <div class="wd-header-right">
+            <div class="wd-pill ki-well">Skin: <strong id="curSkinVal" class="val-gold">#299</strong></div>
+            <div class="wd-pill ki-well">Tunai: <strong id="cashVal" class="val-green">$0</strong></div>
+            <span id="nearShopBadge" class="status-badge is-warn">Mode Lemari</span>
+            <button id="toggleWeapBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Senjata Badan: Tampil</button>
+            <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tutup (ESC)</button>
+          </div>
+        </header>
+
+        <nav class="wd-tabs" role="tablist" aria-label="Menu Wardrobe">
+          <button type="button" class="wd-tab is-active" data-tab="skins" role="tab" aria-selected="true">Toko Baju &amp; Skin 0.3.DL ($150)</button>
+          <button type="button" class="wd-tab" data-tab="closet" role="tab" aria-selected="false">Lemari Baju Saya (Gratis)</button>
+          <button type="button" class="wd-tab" data-tab="toys" role="tab" aria-selected="false">Aksesoris Badan / Toys ($250)</button>
+        </nav>
+
+        <div id="feedbackBanner" class="wd-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- TAB 1: TOKO BAJU & 16 CUSTOM SKIN 0.3.DL -->
+        <section id="tab-skins" class="wd-view is-active">
+          <div class="toolbar-row">
+            <div id="skinCategoryPills" class="pill-group" role="group" aria-label="Kategori skin"></div>
+            <div class="custom-id-row">
+              <input id="customSkinInput" type="number" class="ki-input input-sm" min="1" max="20016" placeholder="ID Skin..." />
+              <button id="buyCustomSkinBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Beli ID ($150)</button>
+            </div>
+          </div>
+          <div id="skinCatalogGrid" class="cards-grid" role="list"></div>
+        </section>
+
+        <!-- TAB 2: LEMARI BAJU PRIBADI -->
+        <section id="tab-closet" class="wd-view">
+          <p class="section-hint">Skin yang pernah Anda beli tersimpan permanen di sini dan dapat diganti gratis kapan saja.</p>
+          <div id="ownedSkinsGrid" class="cards-grid" role="list"></div>
+        </section>
+
+        <!-- TAB 3: AKSESORIS BADAN / TOYS (4 SLOT + EDIT POSISI 3D) -->
+        <section id="tab-toys" class="wd-view">
+          <div class="toys-layout">
+            <div class="toys-col">
+              <div class="kicker">4 SLOT AKSESORIS AKTIF (KLIK EDIT UNTUK GESER POSISI 3D)</div>
+              <div id="toySlotsList" class="slots-list" role="list"></div>
+            </div>
+            <div class="toys-col">
+              <div class="kicker-row">
+                <span class="kicker">KATALOG AKSESORIS ($250)</span>
+                <div id="targetSlotPills" class="pill-group" role="group" aria-label="Pilih slot target"></div>
+              </div>
+              <div id="toyCatalogGrid" class="toy-cat-grid" role="list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./wardrobe.js"></script>
+</body>
+</html>

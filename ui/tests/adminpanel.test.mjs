@@ -479,6 +479,8 @@ test("anti-overflow buffer mysql_format — setiap buffer query di auth/char/adm
     "server/src/factions/faction_core.inc",
     "server/src/factions/faction_services.inc",
     "server/src/factions/faction_crime.inc",
+    "server/src/lifestyle/lifestyle_wardrobe.inc",
+    "server/src/lifestyle/lifestyle_phone.inc",
   ];
   for (const rel of files) {
     const txt = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");

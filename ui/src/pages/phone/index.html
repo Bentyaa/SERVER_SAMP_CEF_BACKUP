@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smartphone — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./phone.css" />
+</head>
+<body>
+  <main class="phone-backdrop">
+    <section class="phone-shell">
+      <div class="phone-device glass-card glass-card--strong">
+        <!-- Status Bar -->
+        <header class="phone-status">
+          <div class="phone-status-left">
+            <span id="phoneClock" class="status-clock">22:00</span>
+            <span id="phoneNumberBadge" class="status-num">555-0000</span>
+          </div>
+          <div class="phone-status-right">
+            <span class="status-signal">5G · KOTA IMPIAN</span>
+            <button id="closeBtn" type="button" class="mini-close">ESC</button>
+          </div>
+        </header>
+
+        <!-- Active Call Banner -->
+        <div id="callBanner" class="call-banner hidden">
+          <div class="call-info">
+            <strong id="callStatusLabel">Panggilan Aktif</strong>
+            <span id="callPeerLabel">-</span>
+          </div>
+          <div class="call-actions">
+            <button id="answerCallBtn" type="button" class="mini-btn is-ok hidden">Angkat</button>
+            <button id="hangupCallBtn" type="button" class="mini-btn is-danger">Tutup</button>
+          </div>
+        </div>
+
+        <div id="feedbackBar" class="phone-feedback hidden" role="status" aria-live="polite"></div>
+
+        <!-- Screen Views -->
+        <div class="phone-screen">
+          <!-- APP 1: HOME & M-BANKING / PROFIL -->
+          <section id="app-home" class="app-view is-active">
+            <div class="ki-well hero-card">
+              <div class="hero-top">
+                <img src="../../assets/brand/logo-128.png" alt="Kota Impian" class="hero-logo" />
+                <div>
+                  <div id="homeCharName" class="hero-name">Warga Kota Impian</div>
+                  <div id="homeSubMeta" class="hero-sub">Nomor HP: 555-0000 · Faksi: Warga</div>
+                </div>
+              </div>
+              <div class="bank-strip">
+                <div><span class="lbl">TUNAI</span><strong id="homeCash" class="val-green">$0</strong></div>
+                <div><span class="lbl">BANK</span><strong id="homeBank" class="val-gold">$0</strong></div>
+                <div><span class="lbl">REKENING</span><strong id="homeBankAcc">-</strong></div>
+              </div>
+              <div id="homeDocsRow" class="docs-row"></div>
+            </div>
+
+            <div class="app-grid">
+              <button type="button" class="app-tile" data-open-app="sms"><span class="tile-badge">SMS</span><span class="tile-label">Pesan</span></button>
+              <button type="button" class="app-tile" data-open-app="contacts"><span class="tile-badge">KTK</span><span class="tile-label">Kontak</span></button>
+              <button type="button" class="app-tile" data-open-app="services"><span class="tile-badge is-warn">911</span><span class="tile-label">Layanan &amp; Telp</span></button>
+              <button type="button" class="app-tile" data-open-app="feed"><span class="tile-badge is-info">TWT</span><span class="tile-label">Kicau &amp; Iklan</span></button>
+              <button type="button" class="app-tile" data-open-app="gps"><span class="tile-badge is-ok">GPS</span><span class="tile-label">Peta Kota</span></button>
+              <button id="homeRefreshBtn" type="button" class="app-tile"><span class="tile-badge">SYNC</span><span class="tile-label">Segarkan</span></button>
+            </div>
+          </section>
+
+          <!-- APP 2: PESAN / SMS -->
+          <section id="app-sms" class="app-view">
+            <div class="app-head">
+              <strong id="smsHeadTitle">Pesan &amp; Kotak Masuk</strong>
+              <button id="smsInboxBtn" type="button" class="mini-btn">Semua</button>
+            </div>
+            <div id="smsList" class="phone-list" role="list"></div>
+            <div class="composer">
+              <input id="smsTargetInput" type="text" class="ki-input" maxlength="16" placeholder="Nomor tujuan (mis. 555-1001)..." />
+              <div class="inline-row">
+                <input id="smsBodyInput" type="text" class="ki-input" maxlength="160" placeholder="Tulis pesan SMS..." />
+                <button id="smsSendBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Kirim</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- APP 3: KONTAK -->
+          <section id="app-contacts" class="app-view">
+            <div class="app-head">
+              <strong>Daftar Kontak</strong>
+              <span id="contactsCount" class="mini-meta">0 kontak</span>
+            </div>
+            <div class="composer">
+              <div class="inline-row">
+                <input id="contactNameInput" type="text" class="ki-input" maxlength="32" placeholder="Nama kontak..." />
+                <input id="contactNumInput" type="text" class="ki-input input-num" maxlength="16" placeholder="555-XXXX" />
+              </div>
+              <button id="contactAddBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Simpan Kontak Baru</button>
+            </div>
+            <div id="contactsList" class="phone-list" role="list"></div>
+          </section>
+
+          <!-- APP 4: TELEPON & LAYANAN 911 / GOJEK / TAKSI -->
+          <section id="app-services" class="app-view">
+            <div class="app-head"><strong>Telepon &amp; Layanan Kota</strong></div>
+            <div class="ki-well svc-card">
+              <div class="svc-kicker">TELEPON ANTAR-WARGA</div>
+              <div class="inline-row">
+                <input id="dialNumInput" type="text" class="ki-input" maxlength="16" placeholder="Nomor HP (mis. 555-1001)..." />
+                <button id="dialBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Telepon</button>
+              </div>
+              <p class="svc-hint">Saat tersambung gunakan <strong>/p [pesan]</strong> untuk bicara dan <strong>/tutup</strong> untuk akhiri.</p>
+            </div>
+
+            <div class="ki-well svc-card">
+              <div class="svc-kicker">PANGGILAN CEPAT FAKSI RESMI</div>
+              <input id="svcNoteInput" type="text" class="ki-input" maxlength="90" placeholder="Tulis lokasi / keperluan darurat atau jemputan..." />
+              <div class="svc-btns">
+                <button type="button" class="ki-btn ki-btn--danger ki-btn--sm" data-service="911">Darurat 911 (SAPD / EMS)</button>
+                <button type="button" class="ki-btn ki-btn--primary ki-btn--sm" data-service="gojek">Pesan Gojek Kota</button>
+                <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-service="taksi">Pesan Taksi Trans</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- APP 5: KICAU KOTA (TWIT) & IKLAN BARIS -->
+          <section id="app-feed" class="app-view">
+            <div class="app-head">
+              <strong>Kicau &amp; Iklan Kota</strong>
+              <div class="pill-pair">
+                <button id="feedTabTwit" type="button" class="mini-btn is-active">Kicau (Gratis)</button>
+                <button id="feedTabAd" type="button" class="mini-btn">Iklan ($100)</button>
+              </div>
+            </div>
+            <div class="composer">
+              <div class="inline-row">
+                <input id="feedContentInput" type="text" class="ki-input" maxlength="140" placeholder="Tulis kicauan atau iklan (min 5 kar)..." />
+                <button id="feedPublishBtn" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Kirim</button>
+              </div>
+            </div>
+            <div id="feedList" class="phone-list" role="list"></div>
+          </section>
+
+          <!-- APP 6: GPS KOTA IMPIAN -->
+          <section id="app-gps" class="app-view">
+            <div class="app-head"><strong>GPS Lokasi Utama Kota</strong></div>
+            <div id="gpsList" class="gps-grid"></div>
+          </section>
+        </div>
+
+        <!-- Bottom Dock -->
+        <nav class="phone-dock" role="tablist" aria-label="Navigasi Smartphone">
+          <button type="button" class="dock-btn is-active" data-app="home">Home</button>
+          <button type="button" class="dock-btn" data-app="sms">Pesan</button>
+          <button type="button" class="dock-btn" data-app="contacts">Kontak</button>
+          <button type="button" class="dock-btn" data-app="services">Layanan</button>
+          <button type="button" class="dock-btn" data-app="feed">Kicau</button>
+          <button type="button" class="dock-btn" data-app="gps">GPS</button>
+        </nav>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./phone.js"></script>
+</body>
+</html>
