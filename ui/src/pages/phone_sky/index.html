@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Series Smartphone — SA-MP CEF NUI</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/smartphone.css" />
+  <link rel="stylesheet" href="css/applications.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+  <main class="phone-stage" aria-label="Sky Series Smartphone NUI">
+    <section class="phone-app" id="phone-app" data-theme="dark">
+      <div class="phone-frame" id="phone-frame" data-frame="black">
+        <!-- Hardware Bezel Side Buttons -->
+        <button class="hw-btn hw-btn--mute" id="hw-mute" title="Silent / Ring Switch" aria-label="Mute Switch"></button>
+        <button class="hw-btn hw-btn--vol-up" id="hw-vol-up" title="Volume Up" aria-label="Volume Up"></button>
+        <button class="hw-btn hw-btn--vol-down" id="hw-vol-down" title="Volume Down" aria-label="Volume Down"></button>
+        <button class="hw-btn hw-btn--power" id="hw-power" title="Lock / Power" aria-label="Power Button"></button>
+
+        <!-- Inner Smartphone Screen (390x844 Sky Phone proportions) -->
+        <div class="phone-screen" id="phone-screen">
+          <!-- Wallpaper Layer -->
+          <div class="phone-wallpaper wp-midnight" id="phone-wallpaper"></div>
+
+          <!-- Status Bar -->
+          <header class="status-bar" id="status-bar">
+            <div class="status-bar__left" id="status-bar-left" title="Time / Active Call">
+              <span class="status-bar__time" id="sb-time">21:42</span>
+            </div>
+            <div class="status-bar__right" id="status-bar-right" title="Open Control Center">
+              <div class="status-bar__indicators">
+                <span id="sb-signal"></span>
+                <span id="sb-wifi"></span>
+                <span class="battery-pill">
+                  <span id="sb-bat-pct" class="tabular">86%</span>
+                  <span class="battery-icon"><span class="battery-icon__fill" id="sb-bat-fill" style="width:86%;"></span></span>
+                </span>
+              </div>
+            </div>
+          </header>
+
+          <!-- Dynamic Island -->
+          <div class="dynamic-island" id="dynamic-island" role="button" aria-label="Dynamic Island"></div>
+
+          <!-- Volume HUD -->
+          <div class="volume-hud" id="volume-hud" aria-hidden="true">
+            <div class="volume-hud__track">
+              <div class="volume-hud__fill" id="volume-hud-fill" style="height:72%;"></div>
+            </div>
+            <span id="volume-hud-icon"></span>
+          </div>
+
+          <!-- Top Push Notification Banner Host -->
+          <div class="notif-banner-host" id="notif-banner-host"></div>
+
+          <!-- Home Screen (Springboard) -->
+          <section class="springboard" id="springboard" aria-label="Home Screen"></section>
+
+          <!-- Active Application Viewport -->
+          <section class="app-host is-empty" id="app-host" aria-label="Active Application"></section>
+
+          <!-- Fullscreen Call Overlay -->
+          <section class="call-overlay hidden" id="call-overlay" aria-label="Active Call"></section>
+
+          <!-- Lock Screen & Passcode -->
+          <section class="lock-screen" id="lock-screen" aria-label="Lock Screen"></section>
+
+          <!-- Control Center -->
+          <section class="control-center" id="control-center" aria-label="Control Center"></section>
+
+          <!-- Home Indicator Bar -->
+          <div class="home-indicator-zone" id="home-indicator-zone" title="Home / Unlock">
+            <div class="home-indicator-bar" id="home-indicator-bar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Core Data & Services (Classic scripts for 100% file:// + cef:// compatibility) -->
+  <script src="js/services/mockDataFallback.js"></script>
+  <script src="js/services/icons.js"></script>
+  <script src="js/services/audio.js"></script>
+
+  <!-- Decoupled SA-MP CEF & Mock Adapters -->
+  <script src="js/adapters/sampCefAdapter.js"></script>
+  <script src="js/adapters/mockAdapter.js"></script>
+  <script src="js/adapters/bridge.js"></script>
+
+  <!-- State, Router & OS Shell Services -->
+  <script src="js/state.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/services/notifications.js"></script>
+  <script src="js/services/dynamicIsland.js"></script>
+  <script src="js/services/controlCenter.js"></script>
+  <script src="js/services/lockScreen.js"></script>
+
+  <!-- Smartphone Applications -->
+  <script src="js/applications/home.js"></script>
+  <script src="js/applications/phone.js"></script>
+  <script src="js/applications/messages.js"></script>
+  <script src="js/applications/banking.js"></script>
+  <script src="js/applications/maps.js"></script>
+  <script src="js/applications/settings.js"></script>
+  <script src="js/applications/notifications.js"></script>
+  <script src="js/applications/gallery.js"></script>
+  <script src="js/applications/camera.js"></script>
+  <script src="js/applications/weather.js"></script>
+  <script src="js/applications/clock.js"></script>
+  <script src="js/applications/calculator.js"></script>
+  <script src="js/applications/notes.js"></script>
+  <script src="js/applications/music.js"></script>
+  <script src="js/applications/radio.js"></script>
+  <script src="js/applications/appstore.js"></script>
+
+  <!-- Bootstrapper -->
+  <script src="js/app.js"></script>
+</body>
+</html>

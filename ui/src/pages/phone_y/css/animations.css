@@ -1,0 +1,74 @@
+/* ==========================================================================
+   SD-Phone SA-MP CEF — GPU-Composited Animations (CEF Performance Optimized)
+   ========================================================================== */
+
+@keyframes phone-in-bottom {
+    from { opacity: 0; transform: translateY(115%); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes phone-out-bottom {
+    from { opacity: 1; transform: translateY(0); }
+    to   { opacity: 0; transform: translateY(115%); }
+}
+@keyframes ios-app-open {
+    from { opacity: 0; transform: scale(0.92); }
+    to   { opacity: 1; transform: scale(1); }
+}
+@keyframes ios-push {
+    from { opacity: 0; transform: translateX(28px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes ios-sheet-up {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+@keyframes ios-alert-in {
+    from { opacity: 0; transform: scale(1.08); }
+    to   { opacity: 1; transform: scale(1); }
+}
+@keyframes notif-in {
+    from { opacity: 0; transform: translateY(-24px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(0.86); }
+}
+@keyframes pin-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-10px); }
+    40%, 80% { transform: translateX(10px); }
+}
+@keyframes screenshot-flash {
+    0%   { opacity: 0; }
+    15%  { opacity: 0.92; }
+    100% { opacity: 0; }
+}
+
+.phone-entering {
+    animation: phone-in-bottom 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.phone-leaving {
+    animation: phone-out-bottom 0.3s cubic-bezier(0.4, 0, 0.7, 1) forwards;
+}
+.anim-app-open {
+    animation: ios-app-open 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-push {
+    animation: ios-push 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Reduced Motion mode for lower-end SA-MP CEF clients */
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+}

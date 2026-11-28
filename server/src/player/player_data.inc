@@ -47,6 +47,8 @@ enum E_PLAYER_DATA
     bool:pWardrobeOpen,
     bool:pRadialOpen,
     pPhoneNumber[16],
+    pPhoneUiStyle,
+    pHudStyle[16],
     bool:pHideWeapons,
     pJobId,
     pJobExp,
@@ -103,7 +105,11 @@ enum E_PLAYER_DATA
     bool:pLastHudSeatbelt,
     bool:pLastHudEngineOn,
     bool:pLastHudLightsOn,
-    bool:pLastHudLocked
+    bool:pLastHudLocked,
+    pLastHelpKey[16],
+    pLastHelpText[96],
+    bool:pHelpTextVisible,
+    bool:pProgressActive
 };
 
 new gPlayer[MAX_PLAYERS][E_PLAYER_DATA];
@@ -189,6 +195,8 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pHasBpjs] = false;
     gPlayer[playerid][pWantedLevel] = 0;
     gPlayer[playerid][pPhoneNumber][0] = '\0';
+    gPlayer[playerid][pPhoneUiStyle] = 0;
+    format(gPlayer[playerid][pHudStyle], 16, "classic");
     gPlayer[playerid][pHideWeapons] = false;
     gPlayer[playerid][pPlaytimeSec] = 0;
     gPlayer[playerid][pLastOocTick] = 0;
@@ -214,6 +222,10 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pLastHudEngineOn] = false;
     gPlayer[playerid][pLastHudLightsOn] = false;
     gPlayer[playerid][pLastHudLocked] = false;
+    gPlayer[playerid][pLastHelpKey][0] = '\0';
+    gPlayer[playerid][pLastHelpText][0] = '\0';
+    gPlayer[playerid][pHelpTextVisible] = false;
+    gPlayer[playerid][pProgressActive] = false;
     Econ_ResetPlayer(playerid);
     Admin_OnCharacterReset(playerid);
 }

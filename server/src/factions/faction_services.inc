@@ -584,6 +584,12 @@ stock bool:FactionSvc_EmsRevive(playerid, targetid)
         return false;
     }
 
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "MEDIC", "CPR", 4.1, false, false, false, false, 2800, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Melakukan Resusitasi Medis...", 2800, false);
+
     Needs_SetKnockdown(targetid, false, false);
     gPlayer[targetid][pHealth] = 65.0;
     SetPlayerHealth(targetid, 65.0);
@@ -620,6 +626,12 @@ stock bool:FactionSvc_EmsHeal(playerid, targetid)
         FactionSvc_Feedback(playerid, false, "EMS", "Dekati pasien (<= 5,0m).");
         return false;
     }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 2200, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Merawat Kesehatan Pasien...", 2200, false);
+
     gPlayer[targetid][pHealth] = 100.0;
     SetPlayerHealth(targetid, 100.0);
     Needs_Adjust(targetid, 0, 0, -25);
@@ -748,6 +760,12 @@ stock bool:FactionSvc_MechRepair(playerid)
         Inv_JobConsumeItem(playerid, slot, FACTION_ITEM_KOMPONEN, 1, "Servis Bengkel Mekanik", "", 0);
     }
 
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 3000, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Memperbaiki Mesin & Bodi...", 3000, false);
+
     RepairVehicle(vid);
     SetVehicleHealth(vid, 1000.0);
     if (gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrType] == VEH_TYPE_OWNED)
@@ -788,6 +806,12 @@ stock bool:FactionSvc_MechRepaint(playerid, c1, c2)
         FactionSvc_Feedback(playerid, false, "Bengkel", "Tidak ada kendaraan dalam jarak 6 meter.");
         return false;
     }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "SPRAYCAN", "spraycan_full", 4.1, false, false, false, false, 2500, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Mengecat Ulang Kendaraan...", 2500, false);
+
     ChangeVehicleColours(vid, c1, c2);
     if (gVehRuntime[vid][vrActive])
     {

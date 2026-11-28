@@ -98,11 +98,11 @@ public OnClothShopsLoaded()
         new lbl[160];
         if (gClothShops[idx][csType] == 2)
         {
-            format(lbl, sizeof(lbl), "{F5C842}[TOKO AKSESORIS & FASHION]\n{FFFFFF}%s\n{38BDF8}Tekan ALT atau /fashion", gClothShops[idx][csLabel]);
+            format(lbl, sizeof(lbl), "{F5C842}[TOKO AKSESORIS & FASHION]\n{FFFFFF}%s", gClothShops[idx][csLabel]);
         }
         else
         {
-            format(lbl, sizeof(lbl), "{F5C842}[TOKO BAJU & WARDROBE 0.3.DL]\n{FFFFFF}%s\n{38BDF8}Tekan ALT atau /baju", gClothShops[idx][csLabel]);
+            format(lbl, sizeof(lbl), "{F5C842}[TOKO BAJU & WARDROBE 0.3.DL]\n{FFFFFF}%s", gClothShops[idx][csLabel]);
         }
         gClothShops[idx][csLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gClothShops[idx][csX], gClothShops[idx][csY], gClothShops[idx][csZ] + 0.5, 14.0,

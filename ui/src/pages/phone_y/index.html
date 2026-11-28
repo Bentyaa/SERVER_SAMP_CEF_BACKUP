@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SD-Phone Series · SA-MP CEF Smartphone</title>
+    <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/smartphone.css" />
+    <link rel="stylesheet" href="css/applications.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+    <!-- Browser Dev Helper Bar (Automatically hidden inside SA-MP CEF) -->
+    <aside id="dev-toolbar" class="dev-toolbar" aria-label="Browser Development Simulator">
+        <div class="dev-toolbar-title">
+            <span>SD-Phone · SA-MP CEF</span>
+            <span id="dev-mode-badge" class="dev-badge">Mock Mode</span>
+        </div>
+        <div style="opacity:0.75;line-height:1.35;">
+            Previewing in browser using mock adapter. Press <b>ESC</b> or Power button to toggle.
+        </div>
+        <div class="dev-btn-row">
+            <button type="button" class="dev-btn" id="dev-btn-toggle">Show / Hide</button>
+            <button type="button" class="dev-btn" id="dev-btn-lock">Lock</button>
+            <button type="button" class="dev-btn" id="dev-btn-notif">Push Notif</button>
+            <button type="button" class="dev-btn" id="dev-btn-call">Incoming Call</button>
+            <button type="button" class="dev-btn" id="dev-btn-reset">Reset Data</button>
+        </div>
+    </aside>
+
+    <!-- Main Smartphone Viewport Stage -->
+    <main id="viewport-stage" class="viewport-stage align-bottom-right">
+        <div id="phone-scaler" class="phone-scaler">
+            <div id="phone-chassis" class="phone-chassis" data-frame="titanium">
+                <!-- Hardware Antenna Details -->
+                <span class="antenna-band left-top" aria-hidden="true"></span>
+                <span class="antenna-band right-top" aria-hidden="true"></span>
+                <span class="antenna-band left-bot" aria-hidden="true"></span>
+                <span class="antenna-band right-bot" aria-hidden="true"></span>
+
+                <!-- Protruding Hardware Buttons -->
+                <button type="button" class="hw-btn action" id="hw-btn-action" title="Screenshot"></button>
+                <button type="button" class="hw-btn vol-up" id="hw-btn-volup" title="Volume Up"></button>
+                <button type="button" class="hw-btn vol-down" id="hw-btn-voldown" title="Volume Down"></button>
+                <button type="button" class="hw-btn power" id="hw-btn-power" title="Lock / Close Phone"></button>
+
+                <!-- Inner Bezel & 440x956 Logical Screen -->
+                <div class="phone-bezel-inner">
+                    <section id="phone-screen" class="phone-screen dark" data-dark-theme="default" aria-label="Smartphone Screen">
+                        <!-- Wallpaper Layer -->
+                        <div id="phone-wallpaper" class="phone-wallpaper"></div>
+
+                        <!-- Status Bar -->
+                        <header id="status-bar" class="status-bar">
+                            <button type="button" id="sb-left" class="sb-left" title="Open Notification Center">
+                                <span id="sb-time" class="tabular-nums">14:30</span>
+                            </button>
+                            <button type="button" id="sb-right" class="sb-right" title="Open Control Center">
+                                <span id="sb-signal"></span>
+                                <span id="sb-network" style="font-size:12px;font-weight:700;">5G</span>
+                                <span id="sb-wifi"></span>
+                                <span class="sb-battery" title="Battery 86%">
+                                    <span class="sb-battery-shell"><span class="sb-battery-fill"></span></span>
+                                    <span class="sb-battery-cap"></span>
+                                </span>
+                            </button>
+                        </header>
+
+                        <!-- Dynamic Island -->
+                        <div id="dynamic-island" class="dynamic-island state-idle" role="button" tabindex="0" aria-label="Dynamic Island">
+                            <span class="di-camera-lens"></span>
+                        </div>
+
+                        <!-- Home Screen -->
+                        <div id="home-screen" class="home-screen"></div>
+
+                        <!-- Active Application Host -->
+                        <div id="app-host" class="hidden"></div>
+
+                        <!-- Lock Screen -->
+                        <div id="lock-screen" class="lock-screen"></div>
+
+                        <!-- Active Call Full Overlay -->
+                        <div id="call-overlay" class="call-overlay hidden"></div>
+
+                        <!-- System Drawers (Control Center / Notification Center / App Switcher) -->
+                        <div id="system-drawer-host" class="hidden"></div>
+
+                        <!-- Live Notification Toast Banner -->
+                        <div id="notif-toast-host"></div>
+
+                        <!-- Modal / Bottom Sheet / Alert Dialog Host -->
+                        <div id="modal-host"></div>
+
+                        <!-- Home Indicator -->
+                        <div id="home-indicator" class="home-indicator-zone" role="button" tabindex="0" aria-label="Go to Home Screen">
+                            <div class="home-indicator-bar"></div>
+                        </div>
+
+                        <!-- Brightness Dimmer & Shutter Flash -->
+                        <div id="screen-brightness-mask" class="screen-brightness-mask"></div>
+                        <div id="screen-flash-mask" class="screen-flash-mask"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Core Adapters, Services & Store (Strict Vanilla JS, Zero Frameworks) -->
+    <script src="js/adapters/cef-adapter.js"></script>
+    <script src="js/adapters/mock-adapter.js"></script>
+    <script src="js/services/bridge.js"></script>
+    <script src="js/services/icons.js"></script>
+    <script src="js/services/sound.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/router.js"></script>
+
+    <!-- Applications -->
+    <script src="js/applications/phone.js"></script>
+    <script src="js/applications/messages.js"></script>
+    <script src="js/applications/banking.js"></script>
+    <script src="js/applications/maps.js"></script>
+    <script src="js/applications/settings.js"></script>
+    <script src="js/applications/photos.js"></script>
+    <script src="js/applications/camera.js"></script>
+    <script src="js/applications/notes.js"></script>
+    <script src="js/applications/utilities.js"></script>
+
+    <!-- Main OS Shell Controller -->
+    <script src="js/app.js"></script>
+</body>
+</html>

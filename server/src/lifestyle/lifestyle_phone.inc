@@ -13,6 +13,8 @@ forward OnPhonePostsLoaded(playerid, seq, const postType[]);
 forward OnPhoneAdPaid(charId, playerid, ok, extraArg);
 forward OnCefPhoneUiReady(playerid, browserid);
 forward OnCefPhoneClose(playerid, browserid);
+forward OnCefPhoneSwitchUi(playerid, browserid, uiStyle);
+forward OnPhoneSwitchReopen(playerid, seq);
 forward OnCefPhoneAddContact(playerid, browserid, const cName[], const cNumber[]);
 forward OnCefPhoneReqMessages(playerid, browserid, const peerNum[]);
 forward OnCefPhoneSendSms(playerid, browserid, const targetNum[], const body[]);
@@ -105,10 +107,10 @@ public OnPhoneContactsLoaded(playerid, seq)
 
     static payload[2400];
     format(payload, sizeof(payload),
-        "{\"name\":\"%s\",\"phone\":\"%s\",\"cash\":%d,\"bank\":%d,\"bankAcc\":\"%s\"," \
+        "{\"name\":\"%s\",\"phone\":\"%s\",\"uiStyle\":%d,\"cash\":%d,\"bank\":%d,\"bankAcc\":\"%s\"," \
         "\"ktp\":%s,\"sim\":%s,\"bpjs\":%s,\"hunt\":%s,\"factionTag\":\"%s\",\"jobId\":%d," \
         "\"callState\":%d,\"callPeerNum\":\"%s\",\"callPeerName\":\"%s\",\"adPrice\":%d,\"contacts\":%s}",
-        escName, escPhone, gPlayer[playerid][pCash], gPlayer[playerid][pBank], escAcc,
+        escName, escPhone, gPlayer[playerid][pPhoneUiStyle], gPlayer[playerid][pCash], gPlayer[playerid][pBank], escAcc,
         gPlayer[playerid][pHasKtp] ? "true" : "false",
         gPlayer[playerid][pHasSim] ? "true" : "false",
         gPlayer[playerid][pHasBpjs] ? "true" : "false",
@@ -331,6 +333,55 @@ public OnCefPhoneClose(playerid, browserid)
 {
     if (browserid != BROWSER_ID_PHONE) return 1;
     CefBridge_ClosePhone(playerid);
+    return 1;
+}
+
+public OnCefPhoneSwitchUi(playerid, browserid, uiStyle)
+{
+    if (browserid != BROWSER_ID_PHONE || !gPlayer[playerid][pLoggedIn]) return 1;
+    new cleanStyle = uiStyle;
+    if (cleanStyle < 0 || cleanStyle > 2) cleanStyle = 0;
+
+    if (gPlayer[playerid][pPhoneUiStyle] == cleanStyle)
+    {
+        Phone_SendFeedback(playerid, true, "Model UI Smartphone tersebut sudah aktif.");
+        return 1;
+    }
+
+    gPlayer[playerid][pPhoneUiStyle] = cleanStyle;
+    if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
+    {
+        new q[160];
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE characters SET phone_ui_style=%d WHERE id=%d",
+            cleanStyle, gPlayer[playerid][pCharId]);
+        mysql_tquery(gDbHandle, q);
+    }
+
+    new styleName[32];
+    switch (cleanStyle)
+    {
+        case 1: format(styleName, sizeof(styleName), "Sky Series");
+        case 2: format(styleName, sizeof(styleName), "Y-Series Titanium");
+        default: format(styleName, sizeof(styleName), "iPhone 14 Pro Max (Default)");
+    }
+    new msg[112];
+    format(msg, sizeof(msg), "Tampilan HP diubah ke %s.", styleName);
+    Hud_Notify(playerid, "success", "Model UI Smartphone", msg, 3800);
+
+    CefBridge_ClosePhone(playerid);
+    SetTimerEx("OnPhoneSwitchReopen", 140, false, "ii", playerid, gLifePlayer[playerid][lpSessionSeq]);
+    return 1;
+}
+
+public OnPhoneSwitchReopen(playerid, seq)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
+        || !gPlayer[playerid][pLoggedIn] || gLifePlayer[playerid][lpSessionSeq] != seq)
+    {
+        return 1;
+    }
+    Phone_OpenUi(playerid);
     return 1;
 }
 

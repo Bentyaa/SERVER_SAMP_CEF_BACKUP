@@ -132,30 +132,30 @@ stock FactionCore_LoadFromDb()
 {
     // Label statis Toko Komponen, Penjara Federal, Pengolahan Kanabis, Mixer Uranium & Pasar Gelap
     gCompStoreLbl = CreateDynamic3DTextLabel(
-        "{F5C842}[TOKO KOMPONEN BENGKEL]\n{FFFFFF}Harga: $50 / pcs\n{38BDF8}Tekan ALT atau /belikomponen [jumlah]",
+        "{F5C842}[TOKO KOMPONEN BENGKEL]\n{FFFFFF}Harga: $50 / pcs",
         0xFFFFFFFF, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z + 0.6, 14.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gCompStorePickup = CreateDynamicPickup(1239, 23, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z, 0, 0);
 
     gFederalJailLbl = CreateDynamic3DTextLabel(
-        "{38BDF8}[PENJARA FEDERAL KOTA IMPIAN]\n{FFFFFF}Area Tugas SAPD (/penjara & /bebaskan)",
+        "{38BDF8}[PENJARA FEDERAL KOTA IMPIAN]\n{FFFFFF}Area Tugas SAPD",
         0xFFFFFFFF, FACTION_FEDERAL_RELEASE_X, FACTION_FEDERAL_RELEASE_Y, FACTION_FEDERAL_RELEASE_Z + 0.6, 15.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
 
     gKanabisOlahLbl = CreateDynamic3DTextLabel(
-        "{EF4444}[PENGOLAHAN KANABIS]\n{FFFFFF}2x Daun Kanabis -> 2x Paket Kanabis\n{F5C842}Tekan ALT atau /olahkanabis",
+        "{EF4444}[PENGOLAHAN KANABIS]\n{FFFFFF}2x Daun Kanabis -> 2x Paket Kanabis",
         0xFFFFFFFF, CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z + 0.6, 12.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gUraniumMixLbl = CreateDynamic3DTextLabel(
-        "{EF4444}[MIXER URANIUM]\n{FFFFFF}2x Bijih Uranium -> 2x Kapsul Uranium\n{F5C842}Tekan ALT atau /olahuranium",
+        "{EF4444}[MIXER URANIUM]\n{FFFFFF}2x Bijih Uranium -> 2x Kapsul Uranium",
         0xFFFFFFFF, CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z + 0.6, 12.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gBlackMarketLbl = CreateDynamic3DTextLabel(
-        "{EF4444}[PENGEPUL PASAR GELAP]\n{FFFFFF}Jual Paket Kanabis ($420) & Kapsul Uranium ($550)\n{F5C842}Tekan ALT atau /jualgelap",
+        "{EF4444}[PENGEPUL PASAR GELAP]\n{FFFFFF}Jual Paket Kanabis ($420) & Kapsul Uranium ($550)",
         0xFFFFFFFF, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z + 0.6, 12.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -212,7 +212,7 @@ public OnFactionsLoaded()
         cache_get_value_name_int(r, "veh_color2", gFactions[fid][fdVehColor2]);
 
         new lbl[160];
-        format(lbl, sizeof(lbl), "{F5C842}[PANEL DUTY · %s]\n{FFFFFF}%s\n{38BDF8}Tekan ALT: Panel Duty · /duty: Toggle Cepat",
+        format(lbl, sizeof(lbl), "{F5C842}[PANEL DUTY · %s]\n{FFFFFF}%s",
             gFactions[fid][fdTag], gFactions[fid][fdName]);
         gFactions[fid][fdDutyLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ] + 0.5, 14.0,
@@ -220,7 +220,7 @@ public OnFactionsLoaded()
         );
         gFactions[fid][fdDutyPickup] = CreateDynamicPickup(1275, 23, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ], 0, 0);
 
-        format(lbl, sizeof(lbl), "{F5C842}[BRANKAS · %s]\n{FFFFFF}Penyimpanan Terpadu Faksi\n{38BDF8}Tekan ALT atau /brankas",
+        format(lbl, sizeof(lbl), "{F5C842}[BRANKAS · %s]\n{FFFFFF}Penyimpanan Terpadu Faksi",
             gFactions[fid][fdTag]);
         gFactions[fid][fdBrankasLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ] + 0.5, 12.0,
@@ -228,7 +228,7 @@ public OnFactionsLoaded()
         );
         gFactions[fid][fdBrankasPickup] = CreateDynamicPickup(1274, 23, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ], 0, 0);
 
-        format(lbl, sizeof(lbl), "{38BDF8}[GARASI DINAS · %s]\n{FFFFFF}Kendaraan Operasional Faksi\n{F5C842}Tekan ALT atau /fveh",
+        format(lbl, sizeof(lbl), "{38BDF8}[GARASI DINAS · %s]\n{FFFFFF}Kendaraan Operasional Faksi",
             gFactions[fid][fdTag]);
         gFactions[fid][fdGarageLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ] + 0.5, 14.0,

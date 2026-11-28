@@ -45,6 +45,7 @@
 #include "jobs/job_system.inc"
 #include "factions/faction_system.inc"
 #include "lifestyle/lifestyle_system.inc"
+#include "hud/hud_helptext.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -76,6 +77,7 @@ public OnGameModeInit()
     }
 
     Inv_InitCatalogDefaults();
+    RpChat_Init();
     Admin_InitAll();
     AdminWorld_Init();
     gAdminServerStartTick = GetTickCount();
@@ -118,6 +120,7 @@ public OnGameModeExit()
     }
 
     Lifestyle_DestroyAll();
+    RpChat_DestroyAll();
     Faction_DestroyAll();
     Job_DestroyAll();
     Veh_DestroyAll();
@@ -181,6 +184,7 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseRadial(playerid);
     CefBridge_CloseHud(playerid);
     Lifestyle_OnPlayerDisconnect(playerid);
+    RpChat_OnPlayerDisconnect(playerid);
     Faction_OnPlayerDisconnect(playerid);
     Job_OnPlayerDisconnect(playerid);
     Veh_OnPlayerDisconnect(playerid);
@@ -314,6 +318,8 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         Job_OnPlayerDeath(playerid);
         Faction_OnPlayerDeath(playerid);
         Lifestyle_OnPlayerDeath(playerid);
+        Hud_StopProgress(playerid, true);
+        Hud_HideHelpText(playerid);
 
         SetSpawnInfo(
             playerid,
@@ -424,6 +430,7 @@ public OnHudTick()
             if (gPlayer[i][pHudOpen])
             {
                 Hud_SyncPlayer(i, false);
+                HudHelp_CheckPlayer(i);
             }
         }
     }

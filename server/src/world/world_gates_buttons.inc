@@ -201,7 +201,7 @@ public OnWorldGatesLoaded()
             gWorldGates[loaded][wgVw], gWorldGates[loaded][wgInterior], -1, 120.0, 120.0
         );
         new lbl[112];
-        format(lbl, sizeof(lbl), "{F59E0B}%s\n{38BDF8}/gate{CBD5E1} atau {38BDF8}[H]{CBD5E1} Buka/Tutup", gWorldGates[loaded][wgLabel]);
+        format(lbl, sizeof(lbl), "{F59E0B}%s", gWorldGates[loaded][wgLabel]);
         gWorldGates[loaded][wgLabelId] = CreateDynamic3DTextLabel(
             lbl, 0xF8FAFCFF,
             gWorldGates[loaded][wgCX], gWorldGates[loaded][wgCY], gWorldGates[loaded][wgCZ] + 1.2,
@@ -285,7 +285,7 @@ public OnWorldButtonsLoaded()
             );
         }
         gWorldButtons[loaded][wbLabelId] = CreateDynamic3DTextLabel(
-            "{38BDF8}[F / /tombol]{CBD5E1} Akses Pintu", 0xF8FAFCFF,
+            "{38BDF8}[KEYPAD PINTU]", 0xF8FAFCFF,
             gWorldButtons[loaded][wbBtnX], gWorldButtons[loaded][wbBtnY], gWorldButtons[loaded][wbBtnZ] + 0.35,
             4.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1,
             gWorldButtons[loaded][wbVw], gWorldButtons[loaded][wbInterior]

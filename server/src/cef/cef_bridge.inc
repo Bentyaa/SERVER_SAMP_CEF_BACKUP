@@ -27,9 +27,10 @@ stock CefBridge_Init()
     CEF_RegisterEvent("char:create", "OnCefCharCreate", Argument_String, Argument_Integer, Argument_String, Argument_String, Argument_Integer);
     CEF_RegisterEvent("char:logout", "OnCefCharLogout");
 
-    // Custom HUD (ASYRAFI HUD — ASYRAFI STUDIOS)
+    // Custom HUD (ASYRAFI HUD + GTA VI Style + GF-UI Overlays)
     CEF_RegisterEvent("hud:pageReady", "OnCefHudPageReady");
     CEF_RegisterEvent("hud:minimap", "OnCefHudMinimap", Argument_Bool);
+    CEF_RegisterEvent("hud:setStyle", "OnCefHudSetStyle", Argument_String);
     CEF_RegisterEvent("hud:saveSettings", "OnCefHudSaveSettings", Argument_String);
     CEF_RegisterEvent("hud:resetSettings", "OnCefHudResetSettings");
     CEF_RegisterEvent("hud:closeSettings", "OnCefHudCloseSettings");
@@ -125,9 +126,10 @@ stock CefBridge_Init()
     CEF_RegisterEvent("faction:action", "OnCefFactionAction", Argument_String, Argument_Integer, Argument_Integer, Argument_String);
     CEF_RegisterEvent("faction:req_logs", "OnCefFactionReqLogs");
 
-    // Fase M7: Smartphone CEF (BROWSER_ID_PHONE = 1013)
+    // Fase M7 + UI Upgrade: Smartphone CEF (BROWSER_ID_PHONE = 1013 — 3 Model Switchable)
     CEF_RegisterEvent("phone:ui_ready", "OnCefPhoneUiReady");
     CEF_RegisterEvent("phone:close", "OnCefPhoneClose");
+    CEF_RegisterEvent("phone:switch_ui", "OnCefPhoneSwitchUi", Argument_Integer);
     CEF_RegisterEvent("phone:add_contact", "OnCefPhoneAddContact", Argument_String, Argument_String);
     CEF_RegisterEvent("phone:req_messages", "OnCefPhoneReqMessages", Argument_String);
     CEF_RegisterEvent("phone:send_sms", "OnCefPhoneSendSms", Argument_String, Argument_String);
@@ -633,7 +635,14 @@ stock CefBridge_OpenPhone(playerid)
 {
     if (!gPlayer[playerid][pCefReady]) return 0;
     if (gPlayer[playerid][pPhoneOpen]) return 1;
-    CEF_CreateBrowser(playerid, BROWSER_ID_PHONE, CEF_URL_PHONE, true, true, 0.0, 0.0);
+    new url[96];
+    switch (gPlayer[playerid][pPhoneUiStyle])
+    {
+        case 1: format(url, sizeof(url), CEF_URL_PHONE_SKY);
+        case 2: format(url, sizeof(url), CEF_URL_PHONE_Y);
+        default: format(url, sizeof(url), CEF_URL_PHONE_DEFAULT);
+    }
+    CEF_CreateBrowser(playerid, BROWSER_ID_PHONE, url, true, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_PHONE, 66);
     gPlayer[playerid][pPhoneOpen] = true;
     CefBridge_SyncEscapeCapture(playerid);

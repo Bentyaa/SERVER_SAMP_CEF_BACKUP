@@ -160,7 +160,7 @@ stock JobWorld_SpawnStaticJobPoints()
 {
     // 1. Disnaker Kota Impian
     gDisnakerLabel = CreateDynamic3DTextLabel(
-        "{F5C842}[DISNAKER KOTA IMPIAN]\n{FFFFFF}Ambil Pekerjaan & Buat KTP\n{38BDF8}Tekan ALT atau /disnaker",
+        "{F5C842}[DISNAKER KOTA IMPIAN]\n{FFFFFF}Ambil Pekerjaan & Buat KTP",
         0xFFFFFFFF, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z + 0.5, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -175,20 +175,20 @@ stock JobWorld_SpawnStaticJobPoints()
             0.0, 0.0, 0.0, -1, 10, -1, 300.0, 300.0
         );
         gMinerStoneLbl[i] = CreateDynamic3DTextLabel(
-            "{F5C842}[BATU TAMBANG]\n{FFFFFF}Tekan ALT atau /tambang",
+            "{F5C842}[BATU TAMBANG]",
             0xFFFFFFFF, gMinerStoneCoords[i][0], gMinerStoneCoords[i][1], gMinerStoneCoords[i][2] + 0.6, 8.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, -1, 10
         );
     }
     gMinerWashLbl = CreateDynamic3DTextLabel(
-        "{38BDF8}[PENCUCIAN BATU TAMBANG]\n{FFFFFF}Cuci 2x Batu Kotor -> 2x Batu Bersih\n{F5C842}Tekan ALT atau /cuci",
+        "{38BDF8}[PENCUCIAN BATU TAMBANG]\n{FFFFFF}Cuci 2x Batu Kotor -> 2x Batu Bersih",
         0xFFFFFFFF, JOB_MINER_WASH_X, JOB_MINER_WASH_Y, JOB_MINER_WASH_Z + 0.8, 22.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     for (new i = 0; i < JOB_MINER_LEBUR_COUNT; i++)
     {
         gMinerLeburLbl[i] = CreateDynamic3DTextLabel(
-            "{F59E0B}[TUNGKU PELEBURAN]\n{FFFFFF}Lebur 2x Batu Bersih -> Besi / Emas\n{38BDF8}Tekan ALT atau /lebur",
+            "{F59E0B}[TUNGKU PELEBURAN]\n{FFFFFF}Lebur 2x Batu Bersih -> Besi / Emas",
             0xFFFFFFFF, gMinerLeburCoords[i][0], gMinerLeburCoords[i][1], gMinerLeburCoords[i][2] + 0.5, 10.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -201,7 +201,7 @@ stock JobWorld_SpawnStaticJobPoints()
     for (new i = 0; i < JOB_LUMBER_TREE_COUNT; i++)
     {
         gLumberTreeLbl[i] = CreateDynamic3DTextLabel(
-            "{22C55E}[POHON KAYU]\n{FFFFFF}Tekan ALT atau /tebang",
+            "{22C55E}[POHON KAYU]",
             0xFFFFFFFF, gLumberTreeCoords[i][0], gLumberTreeCoords[i][1], gLumberTreeCoords[i][2] + 1.3, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0
         );
@@ -209,7 +209,7 @@ stock JobWorld_SpawnStaticJobPoints()
     for (new i = 0; i < JOB_LUMBER_PROC_COUNT; i++)
     {
         gLumberProcLbl[i] = CreateDynamic3DTextLabel(
-            "{F5C842}[OLAH & KEMAS KAYU]\n{FFFFFF}2x Kayu Mentah -> 2x Kayu Kemas\n{38BDF8}Tekan ALT atau /kemaskayu",
+            "{F5C842}[OLAH & KEMAS KAYU]\n{FFFFFF}2x Kayu Mentah -> 2x Kayu Kemas",
             0xFFFFFFFF, gLumberProcCoords[i][0], gLumberProcCoords[i][1], gLumberProcCoords[i][2] + 0.5, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -219,9 +219,9 @@ stock JobWorld_SpawnStaticJobPoints()
     // 4. Supir Bus Terminal Desa + 15 Halte Kota Impian
     static const depotTitles[3][] =
     {
-        "{F5C842}[TERMINAL BUS · RUTE BANDARA]\n{FFFFFF}5 Halte · Upah $750\n{38BDF8}Tekan ALT atau /mulaibus 1",
-        "{F5C842}[TERMINAL BUS · RUTE KANTOR POLISI]\n{FFFFFF}6 Halte · Upah $900\n{38BDF8}Tekan ALT atau /mulaibus 2",
-        "{F5C842}[TERMINAL BUS · RUTE RUMAH SAKIT]\n{FFFFFF}4 Halte · Upah $650\n{38BDF8}Tekan ALT atau /mulaibus 3"
+        "{F5C842}[TERMINAL BUS · RUTE BANDARA]\n{FFFFFF}5 Halte · Upah $750",
+        "{F5C842}[TERMINAL BUS · RUTE KANTOR POLISI]\n{FFFFFF}6 Halte · Upah $900",
+        "{F5C842}[TERMINAL BUS · RUTE RUMAH SAKIT]\n{FFFFFF}4 Halte · Upah $650"
     };
     for (new i = 0; i < 3; i++)
     {
@@ -268,7 +268,7 @@ stock JobWorld_SpawnStaticJobPoints()
 
     // 5. Kurir Paket Sidejob (Bebas semua warga)
     gDeliveryDepotLbl = CreateDynamic3DTextLabel(
-        "{22C55E}[KURIR PAKET KOTA IMPIAN]\n{FFFFFF}Sidejob Bebas · 5 Rumah · Upah $1.000\n{F5C842}Tekan ALT atau /mulaikurir",
+        "{22C55E}[KURIR PAKET KOTA IMPIAN]\n{FFFFFF}Sidejob Bebas · 5 Rumah · Upah $1.000",
         0xFFFFFFFF, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z + 0.6, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -320,7 +320,7 @@ public OnPasarPointsLoaded()
         cache_get_value_name_int(r, "virtual_world", gPasarPoints[idx][ppVirtualWorld]);
 
         new lbl[144];
-        format(lbl, sizeof(lbl), "{F5C842}[PASAR #%d · %s]\n{FFFFFF}Jual Hasil Pekerjaan\n{38BDF8}Tekan ALT atau /pasar",
+        format(lbl, sizeof(lbl), "{F5C842}[PASAR #%d · %s]\n{FFFFFF}Jual Hasil Pekerjaan",
             gPasarPoints[idx][ppId], gPasarPoints[idx][ppName]);
         gPasarPoints[idx][ppLabel] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF,

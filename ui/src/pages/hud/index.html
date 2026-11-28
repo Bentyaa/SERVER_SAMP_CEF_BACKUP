@@ -53,11 +53,120 @@
             </a>
         </div>
 
-        <!-- Banner Stack (Atas-Tengah: Pengumuman Server +suara & Admin DM hening — 0 backdrop-filter) -->
+        <!-- Banner Stack (Atas-Tengah: Pengumuman Server +suara & Admin DM hening — GF-UI Style, 0 backdrop-filter) -->
         <div id="hud-banner-stack" class="hud-banner-stack" aria-live="assertive"></div>
 
-        <!-- Toast Stack (Tengah-Kanan: Notifikasi & Petunjuk — 0 backdrop-filter) -->
+        <!-- Toast Stack (Tengah-Kanan: Notifikasi & Petunjuk — GF-UI Style, 0 backdrop-filter) -->
         <div id="hud-toast-stack" class="hud-toast-stack" aria-live="polite"></div>
+
+        <!-- GF-UI Left Help Text (Petunjuk tombol interaksi di sisi kiri saat dekat penanda 3D Text) -->
+        <div id="gf-textui" class="gf-textui gf-textui-left" aria-live="polite">
+            <kbd id="gf-textui-key"></kbd>
+            <span id="gf-textui-text"></span>
+        </div>
+
+        <!-- GF-UI Progress Bar (Aktivitas pergerakan: menambang, makan, minum, olah, servis, dll) -->
+        <div id="gf-progress" class="gf-progress" aria-live="polite">
+            <div class="gf-progress-top">
+                <span class="gf-progress-label" id="gf-progress-label">Memproses...</span>
+                <span class="gf-progress-percent" id="gf-progress-percent">0%</span>
+            </div>
+            <div class="gf-progress-track">
+                <div class="gf-progress-fill" id="gf-progress-fill"></div>
+            </div>
+            <div class="gf-progress-cancel" id="gf-progress-cancel" hidden>
+                <kbd>X</kbd><span>Batal</span>
+            </div>
+        </div>
+
+        <!-- GTA VI HUD Layer (Opsional via /hudsettings; Default tetap HUD Klasik) -->
+        <svg id="gta6-sprite" xmlns="http://www.w3.org/2000/svg" style="display:none">
+            <symbol id="g6-heart" viewBox="0 0 24 24"><polygon points="5.63 3.2 7.4 3.2 8.99 3.73 9.79 4.26 10.94 5.41 12 6.91 13.59 4.88 14.83 3.91 15.71 3.46 16.69 3.2 18.46 3.2 19.52 3.46 21.2 4.44 21.99 5.32 22.7 6.56 23.06 7.8 23.06 9.39 22.88 10.1 22.35 11.16 19.43 14.08 12 20.8 11.56 20.71 6.78 16.02 2.89 12.49 1.83 11.34 1.21 10.28 0.94 9.3 0.94 8.06 1.3 6.74 1.83 5.68 2.8 4.53 3.69 3.91 4.39 3.55"/></symbol>
+            <symbol id="g6-shield" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></symbol>
+            <symbol id="g6-food" viewBox="0 0 24 24"><g transform="translate(-0.38 0.76)"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></g></symbol>
+            <symbol id="g6-drop" viewBox="0 0 24 24"><g transform="translate(0 -0.55)"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></g></symbol>
+            <symbol id="g6-stress" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.47 2 12s4.47 10 9.99 10S22 17.53 22 12 17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 3c-2.33 0-4.31 1.46-5.11 3.5h10.22c-.8-2.04-2.78-3.5-5.11-3.5z"/></symbol>
+            <symbol id="g6-bank" viewBox="0 0 24 24"><g transform="translate(0.48 0.54)"><path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/></g></symbol>
+            <symbol id="g6-wallet" viewBox="0 0 24 24"><path d="M3.29 4.10 L19.84 4.10 L20.93 4.65 L21.58 5.41 L22.02 6.50 L22.02 9.23 L21.80 9.44 L15.60 9.44 L15.05 9.66 L14.40 10.32 L14.07 11.08 L14.07 15.54 L14.40 16.30 L15.60 17.17 L21.80 17.17 L22.02 17.72 L21.47 18.92 L20.71 19.57 L19.95 19.90 L3.29 19.90 L1.87 19.14 L1.22 18.26 L1.00 17.61 L1.00 6.61 L1.65 5.19 L2.20 4.65 Z M18.86 10.42 L22.13 10.42 L22.89 11.08 L23.00 15.32 L22.45 16.08 L22.02 16.30 L16.36 16.30 L15.38 15.65 L15.16 15.10 L15.16 11.72 L15.38 11.19 L16.25 10.53 Z M17.55 12.59 L17.34 13.68 L18.00 14.56 L18.97 14.67 L19.73 14.12 L19.95 13.14 L19.51 12.38 L18.42 12.06 Z"/></symbol>
+            <symbol id="g6-fuel" viewBox="0 0 24 24"><g transform="translate(0.2 -0.5)"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5zm6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></g></symbol>
+            <symbol id="g6-belt" viewBox="0 0 24 24"><g transform="translate(-0.13 -0.6)"><circle cx="12" cy="5" r="3.2"/><path d="M12 9.5c-4 0-7 2.6-7 6.5v5h14v-5c0-3.9-3-6.5-7-6.5z"/><path d="M4.2 12.4l1.7-2.1L20.6 21H17z" style="fill:#2b2c31"/></g></symbol>
+            <symbol id="g6-engine" viewBox="0 0 24 24"><g transform="translate(0.1 0.8)"><path d="M8 3h6v2h-1.5v3H19v2h3v4h-3v2h-7v3H8v-3H5v-2H2v-4h3V8h4.5V5H8z"/></g></symbol>
+        </svg>
+
+        <div id="gta6-hud-root" class="gta6-hud" hidden>
+            <!-- Top Right Corner: Server Badge + Pricedown Bank & Cash -->
+            <div class="g6-corner">
+                <div class="g6-brand">
+                    <img src="../../assets/brand/logo-128.png" alt="Kota Impian" class="g6-logo">
+                    <div class="g6-brand-meta">
+                        <span class="g6-brand-name" id="g6-server-name">KOTA IMPIAN RP</span>
+                        <span class="g6-brand-id">ID <strong id="g6-server-id">0</strong></span>
+                    </div>
+                </div>
+                <div class="g6-money">
+                    <div class="g6-amt" id="g6-money-bank">
+                        <span id="g6-bank">$0</span>
+                        <span class="g6-disc bank"><svg class="g6-ic"><use href="#g6-bank"/></svg></span>
+                    </div>
+                    <div class="g6-amt" id="g6-money-cash">
+                        <span id="g6-cash">$0</span>
+                        <span class="g6-disc cash"><svg class="g6-ic"><use href="#g6-wallet"/></svg></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Left (Above Radar): GTA VI Status Bars -->
+            <div class="g6-status" id="g6-status">
+                <div class="g6-row" id="g6-row-health" style="--g6c:#f3adc4">
+                    <div class="g6-icon"><svg><use href="#g6-heart"/></svg></div>
+                    <div class="g6-track"><div class="g6-fill" id="g6-fill-health" style="width:100%"></div><div class="g6-notch"></div></div>
+                </div>
+                <div class="g6-row" id="g6-row-armor" style="--g6c:#9db4ff" hidden>
+                    <div class="g6-icon"><svg><use href="#g6-shield"/></svg></div>
+                    <div class="g6-track"><div class="g6-fill" id="g6-fill-armor" style="width:0%"></div></div>
+                </div>
+                <div class="g6-row" id="g6-row-hunger" style="--g6c:#ffc879">
+                    <div class="g6-icon"><svg><use href="#g6-food"/></svg></div>
+                    <div class="g6-track"><div class="g6-fill" id="g6-fill-hunger" style="width:100%"></div></div>
+                </div>
+                <div class="g6-row" id="g6-row-thirst" style="--g6c:#8ecbff">
+                    <div class="g6-icon"><svg><use href="#g6-drop"/></svg></div>
+                    <div class="g6-track"><div class="g6-fill" id="g6-fill-thirst" style="width:100%"></div></div>
+                </div>
+                <div class="g6-row" id="g6-row-stress" style="--g6c:#d9a8ff" hidden>
+                    <div class="g6-icon"><svg><use href="#g6-stress"/></svg></div>
+                    <div class="g6-track"><div class="g6-fill" id="g6-fill-stress" style="width:0%"></div></div>
+                </div>
+            </div>
+
+            <!-- GTA VI Vehicle HUD (Right of Radar) -->
+            <div class="g6-vehicle" id="g6-vehicle" hidden>
+                <div class="g6-readout">
+                    <span class="g6-num" id="g6-speed">0</span>
+                    <span class="g6-unit" id="g6-speed-unit">KMH</span>
+                </div>
+                <div class="g6-vtile">
+                    <div class="g6-vicons">
+                        <div class="g6-chip" id="g6-chip-engine" title="Kondisi Mesin">
+                            <svg class="g6-ring" viewBox="0 0 24 24"><circle id="g6-ring-engine" cx="12" cy="12" r="10"/></svg>
+                            <svg class="g6-ic"><use href="#g6-engine"/></svg>
+                        </div>
+                        <div class="g6-chip" id="g6-chip-fuel" title="Bahan Bakar">
+                            <svg class="g6-ring" viewBox="0 0 24 24"><circle id="g6-ring-fuel" cx="12" cy="12" r="10"/></svg>
+                            <svg class="g6-ic"><use href="#g6-fuel"/></svg>
+                        </div>
+                        <div class="g6-chip" id="g6-chip-belt" title="Sabuk Pengaman">
+                            <svg class="g6-ic"><use href="#g6-belt"/></svg>
+                        </div>
+                    </div>
+                    <div class="g6-vpills">
+                        <span class="g6-pill" id="g6-ind-engine">ENG OFF</span>
+                        <span class="g6-pill" id="g6-ind-lights">LMP OFF</span>
+                        <span class="g6-pill" id="g6-ind-lock">BUKA</span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Player Status Row -->
         <div id="status-row" class="bottom-center">
@@ -304,6 +413,29 @@
                         <span>General Settings</span>
                     </div>
                     <div class="tab-body">
+                        <div class="setting-group">
+                            <div class="setting-group-header">
+                                <i class="fas fa-desktop"></i>
+                                <span>Model HUD</span>
+                            </div>
+                            <div class="hud-model-grid">
+                                <button class="hud-model-btn active" data-hud-style="classic" type="button">
+                                    <i class="fas fa-layer-group"></i>
+                                    <div>
+                                        <strong>Kota Impian Klasik</strong>
+                                        <small>Default · Ring Status & Speedo</small>
+                                    </div>
+                                </button>
+                                <button class="hud-model-btn" data-hud-style="gta6" type="button">
+                                    <i class="fas fa-bolt"></i>
+                                    <div>
+                                        <strong>GTA VI Style</strong>
+                                        <small>Bar Pastel · Speedo & Ring GTA VI</small>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="setting-group">
                             <div class="setting-group-header">
                                 <i class="fas fa-arrows-alt"></i>

@@ -141,7 +141,7 @@ static stock WorldDoors_RefreshVisuals(idx)
     new lbl[160];
     new modelId = gWorldDoors[idx][wdPickupModel] > 0 ? gWorldDoors[idx][wdPickupModel] : 19197;
 
-    format(lbl, sizeof(lbl), "{F59E0B}%s%s\n{38BDF8}[F / ENTER]{CBD5E1} Masuk",
+    format(lbl, sizeof(lbl), "{F59E0B}%s%s",
         gWorldDoors[idx][wdName],
         gWorldDoors[idx][wdLocked] ? " {EF4444}[TERKUNCI]" : ""
     );
@@ -159,7 +159,7 @@ static stock WorldDoors_RefreshVisuals(idx)
 
     if (gWorldDoors[idx][wdIntX] != 0.0 || gWorldDoors[idx][wdIntY] != 0.0 || gWorldDoors[idx][wdIntZ] != 0.0)
     {
-        format(lbl, sizeof(lbl), "{F59E0B}%s\n{38BDF8}[F / ENTER]{CBD5E1} Keluar", gWorldDoors[idx][wdName]);
+        format(lbl, sizeof(lbl), "{F59E0B}%s\n{CBD5E1}Pintu Keluar", gWorldDoors[idx][wdName]);
         gWorldDoors[idx][wdIntPickup] = CreateDynamicPickup(
             modelId, 23,
             gWorldDoors[idx][wdIntX], gWorldDoors[idx][wdIntY], gWorldDoors[idx][wdIntZ],

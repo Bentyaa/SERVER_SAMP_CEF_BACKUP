@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..", "..");
+const UI_SRC = path.resolve(__dirname, "..", "src");
+
+test("UPG-01 — Migrasi 009_ui_upgrade.sql idempoten (phone_ui_style & hud_style), 0 DELETE FROM", () => {
+  const sql = fs.readFileSync(path.join(REPO_ROOT, "server/sql/009_ui_upgrade.sql"), "utf8");
+  assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS phone_ui_style"), "Kolom phone_ui_style wajib idempoten");
+  assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS hud_style"), "Kolom hud_style wajib idempoten");
+  assert.equal(/\bDELETE\s+FROM\b/i.test(sql), false, "SQL 009 dilarang memuat DELETE FROM");
+});
+
+test("UPG-02 — 3 Smartphone UI (phone_default, phone_sky, phone_y): tersedia, Settings switcher phone:switch_ui, 0 .webp ref", () => {
+  const cfg = fs.readFileSync(path.join(REPO_ROOT, "server/src/core/config.inc"), "utf8");
+  assert.ok(cfg.includes("CEF_URL_PHONE_DEFAULT"), "config.inc wajib mendefinisikan CEF_URL_PHONE_DEFAULT");
+  assert.ok(cfg.includes("CEF_URL_PHONE_SKY"), "config.inc wajib mendefinisikan CEF_URL_PHONE_SKY");
+  assert.ok(cfg.includes("CEF_URL_PHONE_Y"), "config.inc wajib mendefinisikan CEF_URL_PHONE_Y");
+
+  const bridge = fs.readFileSync(path.join(REPO_ROOT, "server/src/cef/cef_bridge.inc"), "utf8");
+  assert.ok(bridge.includes('CEF_RegisterEvent("phone:switch_ui"'), "cef_bridge.inc wajib mendaftarkan phone:switch_ui");
+  assert.ok(bridge.includes("CEF_URL_PHONE_SKY") && bridge.includes("CEF_URL_PHONE_Y"), "CefBridge_OpenPhone wajib memilih URL 3 UI HP");
+
+  const phoneInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/lifestyle/lifestyle_phone.inc"), "utf8");
+  assert.ok(phoneInc.includes("public OnCefPhoneSwitchUi"), "lifestyle_phone.inc wajib menangani OnCefPhoneSwitchUi");
+
+  for (const dir of ["phone_default", "phone_sky", "phone_y"]) {
+    const htmlPath = path.join(UI_SRC, `pages/${dir}/index.html`);
+    const settingsPath = path.join(UI_SRC, `pages/${dir}/js/applications/settings.js`);
+    assert.equal(fs.existsSync(htmlPath), true, `${dir}/index.html wajib ada`);
+    assert.equal(fs.existsSync(settingsPath), true, `${dir}/js/applications/settings.js wajib ada`);
+    const settingsJs = fs.readFileSync(settingsPath, "utf8");
+    assert.ok(settingsJs.includes("phone:switch_ui"), `${dir} Settings wajib memiliki switcher phone:switch_ui`);
+    assert.ok(settingsJs.includes("data-switch-ui"), `${dir} Settings wajib merender pilihan 3 model UI HP`);
+  }
+
+  // YSeries bebas referensi .webp agar lolos omp-cef v1.4.1
+  const yState = fs.readFileSync(path.join(UI_SRC, "pages/phone_y/js/state.js"), "utf8");
+  const yMock = fs.readFileSync(path.join(UI_SRC, "pages/phone_y/js/adapters/mock-adapter.js"), "utf8");
+  assert.equal(/\.webp\b/i.test(yState), false, "phone_y/js/state.js tidak boleh merujuk .webp");
+  assert.equal(/\.webp\b/i.test(yMock), false, "phone_y/js/adapters/mock-adapter.js tidak boleh merujuk .webp");
+});
+
+test("UPG-03 — HUD Klasik tetap default + GTA VI HUD Style + GF-UI Alert, Progress Bar & Left Help Text (0 backdrop-filter, 0 infinite)", () => {
+  const hudHtml = fs.readFileSync(path.join(UI_SRC, "pages/hud/index.html"), "utf8");
+  const hudCss = fs.readFileSync(path.join(UI_SRC, "pages/hud/css/style.css"), "utf8");
+  const hudJs = fs.readFileSync(path.join(UI_SRC, "pages/hud/hud.js"), "utf8");
+
+  // Default tetap classic
+  assert.match(hudJs, /hudStyle:\s*'classic'/, "HUD default wajib tetap classic");
+  assert.ok(hudHtml.includes('id="gta6-hud-root"'), "HUD wajib menyertakan layer GTA VI");
+  assert.ok(hudHtml.includes('data-hud-style="gta6"'), "/hudsettings wajib memiliki pilihan GTA VI Style");
+  assert.ok(hudHtml.includes('id="gf-progress"'), "HUD wajib menyertakan GF-UI Progress Bar");
+  assert.ok(hudHtml.includes('id="gf-textui"'), "HUD wajib menyertakan GF-UI Left Help Text");
+
+  // Posisi alert tetap (Banner Top-Center, Toast Center-Right) & bergaya GF-UI
+  assert.match(hudCss, /\.hud-banner-stack\s*\{[^}]*top:\s*18px;[^}]*left:\s*50%;/s);
+  assert.match(hudCss, /\.hud-toast-stack\s*\{[^}]*top:\s*50%;[^}]*right:\s*20px;/s);
+  assert.ok(hudCss.includes(".gf-toast-bar") && hudCss.includes(".gf-toast-icon"), "Alert wajib memakai style GF-UI");
+  assert.ok(hudCss.includes(".gf-textui-left"), "Help text wajib diposisikan di sisi kiri (.gf-textui-left)");
+
+  // Kinerja CEF ketat: 0 backdrop-filter & 0 infinite animation
+  assert.equal(/backdrop-filter\s*:/i.test(hudCss), false, "HUD CSS wajib 0 backdrop-filter");
+  assert.equal(/\binfinite\b/i.test(hudCss.replace(/\/\*[\s\S]*?\*\//g, "")), false, "HUD CSS wajib 0 animasi infinite");
+
+  // Bridge event HUD lengkap
+  for (const ev of ["hud:setStyle", "hud:progressStart", "hud:progressEnd", "hud:helpText"]) {
+    assert.ok(hudJs.includes(`'${ev}'`), `hud.js wajib mendengarkan event ${ev}`);
+  }
+});
+
+test("UPG-04 — Server Pawn: Progress Bar, Proximity Left Help Text, & 3D Bubble /me /do /oocl terpasang rapi", () => {
+  const hudInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/hud/hud_system.inc"), "utf8");
+  const helpInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/hud/hud_helptext.inc"), "utf8");
+  const rpChat = fs.readFileSync(path.join(REPO_ROOT, "server/src/commands/rp_chat.inc"), "utf8");
+  const mainPwn = fs.readFileSync(path.join(REPO_ROOT, "server/gamemodes/main.pwn"), "utf8");
+  const invSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/inventory/inventory_system.inc"), "utf8");
+  const jobWorker = fs.readFileSync(path.join(REPO_ROOT, "server/src/jobs/job_worker.inc"), "utf8");
+  const crimeInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/factions/faction_crime.inc"), "utf8");
+
+  assert.ok(hudInc.includes("public Hud_StartProgress") && hudInc.includes("public Hud_ShowHelpText"));
+  assert.ok(helpInc.includes("stock HudHelp_CheckPlayer"));
+  assert.ok(mainPwn.includes('#include "hud/hud_helptext.inc"') && mainPwn.includes("HudHelp_CheckPlayer(i)"));
+  assert.ok(invSys.includes("Hud_StartProgress("), "Makan/minum/item wajib menampilkan progress bar");
+  assert.ok(jobWorker.includes("Hud_StartProgress("), "Menambang/tebang/bus wajib menampilkan progress bar");
+  assert.ok(crimeInc.includes("Hud_StartProgress("), "Aktivitas kriminal/berburu wajib menampilkan progress bar");
+
+  // 3D character bubble untuk /me, /do, /oocl
+  assert.ok(rpChat.includes('alias:b("oocl")'), "Command /oocl wajib tersedia");
+  assert.ok(rpChat.includes("RpChat_ShowCharacterBubble(playerid, \"me\""), "/me wajib tampil di karakter");
+  assert.ok(rpChat.includes("RpChat_ShowCharacterBubble(playerid, \"do\""), "/do wajib tampil di karakter");
+  assert.ok(rpChat.includes("RpChat_ShowCharacterBubble(playerid, \"oocl\""), "/oocl wajib tampil di karakter");
+  assert.ok(mainPwn.includes("RpChat_Init()") && mainPwn.includes("RpChat_OnPlayerDisconnect(playerid)"));
+
+  // Penanda 3D Text lokasi bebas instruksi "Tekan ALT" (dipindah ke Help Text kiri)
+  for (const rel of [
+    "server/src/vehicles/veh_world_points.inc",
+    "server/src/jobs/job_disnaker_pasar.inc",
+    "server/src/factions/faction_core.inc",
+    "server/src/factions/faction_crime.inc",
+    "server/src/lifestyle/lifestyle_wardrobe.inc",
+  ]) {
+    const content = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    assert.equal(/Tekan ALT/i.test(content), false, `${rel} tidak boleh memuat 'Tekan ALT' pada penanda 3D Text (dipindah ke GF-UI Help Text)`);
+  }
+});

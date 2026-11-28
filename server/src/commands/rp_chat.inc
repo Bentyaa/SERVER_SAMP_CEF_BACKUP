@@ -3,7 +3,132 @@
 #endif
 #define _SRC_COMMANDS_RP_CHAT_INC
 
-// Sistem Chat Roleplay & Komunikasi Inti (Fase M1)
+// Sistem Chat Roleplay & Komunikasi Inti (Fase M1 + 3D Bubble Karakter /me, /do, /oocl)
+
+#define RP_BUBBLE_DURATION_MS   6500
+#define RP_BUBBLE_RANGE         20.0
+
+static STREAMER_TAG_3D_TEXT_LABEL:gRpBubbleLabel[MAX_PLAYERS];
+static gRpBubbleTimer[MAX_PLAYERS];
+
+forward OnRpBubbleExpire(playerid);
+
+stock RpChat_Init()
+{
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        gRpBubbleLabel[i] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+        gRpBubbleTimer[i] = -1;
+    }
+}
+
+stock RpChat_ClearBubble(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return;
+    if (gRpBubbleTimer[playerid] != -1)
+    {
+        KillTimer(gRpBubbleTimer[playerid]);
+        gRpBubbleTimer[playerid] = -1;
+    }
+    if (IsValidDynamic3DTextLabel(gRpBubbleLabel[playerid]))
+    {
+        DestroyDynamic3DTextLabel(gRpBubbleLabel[playerid]);
+    }
+    gRpBubbleLabel[playerid] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+}
+
+stock RpChat_DestroyAll()
+{
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        RpChat_ClearBubble(i);
+    }
+}
+
+stock RpChat_OnPlayerDisconnect(playerid)
+{
+    RpChat_ClearBubble(playerid);
+}
+
+public OnRpBubbleExpire(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
+    gRpBubbleTimer[playerid] = -1;
+    if (IsValidDynamic3DTextLabel(gRpBubbleLabel[playerid]))
+    {
+        DestroyDynamic3DTextLabel(gRpBubbleLabel[playerid]);
+    }
+    gRpBubbleLabel[playerid] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    return 1;
+}
+
+// Bungkus teks panjang di sekitar batas 48 karakter agar rapi di atas kepala/tubuh karakter
+static stock RpChat_WrapLine(const src[], dest[], destLen)
+{
+    new len = strlen(src);
+    if (len <= 48)
+    {
+        format(dest, destLen, "%s", src);
+        return;
+    }
+    new splitAt = -1;
+    for (new i = 48; i >= 24; i--)
+    {
+        if (src[i] == ' ')
+        {
+            splitAt = i;
+            break;
+        }
+    }
+    if (splitAt == -1) splitAt = 48;
+    new part1[64];
+    strmid(part1, src, 0, splitAt, sizeof(part1));
+    format(dest, destLen, "%s\n%s", part1, src[splitAt + (src[splitAt] == ' ' ? 1 : 0)]);
+}
+
+// Menampilkan bubble 3D menempel pada karakter (terlihat oleh diri sendiri & pemain sekitar 20m)
+stock RpChat_ShowCharacterBubble(playerid, const kind[], const rawText[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn]) return;
+    if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING || gAdminState[playerid][pAdminNoClip]) return;
+
+    RpChat_ClearBubble(playerid);
+
+    new wrapped[144], display[192];
+    RpChat_WrapLine(rawText, wrapped, sizeof(wrapped));
+
+    new baseColor = 0xFFFFFFFF;
+    if (!strcmp(kind, "me", true))
+    {
+        format(display, sizeof(display), "{C2A2DA}* %s", wrapped);
+        baseColor = COLOR_RP_ACTION;
+    }
+    else if (!strcmp(kind, "do", true))
+    {
+        format(display, sizeof(display), "{F5C842}[DO]\n{FEF3C7}%s", wrapped);
+        baseColor = 0xF5C842FF;
+    }
+    else
+    {
+        format(display, sizeof(display), "{94A3B8}(( OOC ))\n{E2E8F0}%s", wrapped);
+        baseColor = COLOR_OOC_LOCAL;
+    }
+
+    new interior = GetPlayerInterior(playerid);
+    new vw = GetPlayerVirtualWorld(playerid);
+    gRpBubbleLabel[playerid] = CreateDynamic3DTextLabel(
+        display,
+        baseColor,
+        0.0, 0.0, 0.36,
+        RP_BUBBLE_RANGE,
+        playerid,
+        INVALID_VEHICLE_ID,
+        1,
+        vw,
+        interior
+    );
+    gRpBubbleTimer[playerid] = SetTimerEx("OnRpBubbleExpire", RP_BUBBLE_DURATION_MS, false, "i", playerid);
+}
 
 stock RpChat_SendProximity(playerid, Float:radius, color, const message[])
 {
@@ -99,6 +224,7 @@ CMD:me(playerid, const params[])
     Player_GetRpName(playerid, rpName, sizeof(rpName));
     format(out, sizeof(out), "* %s %s", rpName, params);
     RpChat_SendProximity(playerid, 20.0, COLOR_RP_ACTION, out);
+    RpChat_ShowCharacterBubble(playerid, "me", params);
     return 1;
 }
 
@@ -121,6 +247,7 @@ CMD:do(playerid, const params[])
     Player_GetRpName(playerid, rpName, sizeof(rpName));
     format(out, sizeof(out), "* %s (( %s ))", params, rpName);
     RpChat_SendProximity(playerid, 20.0, COLOR_RP_ACTION, out);
+    RpChat_ShowCharacterBubble(playerid, "do", params);
     return 1;
 }
 
@@ -134,7 +261,7 @@ CMD:b(playerid, const params[])
     if (RpChat_BlockIfMuted(playerid)) return 1;
     if (params[0] == '\0')
     {
-        Hud_Notify(playerid, "info", "Penggunaan", "/b [pesan OOC lokal]", 3500);
+        Hud_Notify(playerid, "info", "Penggunaan", "/oocl atau /b [pesan OOC lokal]", 3500);
         return 1;
     }
 
@@ -143,8 +270,10 @@ CMD:b(playerid, const params[])
     Player_GetRpName(playerid, rpName, sizeof(rpName));
     format(out, sizeof(out), "(( [OOC] %s (%d): %s ))", rpName, playerid, params);
     RpChat_SendProximity(playerid, 20.0, COLOR_OOC_LOCAL, out);
+    RpChat_ShowCharacterBubble(playerid, "oocl", params);
     return 1;
 }
+alias:b("oocl")
 
 CMD:o(playerid, const params[])
 {

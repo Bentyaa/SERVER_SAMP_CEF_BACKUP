@@ -1,0 +1,258 @@
+/* ==========================================================================
+   SA-MP CEF SMARTPHONE — DESIGN TOKENS & BASE STYLES
+   Extracted from Figma: Fivem 14 Pro Max (Community)
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --bg-black: #000000;
+  --bg-island: #0a0a0a;
+  --surface-card: #242425;
+  --surface-elevated: #282828;
+  --surface-sheet: #242627;
+  --surface-map-card: #121212;
+  --surface-map-ctrl: #292929;
+  --surface-bubble-in: #303032;
+  --surface-input: #333333;
+  --surface-tabbar: #1a1a1a;
+  --surface-compose: #2d2d2d;
+  --surface-dock: rgba(0, 0, 0, 0.44);
+  --surface-glass: rgba(28, 28, 30, 0.76);
+  --surface-glass-light: rgba(255, 255, 255, 0.16);
+
+  /* Borders & Hairlines */
+  --border-separator: #444447;
+  --border-hairline: rgba(217, 217, 217, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.12);
+
+  /* Accents (Exact Figma Hexes) */
+  --accent-blue: #599af8;
+  --accent-blue-vivid: #3a82f7;
+  --accent-green: #35c759;
+  --accent-green-alt: #65c466;
+  --accent-orange: #f09a37;
+  --accent-calc-orange: #ff9f0a;
+  --accent-red: #eb4d3d;
+  --accent-pink: #ea4459;
+  --accent-cyan: #3aacc6;
+  --accent-yellow: #f8d551;
+  --accent-spotify: #1ed760;
+  --pin-gas: #ff005c;
+  --pin-taxi: #ffc700;
+
+  /* Text Colors */
+  --text-primary: #ffffff;
+  --text-secondary: #afafb7;
+  --text-muted: #919197;
+  --text-dim: rgba(255, 255, 255, 0.55);
+
+  /* Gradients */
+  --grad-weather: linear-gradient(180deg, #1d457f 0%, #6f94c4 100%);
+  --grad-weather-mini: linear-gradient(180deg, #1d4580 0%, #86a4c7 100%);
+  --grad-appstore: linear-gradient(180deg, #5dc2f7 0%, #3770ea 100%);
+  --grad-mastercard: linear-gradient(180deg, #00a3ff 0%, #0059ff 100%);
+  --grad-case-icon: linear-gradient(180deg, #2623ac 0%, #f798ff 100%);
+  --grad-spotify-card: linear-gradient(180deg, #2f41a7 0%, #9867bb 56%, #1e1623 100%);
+
+  /* iPhone 14 Pro Max Case Colors (Figma 1:979 - 1:982) */
+  --case-purple: #524854;
+  --case-gold: #f1d7b1;
+  --case-silver: #c4c4c4;
+  --case-black: #585653;
+
+  /* Typography — Offline-safe for SA-MP CEF */
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Geometry */
+  --screen-w: 390px;
+  --screen-h: 844px;
+  --screen-radius: 47px;
+  --chassis-pad: 11px;
+  --phone-scale: 1;
+
+  /* Timing */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Browser Preview Mode Backdrop (never forced in SA-MP CEF) */
+body.dev-preview-bg {
+  background: radial-gradient(circle at 20% 20%, #2a1847 0%, #11131d 55%, #090a10 100%);
+}
+
+body.dev-game-bg {
+  background: linear-gradient(180deg, #1b2838 0%, #2d3e50 45%, #19222b 100%);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  -webkit-user-drag: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Root Stage Positioning — Bottom-Right in CEF or Centered in Preview */
+.cef-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 20px 36px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(48px);
+  transition: opacity 0.28s var(--ease-ios), transform 0.34s var(--ease-ios);
+}
+
+body.dev-preview-bg .cef-root {
+  justify-content: center;
+  padding: 18px;
+}
+
+.cef-root.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.phone-scale-wrap {
+  pointer-events: auto;
+  transform: scale(var(--phone-scale));
+  transform-origin: center center;
+  will-change: transform;
+}
+
+/* Custom Thin Scrollbars (CEF Chromium) */
+.scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.scroll-y::-webkit-scrollbar {
+  display: none;
+}
+
+/* Dev Simulator Bar (Browser Development Only) */
+.dev-toolbar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 9999;
+  width: 210px;
+  background: rgba(18, 18, 22, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 12px;
+}
+
+.dev-toolbar-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.dev-toolbar.is-collapsed .dev-toolbar-header {
+  margin-bottom: 0;
+}
+
+.dev-toolbar.is-collapsed .dev-toolbar-body {
+  display: none;
+}
+
+.dev-badge {
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.4px;
+}
+
+.dev-title {
+  font-weight: 700;
+  font-size: 11px;
+  flex: 1;
+  color: #e5e5ea;
+}
+
+.dev-btn-mini {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dev-toolbar-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+.dev-btn {
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2f2f7;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.dev-btn:hover {
+  background: rgba(89, 154, 248, 0.28);
+}
+
+.dev-btn:active {
+  transform: scale(0.98);
+}

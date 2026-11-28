@@ -127,7 +127,7 @@ public OnWorldTollsLoaded()
         );
 
         new lbl[160];
-        format(lbl, sizeof(lbl), "{F59E0B}[%s]\n{FFFFFF}Tarif: {22C55E}$%d\n{38BDF8}Klakson (H){CBD5E1} atau {38BDF8}/tol",
+        format(lbl, sizeof(lbl), "{F59E0B}[%s]\n{FFFFFF}Tarif: {22C55E}$%d",
             gWorldTolls[loaded][wtLabel], gWorldTolls[loaded][wtFee]);
         gWorldTolls[loaded][wtLabelObj] = CreateDynamic3DTextLabel(
             lbl, 0xF8FAFCFF,

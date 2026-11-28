@@ -1,0 +1,1479 @@
+/* ==========================================================================
+   SMARTPHONE APPLICATIONS CSS
+   Faithful reproduction of all Figma frames + iOS 16 Dark extensions
+   ========================================================================== */
+
+.app-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-black);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding-top: 56px;
+  padding-bottom: 24px;
+  overflow: hidden;
+}
+
+.app-screen.no-pad-top { padding-top: 0; }
+.app-screen.no-pad-bottom { padding-bottom: 0; }
+
+/* Shared iOS Nav Bars & Grouped Lists */
+.ios-nav {
+  height: 44px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.ios-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-blue);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ios-nav-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ios-large-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  padding: 4px 18px 10px;
+}
+
+.ios-search-wrap {
+  margin: 0 18px 14px;
+  background: var(--surface-card);
+  border-radius: 12px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ios-search-wrap input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 15px;
+  color: #fff;
+}
+
+.ios-search-wrap input::placeholder { color: var(--text-muted); }
+
+.ios-card-group {
+  margin: 0 18px 18px;
+  background: var(--surface-card);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.ios-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  position: relative;
+  min-height: 48px;
+}
+
+.ios-row.is-clickable { cursor: pointer; }
+.ios-row.is-clickable:active { background: rgba(255, 255, 255, 0.06); }
+
+.ios-row + .ios-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 60px;
+  right: 0;
+  height: 1px;
+  background: var(--border-separator);
+}
+
+.ios-row.full-sep + .ios-row::before { left: 0; }
+
+.ios-row-label {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ios-row-val {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* iOS Switch Toggle */
+.ios-switch {
+  width: 50px;
+  height: 30px;
+  border-radius: 16px;
+  background: #39393d;
+  padding: 2px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.22s ease;
+  flex-shrink: 0;
+}
+
+.ios-switch::after {
+  content: "";
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.22s var(--ease-ios);
+}
+
+.ios-switch.is-on { background: var(--accent-green); }
+.ios-switch.is-on::after { transform: translateX(20px); }
+
+/* Empty / Error / Loading States */
+.app-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 28px;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.app-empty-state h3 { color: #fff; font-size: 17px; font-weight: 700; }
+.app-empty-state p { font-size: 13.5px; line-height: 1.45; }
+
+.app-error-box {
+  margin: 8px 18px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(235, 77, 61, 0.16);
+  border: 1px solid rgba(235, 77, 61, 0.45);
+  color: #ff9c92;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   SETTINGS & WALLPAPER (Figma 1:868 & 1:1010)
+   ========================================================================== */
+.settings-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.settings-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.settings-nick { font-size: 19px; font-weight: 800; }
+.settings-sub { font-size: 12px; color: rgba(255, 255, 255, 0.85); margin-top: 2px; }
+
+.settings-icon-badge {
+  width: 31px;
+  height: 31px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.case-swatches {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 16px;
+}
+
+.case-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.case-swatch.is-selected {
+  border-color: #fff;
+  transform: scale(1.1);
+}
+
+/* Wallpaper Picker (Figma 1:1010) */
+.wp-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-separator);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px;
+}
+
+.wp-choice {
+  aspect-ratio: 9 / 19.5;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid transparent;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.wp-choice img { width: 100%; height: 100%; object-fit: cover; }
+.wp-choice.is-selected { border-color: var(--accent-blue); transform: scale(1.02); }
+
+.wp-link-box {
+  padding: 12px 14px 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.wp-link-input {
+  flex: 1;
+  background: var(--surface-input);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #fff;
+  outline: none;
+}
+
+.wp-link-input:focus { border-color: var(--accent-blue); }
+
+.wp-apply-btn {
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   PHONE & CONTACTS (Figma call 1:2529, call 2 1:2627, call 3 1:2726)
+   ========================================================================== */
+.phone-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.keypad-display {
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 24px 14px;
+}
+
+.keypad-number {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #fff;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.keypad-add-link {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent-blue);
+  margin-top: 2px;
+}
+
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  gap: 16px 24px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.key-btn {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #333333;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+
+.key-btn:active { background: #636366; transform: scale(0.95); }
+.key-digit { font-size: 31px; font-weight: 500; line-height: 1; }
+.key-letters { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.78); margin-top: 2px; }
+
+.keypad-call-row {
+  display: grid;
+  grid-template-columns: 76px 76px 76px;
+  gap: 24px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.key-call-btn {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+
+.key-call-btn:active { transform: scale(0.93); }
+
+.key-del-btn {
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+}
+
+/* Contacts List (Figma call 2) */
+.contact-mycard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.contact-mycard img {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.contact-section-label {
+  padding: 14px 18px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.contact-row:hover { background: rgba(255, 255, 255, 0.05); }
+
+.contact-row-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #3a3a3c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contact-row-name { font-size: 15px; font-weight: 700; }
+
+.job-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  text-transform: capitalize;
+}
+
+.job-badge.police { background: #f5d142; color: #111; }
+.job-badge.mechanic { background: #38bdf8; color: #0b192c; }
+.job-badge.ems { background: #fb7185; color: #fff; }
+.job-badge.taxi { background: #facc15; color: #111; }
+.job-badge.civilian { background: rgba(255, 255, 255, 0.15); color: #fff; }
+
+.contact-quick-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.contact-mini-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contact-mini-btn.call { color: var(--accent-green); }
+.contact-mini-btn.msg { color: var(--accent-blue); }
+
+/* Phone Bottom Tabs */
+.phone-tabbar {
+  height: 62px;
+  background: #0d0d0f;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  padding: 0 28px 6px;
+}
+
+.tabbar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #8e8e93;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.tabbar-btn.is-active { color: var(--accent-blue); }
+
+/* New Contact Modal Sheet (Figma call 3 1:2726) */
+.ios-sheet {
+  width: 100%;
+  background: #1c1c1e;
+  border-radius: 22px 22px 0 0;
+  padding-bottom: 34px;
+  animation: slideUpSheet 0.25s var(--ease-ios);
+  max-height: 86%;
+  overflow-y: auto;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+}
+
+.sheet-avatar-placeholder {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: #5c5c60;
+  margin: 10px auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d1d1d6;
+  overflow: hidden;
+}
+
+.sheet-form-group {
+  margin-top: 14px;
+  background: #2c2c2e;
+  border-top: 1px solid var(--border-separator);
+  border-bottom: 1px solid var(--border-separator);
+}
+
+.sheet-input {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border-separator);
+  padding: 13px 18px;
+  font-size: 15px;
+  color: #fff;
+  outline: none;
+}
+
+.sheet-input:last-child { border-bottom: none; }
+.sheet-input::placeholder { color: #8e8e93; }
+
+/* Active Call Full Overlay */
+.active-call-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 46px 28px 34px;
+  background: radial-gradient(circle at top, #1f2937 0%, #09090b 75%);
+}
+
+.call-avatar-lg {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.call-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 24px;
+  width: 100%;
+  max-width: 270px;
+}
+
+.call-ctrl-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.call-ctrl-circle {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.call-ctrl-circle.is-active { background: #fff; color: #000; }
+
+/* ==========================================================================
+   MESSAGES / iMESSAGE (Figma 1:2051, 1:2130, 1:2250, 1:2360)
+   ========================================================================== */
+.msg-list { flex: 1; }
+
+.msg-thread-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+}
+
+.msg-thread-row:hover { background: rgba(255, 255, 255, 0.04); }
+
+.msg-unread-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.msg-unread-dot.is-read { visibility: hidden; }
+
+.msg-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.msg-meta { flex: 1; min-width: 0; }
+.msg-meta-top { display: flex; justify-content: space-between; align-items: baseline; }
+.msg-name { font-size: 15px; font-weight: 800; color: #fff; }
+.msg-time { font-size: 12.5px; color: var(--text-muted); }
+
+.msg-preview {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.56);
+  margin-top: 3px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.3;
+}
+
+/* Chat Room Header (Figma iMessage 2 1:2136) */
+.chat-header {
+  background: var(--surface-elevated);
+  padding: 58px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  display: grid;
+  grid-template-columns: 82px 1fr 82px;
+  align-items: center;
+}
+
+.chat-back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-blue);
+}
+
+.chat-unread-badge {
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.chat-profile-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-profile-center img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.chat-profile-center span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  max-width: 78%;
+  position: relative;
+}
+
+.chat-bubble-wrap.is-me { align-self: flex-end; align-items: flex-end; }
+.chat-bubble-wrap.is-them { align-self: flex-start; align-items: flex-start; }
+
+.chat-bubble {
+  padding: 10px 14px;
+  border-radius: 19px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  word-break: break-word;
+  cursor: pointer;
+}
+
+.chat-bubble-wrap.is-them .chat-bubble {
+  background: var(--surface-bubble-in);
+  color: #fff;
+  border-bottom-left-radius: 6px;
+}
+
+.chat-bubble-wrap.is-me .chat-bubble {
+  background: var(--accent-blue-vivid);
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+
+.chat-bubble a {
+  color: var(--accent-blue);
+  text-decoration: underline;
+}
+
+.chat-bubble-wrap.is-me .chat-bubble a { color: #dbeafe; }
+
+.chat-photo-msg {
+  width: 174px;
+  height: 260px;
+  border-radius: 18px;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+/* Tapback Reaction Bar (Figma iMessage 4 1:2468) */
+.tapback-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #3a3a3e;
+  border-radius: 26px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  animation: appOpen 0.18s var(--ease-ios);
+}
+
+.tapback-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #d1d1d6;
+}
+
+.tapback-btn:hover,
+.tapback-btn.is-active {
+  background: var(--accent-blue);
+  color: #fff;
+}
+
+.bubble-reaction-badge {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 12px;
+  border: 2px solid #000;
+}
+
+/* Spotify Card in iMessage 4 (Figma 1:2496) */
+.spotify-chat-card {
+  width: 282px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--grad-spotify-card);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.spotify-card-url {
+  background: #242425;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.spotify-card-head {
+  background: #423c7e;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+}
+
+.spotify-card-body {
+  padding: 16px 14px 14px;
+  position: relative;
+}
+
+.spotify-card-art {
+  width: 142px;
+  height: 142px;
+  margin: 0 auto 14px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+
+.spotify-card-play {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #4ade80;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Chat Input Bar & App Tray (Figma 1:2175 & 1:2198) */
+.chat-composer {
+  background: #000;
+  padding: 8px 12px 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-input-pill {
+  flex: 1;
+  border: 1.4px solid #636366;
+  border-radius: 20px;
+  padding: 7px 10px 7px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-input-pill input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: #fff;
+}
+
+.chat-send-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-blue-vivid);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-app-tray {
+  background: var(--surface-compose);
+  padding: 10px 14px 28px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.chat-tray-pill {
+  width: 42px;
+  height: 30px;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #4a4b4b 0%, #1d1d1d 100%);
+  border: 1px solid #494949;
+  cursor: pointer;
+}
+
+.chat-tray-pill img { width: 24px; height: 24px; object-fit: contain; }
+.chat-tray-pill.is-photos { background: #fff; border-color: #fff; }
+.chat-tray-pill.is-appstore { background: var(--accent-blue-vivid); border-color: transparent; }
+.chat-tray-pill.is-spotify { background: linear-gradient(180deg, #21ff6c 0%, #1c3123 100%); border-color: transparent; }
+
+/* ==========================================================================
+   MAPS / GPS (Figma Maps 1:1892 & Maps 2 1:1954)
+   ========================================================================== */
+.maps-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #1c242b;
+  cursor: grab;
+}
+
+.maps-stage:active { cursor: grabbing; }
+
+.maps-canvas {
+  position: absolute;
+  width: 1100px;
+  height: 1100px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.maps-layer-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: 30px;
+  height: 34px;
+  border-radius: 12px 12px 18px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.map-pin:hover { transform: translate(-50%, -108%) scale(1.08); }
+.map-pin.gas { background: var(--pin-gas); }
+.map-pin.taxi { background: var(--pin-taxi); color: #111; }
+.map-pin.police { background: #2563eb; }
+.map-pin.hospital { background: #ef4444; }
+.map-pin.bank { background: #10b981; }
+.map-pin.waypoint { background: #a855f7; }
+
+.map-player-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1d4ed8;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.map-player-dot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: rgba(59, 130, 246, 0.45);
+  animation: gpsPulse 2s ease-out infinite;
+}
+
+/* Floating Right Map Controls (Figma 1:1994) */
+.maps-floating-controls {
+  position: absolute;
+  top: 72px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.maps-ctrl-stack {
+  background: var(--surface-map-ctrl);
+  border-radius: 11px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.maps-ctrl-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d1d1d6;
+  background: var(--surface-map-ctrl);
+}
+
+.maps-ctrl-btn + .maps-ctrl-btn { border-top: 1px solid #3c3c3e; }
+.maps-ctrl-btn:active { background: #3f3f44; }
+
+.maps-ctrl-single {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: var(--surface-map-ctrl);
+  color: #d1d1d6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.maps-weather-pill {
+  background: var(--surface-map-ctrl);
+  border-radius: 10px;
+  padding: 5px 9px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #b4b8b7;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Choose Map Bottom Sheet (Figma 1:1898 / 1:1962) */
+.maps-bottom-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  background: var(--surface-sheet);
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px 32px;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+  transition: transform 0.28s var(--ease-ios);
+}
+
+.maps-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.maps-sheet-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.maps-sheet-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #d9d9d9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.maps-style-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.map-style-card {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-map-card);
+  border: 2px solid transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.map-style-card.is-selected { border-color: var(--accent-blue); }
+.map-style-card img { width: 100%; height: 78px; object-fit: cover; }
+.map-style-card span { display: block; padding: 9px 11px; font-size: 14px; font-weight: 700; color: #fff; }
+
+.maps-poi-banner {
+  position: absolute;
+  top: 72px;
+  left: 12px;
+  right: 68px;
+  z-index: 20;
+  background: rgba(36, 38, 39, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   GALLERY / PHOTOS (Figma 1:1549 & 1:1636)
+   ========================================================================== */
+.albums-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 14px;
+  padding: 10px 18px 18px;
+}
+
+.album-card { cursor: pointer; text-align: left; }
+.album-card img { width: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: cover; }
+.album-card-title { font-size: 14.5px; font-weight: 700; color: #fff; margin-top: 6px; }
+.album-card-count { font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+
+.people-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 10px 18px 20px;
+}
+
+.people-avatar {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.gallery-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  flex: 1;
+}
+
+.gallery-grid-item {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.gallery-grid-item img { width: 100%; height: 100%; object-fit: cover; }
+
+.gallery-select-check {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #fff;
+}
+
+.gallery-grid-item.is-selected .gallery-select-check {
+  background: var(--accent-blue);
+  border-color: #fff;
+}
+
+.gallery-tabbar {
+  height: 58px;
+  background: var(--surface-tabbar);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+/* ==========================================================================
+   CAMERA (Figma iPhone Camera 1:1456)
+   ========================================================================== */
+.camera-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+}
+
+.camera-top-bar {
+  height: 112px;
+  background: rgba(0, 0, 0, 0.9);
+  padding: 58px 18px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+}
+
+.camera-top-group { display: flex; gap: 12px; }
+
+.cam-tool-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cam-tool-btn.is-active {
+  border-color: var(--accent-yellow);
+  color: var(--accent-yellow);
+}
+
+.camera-viewfinder {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #111;
+}
+
+.camera-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s var(--ease-ios), filter 0.25s ease;
+}
+
+.camera-grid-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.camera-grid-lines span {
+  border: 0.5px solid rgba(217, 217, 217, 0.35);
+}
+
+.camera-zoom-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.48);
+  border-radius: 24px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cam-zoom-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cam-zoom-btn.is-active {
+  width: 36px;
+  height: 36px;
+  color: var(--accent-yellow);
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.camera-flash-fx {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.camera-flash-fx.is-flashing { animation: shutterFlash 0.26s ease-out; }
+
+.camera-bottom-bar {
+  height: 190px;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 14px 28px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.camera-mode-label {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--accent-yellow);
+}
+
+.camera-controls-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cam-thumb-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+}
+
+.cam-thumb-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+.cam-shutter-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cam-shutter-btn::after {
+  content: "";
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.1s ease;
+}
+
+.cam-shutter-btn:active::after { transform: scale(0.86); }
+
+.cam-flip-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   CALCULATOR (Figma Calculator 1:1814)
+   ========================================================================== */
+.calc-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 18px 22px;
+}
+
+.calc-display {
+  text-align: right;
+  font-size: 74px;
+  font-weight: 300;
+  line-height: 1.05;
+  color: #fff;
+  padding: 0 10px 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 13px;
+}
+
+.calc-btn {
+  height: 76px;
+  border-radius: 38px;
+  font-size: 32px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.1s ease, transform 0.08s ease;
+}
+
+.calc-btn:active { filter: brightness(1.3); transform: scale(0.96); }
+.calc-btn.fn { background: #a5a5a5; color: #000; font-size: 27px; font-weight: 600; }
+.calc-btn.num { background: #333333; color: #fff; }
+.calc-btn.op { background: var(--accent-calc-orange); color: #fff; font-size: 36px; }
+.calc-btn.op.is-active { background: #fff; color: var(--accent-calc-orange); }
+.calc-btn.zero { grid-column: span 2; justify-content: flex-start; padding-left: 30px; }
+
+/* ==========================================================================
+   BANKING / MASTERCARD (HomeScreen App Icon 1:1220)
+   ========================================================================== */
+.bank-card-visual {
+  margin: 4px 18px 16px;
+  border-radius: 20px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #0077ff 0%, #0041c2 55%, #0c1738 100%);
+  box-shadow: 0 14px 30px rgba(0, 89, 255, 0.34);
+  position: relative;
+  overflow: hidden;
+}
+
+.bank-card-visual::after {
+  content: "";
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  right: -45px;
+  top: -55px;
+}
+
+.bank-card-top { display: flex; justify-content: space-between; align-items: center; }
+.bank-balance { font-size: 31px; font-weight: 800; margin: 16px 0 4px; font-variant-numeric: tabular-nums; }
+.bank-acct { font-size: 13px; letter-spacing: 2px; color: rgba(255, 255, 255, 0.78); }
+
+.bank-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0 18px 16px;
+}
+
+.bank-action-btn {
+  background: var(--surface-card);
+  border-radius: 14px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.bank-action-btn:active { background: #323236; }
+
+.tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tx-amount { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tx-amount.in { color: var(--accent-green); }
+.tx-amount.out { color: var(--accent-red); }
+
+/* Additional Apps (Weather, App Store, Social, Spotify) */
+.extra-card {
+  margin: 0 18px 14px;
+  background: var(--surface-card);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+.primary-cta {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 13px;
+  background: var(--accent-blue-vivid);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.primary-cta:disabled { opacity: 0.45; cursor: not-allowed; }

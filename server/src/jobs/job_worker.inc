@@ -41,6 +41,7 @@ static stock JobWorker_StopWorkTimer(playerid, bool:clearAnim = true)
     {
         JobWorker_ClearWorkAnim(playerid);
     }
+    Hud_StopProgress(playerid, true);
 }
 
 static stock JobWorker_AddExp(playerid, amount)
@@ -218,6 +219,7 @@ stock bool:JobMiner_TryMine(playerid)
     ApplyAnimation(playerid, "RIOT", "RIOT_ANGRY_B", 4.1, true, false, false, false, 0, SYNC_ALL);
     SetPlayerAttachedObject(playerid, JOB_ATTACH_SLOT, 19631, 6, 0.028, -0.127, 0.021, 95.8, 94.4, -85.0, 1.0, 1.0, 1.0);
     gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
+    Hud_StartProgress(playerid, "Menggali Batu Tambang...", JOB_WORK_DURATION_MS, false);
     Hud_Notify(playerid, "info", "Menambang", "Sedang menggali batuan tambang (3 detik)...", 3000);
     return true;
 }
@@ -250,6 +252,7 @@ stock bool:JobMiner_TryWash(playerid)
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
     gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
+    Hud_StartProgress(playerid, "Mencuci Batu di Sungai...", JOB_WORK_DURATION_MS, false);
     Hud_Notify(playerid, "info", "Mencuci Batu", "Sedang mencuci 2x Batu Kotor di sungai (3 detik)...", 3000);
     return true;
 }
@@ -290,6 +293,7 @@ stock bool:JobMiner_TryLebur(playerid)
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
     gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
+    Hud_StartProgress(playerid, "Melebur Batu di Tungku...", JOB_WORK_DURATION_MS, false);
     Hud_Notify(playerid, "info", "Peleburan", "Sedang melebur 2x Batu Bersih di tungku (3 detik)...", 3000);
     return true;
 }
@@ -341,6 +345,7 @@ stock bool:JobLumber_TryChop(playerid)
     ApplyAnimation(playerid, "CHAINSAW", "CSAW_G", 4.1, true, false, false, false, 0, SYNC_ALL);
     SetPlayerAttachedObject(playerid, JOB_ATTACH_SLOT, 341, 6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
+    Hud_StartProgress(playerid, "Menebang Pohon Kayu...", JOB_WORK_DURATION_MS, false);
     Hud_Notify(playerid, "info", "Menebang Kayu", "Sedang menebang pohon kayu (3 detik)...", 3000);
     return true;
 }
@@ -381,6 +386,7 @@ stock bool:JobLumber_TryProcess(playerid)
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
     gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
+    Hud_StartProgress(playerid, "Menggergaji & Mengemas Kayu...", JOB_WORK_DURATION_MS, false);
     Hud_Notify(playerid, "info", "Mengemas Kayu", "Sedang menggergaji dan mengemas 2x Kayu Mentah (3 detik)...", 3000);
     return true;
 }
@@ -399,6 +405,7 @@ public OnJobWorkTimerDone(playerid, seq)
     gJobPlayer[playerid][jpWorkAct] = JOB_ACT_NONE;
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     JobWorker_ClearWorkAnim(playerid);
+    Hud_StopProgress(playerid, false);
 
     if (gPlayer[playerid][pKnockedDown]) return 1;
 
@@ -668,6 +675,7 @@ stock bool:JobBus_OnEnterRaceCP(playerid)
     gJobPlayer[playerid][jpBusWaiting] = true;
     TogglePlayerControllable(playerid, false);
     gJobPlayer[playerid][jpBusWaitTimer] = SetTimerEx("OnJobBusBoardDone", JOB_BUS_WAIT_SEC * 1000, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
+    Hud_StartProgress(playerid, "Menaikkan Penumpang Halte...", JOB_BUS_WAIT_SEC * 1000, false);
 
     new msg[112];
     format(msg, sizeof(msg), "Halte %d/%d — Menaikkan & menurunkan penumpang (3 detik)...", step + 1, total - 1);
@@ -684,6 +692,7 @@ public OnJobBusBoardDone(playerid, seq)
     }
     gJobPlayer[playerid][jpBusWaiting] = false;
     TogglePlayerControllable(playerid, true);
+    Hud_StopProgress(playerid, false);
     gJobPlayer[playerid][jpBusStep]++;
     JobBus_ShowCurrentCP(playerid);
 

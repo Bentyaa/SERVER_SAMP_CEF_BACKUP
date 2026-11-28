@@ -1,0 +1,859 @@
+/* ==========================================================================
+   Sky Series Smartphone — Application Layouts & Visual Fidelity
+   ========================================================================== */
+
+.app-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--sky-bg);
+  color: var(--sky-text);
+  padding-top: var(--sky-safe-top);
+  padding-bottom: var(--sky-safe-bottom);
+  position: relative;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 16px 10px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.app-header__title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.app-header__title--sm {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.app-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sky-surface-variant);
+  color: var(--sky-app-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 14px;
+  overflow-y: auto;
+}
+
+/* Bottom Tab Bar (Phone, Banking, Clock, Music, App Store) */
+.app-tabbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 8px 10px 6px;
+  border-top: 1px solid var(--sky-hairline);
+  background: var(--sky-surface-muted);
+  flex-shrink: 0;
+}
+
+.app-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--sky-muted);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.app-tab.is-active {
+  color: var(--sky-app-accent);
+}
+
+/* Avatar Circles */
+.sky-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   1. PHONE & CONTACTS + FULLSCREEN CALL OVERLAY
+   ========================================================================== */
+.dialpad-display {
+  text-align: center;
+  padding: 10px 14px 14px;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialpad-number {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialpad-match {
+  font-size: 12px;
+  color: var(--sky-app-accent);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.dialpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  justify-content: center;
+  gap: 14px 22px;
+  margin-top: 8px;
+}
+
+.dial-key {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--sky-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background-color 0.14s ease;
+}
+
+.dial-key:active {
+  transform: scale(0.93);
+  background: var(--sky-app-accent);
+  color: #ffffff;
+}
+
+.dial-key__num {
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.dial-key__sub {
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  color: var(--sky-muted);
+  font-weight: 700;
+}
+
+.dialpad-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.call-trigger-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--sky-success);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(48, 209, 88, 0.35);
+}
+
+/* Fullscreen Active / Incoming Call Overlay */
+.call-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  background:
+    radial-gradient(120% 70% at 50% 10%, rgba(10, 132, 255, 0.35), transparent 60%),
+    linear-gradient(180deg, #101521 0%, #080a0f 100%);
+  color: #ffffff;
+  padding: 78px 26px 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.call-overlay__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.call-overlay__avatar {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  font-size: 32px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  margin-bottom: 6px;
+}
+
+.call-overlay__controls {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  justify-items: center;
+}
+
+.call-ctrl-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.call-ctrl-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.call-ctrl-btn.is-active {
+  background: #ffffff;
+  color: #000000;
+}
+
+.call-end-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #d92d22;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   2. MESSAGES (SMS)
+   ========================================================================== */
+.msg-thread-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--sky-hairline);
+  cursor: pointer;
+}
+
+.msg-thread-row:last-child {
+  border-bottom: none;
+}
+
+.msg-unread-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sky-app-accent);
+  flex-shrink: 0;
+}
+
+.msg-chat-log {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.msg-bubble {
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.msg-bubble--me {
+  align-self: flex-end;
+  background: var(--sky-success);
+  color: #ffffff;
+  border-bottom-right-radius: 6px;
+}
+
+.msg-bubble--them {
+  align-self: flex-start;
+  background: var(--sky-surface-variant);
+  color: var(--sky-text);
+  border-bottom-left-radius: 6px;
+}
+
+.msg-bubble__time {
+  display: block;
+  font-size: 10px;
+  opacity: 0.72;
+  margin-top: 3px;
+  text-align: right;
+}
+
+.msg-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--sky-hairline);
+  background: var(--sky-surface-muted);
+}
+
+.msg-attach-tray {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--sky-hairline);
+  background: var(--sky-surface);
+  overflow-x: auto;
+}
+
+/* ==========================================================================
+   3. BANKING (Sky Phone Signature Teal-Navy Aurora Theme)
+   ========================================================================== */
+.app-shell--banking {
+  background: linear-gradient(175deg, #071a2a 0%, #081220 48%, #060910 100%);
+  color: #ffffff;
+}
+
+.app-shell--banking .sky-card {
+  background: rgba(16, 30, 46, 0.76);
+  border-color: rgba(100, 210, 255, 0.14);
+}
+
+.bank-hero-card {
+  border-radius: 26px;
+  padding: 18px;
+  background:
+    radial-gradient(120% 90% at 90% 10%, rgba(48, 209, 88, 0.25), transparent 55%),
+    radial-gradient(100% 80% at 10% 90%, rgba(10, 132, 255, 0.3), transparent 55%),
+    linear-gradient(145deg, #0e2c44, #091829);
+  border: 1px solid rgba(100, 210, 255, 0.22);
+  margin-bottom: 14px;
+}
+
+.bank-balance {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 12px;
+}
+
+.bank-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 112px;
+  padding: 12px 10px 6px;
+}
+
+.bank-chart__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.bank-chart__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 76px;
+}
+
+.bank-chart__bar {
+  width: 8px;
+  border-radius: 4px 4px 2px 2px;
+  min-height: 4px;
+}
+
+.bank-chart__bar--in  { background: var(--sky-success); }
+.bank-chart__bar--out { background: var(--sky-danger); }
+
+/* ==========================================================================
+   4. GPS / MAPS (Interactive San Andreas Vector Map)
+   ========================================================================== */
+.map-viewport {
+  position: relative;
+  height: 330px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--sky-hairline);
+  background: #102538;
+  cursor: grab;
+  margin-bottom: 12px;
+  touch-action: none;
+}
+
+.map-viewport:active {
+  cursor: grabbing;
+}
+
+.map-canvas-layer {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+}
+
+.map-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.map-player-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0a84ff;
+  border: 2.5px solid #ffffff;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+.map-player-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: rgba(10, 132, 255, 0.55);
+  animation: skyPulseDot 1.8s ease-out infinite;
+}
+
+.map-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 6;
+  color: #ffd60a;
+}
+
+.map-float-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 8;
+}
+
+.map-tool-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(18, 20, 26, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   5. SETTINGS (Wallpaper & Frame Pickers)
+   ========================================================================== */
+.settings-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--sky-muted);
+  margin: 14px 4px 6px;
+}
+
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.wallpaper-swatch {
+  height: 92px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.wallpaper-swatch.is-selected {
+  border-color: var(--sky-app-accent);
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.35);
+}
+
+.wallpaper-swatch__name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.45);
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.frame-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+}
+
+.frame-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+}
+
+.frame-swatch.is-selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--sky-app-accent);
+}
+
+/* ==========================================================================
+   6. GALLERY & CAMERA
+   ========================================================================== */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.gallery-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--sky-surface-variant);
+}
+
+.gallery-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-tile__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.gallery-tile.is-selected .gallery-tile__check {
+  background: var(--sky-app-accent);
+  border-color: var(--sky-app-accent);
+}
+
+.camera-viewfinder {
+  position: relative;
+  flex: 1;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0c0e14;
+  margin: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.camera-flash.is-flashing {
+  animation: skyShutterFlash 0.28s ease-out;
+}
+
+.camera-controls {
+  padding: 14px 22px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shutter-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shutter-btn__core {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.12s ease, border-radius 0.15s ease, background-color 0.15s ease;
+}
+
+.shutter-btn:active .shutter-btn__core {
+  transform: scale(0.88);
+}
+
+.shutter-btn.is-video .shutter-btn__core {
+  background: var(--sky-danger);
+}
+
+.shutter-btn.is-recording .shutter-btn__core {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   7. WEATHER
+   ========================================================================== */
+.app-shell--weather {
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+.weather-sky--clear   { background: linear-gradient(175deg, #0b1630 0%, #172b52 55%, #0c1426 100%); }
+.weather-sky--sunny   { background: linear-gradient(175deg, #1b6dc1 0%, #3d9ae8 55%, #194b8c 100%); }
+.weather-sky--rain    { background: linear-gradient(175deg, #1f2b38 0%, #2f4154 55%, #16202a 100%); }
+.weather-sky--thunder { background: linear-gradient(175deg, #151426 0%, #2b2447 55%, #0e0e18 100%); }
+
+.weather-rain-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.weather-rain-drop {
+  position: absolute;
+  width: 1.5px;
+  height: 26px;
+  background: linear-gradient(to bottom, transparent, rgba(180, 220, 255, 0.7));
+  animation: skyRainFall 1.1s linear infinite;
+}
+
+.weather-glass {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  padding: 13px;
+}
+
+/* ==========================================================================
+   8. CALCULATOR
+   ========================================================================== */
+.calc-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 10px 18px 14px;
+  gap: 4px;
+}
+
+.calc-expr {
+  font-size: 16px;
+  color: var(--sky-muted);
+  min-height: 22px;
+}
+
+.calc-result {
+  font-size: 52px;
+  font-weight: 300;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+  text-align: right;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 0 16px 8px;
+}
+
+.calc-btn {
+  height: 66px;
+  border-radius: 50%;
+  background: #333336;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.calc-btn:active {
+  transform: scale(0.94);
+  filter: brightness(1.22);
+}
+
+.calc-btn--fn {
+  background: #a5a5a5;
+  color: #000000;
+  font-size: 20px;
+}
+
+.calc-btn--op {
+  background: var(--sky-orange);
+  color: #ffffff;
+  font-size: 26px;
+}
+
+.calc-btn--zero {
+  grid-column: span 2;
+  border-radius: 999px;
+  justify-content: flex-start;
+  padding-left: 26px;
+}
+
+.calc-sci-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+
+.calc-sci-btn {
+  height: 36px;
+  border-radius: 12px;
+  background: var(--sky-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   9. CLOCK TIMER RING & RADIO CONSOLE
+   ========================================================================== */
+.timer-ring-wrap {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 12px auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timer-ring-time {
+  position: absolute;
+  font-size: 40px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+.radio-freq-display {
+  border-radius: 24px;
+  padding: 18px;
+  background: linear-gradient(155deg, #161c26, #0d1117);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: center;
+  color: #ffffff;
+  margin-bottom: 12px;
+}
+
+.radio-freq-val {
+  font-size: 42px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  color: var(--sky-success);
+}
+
+.radio-freq-val.is-disconnected {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Music Mini Player */
+.music-mini-bar {
+  margin: 0 12px 8px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--sky-surface-variant);
+  border: 1px solid var(--sky-hairline);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}

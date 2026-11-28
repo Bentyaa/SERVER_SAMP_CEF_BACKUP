@@ -186,11 +186,61 @@ public OnInvUseTxDone(charId, origPid, seq, enqueueTick)
         {
             if (!strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true))
             {
+                if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                {
+                    ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 3200, SYNC_ALL);
+                }
+                Hud_StartProgress(livePid, "Memperbaiki Kendaraan...", 3200, false);
                 Veh_ApplyRepairKit(livePid);
                 Inv_SendFeedback(livePid, true, "Kendaraan terdekat berhasil diperbaiki dengan Kotak Perkakas.");
             }
             else
             {
+                new progLabel[80];
+                new progDur = 2000;
+                if (gItemCatalog[itemId][eItemHunger] > 0)
+                {
+                    format(progLabel, sizeof(progLabel), "Memakan %s...", gItemCatalog[itemId][eItemName]);
+                    progDur = 2200;
+                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                    {
+                        ApplyAnimation(livePid, "FOOD", "EAT_Burger", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                    }
+                }
+                else if (gItemCatalog[itemId][eItemThirst] > 0)
+                {
+                    format(progLabel, sizeof(progLabel), "Meminum %s...", gItemCatalog[itemId][eItemName]);
+                    progDur = 2000;
+                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                    {
+                        ApplyAnimation(livePid, "BAR", "dnk_stndM_loop", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                    }
+                }
+                else if (gItemCatalog[itemId][eItemHeal] > 0.0)
+                {
+                    format(progLabel, sizeof(progLabel), "Menggunakan %s...", gItemCatalog[itemId][eItemName]);
+                    progDur = 2600;
+                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                    {
+                        ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                    }
+                }
+                else if (gItemCatalog[itemId][eItemArmour] > 0.0)
+                {
+                    format(progLabel, sizeof(progLabel), "Memakai %s...", gItemCatalog[itemId][eItemName]);
+                    progDur = 2400;
+                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                    {
+                        ApplyAnimation(livePid, "CLOTHES", "CLO_Pose_Torso", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                    }
+                }
+                else
+                {
+                    format(progLabel, sizeof(progLabel), "Menggunakan %s...", gItemCatalog[itemId][eItemName]);
+                    progDur = 2000;
+                }
+                Hud_StartProgress(livePid, progLabel, progDur, false);
+
                 if (gItemCatalog[itemId][eItemHeal] > 0.0)
                 {
                     new Float:hp;

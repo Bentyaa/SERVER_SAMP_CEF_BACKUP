@@ -1,0 +1,605 @@
+/* ==========================================================================
+   SD-Phone SA-MP CEF — Application-Specific Styles
+   ========================================================================== */
+
+/* ---- PHONE / KEYPAD ---- */
+.keypad-display {
+    text-align: center;
+    padding: 24px 20px 16px;
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.keypad-number {
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: rgb(var(--label));
+    min-height: 40px;
+}
+.keypad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 76px);
+    justify-content: center;
+    gap: 14px 22px;
+    padding: 6px 20px 18px;
+}
+.keypad-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: rgb(var(--elevated));
+    color: rgb(var(--label));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 500;
+    transition: background 0.12s, transform 0.1s;
+}
+.keypad-btn:active {
+    background: rgb(var(--control));
+    transform: scale(0.94);
+}
+.keypad-btn small {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: rgb(var(--ios-gray));
+    margin-top: -2px;
+}
+.keypad-call-row {
+    display: grid;
+    grid-template-columns: 76px 76px 76px;
+    justify-content: center;
+    align-items: center;
+    gap: 22px;
+    margin-top: 6px;
+}
+.keypad-call-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(48, 209, 88, 0.36);
+}
+
+/* ---- MESSAGES ---- */
+.chat-messages {
+    flex: 1;
+    padding: 14px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.chat-bubble-wrap {
+    display: flex;
+    flex-direction: column;
+    max-width: 78%;
+}
+.chat-bubble-wrap.me {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+.chat-bubble-wrap.them {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+.chat-bubble {
+    padding: 9px 14px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.chat-bubble-wrap.me .chat-bubble {
+    background: #0a84ff;
+    color: #ffffff;
+    border-bottom-right-radius: 5px;
+}
+.chat-bubble-wrap.them .chat-bubble {
+    background: rgb(var(--elevated));
+    color: rgb(var(--label));
+    border-bottom-left-radius: 5px;
+}
+.chat-meta-card {
+    background: rgb(var(--surface));
+    border: 1px solid rgba(var(--hairline), 0.12);
+    border-radius: 16px;
+    padding: 11px 13px;
+    width: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.chat-meta-card.money {
+    background: linear-gradient(135deg, #0d3b2e, #125842);
+    color: #ffffff;
+    border-color: rgba(48, 209, 88, 0.35);
+}
+.chat-time {
+    font-size: 10.5px;
+    color: rgb(var(--ios-gray));
+    margin-top: 3px;
+    padding: 0 4px;
+}
+.chat-composer {
+    padding: 8px 12px calc(10px + var(--safe-bottom));
+    background: rgb(var(--surface));
+    border-top: 1px solid rgba(var(--hairline), 0.09);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.chat-input {
+    flex: 1;
+    height: 36px;
+    border-radius: 18px;
+    border: 1px solid rgba(var(--hairline), 0.14);
+    background: rgb(var(--base));
+    color: rgb(var(--label));
+    padding: 0 14px;
+    font-size: 15px;
+}
+.chat-send-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #0a84ff;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* ---- BANKING / WALLET ---- */
+.bank-cards-strip {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 6px 16px 14px;
+    scroll-snap-type: x mandatory;
+}
+.bank-cards-strip::-webkit-scrollbar { display: none; }
+.bank-card {
+    min-width: 320px;
+    height: 186px;
+    border-radius: 22px;
+    padding: 20px;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    scroll-snap-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.34);
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.bank-card.style-titanium {
+    background: linear-gradient(135deg, #3c3f46 0%, #23252a 55%, #16171a 100%);
+}
+.bank-card.style-forest {
+    background: linear-gradient(135deg, #0f5138 0%, #093224 60%, #051d15 100%);
+}
+.bank-card.style-midnight {
+    background: linear-gradient(135deg, #1d2d50 0%, #111a30 60%, #090d1a 100%);
+}
+.bank-card-chip {
+    width: 36px;
+    height: 26px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #f6e7b0, #ddbc63 55%, #b28a24);
+}
+.bank-card-bal {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+.bank-actions-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 0 16px 14px;
+}
+.bank-quick-btn {
+    background: rgb(var(--surface));
+    border-radius: 15px;
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgb(var(--label));
+}
+.bank-quick-btn .icon-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(var(--ios-blue), 0.16);
+    color: rgb(var(--ios-blue));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---- GPS / MAPS ---- */
+.maps-viewport {
+    position: relative;
+    flex: 1;
+    background: #142230;
+    overflow: hidden;
+}
+.maps-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+}
+.maps-canvas:active { cursor: grabbing; }
+.maps-floating-top {
+    position: absolute;
+    top: calc(var(--safe-top) + 6px);
+    left: 14px;
+    right: 14px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.maps-search-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(24, 26, 32, 0.88);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 0 12px;
+    height: 42px;
+    color: #ffffff;
+}
+.maps-search-pill input {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 14.5px;
+}
+.maps-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+.maps-chips::-webkit-scrollbar { display: none; }
+.maps-chip {
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: rgba(24, 26, 32, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.maps-chip.active {
+    background: #0a84ff;
+    border-color: #0a84ff;
+}
+.maps-controls {
+    position: absolute;
+    right: 14px;
+    bottom: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+}
+.maps-ctrl-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(24, 26, 32, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.maps-bottom-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 210px;
+    background: rgba(var(--surface), 0.94);
+    backdrop-filter: blur(22px);
+    border-radius: 22px 22px 0 0;
+    padding: 12px 16px calc(12px + var(--safe-bottom));
+    color: rgb(var(--label));
+    border-top: 1px solid rgba(var(--hairline), 0.12);
+    z-index: 12;
+    overflow-y: auto;
+}
+
+/* ---- SETTINGS ---- */
+.settings-icon-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+.swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    padding: 12px 15px;
+}
+.swatch-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid rgba(var(--label), 0.18);
+    margin: 0 auto;
+    position: relative;
+}
+.swatch-btn.active {
+    box-shadow: 0 0 0 2.5px rgb(var(--surface)), 0 0 0 4.5px rgb(var(--ios-blue));
+}
+.wallpaper-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 12px 15px;
+}
+.wallpaper-card {
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid transparent;
+}
+.wallpaper-card.active {
+    border-color: rgb(var(--ios-blue));
+}
+.wallpaper-card span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 5px 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #ffffff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+    text-align: center;
+}
+
+/* ---- PHOTOS / GALLERY ---- */
+.photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 4px 3px 20px;
+}
+.photo-cell {
+    aspect-ratio: 1 / 1;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+}
+.photo-fav-dot {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    color: #ff375f;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+.photo-lightbox {
+    position: absolute;
+    inset: 0;
+    z-index: 650;
+    background: #000000;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+}
+.photo-lightbox-img {
+    flex: 1;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    margin: 12px;
+}
+
+/* ---- CAMERA ---- */
+.camera-app {
+    background: #000000;
+    color: #ffffff;
+}
+.camera-viewfinder {
+    flex: 1;
+    position: relative;
+    margin: 6px 0;
+    overflow: hidden;
+    background: #0d1117;
+}
+.camera-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.camera-grid-lines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+    background-size: 33.33% 33.33%;
+}
+.camera-zoom-pills {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 4px 8px;
+    border-radius: 99px;
+}
+.camera-zoom-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.camera-zoom-btn.active {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffd60a;
+}
+.camera-controls {
+    padding: 14px 28px calc(18px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: #000000;
+}
+.camera-shutter {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.camera-shutter-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.1s;
+}
+.camera-shutter:active .camera-shutter-inner {
+    transform: scale(0.86);
+}
+
+/* ---- CALCULATOR ---- */
+.calc-app {
+    background: #000000;
+    color: #ffffff;
+    padding: calc(var(--safe-top) + 12px) 18px calc(18px + var(--safe-bottom));
+    justify-content: flex-end;
+}
+.calc-display {
+    text-align: right;
+    padding: 0 8px 18px;
+}
+.calc-expr {
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.48);
+    min-height: 26px;
+}
+.calc-value {
+    font-size: 64px;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.calc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+.calc-btn {
+    height: 82px;
+    border-radius: 50%;
+    font-size: 30px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #333333;
+    color: #ffffff;
+    transition: filter 0.1s, transform 0.08s;
+}
+.calc-btn:active {
+    filter: brightness(1.35);
+    transform: scale(0.95);
+}
+.calc-btn.fn { background: #a5a5a5; color: #000000; }
+.calc-btn.op { background: #ff9f0a; color: #ffffff; }
+.calc-btn.op.active { background: #ffffff; color: #ff9f0a; }
+.calc-btn.zero {
+    grid-column: span 2;
+    border-radius: 99px;
+    justify-content: flex-start;
+    padding-left: 32px;
+}
+
+/* ---- WEATHER ---- */
+.weather-app {
+    background: linear-gradient(180deg, #1b4f9c 0%, #2f75c9 48%, #1e3b6e 100%);
+    color: #ffffff;
+}
+.weather-glass-card {
+    margin: 0 16px 12px;
+    border-radius: 18px;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.weather-hourly {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    overflow-x: auto;
+    padding-top: 8px;
+}
+.weather-hour-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    min-width: 48px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ---- CLOCK ---- */
+.stopwatch-face {
+    text-align: center;
+    padding: 36px 20px 26px;
+    font-size: 58px;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+}

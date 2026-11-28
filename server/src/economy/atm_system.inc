@@ -91,7 +91,7 @@ static stock Atm_SpawnVisuals(slot)
 
     new labelStr[128];
     format(labelStr, sizeof(labelStr),
-        "{E7C48B}[ATM #%d] %s\n{DADFEF}Ketik {E7C48B}/atm {DADFEF}untuk bertransaksi",
+        "{E7C48B}[ATM #%d]\n{DADFEF}%s",
         gAtms[slot][atmDbId], gAtms[slot][atmLabel]
     );
     gAtms[slot][atmTextId] = CreateDynamic3DTextLabel(

@@ -212,7 +212,7 @@ public OnCefCharSelect(playerid, browserid, charId)
         "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \
         "c.payday_minutes, c.payday_accrued, c.health, c.armour, c.hunger, c.thirst, c.stress, c.knocked_down, " \
         "c.level, c.job_id, c.job_exp, c.has_ktp, c.faction_id, c.faction_rank, c.has_sim, c.has_hunt_license, c.has_bpjs, c.wanted_level, " \
-        "IFNULL(c.phone_number, '') AS phone_number, c.hide_weapons, " \
+        "IFNULL(c.phone_number, '') AS phone_number, c.phone_ui_style, IFNULL(c.hud_style, 'classic') AS hud_style, c.hide_weapons, " \
         "c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
         "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)), 0) AS jail_rem_sec, " \
         "IFNULL(c.jail_reason, '') AS jail_reason, " \
@@ -309,8 +309,16 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "has_bpjs", hasBpjsInt);
     gPlayer[playerid][pHasBpjs] = (hasBpjsInt != 0);
     cache_get_value_name_int(0, "wanted_level", gPlayer[playerid][pWantedLevel]);
-    new hideWeapInt = 0;
+    new hideWeapInt = 0, phoneUiStyle = 0;
     cache_get_value_name(0, "phone_number", gPlayer[playerid][pPhoneNumber], 16);
+    cache_get_value_name_int(0, "phone_ui_style", phoneUiStyle);
+    if (phoneUiStyle < 0 || phoneUiStyle > 2) phoneUiStyle = 0;
+    gPlayer[playerid][pPhoneUiStyle] = phoneUiStyle;
+    cache_get_value_name(0, "hud_style", gPlayer[playerid][pHudStyle], 16);
+    if (strcmp(gPlayer[playerid][pHudStyle], "gta6", true) != 0)
+    {
+        format(gPlayer[playerid][pHudStyle], 16, "classic");
+    }
     cache_get_value_name_int(0, "hide_weapons", hideWeapInt);
     gPlayer[playerid][pHideWeapons] = (hideWeapInt != 0);
     if (gPlayer[playerid][pPhoneNumber][0] == '\0' && gPlayer[playerid][pCharId] > 0)
