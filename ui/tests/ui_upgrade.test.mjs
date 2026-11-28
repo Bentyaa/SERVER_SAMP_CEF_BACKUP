@@ -12,6 +12,7 @@ test("UPG-01 — Migrasi 009_ui_upgrade.sql idempoten (phone_ui_style & hud_styl
   const sql = fs.readFileSync(path.join(REPO_ROOT, "server/sql/009_ui_upgrade.sql"), "utf8");
   assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS phone_ui_style"), "Kolom phone_ui_style wajib idempoten");
   assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS hud_style"), "Kolom hud_style wajib idempoten");
+  assert.equal(/^\s*USE\s+\w+\s*;/im.test(sql), false, "SQL 009 tidak boleh meng-hardcode USE db lain (harus memakai DB aktif samp_cef_rp)");
   assert.equal(/\bDELETE\s+FROM\b/i.test(sql), false, "SQL 009 dilarang memuat DELETE FROM");
 });
 
