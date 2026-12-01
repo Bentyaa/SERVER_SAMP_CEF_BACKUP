@@ -53,6 +53,17 @@ stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
     gVehPlayer[playerid][vpOpenRentalIdx] = (mode == VEH_UI_RENTAL) ? ctxIdx : -1;
     gVehPlayer[playerid][vpOpenInsIdx] = (mode == VEH_UI_INSURANCE) ? ctxIdx : -1;
 
+    if (mode == VEH_UI_GARAGE)
+    {
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pGarageUiOpen])
+        {
+            GarageUi_SendState(playerid);
+            return true;
+        }
+        return (CefBridge_OpenGarage(playerid) != 0);
+    }
+
     if (gPlayer[playerid][pVehicleUiOpen])
     {
         Veh_SendUiState(playerid);
@@ -64,7 +75,12 @@ stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
 public Veh_SendUiFeedback(playerid, bool:ok, const message[])
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
-    if (gPlayer[playerid][pVehicleUiOpen])
+    if (gPlayer[playerid][pGarageUiOpen])
+    {
+        Hud_SendToast(playerid, ok ? "success" : "error", "Garasi", message, 3600);
+        GarageUi_SendState(playerid);
+    }
+    else if (gPlayer[playerid][pVehicleUiOpen])
     {
         CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:feedback", CEF_BOOL(ok), CEF_STR(message));
     }
@@ -72,6 +88,108 @@ public Veh_SendUiFeedback(playerid, bool:ok, const message[])
     {
         Hud_Notify(playerid, ok ? "success" : "error", "Kendaraan", message, 4000);
     }
+    return 1;
+}
+
+forward OnCefGarageUiReady(playerid, browserid);
+forward OnCefGarageClose(playerid, browserid);
+forward OnCefGarageTake(playerid, browserid, vehDbId);
+forward OnCefGarageStore(playerid, browserid, vehDbId);
+
+stock GarageUi_SendState(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pGarageUiOpen]) return;
+    new gIdx = gVehPlayer[playerid][vpOpenGarageIdx];
+    new gName[64] = "GARASI UMUM", escGName[96];
+    if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
+    {
+        format(gName, sizeof(gName), "GARASI %s", gPublicGarages[gIdx][pgName]);
+    }
+    Admin_JsonEscape(gName, escGName, sizeof(escGName));
+
+    new json[2048];
+    format(json, sizeof(json), "{\"garageName\":\"%s\",\"vehicles\":[", escGName);
+    new bool:first = true;
+    for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
+    {
+        if (!gPlayerOwnedVeh[playerid][s][ovUsed] || gPlayerOwnedVeh[playerid][s][ovInInsurance]) continue;
+
+        new bool:canTake = false, bool:canStore = false;
+        new statusStr[16] = "garage";
+        new vid = gPlayerOwnedVeh[playerid][s][ovSampVehId];
+        new enginePct = floatround((gPlayerOwnedVeh[playerid][s][ovHealth] / 1000.0) * 100.0);
+        if (enginePct < 0) enginePct = 0;
+        if (enginePct > 100) enginePct = 100;
+        new fuelPct = gPlayerOwnedVeh[playerid][s][ovFuel];
+
+        if (vid != INVALID_VEHICLE_ID && IsValidVehicle(vid))
+        {
+            new Float:vh;
+            GetVehicleHealth(vid, vh);
+            enginePct = floatround((vh / 1000.0) * 100.0);
+            if (enginePct < 0) enginePct = 0;
+            if (enginePct > 100) enginePct = 100;
+            fuelPct = gVehRuntime[vid][vrFuel];
+            format(statusStr, sizeof(statusStr), "spawned");
+            if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
+            {
+                if (GetVehicleDistanceFromPoint(vid, gPublicGarages[gIdx][pgPosX], gPublicGarages[gIdx][pgPosY], gPublicGarages[gIdx][pgPosZ]) <= 18.0)
+                {
+                    canStore = true;
+                }
+            }
+        }
+        else
+        {
+            canTake = true;
+        }
+
+        if (!canTake && !canStore) continue;
+
+        new escMName[64], escPlate[32], item[256];
+        Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovName], escMName, sizeof(escMName));
+        Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovPlate], escPlate, sizeof(escPlate));
+
+        format(item, sizeof(item),
+            "%s{\"id\":%d,\"plate\":\"%s\",\"label\":\"%s\",\"fuel\":%d,\"engine\":%d,\"body\":%d,\"status\":\"%s\",\"canTake\":%s,\"canStore\":%s}",
+            first ? "" : ",",
+            gPlayerOwnedVeh[playerid][s][ovDbId],
+            escPlate, escMName, fuelPct, enginePct, enginePct,
+            statusStr, canTake ? "true" : "false", canStore ? "true" : "false");
+        strcat(json, item, sizeof(json));
+        first = false;
+    }
+    strcat(json, "]}", sizeof(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_GARAGE, "garage:state", CEF_STR(json));
+}
+
+public OnCefGarageUiReady(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
+    GarageUi_SendState(playerid);
+    return 1;
+}
+
+public OnCefGarageClose(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_GARAGE) return 1;
+    CefBridge_CloseGarage(playerid);
+    return 1;
+}
+
+public OnCefGarageTake(playerid, browserid, vehDbId)
+{
+    if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
+    VehWorld_TakeFromGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId);
+    CefBridge_CloseGarage(playerid);
+    return 1;
+}
+
+public OnCefGarageStore(playerid, browserid, vehDbId)
+{
+    if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
+    VehWorld_StoreInGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId, true);
+    GarageUi_SendState(playerid);
     return 1;
 }
 

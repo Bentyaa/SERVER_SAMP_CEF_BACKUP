@@ -163,6 +163,32 @@ stock CefBridge_Init()
     CEF_RegisterEvent("radial:action", "OnCefRadialAction", Argument_String);
     CEF_RegisterEvent("radial:emote", "OnCefRadialEmote", Argument_Integer);
 
+    // Paket UI FiveM: Vehicle Control (1016), Garage (1017), Documents (1018), Billing (1019)
+    CEF_RegisterEvent("vehctrl:ui_ready", "OnCefVehCtrlUiReady");
+    CEF_RegisterEvent("vehctrl:close", "OnCefVehCtrlClose");
+    CEF_RegisterEvent("vehctrl:toggle_engine", "OnCefVehCtrlToggleEngine");
+    CEF_RegisterEvent("vehctrl:toggle_door", "OnCefVehCtrlToggleDoor", Argument_Integer);
+    CEF_RegisterEvent("vehctrl:toggle_window", "OnCefVehCtrlToggleWindow", Argument_Integer);
+    CEF_RegisterEvent("vehctrl:switch_seat", "OnCefVehCtrlSwitchSeat", Argument_Integer);
+    CEF_RegisterEvent("vehctrl:control", "OnCefVehCtrlControl", Argument_String);
+
+    CEF_RegisterEvent("garage:ui_ready", "OnCefGarageUiReady");
+    CEF_RegisterEvent("garage:close", "OnCefGarageClose");
+    CEF_RegisterEvent("garage:take", "OnCefGarageTake", Argument_Integer);
+    CEF_RegisterEvent("garage:store", "OnCefGarageStore", Argument_Integer);
+
+    CEF_RegisterEvent("docs:ui_ready", "OnCefDocsUiReady");
+    CEF_RegisterEvent("docs:close", "OnCefDocsClose");
+    CEF_RegisterEvent("docs:issue", "OnCefDocsIssue", Argument_String, Argument_String, Argument_String, Argument_String);
+    CEF_RegisterEvent("docs:delete", "OnCefDocsDelete", Argument_Integer);
+    CEF_RegisterEvent("docs:give_copy", "OnCefDocsGiveCopy", Argument_Integer);
+    CEF_RegisterEvent("docs:delete_copy", "OnCefDocsDeleteCopy", Argument_Integer);
+
+    CEF_RegisterEvent("billing:ui_ready", "OnCefBillingUiReady");
+    CEF_RegisterEvent("billing:close", "OnCefBillingClose");
+    CEF_RegisterEvent("billing:pay", "OnCefBillingPay", Argument_Integer);
+    CEF_RegisterEvent("billing:cancel", "OnCefBillingCancel", Argument_Integer);
+
     // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
     CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");
     CEF_RegisterEvent("rpbubble:shown", "OnCefRpBubbleShown");
@@ -186,6 +212,10 @@ public CefBridge_SyncEscapeCapture(playerid)
         || gPlayer[playerid][pPhoneOpen]
         || gPlayer[playerid][pWardrobeOpen]
         || gPlayer[playerid][pRadialOpen]
+        || gPlayer[playerid][pVehCtrlOpen]
+        || gPlayer[playerid][pGarageUiOpen]
+        || gPlayer[playerid][pDocsOpen]
+        || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -735,6 +765,94 @@ public CefBridge_CloseRadial(playerid)
     return 1;
 }
 
+stock CefBridge_OpenVehCtrl(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pVehCtrlOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_VEHCTRL, CEF_URL_VEHCTRL, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_VEHCTRL, 68);
+    gPlayer[playerid][pVehCtrlOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseVehCtrl(playerid);
+public CefBridge_CloseVehCtrl(playerid)
+{
+    if (!gPlayer[playerid][pVehCtrlOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_VEHCTRL, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_VEHCTRL);
+    gPlayer[playerid][pVehCtrlOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_OpenGarage(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pGarageUiOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_GARAGE, CEF_URL_GARAGE, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_GARAGE, 66);
+    gPlayer[playerid][pGarageUiOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseGarage(playerid);
+public CefBridge_CloseGarage(playerid)
+{
+    if (!gPlayer[playerid][pGarageUiOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_GARAGE, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_GARAGE);
+    gPlayer[playerid][pGarageUiOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_OpenDocs(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pDocsOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_DOCS, CEF_URL_DOCS, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_DOCS, 66);
+    gPlayer[playerid][pDocsOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseDocs(playerid);
+public CefBridge_CloseDocs(playerid)
+{
+    if (!gPlayer[playerid][pDocsOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_DOCS, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_DOCS);
+    gPlayer[playerid][pDocsOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_OpenBilling(playerid)
+{
+    if (!gPlayer[playerid][pCefReady]) return 0;
+    if (gPlayer[playerid][pBillingOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_BILLING, CEF_URL_BILLING, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_BILLING, 66);
+    gPlayer[playerid][pBillingOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseBilling(playerid);
+public CefBridge_CloseBilling(playerid)
+{
+    if (!gPlayer[playerid][pBillingOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_BILLING, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_BILLING);
+    gPlayer[playerid][pBillingOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -777,6 +895,26 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pRadialOpen])
         {
             CefBridge_CloseRadial(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pVehCtrlOpen])
+        {
+            CefBridge_CloseVehCtrl(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pGarageUiOpen])
+        {
+            CefBridge_CloseGarage(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pDocsOpen])
+        {
+            CefBridge_CloseDocs(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pBillingOpen])
+        {
+            CefBridge_CloseBilling(playerid);
             return 1;
         }
         if (gPlayer[playerid][pBankOpen])

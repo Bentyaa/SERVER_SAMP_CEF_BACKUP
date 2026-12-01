@@ -1,214 +1,184 @@
-<!--
-  Bank & ATM UI — Kota Impian Roleplay (Tema 3D Glass Opsi A)
-  Halaman in-game: html & body transparan penuh, maks 1 backdrop-filter (.bank-panel).
-  Seluruh data dari server dirender aman melalui textContent (tanpa innerHTML).
--->
 <!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bank Kota Impian · ATM</title>
-  <link rel="stylesheet" href="../../shared/theme.css" />
-  <link rel="stylesheet" href="../../shared/components.css" />
+  <title>Kota Impian Bank &amp; ATM</title>
   <link rel="stylesheet" href="./bank.css" />
 </head>
 <body>
-  <div id="mockBanner" class="mock-banner hidden">MODE MOCK BANK ATM</div>
+  <!-- Toast Feedback -->
+  <div class="toast-box" id="toastBox"></div>
 
-  <main id="bankApp" class="bank-backdrop">
-    <div class="bank-shell">
-      <!-- Backdrop-Filter Layer #1 (satu-satunya blur aktif di layar ini) -->
-      <section class="bank-panel glass-card glass-card--strong" aria-label="Bank Kota Impian ATM">
-        <header class="bank-header">
-          <div class="bank-brand">
-            <div class="bank-logo-wrap">
-              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
-            </div>
-            <div class="bank-brand-text">
-              <h1 class="ki-heading ki-heading--gold">BANK KOTA IMPIAN · ATM</h1>
-              <p id="charNameDisplay" class="bank-char-name">Memuat nasabah...</p>
-            </div>
-          </div>
+  <!-- MODE 1: ATM (Hanya Penarikan Tunai — sesuai mi_bank_atm_nui.html) -->
+  <div class="atm-wrapper is-hidden" id="atmNui">
+    <div class="atm-header">
+      <div class="atm-header-left">
+        <span class="atm-icon-badge">ATM</span>
+        <span class="atm-title">ATM Kota Impian</span>
+      </div>
+      <button type="button" class="btn-close-x" id="btnCloseAtm" title="Tutup (ESC)">×</button>
+    </div>
 
-          <div class="bank-header-actions">
-            <div class="bank-account-pill ki-well">
-              <span class="bank-account-label">NO. REK</span>
-              <strong id="accountNoDisplay" class="bank-account-value">--------</strong>
-              <button id="copyAccountBtn" class="ki-btn ki-btn--ghost ki-btn--sm bank-copy-btn" type="button">Salin</button>
-            </div>
-            <button id="closeBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Tutup (ESC)</button>
-          </div>
-        </header>
+    <div class="top-cards">
+      <div class="stat-card bank-card">
+        <div class="stat-header"><span class="stat-label">BANK BALANCE</span><span class="stat-badge">BANK</span></div>
+        <div class="stat-value" id="atmBankBalance">$0</div>
+      </div>
+      <div class="stat-card cash-card">
+        <div class="stat-header"><span class="stat-label">CASH</span><span class="stat-badge">CASH</span></div>
+        <div class="stat-value" id="atmCashBalance">$0</div>
+      </div>
+    </div>
 
-        <!-- Ringkasan Saldo & Payday (3 Recessed Wells — 0 backdrop-filter) -->
-        <section class="bank-metrics" aria-label="Ringkasan Keuangan">
-          <article class="metric-well ki-well">
-            <span class="metric-label">Uang Tunai</span>
-            <strong id="cashValue" class="metric-value metric-value--cash">$0</strong>
-          </article>
-          <article class="metric-well ki-well">
-            <span class="metric-label">Saldo Bank</span>
-            <strong id="bankValue" class="metric-value metric-value--bank">$0</strong>
-          </article>
-          <article class="metric-well ki-well">
-            <div class="metric-payday-top">
-              <span class="metric-label">Payday Siap Klaim</span>
-              <span id="paydayProgressText" class="metric-sub">0/60 mnt</span>
-            </div>
-            <strong id="paydayValue" class="metric-value metric-value--gold">$0</strong>
-          </article>
-        </section>
+    <div class="withdraw-section">
+      <div class="section-heading">WITHDRAW CASH (PENARIKAN TUNAI)</div>
+      <div class="field-group">
+        <label class="field-label" for="atmWithdrawAmount">Nominal Penarikan</label>
+        <input type="number" class="nui-input" id="atmWithdrawAmount" placeholder="Masukkan nominal ($)" min="1" />
+      </div>
+      <div class="atm-footer-row">
+        <button type="button" class="btn-action" id="btnAtmWithdraw">Withdraw</button>
+        <span class="atm-hint">Setor tunai hanya tersedia di Kantor Bank.</span>
+      </div>
+    </div>
+  </div>
 
-        <div id="feedback" class="bank-feedback hidden" role="status" aria-live="polite"></div>
+  <!-- MODE 2: KANTOR BANK (Lengkap: Overview, Cash Flow, Withdraw, Deposit, Activity, Transfer) -->
+  <div class="nui-wrapper" id="bankNui">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <span class="brand-badge">KI</span>
+          <span class="brand-name">ki-bank</span>
+        </div>
 
-        <!-- Tab Dock 3D -->
-        <nav class="ki-tabs bank-tabs" role="tablist" aria-label="Layanan ATM">
-          <button class="ki-tab is-active" data-tab="deposit" role="tab" aria-selected="true" type="button">Setor Tunai</button>
-          <button class="ki-tab" data-tab="withdraw" role="tab" aria-selected="false" type="button">Tarik Tunai</button>
-          <button class="ki-tab" data-tab="transfer" role="tab" aria-selected="false" type="button">Transfer</button>
-          <button class="ki-tab" data-tab="history" role="tab" aria-selected="false" type="button">Payday &amp; Riwayat</button>
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-tab="overview">Overview</button>
+          <button type="button" class="nav-item" data-tab="transfer">Transfer</button>
         </nav>
 
-        <!-- Panel 1: Setor Tunai -->
-        <section id="panel-deposit" class="bank-tab-panel is-active" role="tabpanel">
-          <div class="panel-box ki-well">
-            <div class="panel-heading">
-              <h2 class="ki-heading">SETOR TUNAI KE REKENING BANK</h2>
-              <p class="ki-text-muted">Pindahkan uang tunai dari dompet ke rekening bank Anda secara aman.</p>
+        <div class="payday-box" id="paydayBox">
+          <span class="payday-kicker">PAYDAY TERKUMPUL</span>
+          <span class="payday-amount" id="paydayAmount">$0</span>
+          <span class="payday-meta" id="paydayMeta">0 / 60 menit</span>
+          <button type="button" class="btn-action btn-payday" id="btnClaimPayday" disabled>Klaim Payday</button>
+        </div>
+      </div>
+
+      <div class="player-footer">
+        <div class="player-name" id="playerName">-</div>
+        <div class="player-acc" id="playerAccount">Rek: -</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <button type="button" class="btn-close-x bank-close-pos" id="btnCloseBank" title="Tutup (ESC)">×</button>
+
+      <!-- TAB OVERVIEW -->
+      <section class="view-section active" id="tab-overview">
+        <div class="top-cards">
+          <div class="stat-card bank-card">
+            <div class="stat-header"><span class="stat-label">BANK BALANCE</span><span class="stat-badge">BANK</span></div>
+            <div class="stat-value" id="bankBalance">$0</div>
+          </div>
+          <div class="stat-card cash-card">
+            <div class="stat-header"><span class="stat-label">CASH</span><span class="stat-badge">CASH</span></div>
+            <div class="stat-value" id="cashBalance">$0</div>
+          </div>
+        </div>
+
+        <div class="cashflow-card">
+          <div class="section-title-row">CASH FLOW · RECENT</div>
+          <div class="cashflow-body">
+            <div class="chart-placeholder">
+              <svg class="chart-svg" viewBox="0 0 360 54" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#c93b3b" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="#c93b3b" stop-opacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <polygon id="chartArea" points="0,48 360,48" fill="url(#chartGrad)" />
+                <polyline id="chartLine" points="0,48 360,48" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </div>
-            <div class="ki-field">
-              <label class="ki-label" for="depositAmount">Nominal Setor ($)</label>
-              <input id="depositAmount" class="ki-input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="Contoh: 2500" />
-            </div>
-            <div class="quick-chips" data-target="deposit">
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="500" type="button">+$500</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="1000" type="button">+$1.000</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="5000" type="button">+$5.000</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="25000" type="button">+$25.000</button>
-              <button class="ki-btn ki-btn--secondary ki-btn--sm chip-btn" data-all="cash" type="button">Semua Tunai</button>
-            </div>
-            <div class="panel-actions">
-              <button id="depositSubmit" class="ki-btn ki-btn--primary" type="button" disabled>Setor ke Bank</button>
+            <div class="cashflow-metrics">
+              <div class="metric-col"><span class="metric-label">INCOME</span><span class="metric-val income" id="cfIncome">$0</span></div>
+              <div class="metric-col"><span class="metric-label">SPENDING</span><span class="metric-val spending" id="cfSpending">$0</span></div>
+              <div class="metric-col"><span class="metric-label">NET</span><span class="metric-val net" id="cfNet">$0</span></div>
             </div>
           </div>
-        </section>
-
-        <!-- Panel 2: Tarik Tunai -->
-        <section id="panel-withdraw" class="bank-tab-panel" role="tabpanel">
-          <div class="panel-box ki-well">
-            <div class="panel-heading">
-              <h2 class="ki-heading">TARIK TUNAI DARI REKENING BANK</h2>
-              <p class="ki-text-muted">Ambil uang tunai dari saldo rekening bank ke dompet Anda.</p>
-            </div>
-            <div class="ki-field">
-              <label class="ki-label" for="withdrawAmount">Nominal Tarik ($)</label>
-              <input id="withdrawAmount" class="ki-input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="Contoh: 5000" />
-            </div>
-            <div class="quick-chips" data-target="withdraw">
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="500" type="button">+$500</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="1000" type="button">+$1.000</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="5000" type="button">+$5.000</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="25000" type="button">+$25.000</button>
-              <button class="ki-btn ki-btn--secondary ki-btn--sm chip-btn" data-all="bank" type="button">Semua Bank</button>
-            </div>
-            <div class="panel-actions">
-              <button id="withdrawSubmit" class="ki-btn ki-btn--primary" type="button" disabled>Tarik Tunai</button>
-            </div>
+          <div class="flow-bar">
+            <div class="flow-bar-income" id="barIncome"></div>
+            <div class="flow-bar-spending" id="barSpending"></div>
           </div>
-        </section>
-
-        <!-- Panel 3: Transfer 2 Langkah -->
-        <section id="panel-transfer" class="bank-tab-panel" role="tabpanel">
-          <div class="panel-box ki-well">
-            <div class="transfer-grid">
-              <div class="ki-field">
-                <label class="ki-label" for="transferAccount">Rekening Tujuan (8 Digit)</label>
-                <input id="transferAccount" class="ki-input" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="10000002" />
-              </div>
-              <div class="ki-field">
-                <label class="ki-label" for="transferAmount">Nominal Transfer ($)</label>
-                <input id="transferAmount" class="ki-input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="10000" />
-              </div>
-            </div>
-
-            <div class="quick-chips" data-target="transfer">
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="500" type="button">+$500</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="1000" type="button">+$1.000</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="5000" type="button">+$5.000</button>
-              <button class="ki-btn ki-btn--ghost ki-btn--sm chip-btn" data-add="25000" type="button">+$25.000</button>
-            </div>
-
-            <div class="ki-field">
-              <label class="ki-label" for="transferNote">Catatan (Opsional, maks 64 karakter)</label>
-              <input id="transferNote" class="ki-input" type="text" maxlength="64" autocomplete="off" placeholder="Pembayaran sewa atau transaksi RP" />
-            </div>
-
-            <div class="panel-actions">
-              <button id="transferLookupBtn" class="ki-btn ki-btn--secondary" type="button" disabled>Cek Penerima</button>
-            </div>
-
-            <!-- Kartu Konfirmasi Langkah 2 (Di dalam panel — 0 backdrop-filter) -->
-            <div id="transferConfirmCard" class="confirm-card hidden" aria-live="polite">
-              <div class="confirm-card-header">
-                <span class="ki-heading">KONFIRMASI TRANSFER</span>
-                <span id="transferCountdown" class="confirm-timer">Berlaku 30 detik</span>
-              </div>
-              <div class="confirm-rows">
-                <div class="confirm-row">
-                  <span class="confirm-key">Penerima</span>
-                  <strong id="confirmTargetDisplay" class="confirm-val">-</strong>
-                </div>
-                <div class="confirm-row">
-                  <span class="confirm-key">Nominal</span>
-                  <strong id="confirmAmountDisplay" class="confirm-val confirm-val--gold">$0</strong>
-                </div>
-                <div class="confirm-row">
-                  <span class="confirm-key">Catatan</span>
-                  <span id="confirmNoteDisplay" class="confirm-val">-</span>
-                </div>
-              </div>
-              <div class="confirm-actions">
-                <button id="transferCancelBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Batal</button>
-                <button id="transferConfirmBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Konfirmasi Kirim</button>
-              </div>
-            </div>
+          <div class="flow-legend">
+            <span class="legend-item"><span class="legend-dot green"></span><span id="legendIncome">Income $0</span></span>
+            <span class="legend-item"><span class="legend-dot red"></span><span id="legendSpending">Spending $0</span></span>
           </div>
-        </section>
+        </div>
 
-        <!-- Panel 4: Payday & Riwayat Mutasi -->
-        <section id="panel-history" class="bank-tab-panel" role="tabpanel">
-          <div class="payday-bar ki-well">
-            <div class="payday-info">
-              <div class="ki-progress">
-                <div class="ki-progress__meta">
-                  <span>Progres Siklus Payday</span>
-                  <strong id="paydayBarMeta">0 / 60 menit</strong>
-                </div>
-                <div class="ki-progress__track">
-                  <div id="paydayBarFill" class="ki-progress__fill" style="width: 0%"></div>
-                </div>
-              </div>
+        <div class="actions-grid">
+          <div class="action-panel">
+            <div class="panel-heading">WITHDRAW (TARIK TUNAI)</div>
+            <div class="field-group">
+              <label class="field-label" for="withdrawAmount">Amount</label>
+              <input type="number" class="nui-input" id="withdrawAmount" placeholder="Amount" min="1" />
             </div>
-            <div class="payday-buttons">
-              <button id="claimPaydayBtn" class="ki-btn ki-btn--primary ki-btn--sm" type="button" disabled>Klaim Payday</button>
-              <button id="refreshHistoryBtn" class="ki-btn ki-btn--ghost ki-btn--sm" type="button">Muat Ulang</button>
-            </div>
+            <button type="button" class="btn-action" id="btnWithdraw">Withdraw</button>
           </div>
 
-          <div class="history-wrap ki-well">
-            <div class="history-head">
-              <span class="ki-heading">RIWAYAT 20 MUTASI TERAKHIR</span>
-              <span class="ki-text-muted history-hint">Saldo akhir milik rekening Anda</span>
+          <div class="action-panel">
+            <div class="panel-heading">DEPOSIT (SETOR TUNAI)</div>
+            <div class="field-group">
+              <label class="field-label" for="depositAmount">Amount</label>
+              <input type="number" class="nui-input" id="depositAmount" placeholder="Amount" min="1" />
             </div>
-            <div id="historyList" class="history-list" role="list"></div>
+            <button type="button" class="btn-action" id="btnDeposit">Deposit</button>
           </div>
-        </section>
+        </div>
+
+        <div class="recent-activity">
+          <div class="panel-heading">RECENT ACTIVITY</div>
+          <div class="activity-list" id="activityList"></div>
+        </div>
       </section>
-    </div>
-  </main>
 
-  <script defer src="../../shared/glass-tilt.js"></script>
+      <!-- TAB TRANSFER -->
+      <section class="view-section" id="tab-transfer">
+        <div class="transfer-container">
+          <div class="section-title-row">TRANSFER ANTAR REKENING</div>
+          <div class="field-group">
+            <label class="field-label" for="transferAccount">Nomor Rekening Penerima (8 Digit)</label>
+            <input type="text" class="nui-input" id="transferAccount" placeholder="Contoh: 10000002" maxlength="8" autocomplete="off" />
+          </div>
+          <div class="transfer-row">
+            <div class="field-group">
+              <label class="field-label" for="transferAmount">Nominal ($)</label>
+              <input type="number" class="nui-input" id="transferAmount" placeholder="Amount" min="1" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="transferNote">Catatan (opsional)</label>
+              <input type="text" class="nui-input" id="transferNote" placeholder="Note" maxlength="64" />
+            </div>
+          </div>
+          <button type="button" class="btn-action" id="btnTransferLookup">Cek Penerima &amp; Lanjutkan</button>
+
+          <div class="confirm-card is-hidden" id="transferConfirmCard">
+            <div class="confirm-title">KONFIRMASI TRANSFER</div>
+            <div class="confirm-meta" id="transferConfirmInfo">-</div>
+            <div class="confirm-actions">
+              <button type="button" class="btn-action" id="btnTransferConfirm">Konfirmasi Kirim</button>
+              <button type="button" class="btn-cancel-tx" id="btnTransferCancel">Batal</button>
+              <span class="confirm-timer" id="transferTimerText">30s</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
   <script type="module" src="./bank.js"></script>
 </body>
 </html>

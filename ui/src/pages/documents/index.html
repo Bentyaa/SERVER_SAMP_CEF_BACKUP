@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kota Impian Documents</title>
+  <link rel="stylesheet" href="./documents.css" />
+</head>
+<body>
+  <div class="docs-wrapper" id="docsNui">
+    <header class="top-bar">
+      <div class="header-row">
+        <div class="brand-group">
+          <div class="brand-logo">KI</div>
+          <div class="brand-info">
+            <span class="brand-title">Kota Impian · Documents</span>
+            <span class="brand-sub" id="folderRoleLabel">FOLDER · CIVILIAN</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close" id="btnCloseDocs" title="Tutup (ESC)">×</button>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs">
+        <button type="button" class="nav-tab active" data-tab="my-docs">My Documents</button>
+        <button type="button" class="nav-tab" data-tab="my-copies">My Copies</button>
+        <button type="button" class="nav-tab" data-tab="citizen-doc">Citizen Doc</button>
+        <button type="button" class="nav-tab" data-tab="create">Create</button>
+        <button type="button" class="nav-tab" data-tab="templates">Templates</button>
+      </nav>
+    </header>
+
+    <main class="main-body">
+      <section class="view-section active" id="tab-my-docs">
+        <div class="sec-header">
+          <span class="sec-kicker">KOTA IMPIAN · DOCUMENTS</span>
+          <h1 class="sec-title">My Documents</h1>
+          <p class="sec-subtitle">Dokumen yang pernah Anda terbitkan.</p>
+        </div>
+        <input type="text" class="search-box" id="searchMyDocs" placeholder="Cari berdasarkan judul..." autocomplete="off" />
+        <div class="doc-table is-hidden" id="myDocsTable">
+          <div class="doc-table-head">
+            <span>NAME</span>
+            <span>ISSUER JOB</span>
+            <span>CREATED</span>
+            <span style="text-align:right">ACTIONS</span>
+          </div>
+          <div class="doc-table-body" id="myDocsBody"></div>
+        </div>
+        <div class="empty-center" id="myDocsEmpty">Belum ada dokumen yang diterbitkan.</div>
+      </section>
+
+      <section class="view-section" id="tab-my-copies">
+        <div class="sec-header">
+          <span class="sec-kicker">KOTA IMPIAN · DOCUMENTS</span>
+          <h1 class="sec-title">My Copies</h1>
+          <p class="sec-subtitle">Salinan dokumen yang diberikan warga lain kepada Anda.</p>
+        </div>
+        <input type="text" class="search-box" id="searchMyCopies" placeholder="Cari salinan..." autocomplete="off" />
+        <div class="doc-table is-hidden" id="myCopiesTable">
+          <div class="doc-table-head">
+            <span>NAME</span>
+            <span>ISSUER JOB</span>
+            <span>RECEIVED</span>
+            <span style="text-align:right">ACTIONS</span>
+          </div>
+          <div class="doc-table-body" id="myCopiesBody"></div>
+        </div>
+        <div class="empty-center" id="myCopiesEmpty">Belum ada salinan dokumen yang diterima.</div>
+      </section>
+
+      <section class="view-section" id="tab-citizen-doc">
+        <div class="sec-header citizen-header-center">
+          <span class="sec-kicker">KOTA IMPIAN · DOCUMENTS</span>
+          <h1 class="sec-title">Citizen Document</h1>
+          <p class="sec-subtitle">Tulis langsung di lembar kertas. Judul, isi, dan kolom tambahan tersimpan ke arsip.</p>
+        </div>
+
+        <div class="paper-sheet">
+          <span class="draft-badge">DRAFT</span>
+          <div class="paper-top-meta">
+            <span class="paper-sub-kicker">CITIZEN DOCUMENT · UNOFFICIAL</span>
+            <h2 class="paper-main-title" id="paperLiveTitle">UNTITLED DOCUMENT</h2>
+          </div>
+
+          <div class="paper-title-row">
+            <span class="paper-title-label">JUDUL DOKUMEN</span>
+            <input type="text" class="paper-title-input" id="citizenTitleInput" placeholder="Wajib — tulis judul dokumen..." maxlength="110" />
+          </div>
+
+          <div class="issuer-box">
+            <div class="unofficial-stamp">UNOFFICIAL</div>
+            <div class="issuer-grid">
+              <div class="issuer-field"><span class="issuer-key">FIRSTNAME</span><span class="issuer-val" id="issuerFirstname">-</span></div>
+              <div class="issuer-field"><span class="issuer-key">LASTNAME</span><span class="issuer-val" id="issuerLastname">-</span></div>
+              <div class="issuer-field"><span class="issuer-key">DOB</span><span class="issuer-val" id="issuerDob">-</span></div>
+              <div class="issuer-field"><span class="issuer-key">JOB</span><span class="issuer-val" id="issuerJob">-</span></div>
+            </div>
+          </div>
+
+          <div class="paper-divider">• INFORMATION •</div>
+          <textarea class="paper-textarea" id="citizenBodyInput" placeholder="Tulis isi atau deskripsi dokumen di sini..." maxlength="600"></textarea>
+
+          <div class="custom-fields-list" id="customFieldsList"></div>
+          <button type="button" class="btn-add-field" id="btnAddField">+ Tambah Kolom</button>
+
+          <div class="paper-divider">• NOTICE •</div>
+          <div class="paper-footer-grid">
+            <p class="notice-text">Dokumen ini merupakan catatan warga tidak resmi yang disepakati para pihak terkait. Tanda tangan di samping mencatat penulis dokumen.</p>
+            <div class="author-box">
+              <span class="author-label">AUTHOR</span>
+              <div id="signatureArea" class="sig-wrap">
+                <button type="button" class="btn-sign" id="btnSignDoc">✎ Klik untuk tanda tangan</button>
+              </div>
+              <span class="author-date" id="authorDateText">Date: (otomatis saat simpan)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-bottom-actions">
+          <button type="button" class="btn-issue" id="btnIssueDoc">Terbitkan Dokumen</button>
+          <button type="button" class="btn-cancel-doc" id="btnResetForm">Reset</button>
+        </div>
+      </section>
+
+      <section class="view-section" id="tab-create">
+        <div class="sec-header">
+          <span class="sec-kicker">KOTA IMPIAN · DOCUMENTS</span>
+          <h1 class="sec-title">Create — Pilih Template</h1>
+        </div>
+        <div class="empty-center">Gunakan tab Citizen Doc untuk membuat dokumen warga secara langsung.</div>
+      </section>
+
+      <section class="view-section" id="tab-templates">
+        <div class="sec-header">
+          <span class="sec-kicker">KOTA IMPIAN · DOCUMENTS</span>
+          <h1 class="sec-title" id="templatesHeading">Templates · CIVILIAN</h1>
+          <p class="sec-subtitle">Daftar template resmi instansi Anda.</p>
+        </div>
+        <div class="empty-center">Belum ada template khusus untuk jabatan Anda saat ini.</div>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="docModalBackdrop">
+      <div class="view-modal-card">
+        <div class="modal-top-row">
+          <span class="modal-kicker">DOCUMENT PREVIEW</span>
+          <button type="button" class="btn-modal-close" id="btnCloseDocModal">Tutup</button>
+        </div>
+        <h2 class="paper-main-title" id="modalDocTitle" style="text-align:center">DOCUMENT</h2>
+        <div class="modal-meta" id="modalDocMeta"></div>
+        <div class="modal-body-text" id="modalDocBody"></div>
+        <div class="modal-fields" id="modalDocFields"></div>
+        <div class="modal-sig" id="modalDocSig"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./documents.js"></script>
+</body>
+</html>

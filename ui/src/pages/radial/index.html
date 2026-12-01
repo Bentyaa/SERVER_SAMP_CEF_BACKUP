@@ -4,56 +4,38 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Radial Menu &amp; Emotes — Kota Impian Roleplay</title>
-  <link rel="stylesheet" href="../../shared/theme.css" />
-  <link rel="stylesheet" href="../../shared/components.css" />
   <link rel="stylesheet" href="./radial.css" />
 </head>
 <body>
-  <main class="rad-backdrop">
-    <section class="rad-shell">
-      <div class="rad-panel glass-card glass-card--strong">
-        <header class="rad-header">
-          <div class="rad-brand">
-            <img src="../../assets/brand/logo-128.png" alt="Kota Impian" class="rad-logo" />
-            <div>
-              <h1 id="radHeading" class="ki-heading ki-heading--gold">RADIAL MENU KOTA IMPIAN</h1>
-              <p id="radSub" class="rad-sub">Aksi cepat warga &amp; kendaraan · HP (M) · Tas (F2) · Emote (F3) · Wardrobe (K) · Kunci (L)</p>
-            </div>
-          </div>
-          <div class="rad-header-right">
-            <button id="stopAnimQuickBtn" type="button" class="ki-btn ki-btn--danger ki-btn--sm">Hentikan Animasi</button>
-            <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tutup (ESC)</button>
-          </div>
-        </header>
+  <!-- Mode 1: Circular Radial Menu (F1) -->
+  <div class="radial-container" id="radialView">
+    <button type="button" class="radial-center" id="radialCenterBtn">
+      <span class="center-title" id="centerTitle">Radial</span>
+      <span class="center-subtitle" id="centerSubtitle">Esc to close</span>
+    </button>
+    <div class="radial-items-layer" id="radialItemsLayer"></div>
+  </div>
 
-        <!-- MODE 1: RADIAL MENU (F1) -->
-        <section id="mode-quick" class="rad-view is-active" aria-label="Radial Menu">
-          <div id="quickActionsGrid" class="radial-grid"></div>
-        </section>
-
-        <!-- MODE 2: PANEL KELOLA KENDARAAN (Sub-panel Radial khusus saat di dalam kendaraan) -->
-        <section id="mode-vehicle" class="rad-view" aria-label="Kelola Kendaraan">
-          <div class="veh-panel-bar">
-            <button id="vehBackBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">&larr; Kembali ke Radial</button>
-            <div class="veh-panel-meta">
-              <span id="vehModelBadge" class="veh-badge">KENDARAAN</span>
-              <span id="vehRoleBadge" class="veh-role">Pengemudi</span>
-            </div>
-          </div>
-          <div id="vehicleControlsGrid" class="radial-grid radial-grid--veh"></div>
-        </section>
-
-        <!-- MODE 3: 32 EMOTE & ANIMASI RP (F3 / /e) -->
-        <section id="mode-emotes" class="rad-view" aria-label="Daftar Emote">
-          <div class="emote-toolbar">
-            <div id="emoteCatPills" class="pill-group" role="group" aria-label="Kategori emote"></div>
-            <input id="emoteSearchInput" type="text" class="ki-input search-input" maxlength="32" autocomplete="off" placeholder="Cari emote (/e duduk, lambai...)" />
-          </div>
-          <div id="emotesGrid" class="emotes-grid" role="list"></div>
-        </section>
+  <!-- Mode 2: Panel 32 Emote & Animasi RP (F3) -->
+  <div class="emotes-stage is-hidden" id="emotesView">
+    <section class="glass-card emotes-card">
+      <header class="em-head">
+        <div>
+          <span class="em-kicker">KOTA IMPIAN · ANIMASI RP</span>
+          <h1 class="em-title">Daftar Emote (F3)</h1>
+        </div>
+        <div class="em-head-actions">
+          <button type="button" class="em-stop-btn" id="btnStopAnim">Hentikan Animasi</button>
+          <button type="button" class="em-close-btn" id="btnCloseEmotes" title="Tutup (ESC)">×</button>
+        </div>
+      </header>
+      <div class="em-search-wrap">
+        <input type="text" id="emoteSearch" class="em-search" placeholder="Cari emote (/e duduk, lambaikan, menari...)" autocomplete="off" />
       </div>
+      <div class="em-grid" id="emoteGrid"></div>
     </section>
-  </main>
+  </div>
+
   <script type="module" src="./radial.js"></script>
 </body>
 </html>

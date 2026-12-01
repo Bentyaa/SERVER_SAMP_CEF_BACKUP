@@ -180,11 +180,12 @@ test("REV-03 — Pemisahan Keybind (F1/F2/F3/M/3/L), Kartu Identitas Fisik (010 
   const { buildRadialActionItems } = await import("../src/pages/radial/radial.js");
   const onFoot = buildRadialActionItems({ inVehicle: false, hasFaction: true, hideWeapons: false });
   const inVeh = buildRadialActionItems({ inVehicle: true, hasFaction: true, hideWeapons: false });
-  assert.equal(onFoot.some((a) => a.id === "manage_vehicle"), false, "Kelola Kendaraan tidak boleh muncul saat berjalan kaki");
-  assert.equal(inVeh.some((a) => a.id === "manage_vehicle"), true, "Kelola Kendaraan wajib muncul saat berada di dalam kendaraan");
-  for (const removed of ["open_phone", "open_inv", "open_wardrobe", "show_id"]) {
-    assert.equal(onFoot.some((a) => a.id === removed), false, `Item ${removed} wajib sudah dipisah dari Radial Menu`);
+  assert.equal(onFoot.some((a) => a.id === "open_vehctrl"), false, "Kelola Kendaraan tidak boleh muncul saat berjalan kaki");
+  assert.equal(inVeh.some((a) => a.id === "open_vehctrl"), true, "Kelola Kendaraan wajib muncul saat berada di dalam kendaraan");
+  for (const removed of ["open_phone", "open_inv", "open_wardrobe", "show_id", "stop_anim", "call_911", "open_hud_settings", "toggle_weapons", "open_job"]) {
+    assert.equal(onFoot.some((a) => a.id === removed), false, `Item ${removed} wajib sudah dipisah/dihapus dari Radial Menu`);
   }
+  assert.equal(onFoot.some((a) => a.id === "open_faction"), true, "Panel Duty Fraksi wajib tampil untuk anggota faksi");
 });
 
 test("REV-04 — Penambang: menekan ALT di luar gua tambang hening tanpa spam notifikasi", () => {
@@ -212,4 +213,26 @@ test("REV-05 — Ketiga UI HP bebas data dummy (kontak, SMS, riwayat, transaksi,
   for (const dummy of ["Maze Bank", "5550100001"]) {
     assert.equal(yMock.includes(dummy), false, `phone_y mock-adapter.js tidak boleh memuat dummy '${dummy}'`);
   }
+});
+
+test("REV-06 — Paket 6 UI FiveM (Radial, Kelola Kendaraan, Garasi, Dokumen, Billing, Bank/ATM) & SQL 011 bersih", () => {
+  const sql11 = fs.readFileSync(path.join(REPO_ROOT, "server/sql/011_documents_billing.sql"), "utf8");
+  assert.equal(/^\s*USE\s+\w+\s*;/im.test(sql11), false, "SQL 011 tidak boleh meng-hardcode USE db");
+  assert.equal(/\bDELETE\s+FROM\b/i.test(sql11), false, "SQL 011 dilarang memuat DELETE FROM");
+  for (const tbl of ["player_documents", "player_document_copies", "player_bills"]) {
+    assert.ok(sql11.includes(tbl), `SQL 011 wajib mendefinisikan tabel ${tbl}`);
+  }
+
+  for (const page of ["radial", "vehctrl", "garage", "documents", "billing", "bank"]) {
+    const html = fs.readFileSync(path.join(UI_SRC, `pages/${page}/index.html`), "utf8");
+    const css = fs.readFileSync(path.join(UI_SRC, `pages/${page}/${page}.css`), "utf8");
+    const js = fs.readFileSync(path.join(UI_SRC, `pages/${page}/${page}.js`), "utf8");
+    assert.equal(/<select\b/i.test(html), false, `${page}/index.html wajib 0 <select>`);
+    assert.equal(/backdrop-filter\s*:/i.test(css), false, `${page}/${page}.css wajib 0 backdrop-filter`);
+    assert.equal(/\.innerHTML\s*=/.test(js), false, `${page}/${page}.js wajib 0 innerHTML`);
+  }
+
+  const bankSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/economy/bank_system.inc"), "utf8");
+  assert.ok(bankSys.includes("gBankAccessMode") && bankSys.includes("Atm_IsPlayerNearBankBranch") && bankSys.includes('bank:mode'),
+    "bank_system.inc wajib memisahkan akses Kantor Bank vs ATM (setor tunai hanya di Kantor Bank)");
 });

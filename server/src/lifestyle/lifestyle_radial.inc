@@ -170,63 +170,60 @@ public OnCefRadialClose(playerid, browserid)
     return 1;
 }
 
+forward Docs_OpenUi(playerid);
+forward Billing_OpenUi(playerid);
+forward VehCtrl_OpenUi(playerid);
+
 public OnCefRadialAction(playerid, browserid, const act[])
 {
     if (browserid != BROWSER_ID_RADIAL || !gPlayer[playerid][pLoggedIn]) return 1;
 
-    // Aksi Panel Kelola Kendaraan: tetap terbuka & sinkron status ON/OFF seketika
-    if (!strcmp(act, "veh_engine", true))
-    {
-        Veh_ToggleEngine(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_lights", true))
-    {
-        Veh_ToggleLights(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_seatbelt", true))
-    {
-        pc_cmd_seatbelt(playerid, "");
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "toggle_helmet", true))
-    {
-        Wardrobe_ToggleHelmet(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_lock", true))
-    {
-        Veh_ToggleLockHotkey(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_boot", true))
-    {
-        Veh_ToggleBoot(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-
     CefBridge_CloseRadial(playerid);
 
-    if (!strcmp(act, "open_faction", true)) { FactionCef_Open(playerid); return 1; }
-    if (!strcmp(act, "open_job", true)) { JobCef_OpenMode(playerid, JOB_UI_DISNAKER, -1); return 1; }
-    if (!strcmp(act, "open_hud_settings", true)) { pc_cmd_hudsettings(playerid, ""); return 1; }
-    if (!strcmp(act, "call_911", true))
+    if (!strcmp(act, "open_docs", true))
     {
-        pc_cmd_911(playerid, "Butuh bantuan darurat segera di lokasi saya!");
+        Docs_OpenUi(playerid);
         return 1;
     }
-    if (!strcmp(act, "toggle_weapons", true))
+    if (!strcmp(act, "reload_skin", true))
     {
-        gPlayer[playerid][pHideWeapons] = !gPlayer[playerid][pHideWeapons];
-        Wardrobe_SyncWeaponAttachments(playerid, true);
-        Hud_Notify(playerid, "info", "Visual Senjata", gPlayer[playerid][pHideWeapons] ? "Senjata di badan disembunyikan." : "Senjata di badan ditampilkan.", 3500);
+        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && !gPlayer[playerid][pKnockedDown] && !gFactionPlayer[playerid][fpCuffed])
+        {
+            ClearAnimations(playerid, SYNC_ALL);
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+            SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+            Wardrobe_ApplyPlayerToys(playerid);
+            Wardrobe_SyncWeaponAttachments(playerid, true);
+            Hud_SendToast(playerid, "success", "Reload Skin", "Skin, animasi, dan aksesoris karakter berhasil dimuat ulang.", 3000);
+        }
+        else
+        {
+            Hud_Notify(playerid, "warning", "Reload Skin", "Hanya dapat memuat ulang skin saat berjalan kaki dalam kondisi normal.", 3200);
+        }
+        return 1;
+    }
+    if (!strcmp(act, "open_billing", true))
+    {
+        Billing_OpenUi(playerid);
+        return 1;
+    }
+    if (!strcmp(act, "toggle_blips", true))
+    {
+        gPlayer[playerid][pPropertyBlipsHidden] = !gPlayer[playerid][pPropertyBlipsHidden];
+        Streamer_ToggleItemUpdate(playerid, STREAMER_TYPE_MAP_ICON, !gPlayer[playerid][pPropertyBlipsHidden]);
+        Streamer_Update(playerid);
+        Hud_SendToast(playerid, "info", "Property Blips",
+            gPlayer[playerid][pPropertyBlipsHidden] ? "Ikon properti & lokasi di peta disembunyikan." : "Ikon properti & lokasi di peta ditampilkan kembali.", 3000);
+        return 1;
+    }
+    if (!strcmp(act, "open_vehctrl", true))
+    {
+        VehCtrl_OpenUi(playerid);
+        return 1;
+    }
+    if (!strcmp(act, "open_faction", true))
+    {
+        FactionCef_Open(playerid);
         return 1;
     }
     if (!strcmp(act, "stop_anim", true))

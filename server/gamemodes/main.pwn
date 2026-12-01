@@ -45,6 +45,8 @@
 #include "jobs/job_system.inc"
 #include "factions/faction_system.inc"
 #include "lifestyle/lifestyle_system.inc"
+#include "vehicles/veh_ctrl.inc"
+#include "economy/billing_system.inc"
 #include "hud/hud_helptext.inc"
 
 new gHudTimer = -1;

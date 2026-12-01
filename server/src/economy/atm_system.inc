@@ -29,6 +29,50 @@ enum E_ATM_DATA
 new gAtms[ECON_MAX_ATMS][E_ATM_DATA];
 new gAtmCount = 0;
 
+// Kantor Bank Kota Impian (Teller: Setor Tunai, Tarik Tunai, Transfer, Payday)
+#define ECON_BANK_BRANCH_COUNT 2
+static const Float:gBankBranches[ECON_BANK_BRANCH_COUNT][3] = {
+    { 1472.3200, -1805.0200, 13.6728 }, // Cabang Utama Balai Kota
+    {  575.8290, -1801.0700,  7.1772 }  // Cabang Bank Pantai
+};
+static const gBankBranchNames[ECON_BANK_BRANCH_COUNT][40] = {
+    "Bank Kota Impian (Balai Kota)",
+    "Bank Kota Impian (Pantai)"
+};
+static STREAMER_TAG_3D_TEXT_LABEL:gBankBranchLabels[ECON_BANK_BRANCH_COUNT] = { STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID, ... };
+
+stock Atm_SpawnBankBranches()
+{
+    for (new i = 0; i < ECON_BANK_BRANCH_COUNT; i++)
+    {
+        if (IsValidDynamic3DTextLabel(gBankBranchLabels[i]))
+        {
+            DestroyDynamic3DTextLabel(gBankBranchLabels[i]);
+        }
+        new lbl[128];
+        format(lbl, sizeof(lbl), "{E7C48B}[KANTOR BANK]\n{DADFEF}%s\n{94A3B8}Setor Tunai · Tarik · Transfer", gBankBranchNames[i]);
+        gBankBranchLabels[i] = CreateDynamic3DTextLabel(lbl, 0xE7C48BFF,
+            gBankBranches[i][0], gBankBranches[i][1], gBankBranches[i][2] + 0.95, 16.0,
+            INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
+    }
+}
+
+stock bool:Atm_IsPlayerNearBankBranch(playerid, Float:maxRange = 4.0)
+{
+    if (!IsPlayerConnected(playerid) || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+    {
+        return false;
+    }
+    for (new i = 0; i < ECON_BANK_BRANCH_COUNT; i++)
+    {
+        if (IsPlayerInRangeOfPoint(playerid, maxRange, gBankBranches[i][0], gBankBranches[i][1], gBankBranches[i][2]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 static stock Atm_FindFreeSlot()
 {
     for (new i = 0; i < ECON_MAX_ATMS; i++)
@@ -213,7 +257,8 @@ public OnAtmsLoaded()
         loaded++;
     }
 
-    printf("[ATM] Berhasil memuat %d titik ATM dari database.", loaded);
+    Atm_SpawnBankBranches();
+    printf("[ATM] Berhasil memuat %d titik ATM + %d Kantor Bank.", loaded, ECON_BANK_BRANCH_COUNT);
     return 1;
 }
 
@@ -250,6 +295,7 @@ stock Atm_FindNearestSlot(playerid, Float:maxRange = ECON_ATM_RANGE)
 
 public bool:Atm_IsPlayerNearAny(playerid)
 {
+    if (Atm_IsPlayerNearBankBranch(playerid)) return true;
     return (Atm_FindNearestSlot(playerid, ECON_ATM_RANGE) != -1);
 }
 

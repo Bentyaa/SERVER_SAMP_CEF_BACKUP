@@ -28,6 +28,10 @@
 #define CEF_URL_PHONE_Y             "http://cef/rp_ui/pages/phone_y/index.html"
 #define CEF_URL_WARDROBE            "http://cef/rp_ui/pages/wardrobe/index.html"
 #define CEF_URL_RADIAL              "http://cef/rp_ui/pages/radial/index.html"
+#define CEF_URL_VEHCTRL             "http://cef/rp_ui/pages/vehctrl/index.html"
+#define CEF_URL_GARAGE              "http://cef/rp_ui/pages/garage/index.html"
+#define CEF_URL_DOCS                "http://cef/rp_ui/pages/documents/index.html"
+#define CEF_URL_BILLING             "http://cef/rp_ui/pages/billing/index.html"
 #define CEF_URL_RPBUBBLE            "http://cef/rp_ui/pages/rpbubble/index.html"
 
 #define BROWSER_ID_LOADING          1000
@@ -46,6 +50,10 @@
 #define BROWSER_ID_PHONE            1013
 #define BROWSER_ID_WARDROBE         1014
 #define BROWSER_ID_RADIAL           1015
+#define BROWSER_ID_VEHCTRL          1016
+#define BROWSER_ID_GARAGE           1017
+#define BROWSER_ID_DOCS             1018
+#define BROWSER_ID_BILLING          1019
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
 #define LOADING_SCREEN_DURATION_MS  3500

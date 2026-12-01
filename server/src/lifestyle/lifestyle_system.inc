@@ -10,6 +10,7 @@
 #include "lifestyle/lifestyle_wardrobe.inc"
 #include "lifestyle/lifestyle_phone.inc"
 #include "lifestyle/lifestyle_radial.inc"
+#include "lifestyle/doc_system.inc"
 
 stock Lifestyle_ResetPlayer(playerid)
 {

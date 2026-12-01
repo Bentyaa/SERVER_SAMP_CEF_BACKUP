@@ -1,0 +1,201 @@
+/*
+ * Garage Menu NUI — Kota Impian Roleplay
+ * Adaptasi dari referensi FiveM garage_menu_nui.html
+ * 0 backdrop-filter, 100% transparan body, ramah FPS SA-MP CEF.
+ */
+:root {
+  --bg-panel: rgba(20, 20, 22, 0.94);
+  --bg-item-hover: rgba(42, 42, 46, 0.96);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --text-primary: #f4f4f5;
+  --text-secondary: #b4b4b8;
+  --text-muted: #78787d;
+  --accent-red: #c93b3b;
+  --green-ok: #34a853;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: transparent;
+  color: var(--text-primary);
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+.garage-wrapper {
+  position: fixed;
+  top: 24%;
+  right: 28px;
+  width: 375px;
+  max-width: calc(100vw - 44px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform-origin: right center;
+  transform: perspective(950px) rotateY(-12deg) rotateZ(-0.5deg);
+  box-shadow: -14px 18px 38px rgba(0, 0, 0, 0.45);
+  animation: slideInRight 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: perspective(950px) rotateY(-12deg) rotateZ(-0.5deg) translateX(20px); }
+  to { opacity: 1; transform: perspective(950px) rotateY(-12deg) rotateZ(-0.5deg) translateX(0); }
+}
+
+.garage-header-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.garage-title-box {
+  flex: 1;
+  height: 42px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.btn-close-garage {
+  width: 42px;
+  height: 42px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-close-garage:hover {
+  background: rgba(185, 52, 56, 0.3);
+  border-color: rgba(201, 59, 59, 0.5);
+  color: #ffffff;
+}
+
+.search-input {
+  width: 100%;
+  height: 39px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-input:focus {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.vehicle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 390px;
+  overflow-y: auto;
+}
+
+.vehicle-list::-webkit-scrollbar {
+  width: 3px;
+}
+
+.vehicle-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+}
+
+.vehicle-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.vehicle-card:hover {
+  background: var(--bg-item-hover);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.veh-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.veh-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.veh-stats {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.veh-badge {
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.veh-badge.take {
+  background: rgba(52, 168, 83, 0.16);
+  border: 1px solid rgba(52, 168, 83, 0.4);
+  color: #5cd67d;
+}
+
+.veh-badge.store {
+  background: rgba(201, 59, 59, 0.2);
+  border: 1px solid rgba(201, 59, 59, 0.45);
+  color: #f08487;
+}
+
+.empty-state {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}

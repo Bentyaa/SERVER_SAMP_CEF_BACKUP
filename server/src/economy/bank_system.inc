@@ -14,6 +14,9 @@
 forward CefBridge_OpenBank(playerid);
 forward CefBridge_CloseBank(playerid);
 
+// Mode akses perbankan: 1 = ATM (Hanya Tarik Tunai), 2 = Kantor Bank (Lengkap: Setor, Tarik, Transfer, Payday)
+static gBankAccessMode[MAX_PLAYERS];
+
 public Bank_Open(playerid)
 {
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
@@ -22,17 +25,26 @@ public Bank_Open(playerid)
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        Hud_Notify(playerid, "error", "ATM", "Tidak dapat menggunakan ATM saat sedang pingsan.", 4000);
+        Hud_Notify(playerid, "error", "Perbankan", "Tidak dapat menggunakan layanan bank/ATM saat sedang pingsan.", 4000);
         return 0;
     }
     if (!Econ_DbIsConnected())
     {
-        Hud_Notify(playerid, "error", "ATM", "Layanan perbankan sedang tidak tersedia (database offline).", 4000);
+        Hud_Notify(playerid, "error", "Perbankan", "Layanan perbankan sedang tidak tersedia (database offline).", 4000);
         return 0;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+
+    if (Atm_IsPlayerNearBankBranch(playerid))
     {
-        Hud_Notify(playerid, "warning", "ATM", "Anda harus berada di dekat mesin ATM (maksimal 2.5 meter).", 4000);
+        gBankAccessMode[playerid] = 2;
+    }
+    else if (Atm_IsPlayerNearAny(playerid))
+    {
+        gBankAccessMode[playerid] = 1;
+    }
+    else
+    {
+        Hud_Notify(playerid, "warning", "Perbankan", "Anda harus berada di dekat mesin ATM atau Kantor Bank Kota Impian.", 4000);
         return 0;
     }
 
@@ -80,6 +92,8 @@ public Bank_SendState(playerid)
         CEF_INT(ECON_PAYDAY_INTERVAL_MIN),
         CEF_INT(ECON_MAX_TX_AMOUNT)
     );
+    CEF_EmitEvent(playerid, BROWSER_ID_BANK, "bank:mode",
+        CEF_STR((gBankAccessMode[playerid] == 2) ? "bank" : "atm"));
     return 1;
 }
 
@@ -256,6 +270,11 @@ public OnCefBankDeposit(playerid, browserid, const amountStr[])
 {
     if (!Bank_ValidateAtmGate(playerid, browserid, "deposit", true))
     {
+        return 1;
+    }
+    if (gBankAccessMode[playerid] != 2)
+    {
+        Bank_SendResult(playerid, false, "deposit", "Setor tunai hanya dapat dilakukan di Kantor Bank Kota Impian (ATM hanya untuk penarikan tunai).");
         return 1;
     }
 

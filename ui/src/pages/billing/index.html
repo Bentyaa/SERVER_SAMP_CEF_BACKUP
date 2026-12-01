@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kota Impian Billing Finance Tablet</title>
+  <link rel="stylesheet" href="./billing.css" />
+</head>
+<body>
+  <div class="billing-wrapper" id="billingNui">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-box">
+          <div class="brand-logo">KI</div>
+          <div class="brand-text">
+            <span class="brand-title">ki-billing</span>
+            <span class="brand-sub">FINANCE TABLET</span>
+          </div>
+        </div>
+        <div class="nav-section-label">MAIN</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-tab="overview">Overview</button>
+          <button type="button" class="nav-item" data-tab="bills">My bills</button>
+        </nav>
+      </div>
+
+      <div class="account-card">
+        <div class="account-badge">KI</div>
+        <div class="account-info">
+          <span class="account-title">Personal account</span>
+          <span class="account-sub" id="accountTag">WARGA</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <button type="button" class="btn-close" id="btnCloseBilling" title="Tutup (ESC)">×</button>
+
+      <section class="view-section active" id="view-overview">
+        <div class="page-header">
+          <div class="page-kicker">TREASURY</div>
+          <h1 class="page-title" id="welcomeTitle">Welcome</h1>
+          <p class="page-subtitle">Ringkasan seluruh tagihan Anda.</p>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-top">PAID BILLS</div>
+            <div>
+              <div class="summary-count" id="ovPaidCount">0</div>
+              <div class="summary-amount" id="ovPaidAmount">$0</div>
+            </div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-top">UNPAID BILLS</div>
+            <div>
+              <div class="summary-count unpaid-zero" id="ovUnpaidCount">0</div>
+              <div class="summary-amount" id="ovUnpaidAmount">$0</div>
+            </div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-top">CANCELED BILLS</div>
+            <div>
+              <div class="summary-count" id="ovCanceledCount">0</div>
+              <div class="summary-amount" id="ovCanceledAmount">$0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="overview-bottom-grid">
+          <div class="detail-card">
+            <div class="summary-top">BILL DISTRIBUTION</div>
+            <div class="donut-content">
+              <div class="donut-wrapper">
+                <svg class="donut-svg" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="11" />
+                  <circle id="segPaid" cx="50" cy="50" r="38" fill="none" stroke="#c9bca7" stroke-width="11" stroke-dasharray="0 238.76" stroke-dashoffset="0" />
+                  <circle id="segUnpaid" cx="50" cy="50" r="38" fill="none" stroke="#c93b3b" stroke-width="11" stroke-dasharray="0 238.76" stroke-dashoffset="0" />
+                  <circle id="segCanceled" cx="50" cy="50" r="38" fill="none" stroke="#686466" stroke-width="11" stroke-dasharray="0 238.76" stroke-dashoffset="0" />
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-total" id="donutTotalCount">0</span>
+                  <span class="donut-label">BILLS</span>
+                </div>
+              </div>
+
+              <div class="donut-legend">
+                <div class="d-legend-row"><span class="d-legend-left"><span class="d-dot paid"></span>Paid</span><span class="d-legend-val" id="legPaidCount">0</span></div>
+                <div class="d-legend-row"><span class="d-legend-left"><span class="d-dot unpaid"></span>Unpaid</span><span class="d-legend-val" id="legUnpaidCount">0</span></div>
+                <div class="d-legend-row"><span class="d-legend-left"><span class="d-dot canceled"></span>Canceled</span><span class="d-legend-val" id="legCanceledCount">0</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-card">
+            <div>
+              <div class="summary-top">PAYMENT HEALTH</div>
+              <div class="health-bar-track"><div class="health-bar-fill" id="healthBarFill"></div></div>
+            </div>
+            <div class="health-rows">
+              <div class="health-row"><span class="health-key">Total billed</span><span class="health-val" id="phTotalBilled">$0</span></div>
+              <div class="health-row"><span class="health-key">Collected</span><span class="health-val" id="phCollected">$0</span></div>
+              <div class="health-row"><span class="health-key">Outstanding</span><span class="health-val danger" id="phOutstanding">$0</span></div>
+              <div class="health-row"><span class="health-key">Collection rate</span><span class="health-val" id="phRate">0%</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-section" id="view-bills">
+        <div class="page-header">
+          <div class="page-kicker">RECEIVED</div>
+          <h1 class="page-title">My bills</h1>
+          <p class="page-subtitle">Daftar tagihan yang ditujukan kepada Anda.</p>
+        </div>
+
+        <div class="filter-toolbar">
+          <div class="filter-tabs">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="unpaid">Unpaid</button>
+            <button type="button" class="filter-btn" data-filter="paid">Paid</button>
+            <button type="button" class="filter-btn" data-filter="canceled">Canceled</button>
+          </div>
+          <span class="bills-counter" id="filteredCountLabel">0 bills</span>
+        </div>
+
+        <div class="table-container">
+          <div class="table-head" id="billsTableHead">
+            <span>FROM</span><span>AMOUNT</span><span>PAY</span><span>STATUS</span><span>DATE</span><span style="text-align:right">ACTION</span>
+          </div>
+          <div class="table-body" id="billsTableBody"></div>
+        </div>
+
+        <div class="pagination-bar">
+          <button type="button" class="page-btn" id="btnPrevPage" disabled>‹ Prev</button>
+          <span class="page-indicator" id="pageIndicator">1 / 1</span>
+          <button type="button" class="page-btn" id="btnNextPage" disabled>Next ›</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="billModalBackdrop">
+      <div class="bill-modal">
+        <div class="modal-header">
+          <span class="modal-title" id="modalBillTitle">Invoice Details</span>
+          <button type="button" class="btn-close-inline" id="btnCloseModal">×</button>
+        </div>
+        <div class="modal-rows" id="modalBillDetails"></div>
+        <div class="modal-actions" id="modalBillActions"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./billing.js"></script>
+</body>
+</html>

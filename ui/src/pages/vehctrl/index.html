@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelola Kendaraan — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="./vehctrl.css" />
+</head>
+<body>
+  <div class="veh-menu-wrapper" id="vehMenuNui">
+    <div class="veh-header">
+      <div class="veh-title-group">
+        <div class="veh-icon-badge" id="vehIconBadge"></div>
+        <div class="veh-name-col">
+          <span class="veh-model-name" id="vehModelName">Kendaraan</span>
+          <span class="veh-plate-text" id="vehPlateText">-</span>
+        </div>
+      </div>
+      <button type="button" class="btn-close" id="btnCloseVeh" title="Tutup (ESC)">×</button>
+    </div>
+
+    <div class="veh-body-grid">
+      <div class="left-col">
+        <button type="button" class="engine-card-btn" id="btnEngineCard">
+          <span class="engine-icon" id="engineCardIcon"></span>
+          <div class="engine-text-col">
+            <span class="engine-label">Mesin</span>
+            <span class="engine-status" id="engineCardStatus">Off</span>
+          </div>
+        </button>
+
+        <div class="status-list">
+          <div class="status-row">
+            <span class="status-key">Pintu</span>
+            <span class="status-val" id="summaryDoors">0 terbuka</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">Jendela</span>
+            <span class="status-val" id="summaryWindows">0 turun</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">Kursi</span>
+            <span class="status-val" id="summarySeat">Pengemudi</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">Lampu</span>
+            <span class="status-val" id="summaryLights">Off</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">Kunci</span>
+            <span class="status-val" id="summaryLock">Terbuka</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="control-group" id="groupDoors">
+          <div class="group-header">
+            <span class="group-title">Doors &amp; Kap/Bagasi</span>
+            <span class="group-meta" id="metaDoors">0 terbuka</span>
+          </div>
+          <div class="icon-grid" id="doorsGrid"></div>
+        </div>
+
+        <div class="control-group" id="groupWindows">
+          <div class="group-header">
+            <span class="group-title">Windows</span>
+            <span class="group-meta" id="metaWindows">0 turun</span>
+          </div>
+          <div class="icon-grid" id="windowsGrid"></div>
+        </div>
+
+        <div class="control-group" id="groupSeats">
+          <div class="group-header">
+            <span class="group-title">Seats</span>
+            <span class="group-meta" id="metaSeat">pengemudi</span>
+          </div>
+          <div class="icon-grid" id="seatsGrid"></div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-header">
+            <span class="group-title">Controls</span>
+            <span class="group-meta" id="metaEngine">engine off</span>
+          </div>
+          <div class="icon-grid" id="controlsGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="veh-footer">
+      <span>Klik kanan fokus · klik luar untuk tembus pandang</span>
+      <span>ESC untuk tutup</span>
+    </div>
+  </div>
+  <script type="module" src="./vehctrl.js"></script>
+</body>
+</html>

@@ -28,6 +28,10 @@ stock HudHelp_CheckPlayer(playerid)
         || gPlayer[playerid][pPhoneOpen]
         || gPlayer[playerid][pWardrobeOpen]
         || gPlayer[playerid][pRadialOpen]
+        || gPlayer[playerid][pVehCtrlOpen]
+        || gPlayer[playerid][pGarageUiOpen]
+        || gPlayer[playerid][pDocsOpen]
+        || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pHudSettingsOpen])
     {
         Hud_HideHelpText(playerid);
@@ -93,14 +97,19 @@ stock HudHelp_CheckPlayer(playerid)
         }
     }
 
-    // 2. Ekonomi & Inventory: ATM, Warung/Toko/Apotek, Loker Penyimpanan
+    // 2. Ekonomi & Inventory: Kantor Bank, ATM, Warung/Toko/Apotek, Loker Penyimpanan
+    if (Atm_IsPlayerNearBankBranch(playerid, 4.0))
+    {
+        Hud_ShowHelpText(playerid, "/bank", "Buka Teller Kantor Bank (Setor, Tarik, Transfer)");
+        return 1;
+    }
     for (new i = 0; i < ECON_MAX_ATMS; i++)
     {
         if (!gAtms[i][atmUsed]) continue;
         if (gAtms[i][atmInterior] == pInt && gAtms[i][atmVw] == pVw
             && IsPlayerInRangeOfPoint(playerid, 3.0, gAtms[i][atmX], gAtms[i][atmY], gAtms[i][atmZ]))
         {
-            Hud_ShowHelpText(playerid, "/atm", "Akses Mesin ATM Bank Kota Impian");
+            Hud_ShowHelpText(playerid, "/atm", "Akses Mesin ATM (Penarikan Tunai)");
             return 1;
         }
     }

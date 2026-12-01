@@ -1,488 +1,193 @@
 /*
- * Bank & ATM Styling — Kota Impian Roleplay (Tema 3D Glass Opsi A)
- * Halaman in-game: html, body, dan .bank-backdrop transparan penuh (tanpa latar gambar/overlay).
- * Batas kinerja: tepat 1 lapisan backdrop-filter pada .bank-panel (.glass-card--strong);
- * seluruh sub-kartu, .ki-well, input, konfirmasi, dan baris riwayat = 0 backdrop-filter.
+ * Kota Impian Bank & ATM NUI — Adaptasi mi_bank_nui & mi_bank_atm_nui
+ * 0 backdrop-filter, 100% transparan body, 0 <select>.
  */
-
-html,
-body {
-  background: transparent !important;
-  color: var(--ki-silver-light);
-  font-family: var(--ki-font-body);
+:root {
+  --bg-main: #0f0e0f;
+  --bg-card: #161415;
+  --bg-input: #1b191a;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-input: rgba(255, 255, 255, 0.09);
+  --accent-btn: #3a191b;
+  --accent-btn-hover: #4d2023;
+  --accent-btn-text: #e3797c;
+  --text-primary: #f2f2f3;
+  --text-secondary: #8e8a8c;
+  --text-muted: #625e60;
+  --green-income: #34a853;
+  --red-spending: #c93b3b;
 }
 
-.bank-backdrop {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--ki-space-4);
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+html, body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   background: transparent;
-}
-
-.bank-shell {
-  width: min(860px, 94vw);
-}
-
-.bank-panel {
-  padding: var(--ki-space-5) var(--ki-space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--ki-space-4);
-}
-
-.bank-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--ki-space-3);
-  padding-bottom: var(--ki-space-3);
-  border-bottom: 1px solid var(--ki-glass-border-subtle);
-}
-
-.bank-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--ki-space-3);
-}
-
-.bank-logo-wrap {
-  width: 64px;
-  height: 40px;
-  padding: 4px 6px;
-  border-radius: var(--ki-radius-sm);
-  background: rgba(var(--ki-navy-deep-rgb), 0.84);
-  border: 1px solid var(--ki-glass-border-gold);
+  color: var(--text-primary);
+  width: 100vw;
+  height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  padding: 16px;
+  overflow: hidden;
 }
 
-.bank-logo-wrap img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
+.is-hidden { display: none !important; }
 
-.bank-brand-text h1 {
-  margin: 0;
-  font-size: var(--ki-text-xl);
+.toast-box {
+  position: fixed; top: 20px; right: 20px;
+  background: #191516; border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid var(--green-income); color: var(--text-primary);
+  padding: 10px 14px; border-radius: 8px; font-size: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  opacity: 0; transform: translateY(-10px); pointer-events: none;
+  transition: all 0.2s ease; z-index: 999;
 }
+.toast-box.show { opacity: 1; transform: translateY(0); }
+.toast-box.error { border-left-color: var(--red-spending); }
 
-.bank-char-name {
-  margin: 2px 0 0;
-  font-size: var(--ki-text-xs);
-  color: var(--ki-silver-mid);
+.btn-close-x {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-subtle);
+  color: var(--text-secondary); font-size: 18px; line-height: 1; cursor: pointer;
 }
+.btn-close-x:hover { background: rgba(185, 52, 56, 0.25); color: #fff; }
 
-.bank-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--ki-space-2);
+/* ATM Compact Modal */
+.atm-wrapper {
+  width: 100%; max-width: 460px; background: var(--bg-main);
+  border: 1px solid var(--border-subtle); border-radius: 12px;
+  padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
 }
-
-.bank-account-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px 4px 12px;
+.atm-header { display: flex; align-items: center; justify-content: space-between; }
+.atm-header-left { display: flex; align-items: center; gap: 9px; }
+.atm-icon-badge {
+  padding: 3px 7px; border-radius: 5px; font-size: 10px; font-weight: 800;
+  background: rgba(185, 52, 56, 0.22); border: 1px solid rgba(185, 52, 56, 0.4); color: #e3797c;
 }
+.atm-title { font-size: 14px; font-weight: 700; color: #fff; }
+.withdraw-section { display: flex; flex-direction: column; gap: 10px; }
+.section-heading { font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-secondary); }
+.atm-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.atm-hint { font-size: 10.5px; color: var(--text-muted); }
 
-.bank-account-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ki-silver-muted);
+/* Bank Full Window */
+.nui-wrapper {
+  width: 100%; max-width: 1020px; height: 600px; background: var(--bg-main);
+  border: 1px solid var(--border-subtle); border-radius: 12px;
+  display: flex; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85); position: relative;
 }
-
-.bank-account-value {
-  font-family: var(--ki-font-mono);
-  font-size: var(--ki-text-sm);
-  color: var(--ki-gold-bright);
-  letter-spacing: 0.06em;
-  user-select: text;
+.sidebar {
+  width: 230px; background: linear-gradient(180deg, #1b1214 0%, #140f10 100%);
+  border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column;
+  justify-content: space-between; padding: 20px 16px 16px; flex-shrink: 0;
 }
-
-.bank-copy-btn {
-  padding: 4px 10px;
-  font-size: 11px;
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; margin-bottom: 22px; }
+.brand-badge { width: 28px; height: 28px; border-radius: 6px; background: #9e2a2d; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff; }
+.brand-name { font-size: 15px; font-weight: 700; color: #fff; }
+.nav-list { display: flex; flex-direction: column; gap: 6px; }
+.nav-item {
+  width: 100%; text-align: left; padding: 10px 12px; border-radius: 7px;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--text-secondary); background: transparent; border: 1px solid transparent; cursor: pointer;
 }
+.nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.03); }
+.nav-item.active { background: rgba(255, 255, 255, 0.06); color: #fff; border-color: rgba(255, 255, 255, 0.06); }
 
-/* Ringkasan Saldo (0 backdrop-filter) */
-.bank-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ki-space-3);
+.payday-box {
+  margin-top: 22px; padding: 12px; border-radius: 9px;
+  background: rgba(168, 43, 47, 0.12); border: 1px solid rgba(185, 52, 56, 0.25);
+  display: flex; flex-direction: column; gap: 4px;
 }
+.payday-kicker { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #e3797c; }
+.payday-amount { font-size: 18px; font-weight: 700; color: #fff; }
+.payday-meta { font-size: 10px; color: var(--text-secondary); margin-bottom: 6px; }
+.btn-payday { width: 100%; justify-content: center; }
 
-.metric-well {
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.player-footer { padding: 8px 6px 0; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 2px; }
+.player-name { font-size: 12px; font-weight: 600; color: #fff; }
+.player-acc { font-size: 10.5px; color: var(--text-secondary); }
+
+.main-content { flex: 1; padding: 22px 24px; overflow-y: auto; display: flex; flex-direction: column; position: relative; }
+.bank-close-pos { position: absolute; top: 14px; right: 16px; z-index: 10; }
+.view-section { display: none; flex-direction: column; gap: 14px; height: 100%; }
+.view-section.active { display: flex; }
+
+.top-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stat-card {
+  height: 106px; border-radius: 10px; padding: 16px 18px;
+  border: 1px solid var(--border-subtle); display: flex; flex-direction: column; justify-content: space-between;
 }
+.stat-card.bank-card { background: radial-gradient(120% 140% at 15% 15%, rgba(166, 38, 42, 0.42) 0%, rgba(46, 17, 19, 0.68) 55%, #161314 100%); border-color: rgba(185, 52, 56, 0.28); }
+.stat-card.cash-card { background: linear-gradient(135deg, #171516 0%, #131213 100%); }
+.stat-header { display: flex; align-items: center; justify-content: space-between; }
+.stat-label { font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-secondary); }
+.stat-badge { padding: 2px 6px; border-radius: 5px; font-size: 9px; font-weight: 700; background: rgba(168, 43, 47, 0.2); border: 1px solid rgba(185, 52, 56, 0.3); color: #e3797c; }
+.stat-value { font-size: 24px; font-weight: 700; color: #fff; }
 
-.metric-payday-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+.cashflow-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.section-title-row { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-secondary); }
+.cashflow-body { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.chart-placeholder { flex: 1; height: 50px; }
+.chart-svg { width: 100%; height: 100%; overflow: visible; }
+.cashflow-metrics { display: flex; gap: 20px; }
+.metric-col { display: flex; flex-direction: column; gap: 2px; }
+.metric-label { font-size: 9px; font-weight: 600; color: var(--text-muted); }
+.metric-val { font-size: 14px; font-weight: 700; }
+.metric-val.income, .metric-val.net { color: var(--green-income); }
+.metric-val.spending, .metric-val.net.negative { color: var(--red-spending); }
+.flow-bar { width: 100%; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); overflow: hidden; display: flex; }
+.flow-bar-income { height: 100%; background: var(--green-income); width: 0%; transition: width 0.3s ease; }
+.flow-bar-spending { height: 100%; background: var(--red-spending); width: 0%; transition: width 0.3s ease; }
+.flow-legend { display: flex; gap: 14px; font-size: 10px; color: var(--text-secondary); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 6px; height: 6px; border-radius: 1px; display: inline-block; }
+.legend-dot.green { background: var(--green-income); }
+.legend-dot.red { background: var(--red-spending); }
+
+.actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.action-panel { display: flex; flex-direction: column; gap: 8px; }
+.panel-heading { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-secondary); }
+.field-group { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: 10.5px; font-weight: 500; color: var(--text-secondary); }
+.nui-input {
+  width: 100%; height: 35px; background: var(--bg-input); border: 1px solid var(--border-input);
+  border-radius: 6px; padding: 0 12px; font-family: inherit; font-size: 12px; color: #fff; outline: none;
 }
-
-.metric-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ki-silver-muted);
+.nui-input:focus { border-color: rgba(185, 52, 56, 0.55); }
+.btn-action {
+  align-self: flex-start; height: 32px; padding: 0 16px; border-radius: 6px;
+  border: 1px solid rgba(185, 52, 56, 0.32); background: var(--accent-btn);
+  color: var(--accent-btn-text); font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
 }
+.btn-action:hover:not(:disabled) { background: var(--accent-btn-hover); color: #fff; }
+.btn-action:disabled { opacity: 0.45; cursor: default; }
 
-.metric-sub {
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ki-silver-mid);
-}
-
-.metric-value {
-  font-family: var(--ki-font-heading);
-  font-size: var(--ki-text-2xl);
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.metric-value--cash {
-  color: var(--ki-status-success);
-}
-
-.metric-value--bank {
-  color: var(--ki-silver-light);
-}
-
-.metric-value--gold {
-  color: var(--ki-gold-bright);
-}
-
-/* Status feedback */
-.bank-feedback {
-  padding: 9px 12px;
-  border-radius: var(--ki-radius-sm);
-  font-size: var(--ki-text-xs);
-  font-weight: 500;
-  border: 1px solid var(--ki-glass-border-gold);
-  background: rgba(var(--ki-gold-mid-rgb), 0.16);
-  color: var(--ki-gold-bright);
-}
-
-.bank-feedback.is-success {
-  border-color: rgba(var(--ki-status-success-rgb), 0.5);
-  background: rgba(var(--ki-status-success-rgb), 0.14);
-  color: var(--ki-status-success);
-}
-
-.bank-feedback.is-error {
-  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
-  background: rgba(var(--ki-status-danger-rgb), 0.15);
-  color: var(--ki-status-danger);
-}
-
-/* Tabs */
-.bank-tabs {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.bank-tab-panel {
-  display: none;
-  flex-direction: column;
-  gap: var(--ki-space-3);
-}
-
-.bank-tab-panel.is-active {
-  display: flex;
-}
-
-.panel-box {
-  padding: var(--ki-space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--ki-space-3);
-}
-
-.panel-heading h2 {
-  margin: 0;
-  font-size: var(--ki-text-base);
-  color: var(--ki-gold-bright);
-}
-
-.panel-heading p {
-  margin: 4px 0 0;
-  font-size: var(--ki-text-xs);
-}
-
-.transfer-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--ki-space-3);
-}
-
-.quick-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.panel-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 4px;
-}
-
-/* Kartu Konfirmasi Langkah 2 (0 backdrop-filter) */
-.confirm-card {
-  margin-top: 4px;
-  padding: 14px 16px;
-  border-radius: var(--ki-radius-md);
-  background: rgba(var(--ki-navy-elevated-rgb), 0.9);
-  border: 1px solid var(--ki-glass-border-gold-strong);
-  box-shadow: var(--ki-shadow-glass-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.confirm-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--ki-glass-border-subtle);
-}
-
-.confirm-card-header .ki-heading {
-  font-size: var(--ki-text-sm);
-  color: var(--ki-gold-bright);
-}
-
-.confirm-timer {
-  padding: 2px 9px;
-  border-radius: var(--ki-radius-pill);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: rgba(var(--ki-gold-bright-rgb), 0.16);
-  border: 1px solid rgba(var(--ki-gold-bright-rgb), 0.45);
-  color: var(--ki-gold-bright);
-}
-
-.confirm-timer.is-urgent {
-  background: rgba(var(--ki-status-danger-rgb), 0.18);
-  border-color: rgba(var(--ki-status-danger-rgb), 0.55);
-  color: var(--ki-status-danger);
-}
-
-.confirm-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.confirm-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: var(--ki-text-sm);
-}
-
-.confirm-key {
-  color: var(--ki-silver-muted);
-  font-size: var(--ki-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.confirm-val {
-  color: var(--ki-silver-light);
-  text-align: right;
-  word-break: break-word;
-}
-
-.confirm-val--gold {
-  color: var(--ki-gold-bright);
-  font-variant-numeric: tabular-nums;
-}
-
-.confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 6px;
-  border-top: 1px solid var(--ki-glass-border-subtle);
-}
-
-/* Payday & Riwayat (0 backdrop-filter) */
-.payday-bar {
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ki-space-4);
-}
-
-.payday-info {
-  flex: 1;
-}
-
-.payday-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.history-wrap {
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.history-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.history-head .ki-heading {
-  font-size: var(--ki-text-sm);
-  color: var(--ki-gold-bright);
-}
-
-.history-hint {
-  font-size: 11px;
-}
-
-.history-list {
-  max-height: 220px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 4px;
-}
-
-.history-list::-webkit-scrollbar {
-  width: 5px;
-}
-
-.history-list::-webkit-scrollbar-track {
-  background: rgba(var(--ki-navy-deep-rgb), 0.7);
-  border-radius: 3px;
-}
-
-.history-list::-webkit-scrollbar-thumb {
-  background: rgba(var(--ki-gold-bright-rgb), 0.3);
-  border-radius: 3px;
-}
-
+.recent-activity { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.activity-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 145px; }
 .history-row {
-  display: grid;
-  grid-template-columns: 74px 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: var(--ki-radius-xs);
-  background: rgba(var(--ki-navy-deep-rgb), 0.65);
-  border: 1px solid var(--ki-glass-border-subtle);
+  background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px;
+  padding: 9px 14px; display: flex; align-items: center; justify-content: space-between;
 }
+.history-row__left { display: flex; flex-direction: column; gap: 2px; }
+.history-row__title { font-size: 12px; font-weight: 600; color: #fff; }
+.history-row__meta { font-size: 10.5px; color: var(--text-muted); }
+.history-row__right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.history-row__amount { font-size: 12.5px; font-weight: 700; }
+.history-row--credit .history-row__amount { color: var(--green-income); }
+.history-row--debit .history-row__amount { color: var(--red-spending); }
+.history-row__balance { font-size: 10px; color: var(--text-muted); }
 
-.history-time {
-  font-family: var(--ki-font-mono);
-  font-size: 11px;
-  color: var(--ki-silver-muted);
-  white-space: nowrap;
+.transfer-container { display: flex; flex-direction: column; gap: 14px; }
+.transfer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.confirm-card {
+  background: rgba(168, 43, 47, 0.12); border: 1px solid rgba(185, 52, 56, 0.35);
+  border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
 }
-
-.history-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.history-title {
-  font-size: var(--ki-text-xs);
-  font-weight: 600;
-  color: var(--ki-silver-light);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.history-note {
-  font-size: 11px;
-  color: var(--ki-silver-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.history-figures {
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.history-amount {
-  font-size: var(--ki-text-sm);
-  font-weight: 700;
-}
-
-.history-amount.is-credit {
-  color: var(--ki-status-success);
-}
-
-.history-amount.is-debit {
-  color: var(--ki-status-danger);
-}
-
-.history-balance {
-  font-size: 11px;
-  color: var(--ki-silver-mid);
-}
-
-.history-empty {
-  padding: 18px 12px;
-  text-align: center;
-  font-size: var(--ki-text-xs);
-  color: var(--ki-silver-muted);
-}
-
-@media (max-width: 720px) {
-  .bank-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .bank-metrics,
-  .transfer-grid {
-    grid-template-columns: 1fr;
-  }
-  .bank-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .payday-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
+.confirm-title { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #e3797c; }
+.confirm-meta { font-size: 12.5px; color: #fff; }
+.confirm-actions { display: flex; align-items: center; gap: 10px; }
+.btn-cancel-tx { height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border-input); background: #1d1a1b; color: #fff; font-family: inherit; font-size: 11.5px; cursor: pointer; }
+.confirm-timer { font-size: 12px; font-weight: 700; color: #f59e0b; margin-left: auto; }

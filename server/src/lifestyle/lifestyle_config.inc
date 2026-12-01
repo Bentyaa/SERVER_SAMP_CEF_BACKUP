@@ -236,6 +236,10 @@ stock Lifestyle_CloseCompetingModals(playerid, excludeBrowserId = 0)
     if (excludeBrowserId != BROWSER_ID_PHONE && gPlayer[playerid][pPhoneOpen]) CefBridge_ClosePhone(playerid);
     if (excludeBrowserId != BROWSER_ID_WARDROBE && gPlayer[playerid][pWardrobeOpen]) CefBridge_CloseWardrobe(playerid);
     if (excludeBrowserId != BROWSER_ID_RADIAL && gPlayer[playerid][pRadialOpen]) CefBridge_CloseRadial(playerid);
+    if (excludeBrowserId != BROWSER_ID_VEHCTRL && gPlayer[playerid][pVehCtrlOpen]) CefBridge_CloseVehCtrl(playerid);
+    if (excludeBrowserId != BROWSER_ID_GARAGE && gPlayer[playerid][pGarageUiOpen]) CefBridge_CloseGarage(playerid);
+    if (excludeBrowserId != BROWSER_ID_DOCS && gPlayer[playerid][pDocsOpen]) CefBridge_CloseDocs(playerid);
+    if (excludeBrowserId != BROWSER_ID_BILLING && gPlayer[playerid][pBillingOpen]) CefBridge_CloseBilling(playerid);
 }
 
 forward Lifestyle_OnCharLoaded(playerid);
