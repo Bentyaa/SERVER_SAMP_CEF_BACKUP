@@ -494,7 +494,7 @@ stock CefBridge_OpenChatOverlay(playerid)
 {
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
     if (gPlayer[playerid][pChatUiOpen]) return 1;
-    CEF_CreateBrowser(playerid, BROWSER_ID_CHAT, CEF_URL_CHAT, false, false, 0.0, 0.0);
+    CEF_CreateBrowser(playerid, BROWSER_ID_CHAT, CEF_URL_CHAT, false, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_CHAT, 15);
     gPlayer[playerid][pChatUiOpen] = true;
     gPlayer[playerid][pChatUiFocused] = false;
@@ -515,8 +515,9 @@ stock CefBridge_FocusChat(playerid, bool:focused)
 {
     if (!gPlayer[playerid][pChatUiOpen]) return 0;
     gPlayer[playerid][pChatUiFocused] = focused;
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_CHAT, focused ? 75 : 15);
     CEF_FocusBrowser(playerid, BROWSER_ID_CHAT, focused);
-    CEF_EmitEvent(playerid, BROWSER_ID_CHAT, "chat:focus", CEF_BOOL(focused));
+    CEF_EmitEvent(playerid, BROWSER_ID_CHAT, "chat:focus", CEF_INT(focused ? 1 : 0));
     CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
@@ -1074,7 +1075,10 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
     }
     else if (key == 0x54 && down && !repeat && IsPlayerConnected(playerid))
     {
-        // HANYA tombol T -> Buka FiveM Chatlog Input & Filter Bar (abaikan CapsLock/NumLock pada modifiers)
+        // HANYA tombol T -> Buka FiveM Chatlog Input & Filter Bar
+        printf("[CHAT] T pressed pid=%d logged=%d spawned=%d chatOpen=%d chatFoc=%d mod=%d",
+            playerid, _:gPlayer[playerid][pLoggedIn], _:gPlayer[playerid][pSpawned],
+            _:gPlayer[playerid][pChatUiOpen], _:gPlayer[playerid][pChatUiFocused], modifiers);
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
         if (!gPlayer[playerid][pChatUiOpen]) CefBridge_OpenChatOverlay(playerid);
@@ -1189,6 +1193,7 @@ stock CefBridge_OpenShop(playerid)
     {
         return 1;
     }
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
     CEF_CreateBrowser(playerid, BROWSER_ID_SHOP, CEF_URL_SHOP, true, true, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_SHOP, 60);
     gPlayer[playerid][pShopOpen] = true;

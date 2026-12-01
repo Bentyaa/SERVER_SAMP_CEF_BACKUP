@@ -82,6 +82,7 @@ public OxTarget_ForceClose(playerid)
         {
             CEF_FocusBrowser(playerid, BROWSER_ID_OXTARGET, false);
         }
+        CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:leftTarget");
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(0));
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:visible", CEF_INT(0));
         CefBridge_SyncEscapeCapture(playerid);
@@ -312,9 +313,20 @@ static stock OxTarget_ScanCamera(playerid)
     return 1;
 }
 
+static stock bool:OxTarget_IsAnyModalOpen(playerid)
+{
+    return (gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
+        || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+        || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen] || gPlayer[playerid][pDocsOpen]
+        || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen] || gPlayer[playerid][pAdminPanelOpen]
+        || gPlayer[playerid][pVehicleUiOpen] || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pWardrobeOpen]
+        || gPlayer[playerid][pVehCtrlOpen] || gPlayer[playerid][pTicketOpen]);
+}
+
 public OnOxTargetScanTick(playerid)
 {
-    if (!IsPlayerConnected(playerid) || !gTargetState[playerid][ptActive] || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    if (!IsPlayerConnected(playerid) || !gTargetState[playerid][ptActive] || !gPlayer[playerid][pLoggedIn]
+        || gPlayer[playerid][pKnockedDown] || OxTarget_IsAnyModalOpen(playerid))
     {
         OxTarget_ForceClose(playerid);
         return 1;
@@ -327,11 +339,9 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pOxTargetOpen] || gPlayer[playerid][pKnockedDown]) return false;
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return false;
-    if (gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
-        || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
-        || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen] || gPlayer[playerid][pDocsOpen]
-        || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen] || gPlayer[playerid][pAdminPanelOpen])
+    if (OxTarget_IsAnyModalOpen(playerid))
     {
+        if (gTargetState[playerid][ptActive]) OxTarget_ForceClose(playerid);
         return false;
     }
 

@@ -59,6 +59,7 @@ public OnCefChatUiReady(playerid, browserid)
     if (browserid != BROWSER_ID_CHAT || !gPlayer[playerid][pLoggedIn]) return 1;
     CEF_ClearChat(playerid);
     CEF_ToggleChatInput(playerid, false);
+    CefBridge_SyncEscapeCapture(playerid);
     ChatUi_Push(playerid, "all", "blue", "Kota Impian", "SISTEM", "Chatlog aktif. Tekan T untuk mengetik pesan atau perintah.");
     return 1;
 }

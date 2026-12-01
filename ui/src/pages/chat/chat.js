@@ -220,7 +220,7 @@ if (typeof document !== "undefined") {
   });
 
   onCef("chat:focus", (focused) => {
-    setFocusMode(focused === true || focused === 1 || focused === "1");
+    setFocusMode(focused === true || focused === 1 || focused === "1" || focused === "true");
   });
 
   onCef("chat:clear", () => {

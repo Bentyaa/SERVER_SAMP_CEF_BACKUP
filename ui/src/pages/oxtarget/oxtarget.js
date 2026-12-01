@@ -63,6 +63,10 @@ if (typeof document !== "undefined") {
 
       item.append(iconEl, labelEl);
       item.addEventListener("click", () => {
+        // Sembunyikan overlay secara instan agar tidak pernah nyangkut saat modal lain terbuka
+        rootEl.classList.add("is-hidden");
+        rootEl.classList.remove("is-focused");
+        clearOptions();
         emitCef("target:select", Number(opt.id) || 0);
       });
       grid.appendChild(item);
