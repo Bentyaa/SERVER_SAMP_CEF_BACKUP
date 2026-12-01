@@ -57,7 +57,9 @@ public ChatUi_PushAll(const channel[], const theme[], const sender[], const badg
 public OnCefChatUiReady(playerid, browserid)
 {
     if (browserid != BROWSER_ID_CHAT || !gPlayer[playerid][pLoggedIn]) return 1;
-    ChatUi_Push(playerid, "all", "blue", "Kota Impian", "SISTEM", "Chatlog FiveM aktif. Tekan F5 atau /chat untuk filter channel & kirim pesan.");
+    CEF_ClearChat(playerid);
+    CEF_ToggleChatInput(playerid, false);
+    ChatUi_Push(playerid, "all", "blue", "Kota Impian", "SISTEM", "Chatlog aktif. Tekan T atau F6 untuk mengetik pesan / perintah.");
     return 1;
 }
 
@@ -76,23 +78,7 @@ public OnCefChatSubmit(playerid, browserid, const text[])
     if (text[0] == '\0') return 1;
     if (text[0] == '/')
     {
-        // Teruskan perintah ke Pawn.CMD via CallLocalFunction jika cocok, atau beri tahu pakai T untuk command
-        new cmd[32], params[128];
-        if (sscanf(text[1], "s[32]S()[128]", cmd, params)) return 1;
-        new funcName[48];
-        format(funcName, sizeof(funcName), "cmd_%s", cmd);
-        for (new i = 4; funcName[i] != '\0'; i++)
-        {
-            if (funcName[i] >= 'A' && funcName[i] <= 'Z') funcName[i] += 32;
-        }
-        if (funcidx(funcName) != -1)
-        {
-            CallLocalFunction(funcName, "is", playerid, params);
-        }
-        else
-        {
-            ChatUi_Push(playerid, "all", "red", "Sistem", "INFO", "Perintah tidak ditemukan. Gunakan tombol T untuk semua alias perintah.");
-        }
+        PC_EmulateCommand(playerid, text);
         return 1;
     }
 

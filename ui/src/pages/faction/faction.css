@@ -33,6 +33,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  max-height: 86vh;
+  overflow: hidden;
   background: #121620;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 3px solid var(--fac-accent);
@@ -252,12 +254,14 @@ body {
 
 .fac-view {
   display: none;
-  min-height: 365px;
-  max-height: 60vh;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .fac-view.is-active {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 .status-badge {
@@ -319,10 +323,17 @@ body {
 .duty-grid,
 .roster-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 14px;
-  height: 100%;
-  max-height: 58vh;
+  flex: 1;
+  min-height: 0;
+  max-height: 54vh;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.duty-grid > .side-card {
+  align-self: start;
 }
 
 .fac-col,
@@ -331,8 +342,9 @@ body {
   flex-direction: column;
   gap: 10px;
   min-height: 0;
+  max-height: 54vh;
   overflow-y: auto;
-  padding-right: 3px;
+  padding-right: 4px;
 }
 
 .section-heading {
@@ -343,15 +355,18 @@ body {
   letter-spacing: 0.08em;
   font-weight: 800;
   color: var(--fac-accent);
+  flex-shrink: 0;
 }
 
 .scroll-list {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  overflow-y: auto;
-  padding-right: 3px;
+  flex: 1;
   min-height: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .side-card {

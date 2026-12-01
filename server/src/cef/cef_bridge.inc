@@ -250,6 +250,9 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x4D, false); // M (jangan ganggu ketik di form modal)
         CEF_EnableKey(playerid, 0x4C, false); // L
         CEF_EnableKey(playerid, 0x4B, false); // K
+        CEF_EnableKey(playerid, 0x54, false); // T (jangan ganggu ketik di form modal)
+        CEF_EnableKey(playerid, 0x74, false); // F5
+        CEF_EnableKey(playerid, 0x75, false); // F6
         // Izinkan F1/F2/F3 untuk toggle-tutup panel masing-masing
         CEF_EnableKey(playerid, 0x70, gPlayer[playerid][pRadialOpen]);
         CEF_EnableKey(playerid, 0x71, gPlayer[playerid][pInvOpen]);
@@ -269,6 +272,8 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
         CEF_EnableKey(playerid, 0x74, true); // F5 (FiveM Chatlog focus)
+        CEF_EnableKey(playerid, 0x75, true); // F6 (FiveM Chatlog focus)
+        CEF_EnableKey(playerid, 0x54, true); // T  (FiveM Chatlog focus)
         CEF_EnableKey(playerid, 0x4D, true); // M
         CEF_EnableKey(playerid, 0x4B, true); // K
         CEF_EnableKey(playerid, 0x4C, true); // L
@@ -433,7 +438,8 @@ stock CefBridge_OpenHud(playerid)
     CEF_ToggleHudComponent(playerid, HUD_COMPONENT_AMMO, false);
     CEF_ToggleHudComponent(playerid, HUD_COMPONENT_RADAR, true);
     CEF_ToggleHudComponent(playerid, HUD_COMPONENT_CROSSHAIR, true);
-    CEF_ToggleChatInput(playerid, true);
+    CEF_ClearChat(playerid);
+    CEF_ToggleChatInput(playerid, false);
 
     CEF_CreateBrowser(playerid, BROWSER_ID_HUD, CEF_URL_HUD, false, false, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_HUD, 10);
@@ -1039,12 +1045,16 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         Inv_ToggleTasHotkey(playerid);
         return 1;
     }
-    else if (key == 0x74 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    else if ((key == 0x54 || key == 0x74 || key == 0x75) && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
     {
-        // F5 -> Toggle FiveM Chatlog Input & Filter Bar
-        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        // T / F5 / F6 -> Buka FiveM Chatlog Input & Filter Bar (menggantikan chat bawaan SA-MP)
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
-        if (gPlayer[playerid][pChatUiOpen]) CefBridge_FocusChat(playerid, !gPlayer[playerid][pChatUiFocused]);
+        if (gPlayer[playerid][pChatUiOpen] && !gPlayer[playerid][pChatUiFocused])
+        {
+            CEF_ClearChat(playerid);
+            CefBridge_FocusChat(playerid, true);
+        }
         return 1;
     }
     else if (key == 0x72 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
