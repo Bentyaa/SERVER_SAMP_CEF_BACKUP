@@ -60,14 +60,14 @@ stock WorldDokter_Init()
 
     gRsDeskPickup[0] = CreateDynamicPickup(1240, 23, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, 0, 0, -1, 45.0);
     gRsDeskLabel[0] = CreateDynamic3DTextLabel(
-        "{22C55E}[Layanan Dokter RS Baru]\n{FFFFFF}Biaya Rawat: {F59E0B}$150\n{38BDF8}/berobat{CBD5E1} untuk memulihkan kesehatan",
+        "{22C55E}[Layanan Dokter RS Baru]\n{FFFFFF}Biaya Rawat: {F59E0B}$150",
         0xF8FAFCFF, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z + 0.72,
         10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
 
     gRsDeskPickup[1] = CreateDynamicPickup(1240, 23, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, WORLD_RS_INT_VW, WORLD_RS_INT_ID, -1, 45.0);
     gRsDeskLabel[1] = CreateDynamic3DTextLabel(
-        "{22C55E}[Meja Rawat Interior RS]\n{FFFFFF}Biaya Rawat: {F59E0B}$150\n{38BDF8}/berobat{CBD5E1} untuk memulihkan kesehatan",
+        "{22C55E}[Meja Rawat Interior RS]\n{FFFFFF}Biaya Rawat: {F59E0B}$150",
         0xF8FAFCFF, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z + 0.72,
         10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, WORLD_RS_INT_VW, WORLD_RS_INT_ID
     );

@@ -1,0 +1,598 @@
+/* ==========================================================================
+   Sky Series Smartphone — Core Design Tokens, Reset, Wallpapers & Primitives
+   Derived from sky_phone design system, engineered for SA-MP CEF (Zero CDN)
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  /* Typography */
+  --sky-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* Geometry (Matches sky_phone 390x844 iPhone 14/15 Pro Max proportions) */
+  --phone-width: 390px;
+  --phone-height: 844px;
+  --phone-frame-radius: 52px;
+  --phone-screen-radius: 40px;
+  --sky-safe-top: 58px;
+  --sky-safe-bottom: 24px;
+  --sky-navbar-h: 44px;
+  --sky-tabbar-h: 64px;
+  --sky-dock-h: 82px;
+
+  /* Radii */
+  --sky-r-ctrl: 10px;
+  --sky-r-icon: 14px;
+  --sky-r-card: 24px;
+  --sky-r-sheet: 32px;
+  --sky-r-dock: 27px;
+  --sky-r-pill: 999px;
+
+  /* Theme Tokens — Dark Default */
+  --sky-bg: #000000;
+  --sky-surface: #1c1c1e;
+  --sky-surface-muted: #121214;
+  --sky-surface-variant: #262629;
+  --sky-app-accent: #0a84ff;
+  --sky-text: #ffffff;
+  --sky-muted: rgba(255, 255, 255, 0.56);
+  --sky-subtle: rgba(255, 255, 255, 0.36);
+  --sky-hairline: rgba(255, 255, 255, 0.14);
+  --sky-glass: rgba(38, 38, 42, 0.72);
+  --sky-glass-strong: rgba(28, 28, 32, 0.86);
+  --sky-glass-border: rgba(255, 255, 255, 0.16);
+  --sky-danger: #ff453a;
+  --sky-success: #30d158;
+  --sky-warning: #ffd60a;
+  --sky-orange: #ff9f0a;
+  --sky-indigo: #5e5ce6;
+  --sky-purple: #bf5af2;
+  --sky-blur: blur(22px) saturate(160%);
+  --sky-blur-sm: blur(12px) saturate(140%);
+  --sky-shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+
+  /* Runtime dynamic controls */
+  --phone-scale: 1;
+  --phone-brightness: 1;
+}
+
+/* Light Mode Override */
+.phone-app[data-theme="light"] {
+  --sky-bg: #efeff4;
+  --sky-surface: #ffffff;
+  --sky-surface-muted: #f7f7f8;
+  --sky-surface-variant: #e8e8ed;
+  --sky-app-accent: #007aff;
+  --sky-text: #000000;
+  --sky-muted: rgba(0, 0, 0, 0.56);
+  --sky-subtle: rgba(0, 0, 0, 0.34);
+  --sky-hairline: rgba(0, 0, 0, 0.14);
+  --sky-glass: rgba(255, 255, 255, 0.78);
+  --sky-glass-strong: rgba(250, 250, 252, 0.9);
+  --sky-glass-border: rgba(255, 255, 255, 0.55);
+  --sky-danger: #ff3b30;
+  --sky-success: #34c759;
+  --sky-warning: #ff9500;
+  --sky-orange: #ff9500;
+  --sky-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Performance Mode for SA-MP CEF Low-End Clients (Disables expensive backdrop-filter) */
+.phone-app.phone-app--performance {
+  --sky-blur: none;
+  --sky-blur-sm: none;
+  --sky-glass: rgba(28, 28, 31, 0.96);
+  --sky-glass-strong: rgba(22, 22, 25, 0.98);
+  --sky-shadow-card: none;
+}
+
+.phone-app.phone-app--performance[data-theme="light"] {
+  --sky-glass: rgba(246, 246, 249, 0.97);
+  --sky-glass-strong: rgba(255, 255, 255, 0.98);
+}
+
+.phone-app.phone-app--performance .phone-frame {
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--sky-font);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--sky-text);
+  background: transparent;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Browser Preview Stage Backdrop (Only active in mock/browser preview mode) */
+body.is-preview-mode {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(10, 132, 255, 0.22), transparent 46%),
+    radial-gradient(circle at 80% 80%, rgba(48, 209, 88, 0.14), transparent 45%),
+    linear-gradient(135deg, #0b0e14 0%, #111622 50%, #090c12 100%);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+  outline: none;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Scrollbar hiding for authentic mobile feel */
+.scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.scroll-y::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   12 Authentic Sky Phone CSS Gradient Wallpapers (Zero Image Weight)
+   ========================================================================== */
+.wp-midnight {
+  background:
+    radial-gradient(120% 80% at 20% 10%, #243b6b 0%, transparent 55%),
+    radial-gradient(90% 90% at 85% 75%, #162447 0%, transparent 60%),
+    linear-gradient(165deg, #070b14 0%, #0e1729 52%, #05070d 100%);
+}
+
+.wp-aurora {
+  background:
+    radial-gradient(100% 70% at 15% 15%, rgba(48, 209, 88, 0.52) 0%, transparent 56%),
+    radial-gradient(95% 75% at 85% 25%, rgba(10, 132, 255, 0.62) 0%, transparent 58%),
+    radial-gradient(110% 85% at 50% 90%, rgba(191, 90, 242, 0.48) 0%, transparent 60%),
+    linear-gradient(160deg, #07131e 0%, #0a1b2a 48%, #100b21 100%);
+}
+
+.wp-ember {
+  background:
+    radial-gradient(95% 70% at 80% 20%, rgba(255, 69, 58, 0.65) 0%, transparent 58%),
+    radial-gradient(90% 80% at 20% 80%, rgba(255, 159, 10, 0.55) 0%, transparent 60%),
+    linear-gradient(160deg, #1b0a0a 0%, #34110e 52%, #120708 100%);
+}
+
+.wp-ocean {
+  background:
+    radial-gradient(100% 80% at 75% 15%, rgba(100, 210, 255, 0.58) 0%, transparent 55%),
+    radial-gradient(90% 80% at 20% 85%, rgba(10, 132, 255, 0.6) 0%, transparent 60%),
+    linear-gradient(170deg, #041928 0%, #073352 50%, #03111c 100%);
+}
+
+.wp-sunrise {
+  background:
+    radial-gradient(90% 75% at 50% 22%, rgba(255, 214, 10, 0.56) 0%, transparent 54%),
+    radial-gradient(100% 75% at 85% 65%, rgba(255, 55, 95, 0.62) 0%, transparent 60%),
+    linear-gradient(165deg, #2d1436 0%, #6b2646 48%, #1c1026 100%);
+}
+
+.wp-violet {
+  background:
+    radial-gradient(90% 70% at 25% 20%, rgba(191, 90, 242, 0.65) 0%, transparent 56%),
+    radial-gradient(90% 80% at 80% 80%, rgba(94, 92, 230, 0.65) 0%, transparent 58%),
+    linear-gradient(160deg, #100820 0%, #241145 50%, #0b0618 100%);
+}
+
+.wp-forest {
+  background:
+    radial-gradient(95% 75% at 20% 20%, rgba(48, 209, 88, 0.45) 0%, transparent 58%),
+    radial-gradient(90% 75% at 80% 75%, rgba(42, 157, 143, 0.52) 0%, transparent 58%),
+    linear-gradient(165deg, #061812 0%, #0d2e22 50%, #05110d 100%);
+}
+
+.wp-cobalt {
+  background:
+    radial-gradient(110% 75% at 75% 20%, rgba(10, 132, 255, 0.72) 0%, transparent 58%),
+    radial-gradient(90% 85% at 20% 85%, rgba(94, 92, 230, 0.58) 0%, transparent 60%),
+    linear-gradient(160deg, #050e26 0%, #0a245e 52%, #04091a 100%);
+}
+
+.wp-rose {
+  background:
+    radial-gradient(95% 70% at 25% 25%, rgba(255, 55, 95, 0.64) 0%, transparent 58%),
+    radial-gradient(85% 75% at 80% 78%, rgba(255, 159, 10, 0.44) 0%, transparent 58%),
+    linear-gradient(160deg, #210913 0%, #441328 50%, #16070d 100%);
+}
+
+.wp-sand {
+  background:
+    radial-gradient(95% 75% at 25% 20%, rgba(244, 211, 158, 0.55) 0%, transparent 56%),
+    radial-gradient(90% 75% at 85% 80%, rgba(186, 133, 80, 0.55) 0%, transparent 60%),
+    linear-gradient(165deg, #2b2117 0%, #57412d 50%, #1d1610 100%);
+}
+
+.wp-graphite {
+  background:
+    radial-gradient(90% 70% at 25% 15%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
+    radial-gradient(85% 80% at 80% 85%, rgba(142, 142, 147, 0.22) 0%, transparent 60%),
+    linear-gradient(165deg, #121214 0%, #242428 50%, #0c0c0e 100%);
+}
+
+.wp-prism {
+  background:
+    radial-gradient(75% 55% at 18% 20%, rgba(255, 55, 95, 0.6) 0%, transparent 56%),
+    radial-gradient(75% 55% at 82% 24%, rgba(100, 210, 255, 0.62) 0%, transparent 56%),
+    radial-gradient(80% 60% at 50% 84%, rgba(255, 214, 10, 0.52) 0%, transparent 58%),
+    linear-gradient(160deg, #120d26 0%, #1a213d 50%, #161124 100%);
+}
+
+/* ==========================================================================
+   Shared UI Primitives (Cards, Modals, Bottom Sheets, Empty/Error States)
+   ========================================================================== */
+.sky-card {
+  background: var(--sky-surface);
+  border-radius: var(--sky-r-card);
+  border: 1px solid var(--sky-hairline);
+  overflow: hidden;
+}
+
+.sky-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--sky-hairline);
+  transition: background-color 0.15s ease;
+}
+
+.sky-list-row:last-child {
+  border-bottom: none;
+}
+
+.sky-list-row--clickable {
+  cursor: pointer;
+}
+
+.sky-list-row--clickable:active {
+  background: var(--sky-surface-variant);
+}
+
+.sky-input {
+  width: 100%;
+  background: var(--sky-surface-variant);
+  border: 1px solid var(--sky-hairline);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-size: 14px;
+  color: var(--sky-text);
+  transition: border-color 0.15s ease;
+}
+
+.sky-input:focus {
+  border-color: var(--sky-app-accent);
+}
+
+.sky-input::placeholder {
+  color: var(--sky-muted);
+}
+
+.sky-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.sky-btn:active {
+  transform: scale(0.97);
+}
+
+.sky-btn--primary {
+  background: var(--sky-app-accent);
+  color: #ffffff;
+}
+
+.sky-btn--success {
+  background: var(--sky-success);
+  color: #ffffff;
+}
+
+.sky-btn--danger {
+  background: var(--sky-danger);
+  color: #ffffff;
+}
+
+.sky-btn--muted {
+  background: var(--sky-surface-variant);
+  color: var(--sky-text);
+}
+
+.sky-btn--full {
+  width: 100%;
+}
+
+/* iOS Toggle Switch */
+.sky-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.36);
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+}
+
+.sky-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sky-switch.is-on {
+  background: var(--sky-success);
+}
+
+.sky-switch.is-on::after {
+  transform: translateX(20px);
+}
+
+/* Segmented Control */
+.sky-segment {
+  display: flex;
+  background: var(--sky-surface-variant);
+  padding: 3px;
+  border-radius: 11px;
+  gap: 2px;
+}
+
+.sky-segment__btn {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sky-muted);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.sky-segment__btn.is-active {
+  background: var(--sky-surface);
+  color: var(--sky-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Empty & Error States */
+.sky-empty-state,
+.sky-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 24px;
+  gap: 10px;
+  color: var(--sky-muted);
+}
+
+.sky-empty-state__icon,
+.sky-error-state__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sky-surface-variant);
+  color: var(--sky-muted);
+}
+
+.sky-error-state__icon {
+  background: rgba(255, 69, 58, 0.16);
+  color: var(--sky-danger);
+}
+
+.sky-empty-state h4,
+.sky-error-state h4 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sky-text);
+}
+
+.sky-empty-state p,
+.sky-error-state p {
+  font-size: 13px;
+  max-width: 240px;
+}
+
+.sky-inline-error {
+  background: rgba(255, 69, 58, 0.14);
+  border: 1px solid rgba(255, 69, 58, 0.35);
+  color: var(--sky-danger);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sky-inline-success {
+  background: rgba(48, 209, 88, 0.14);
+  border: 1px solid rgba(48, 209, 88, 0.35);
+  color: var(--sky-success);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Loading Spinner */
+.sky-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: skySpin 0.7s linear infinite;
+}
+
+/* Bottom Sheet / Modal Overlay inside Phone Screen */
+.sky-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: skyFadeIn 0.2s ease;
+}
+
+.sky-sheet {
+  background: var(--sky-surface);
+  border-radius: var(--sky-r-sheet) var(--sky-r-sheet) 0 0;
+  padding: 12px 18px calc(var(--sky-safe-bottom) + 12px);
+  max-height: 82%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 1px solid var(--sky-hairline);
+  animation: skySheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sky-sheet__handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sky-subtle);
+  margin: 0 auto 2px;
+}
+
+.sky-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sky-sheet__title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Dev Simulator Toolbar (Rendered ONLY in Browser / Mock Mode)
+   ========================================================================== */
+.dev-sim-bar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 9999;
+  width: 248px;
+  background: rgba(17, 20, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 14px;
+  color: #ffffff;
+  font-size: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dev-sim-bar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dev-sim-bar__badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.22);
+  color: #64d2ff;
+}
+
+.dev-sim-bar__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dev-sim-bar__btn {
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f4f4f6;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  transition: background-color 0.15s ease;
+}
+
+.dev-sim-bar__btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dev-sim-bar__log {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 10px;
+  padding: 8px;
+  max-height: 92px;
+  overflow-y: auto;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  color: #9ae6b4;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .dev-sim-bar {
+    display: none;
+  }
+}

@@ -136,7 +136,7 @@ stock VehWorld_LoadAllFromDb()
     // Titik Showroom Utama (exact GM-HOPE-3.0: 397.752, -1329.153, 14.817)
     gShowroomPickup = CreateDynamicPickup(1274, 23, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 0, 0, -1, 35.0);
     gShowroomLabel = CreateDynamic3DTextLabel(
-        "{E7C48B}[SHOWROOM KOTA IMPIAN]\n{F8FAFC}Dealer Resmi Kendaraan\n{CBD5E1}Tekan ALT / ketik /showroom",
+        "{E7C48B}[SHOWROOM KOTA IMPIAN]\n{F8FAFC}Dealer Resmi Kendaraan",
         0xE7C48BFF, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z + 0.45, 14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gShowroomIcon = CreateDynamicMapIcon(VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 55, 0, 0, 0, -1, 450.0, MAPICON_LOCAL);
@@ -201,7 +201,7 @@ public OnPublicGaragesLoaded()
         cache_get_value_name_int(r, "interior", gPublicGarages[r][pgInterior]);
         cache_get_value_name_int(r, "virtual_world", gPublicGarages[r][pgVirtualWorld]);
 
-        format(txt, sizeof(txt), "{38BDF8}[GARASI #%d] {F8FAFC}%s\n{CBD5E1}ALT / /garasi (Ambil) | H (Simpan)",
+        format(txt, sizeof(txt), "{38BDF8}[GARASI #%d]\n{F8FAFC}%s",
             gPublicGarages[r][pgId], gPublicGarages[r][pgName]);
         gPublicGarages[r][pgLabel] = CreateDynamic3DTextLabel(
             txt, 0x38BDF8FF, gPublicGarages[r][pgPosX], gPublicGarages[r][pgPosY], gPublicGarages[r][pgPosZ] + 0.45,
@@ -236,7 +236,7 @@ public OnFuelStationsLoaded()
         cache_get_value_name_int(r, "interior", gFuelStations[r][fsInterior]);
         cache_get_value_name_int(r, "virtual_world", gFuelStations[r][fsVirtualWorld]);
 
-        format(txt, sizeof(txt), "{F59E0B}[%s]\n{F8FAFC}Tarif: $%d / 1%% BBM\n{CBD5E1}Matikan mesin lalu /isibensin atau ALT",
+        format(txt, sizeof(txt), "{F59E0B}[%s]\n{F8FAFC}Tarif: $%d / 1%% BBM",
             gFuelStations[r][fsName], gFuelStations[r][fsPricePerPct]);
         gFuelStations[r][fsLabel] = CreateDynamic3DTextLabel(
             txt, 0xF59E0BFF, gFuelStations[r][fsPosX], gFuelStations[r][fsPosY], gFuelStations[r][fsPosZ] + 0.75,
@@ -272,7 +272,7 @@ public OnVehRentalsLoaded()
         cache_get_value_name_int(r, "interior", gVehRentals[r][rpInterior]);
         cache_get_value_name_int(r, "virtual_world", gVehRentals[r][rpVirtualWorld]);
 
-        format(txt, sizeof(txt), "{22C55E}[%s]\n{F8FAFC}Sewa Motor & Sepeda (%d menit)\n{CBD5E1}Tekan ALT / ketik /rental",
+        format(txt, sizeof(txt), "{22C55E}[%s]\n{F8FAFC}Sewa Motor & Sepeda (%d menit)",
             gVehRentals[r][rpName], gVehRentals[r][rpDurationSec] / 60);
         gVehRentals[r][rpLabel] = CreateDynamic3DTextLabel(
             txt, 0x22C55EFF, gVehRentals[r][rpPosX], gVehRentals[r][rpPosY], gVehRentals[r][rpPosZ] + 0.55,
@@ -310,7 +310,7 @@ public OnInsuranceOfficesLoaded()
         cache_get_value_name_int(r, "interior", gInsuranceOffices[r][ioInterior]);
         cache_get_value_name_int(r, "virtual_world", gInsuranceOffices[r][ioVirtualWorld]);
 
-        format(txt, sizeof(txt), "{E7C48B}[%s]\n{F8FAFC}Tebus Kendaraan Rusak ($%d)\n{CBD5E1}Tekan ALT / ketik /asuransi",
+        format(txt, sizeof(txt), "{E7C48B}[%s]\n{F8FAFC}Tebus Kendaraan Rusak ($%d)",
             gInsuranceOffices[r][ioName], gInsuranceOffices[r][ioClaimFee]);
         gInsuranceOffices[r][ioLabel] = CreateDynamic3DTextLabel(
             txt, 0xE7C48BFF, gInsuranceOffices[r][ioPosX], gInsuranceOffices[r][ioPosY], gInsuranceOffices[r][ioPosZ] + 0.45,

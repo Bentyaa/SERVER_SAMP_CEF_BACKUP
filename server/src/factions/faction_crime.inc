@@ -119,7 +119,7 @@ public OnCrimeRobberyLoaded()
             gRobberyNodes[idx][cnVirtualWorld], gRobberyNodes[idx][cnInterior], -1, 80.0, 80.0
         );
         new lbl[128];
-        format(lbl, sizeof(lbl), "{EF4444}[#%d · %s]\n{FFFFFF}Tekan ALT atau /rampok", gRobberyNodes[idx][cnId], gRobberyNodes[idx][cnLabel]);
+        format(lbl, sizeof(lbl), "{EF4444}[#%d · %s]\n{FFFFFF}Brankas Toko", gRobberyNodes[idx][cnId], gRobberyNodes[idx][cnLabel]);
         gRobberyNodes[idx][cnLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gRobberyNodes[idx][cnPosX], gRobberyNodes[idx][cnPosY], gRobberyNodes[idx][cnPosZ] + 0.55,
             10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0,
@@ -155,7 +155,7 @@ public OnCrimeLadangLoaded()
             gLadangNodes[idx][cnVirtualWorld], gLadangNodes[idx][cnInterior], -1, 100.0, 100.0
         );
         gLadangNodes[idx][cnLbl] = CreateDynamic3DTextLabel(
-            "{22C55E}[TANAMAN KANABIS]\n{FFFFFF}Tekan ALT atau /panen",
+            "{22C55E}[TANAMAN KANABIS]",
             0xFFFFFFFF, gLadangNodes[idx][cnPosX], gLadangNodes[idx][cnPosY], gLadangNodes[idx][cnPosZ] + 0.7,
             10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0,
             gLadangNodes[idx][cnVirtualWorld], gLadangNodes[idx][cnInterior]
@@ -187,7 +187,7 @@ public OnCrimeUraniumLoaded()
             gUraniumNodes[idx][cnVirtualWorld], gUraniumNodes[idx][cnInterior], -1, 100.0, 100.0
         );
         gUraniumNodes[idx][cnLbl] = CreateDynamic3DTextLabel(
-            "{A855F7}[BIJIH URANIUM]\n{FFFFFF}Tekan ALT atau /ambiluranium",
+            "{A855F7}[BIJIH URANIUM]",
             0xFFFFFFFF, gUraniumNodes[idx][cnPosX], gUraniumNodes[idx][cnPosY], gUraniumNodes[idx][cnPosZ] + 0.7,
             10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0,
             gUraniumNodes[idx][cnVirtualWorld], gUraniumNodes[idx][cnInterior]
@@ -222,7 +222,7 @@ public OnCrimeHuntingLoaded()
             gHuntingNodes[idx][cnVirtualWorld], gHuntingNodes[idx][cnInterior], -1, 150.0, 150.0
         );
         gHuntingNodes[idx][cnLbl] = CreateDynamic3DTextLabel(
-            "{F5C842}[RUSA LIAR]\n{FFFFFF}Tekan ALT atau /buru",
+            "{F5C842}[RUSA LIAR]",
             0xFFFFFFFF, gHuntingNodes[idx][cnPosX], gHuntingNodes[idx][cnPosY], gHuntingNodes[idx][cnPosZ] + 0.9,
             12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0,
             gHuntingNodes[idx][cnVirtualWorld], gHuntingNodes[idx][cnInterior]
@@ -297,6 +297,7 @@ stock bool:Crime_TryRobbery(playerid)
     gFactionPlayer[playerid][fpCrimeNodeIdx] = found;
     ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
     gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_ROB_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Membobol Brankas Toko...", CRIME_ROB_MS, false);
 
     // Kirim alarm ke seluruh SAPD ON DUTY
     new alarm[160];
@@ -337,6 +338,7 @@ stock bool:Crime_TryLadang(playerid)
     gFactionPlayer[playerid][fpCrimeNodeIdx] = found;
     ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
     gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_WORK_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Memanen Daun Kanabis...", CRIME_WORK_MS, false);
     Hud_Notify(playerid, "info", "Ladang Kanabis", "Sedang memanen Daun Kanabis (3,5 detik)...", 3500);
     return true;
 }
@@ -354,6 +356,7 @@ stock bool:Crime_TryOlahKanabis(playerid)
     gFactionPlayer[playerid][fpCrimeNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
     gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_WORK_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Mengolah Paket Kanabis...", CRIME_WORK_MS, false);
     Hud_Notify(playerid, "info", "Olah Kanabis", "Mengolah 2x Daun Kanabis menjadi Paket Kanabis (3,5 detik)...", 3500);
     return true;
 }
@@ -388,6 +391,7 @@ stock bool:Crime_TryUranium(playerid)
     gFactionPlayer[playerid][fpCrimeNodeIdx] = found;
     ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
     gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_WORK_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Mengambil Bijih Uranium...", CRIME_WORK_MS, false);
     Hud_Notify(playerid, "info", "Uranium", "Sedang mengambil Bijih Uranium (3,5 detik)...", 3500);
     return true;
 }
@@ -405,6 +409,7 @@ stock bool:Crime_TryOlahUranium(playerid)
     gFactionPlayer[playerid][fpCrimeNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
     gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_WORK_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Memproses Kapsul Uranium...", CRIME_WORK_MS, false);
     Hud_Notify(playerid, "info", "Mixer Uranium", "Memproses 2x Bijih Uranium menjadi Kapsul Uranium (3,5 detik)...", 3500);
     return true;
 }
@@ -439,6 +444,7 @@ stock bool:Crime_TryHunting(playerid)
     gFactionPlayer[playerid][fpCrimeNodeIdx] = found;
     ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
     gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_WORK_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Memproses Hasil Buruan Rusa...", CRIME_WORK_MS, false);
     if (!gPlayer[playerid][pHasHuntLicense])
     {
         Hud_Notify(playerid, "warning", "Berburu Ilegal!", "Anda tidak punya Izin Berburu (/buatizinburu)! Berburu liar menambah tingkat Wanted.", 4000);
@@ -535,6 +541,7 @@ public OnCrimeWorkDone(playerid, seq)
     gFactionPlayer[playerid][fpCrimeAct] = CRIME_ACT_NONE;
     gFactionPlayer[playerid][fpCrimeNodeIdx] = -1;
     ClearAnimations(playerid, SYNC_ALL);
+    Hud_StopProgress(playerid, false);
 
     if (gPlayer[playerid][pKnockedDown] || gFactionPlayer[playerid][fpCuffed]) return 1;
 

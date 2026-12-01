@@ -98,7 +98,7 @@ function stripCommentsPreserveLines(text, ext) {
   return text;
 }
 
-function normalizeRelativeRef(fromRel, rawRef) {
+function normalizeRelativeRef(fromRel, rawRef, resolveFromPageRoot = false) {
   if (!rawRef) return null;
   const trimmed = rawRef.trim();
   if (!trimmed || /^(?:https?:|data:|mailto:|javascript:|#|blob:)/i.test(trimmed)) return null;
@@ -109,8 +109,14 @@ function normalizeRelativeRef(fromRel, rawRef) {
   const ext = path.extname(cleanRef).toLowerCase();
   if (!ALL_REF_EXTS.has(ext)) return null;
 
-  const fileDir = path.posix.dirname(fromRel);
-  const resolved = path.posix.normalize(path.posix.join(fileDir, cleanRef));
+  let baseDir = path.posix.dirname(fromRel);
+  if (resolveFromPageRoot && !cleanRef.startsWith(".")) {
+    const pageMatch = fromRel.match(/^(pages\/[^/]+)\//);
+    if (pageMatch) {
+      baseDir = pageMatch[1];
+    }
+  }
+  const resolved = path.posix.normalize(path.posix.join(baseDir, cleanRef));
   if (resolved.startsWith("..")) return null;
   return resolved;
 }
@@ -183,7 +189,7 @@ function scanFileReferences(rel, rawText) {
     const strAssetRegex =
       /["']((?:\.\.?\/|[\w-]+\/)*[\w.-]+\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf)(?:[?#][^"']*)?)["']/gi;
     while ((m = strAssetRegex.exec(cleanText)) !== null) {
-      const resolved = normalizeRelativeRef(rel, m[1]);
+      const resolved = normalizeRelativeRef(rel, m[1], true);
       if (resolved) required.push(resolved);
     }
   }

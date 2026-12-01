@@ -19,6 +19,7 @@ stock Lifestyle_ResetPlayer(playerid)
     gLifePlayer[playerid][lpLastPostTick] = 0;
     gLifePlayer[playerid][lpEditToySlot] = -1;
     gLifePlayer[playerid][lpHelmetOn] = false;
+    gLifePlayer[playerid][lpRadialOpenMode] = 0;
     gLifePlayer[playerid][lpPendInt1] = 0;
     gLifePlayer[playerid][lpPendInt2] = 0;
     gLifePlayer[playerid][lpPendStr][0] = '\0';
@@ -111,19 +112,6 @@ stock bool:Lifestyle_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         if (Wardrobe_IsNearAnyShop(playerid))
         {
             Wardrobe_OpenUi(playerid);
-            return true;
-        }
-    }
-
-    // Tombol N (KEY_NO) -> buka Radial Menu & Emotes CEF (kecuali sedang ada modal CEF lain terbuka)
-    if ((newkeys & KEY_NO) && !(oldkeys & KEY_NO))
-    {
-        if (!gPlayer[playerid][pAdminPanelOpen] && !gPlayer[playerid][pInvOpen] && !gPlayer[playerid][pBankOpen]
-            && !gPlayer[playerid][pShopOpen] && !gPlayer[playerid][pVehicleUiOpen] && !gPlayer[playerid][pJobUiOpen]
-            && !gPlayer[playerid][pFactionUiOpen] && !gPlayer[playerid][pPhoneOpen] && !gPlayer[playerid][pWardrobeOpen])
-        {
-            if (gPlayer[playerid][pRadialOpen]) CefBridge_CloseRadial(playerid);
-            else Radial_OpenUi(playerid);
             return true;
         }
     }

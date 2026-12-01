@@ -333,6 +333,7 @@ stock bool:FactionSvc_SapdIssueSim(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasSim] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_SIM);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -584,6 +585,12 @@ stock bool:FactionSvc_EmsRevive(playerid, targetid)
         return false;
     }
 
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "MEDIC", "CPR", 4.1, false, false, false, false, 2800, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Melakukan Resusitasi Medis...", 2800, false);
+
     Needs_SetKnockdown(targetid, false, false);
     gPlayer[targetid][pHealth] = 65.0;
     SetPlayerHealth(targetid, 65.0);
@@ -620,6 +627,12 @@ stock bool:FactionSvc_EmsHeal(playerid, targetid)
         FactionSvc_Feedback(playerid, false, "EMS", "Dekati pasien (<= 5,0m).");
         return false;
     }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 2200, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Merawat Kesehatan Pasien...", 2200, false);
+
     gPlayer[targetid][pHealth] = 100.0;
     SetPlayerHealth(targetid, 100.0);
     Needs_Adjust(targetid, 0, 0, -25);
@@ -653,6 +666,7 @@ stock bool:FactionSvc_EmsIssueBpjs(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasBpjs] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_BPJS);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -748,6 +762,12 @@ stock bool:FactionSvc_MechRepair(playerid)
         Inv_JobConsumeItem(playerid, slot, FACTION_ITEM_KOMPONEN, 1, "Servis Bengkel Mekanik", "", 0);
     }
 
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 3000, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Memperbaiki Mesin & Bodi...", 3000, false);
+
     RepairVehicle(vid);
     SetVehicleHealth(vid, 1000.0);
     if (gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrType] == VEH_TYPE_OWNED)
@@ -788,6 +808,12 @@ stock bool:FactionSvc_MechRepaint(playerid, c1, c2)
         FactionSvc_Feedback(playerid, false, "Bengkel", "Tidak ada kendaraan dalam jarak 6 meter.");
         return false;
     }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "SPRAYCAN", "spraycan_full", 4.1, false, false, false, false, 2500, SYNC_ALL);
+    }
+    Hud_StartProgress(playerid, "Mengecat Ulang Kendaraan...", 2500, false);
+
     ChangeVehicleColours(vid, c1, c2);
     if (gVehRuntime[vid][vrActive])
     {
@@ -917,6 +943,7 @@ stock bool:FactionSvc_GovIssueKtp(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasKtp] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_KTP);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -952,6 +979,7 @@ stock bool:FactionSvc_GovIssueHunt(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasHuntLicense] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_HUNT);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -1067,7 +1095,8 @@ public OnFactionHuntLicPaid(charId, playerid, ok, extraArg)
     if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
     {
         gPlayer[playerid][pHasHuntLicense] = true;
-        Hud_Notify(playerid, "success", "Izin Berburu Aktif", "Izin Berburu resmi Kota Impian aktif! Biaya $1.000 telah dipotong.", 4800);
+        Inv_GrantCardItem(playerid, INV_ITEM_CARD_HUNT);
+        Hud_Notify(playerid, "success", "Izin Berburu Aktif", "Izin Berburu resmi Kota Impian aktif & kartu masuk ke Tas Anda! Biaya $1.000 dipotong.", 4800);
     }
     return 1;
 }

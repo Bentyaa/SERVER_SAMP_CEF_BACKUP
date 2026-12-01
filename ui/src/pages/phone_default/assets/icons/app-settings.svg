@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5e5ea"/>
+      <stop offset="100%" stop-color="#8e8e93"/>
+    </linearGradient>
+    <linearGradient id="gear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#48484a"/>
+      <stop offset="100%" stop-color="#1c1c1e"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="36" fill="url(#bg)"/>
+  <circle cx="80" cy="80" r="56" fill="none" stroke="#2c2c2e" stroke-width="8" stroke-dasharray="10 6"/>
+  <circle cx="80" cy="80" r="46" fill="none" stroke="url(#gear)" stroke-width="10"/>
+  <circle cx="80" cy="80" r="34" fill="none" stroke="#636366" stroke-width="4"/>
+  <g stroke="#2c2c2e" stroke-width="7" stroke-linecap="round">
+    <line x1="80" y1="36" x2="80" y2="62"/>
+    <line x1="42" y1="102" x2="64" y2="89"/>
+    <line x1="118" y1="102" x2="96" y2="89"/>
+  </g>
+  <circle cx="80" cy="80" r="14" fill="#3a3a3c" stroke="#d1d1d6" stroke-width="3"/>
+  <circle cx="80" cy="80" r="6" fill="#8e8e93"/>
+</svg>

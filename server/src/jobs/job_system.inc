@@ -141,7 +141,7 @@ stock bool:Job_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         }
         if (gPlayer[playerid][pJobId] == JOB_MINER)
         {
-            if (JobMiner_TryMine(playerid)) return true;
+            if (JobMiner_TryMine(playerid, true)) return true;
             if (JobMiner_TryWash(playerid)) return true;
             if (JobMiner_TryLebur(playerid)) return true;
         }

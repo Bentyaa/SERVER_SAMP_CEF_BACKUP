@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SA-MP CEF Smartphone — iPhone 14 Pro Max</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/smartphone.css" />
+  <link rel="stylesheet" href="css/applications.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+  <!-- Main Stage (transparent background for SA-MP CEF overlay) -->
+  <div id="cef-root" class="cef-root is-visible">
+    <div id="phone-scale-wrap" class="phone-scale-wrap">
+      <!-- iPhone 14 Pro Max Hardware Chassis -->
+      <div id="iphone-chassis" class="iphone-chassis case-purple" role="application" aria-label="iPhone 14 Pro Max Smartphone">
+        <!-- Hardware Side Buttons -->
+        <div class="hw-btn hw-mute" title="Silent Switch"></div>
+        <div class="hw-btn hw-vol-up" title="Volume Up"></div>
+        <div class="hw-btn hw-vol-down" title="Volume Down"></div>
+        <button type="button" id="hw-power-btn" class="hw-btn hw-power" title="Lock / Wake Screen" aria-label="Lock or wake phone"></button>
+
+        <!-- Inner Bezel & Screen Viewport -->
+        <div class="iphone-bezel">
+          <div id="iphone-screen" class="iphone-screen">
+            <!-- Brightness Dimmer Overlay -->
+            <div id="brightness-overlay" class="brightness-overlay" aria-hidden="true"></div>
+
+            <!-- Wallpaper Layer -->
+            <div id="wallpaper-layer" class="wallpaper-layer"></div>
+
+            <!-- Persistent Status Bar -->
+            <header id="status-bar" class="status-bar">
+              <div class="status-left">
+                <span id="status-time" class="status-time">00:00</span>
+                <span id="status-location-icon" class="status-loc-icon" aria-hidden="true"></span>
+              </div>
+              <div class="status-right" id="status-right-trigger" title="Open Control Center">
+                <div class="signal-bars" id="status-signal" aria-label="Signal strength">
+                  <span class="bar b1"></span>
+                  <span class="bar b2"></span>
+                  <span class="bar b3"></span>
+                  <span class="bar b4"></span>
+                </div>
+                <span id="status-carrier" class="status-carrier">SMP</span>
+                <div class="battery-indicator" id="status-battery" aria-label="Battery level">
+                  <div class="battery-body">
+                    <div class="battery-fill" id="status-battery-fill"></div>
+                  </div>
+                  <div class="battery-cap"></div>
+                </div>
+              </div>
+            </header>
+
+            <!-- Dynamic Island (All 8 Figma States) -->
+            <div id="dynamic-island" class="dynamic-island state-idle" role="region" aria-label="Dynamic Island">
+              <div class="di-camera-lens" aria-hidden="true">
+                <span class="di-lens-inner"></span>
+              </div>
+              <div id="di-content" class="di-content"></div>
+            </div>
+
+            <!-- Push Notification Banner -->
+            <div id="push-banner" class="push-banner hidden" role="status" aria-live="polite"></div>
+
+            <!-- Main Screen Container (Lock / Home / Active App) -->
+            <main id="screen-viewport" class="screen-viewport"></main>
+
+            <!-- Control Center Overlay (Figma UpSettings 1:690) -->
+            <aside id="control-center" class="control-center hidden" aria-label="Control Center"></aside>
+
+            <!-- Notification Center Overlay -->
+            <aside id="notification-center" class="notification-center hidden" aria-label="Notification Center"></aside>
+
+            <!-- Modal / Sheet Host -->
+            <div id="modal-root" class="modal-root hidden" aria-modal="true"></div>
+
+            <!-- Toast Host -->
+            <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+            <!-- Persistent Home Indicator -->
+            <div id="home-indicator-zone" class="home-indicator-zone" title="Return to Home Screen / Unlock">
+              <div id="home-indicator" class="home-indicator"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browser Development Simulator Bar (Auto-hidden inside SA-MP CEF) -->
+  <div id="dev-toolbar" class="dev-toolbar hidden" aria-label="SA-MP CEF Mock Simulator">
+    <div class="dev-toolbar-header">
+      <span class="dev-badge">MOCK MODE</span>
+      <span class="dev-title">SA-MP CEF Simulator</span>
+      <button type="button" id="dev-toggle-collapse" class="dev-btn-mini" title="Collapse/Expand">−</button>
+    </div>
+    <div id="dev-toolbar-body" class="dev-toolbar-body">
+      <button type="button" class="dev-btn" data-sim="toggle-phone">Show/Hide (M)</button>
+      <button type="button" class="dev-btn" data-sim="lock">Lock / Unlock</button>
+      <button type="button" class="dev-btn" data-sim="incoming-call">Incoming Call</button>
+      <button type="button" class="dev-btn" data-sim="incoming-sms">Incoming SMS</button>
+      <button type="button" class="dev-btn" data-sim="bank-credit">Bank +$2,500</button>
+      <button type="button" class="dev-btn" data-sim="toggle-music">Toggle Music DI</button>
+      <button type="button" class="dev-btn" data-sim="charging">Charging DI</button>
+      <button type="button" class="dev-btn" data-sim="control-center">Control Center</button>
+      <button type="button" class="dev-btn" data-sim="open-notif">Notifications</button>
+      <button type="button" class="dev-btn" data-sim="toggle-bg">Game Backdrop</button>
+    </div>
+  </div>
+
+  <!-- Core Scripts (Classic order for 100% file:// & SA-MP CEF compatibility) -->
+  <script src="js/services/format.js"></script>
+  <script src="js/services/icons.js"></script>
+  <script src="js/adapters/mockDataFallback.js"></script>
+  <script src="js/adapters/sampCefAdapter.js"></script>
+  <script src="js/adapters/mockAdapter.js"></script>
+  <script src="js/adapters/bridge.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/router.js"></script>
+
+  <!-- Applications -->
+  <script src="js/applications/lockscreen.js"></script>
+  <script src="js/applications/homescreen.js"></script>
+  <script src="js/applications/phone.js"></script>
+  <script src="js/applications/messages.js"></script>
+  <script src="js/applications/banking.js"></script>
+  <script src="js/applications/maps.js"></script>
+  <script src="js/applications/settings.js"></script>
+  <script src="js/applications/gallery.js"></script>
+  <script src="js/applications/camera.js"></script>
+  <script src="js/applications/calculator.js"></script>
+  <script src="js/applications/notifications.js"></script>
+  <script src="js/applications/extras.js"></script>
+
+  <!-- Bootstrapper -->
+  <script src="js/app.js"></script>
+</body>
+</html>

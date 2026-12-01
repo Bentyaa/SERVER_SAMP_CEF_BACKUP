@@ -146,7 +146,7 @@ stock Storage_SpawnPoint(dbId, ownerId, const label[], maxSlots, maxWeight, Floa
     gStorages[idx][stVirtualWorld] = vw;
 
     new text[144];
-    format(text, sizeof(text), "{E7C48B}[LOKER #%d] %s\n{CBD5E1}/loker (bersama) | /loker pribadi", dbId, gStorages[idx][stLabel]);
+    format(text, sizeof(text), "{E7C48B}[LOKER #%d]\n{FFFFFF}%s", dbId, gStorages[idx][stLabel]);
     gStorages[idx][stLabelId] = CreateDynamic3DTextLabel(text, 0xE7C48BFF, x, y, z + 0.35, 10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, vw, interior);
     return 1;
 }

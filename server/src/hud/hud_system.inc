@@ -116,7 +116,102 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
 forward Hud_SendBanner(playerid, const tone[], const title[], const message[], durationMs, bool:withSound);
 forward Hud_Notify(playerid, const tone[], const title[], const message[], durationMs);
 forward Hud_NotifyAll(const tone[], const title[], const message[], durationMs);
+forward Hud_StartProgress(playerid, const label[], durationMs, bool:canCancel);
+forward Hud_StopProgress(playerid, bool:cancelled);
+forward Hud_ShowHelpText(playerid, const key[], const text[]);
+forward Hud_HideHelpText(playerid);
+forward Hud_ShowIdCard(playerid, const payloadJson[]);
 forward CefBridge_SyncEscapeCapture(playerid);
+
+public Hud_StartProgress(playerid, const label[], durationMs, bool:canCancel)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen])
+    {
+        return 0;
+    }
+    gPlayer[playerid][pProgressActive] = true;
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:progressStart",
+        CEF_STR(label), CEF_INT(durationMs), CEF_BOOL(canCancel));
+    return 1;
+}
+
+public Hud_StopProgress(playerid, bool:cancelled)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    if (!gPlayer[playerid][pProgressActive])
+    {
+        return 0;
+    }
+    gPlayer[playerid][pProgressActive] = false;
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:progressEnd", CEF_BOOL(cancelled));
+    }
+    return 1;
+}
+
+public Hud_ShowHelpText(playerid, const key[], const text[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen])
+    {
+        return 0;
+    }
+    if (gPlayer[playerid][pHelpTextVisible]
+        && !strcmp(gPlayer[playerid][pLastHelpKey], key, false)
+        && !strcmp(gPlayer[playerid][pLastHelpText], text, false))
+    {
+        return 1;
+    }
+    gPlayer[playerid][pHelpTextVisible] = true;
+    format(gPlayer[playerid][pLastHelpKey], 16, "%s", key);
+    format(gPlayer[playerid][pLastHelpText], 96, "%s", text);
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_BOOL(true), CEF_STR(key), CEF_STR(text));
+    return 1;
+}
+
+public Hud_HideHelpText(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    if (!gPlayer[playerid][pHelpTextVisible])
+    {
+        return 0;
+    }
+    gPlayer[playerid][pHelpTextVisible] = false;
+    gPlayer[playerid][pLastHelpKey][0] = '\0';
+    gPlayer[playerid][pLastHelpText][0] = '\0';
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_BOOL(false), CEF_STR(""), CEF_STR(""));
+    }
+    return 1;
+}
+
+public Hud_ShowIdCard(playerid, const payloadJson[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen])
+    {
+        return 0;
+    }
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:idCard", CEF_STR(payloadJson));
+    return 1;
+}
+
+stock Hud_SendStyle(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen]) return 0;
+    if (gPlayer[playerid][pHudStyle][0] == '\0')
+    {
+        format(gPlayer[playerid][pHudStyle], 16, "classic");
+    }
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:setStyle", CEF_STR(gPlayer[playerid][pHudStyle]));
+    return 1;
+}
 
 public Hud_SendToast(playerid, const tone[], const title[], const message[], durationMs)
 {
@@ -184,7 +279,38 @@ public OnCefHudPageReady(playerid, browserid)
     {
         return 1;
     }
+    Hud_SendStyle(playerid);
     Hud_SyncPlayer(playerid, true);
+    return 1;
+}
+
+forward OnCefHudSetStyle(playerid, browserid, const style[]);
+public OnCefHudSetStyle(playerid, browserid, const style[])
+{
+    if (browserid != BROWSER_ID_HUD || !gPlayer[playerid][pLoggedIn])
+    {
+        return 1;
+    }
+    new cleanStyle[16];
+    if (!strcmp(style, "gta6", true))
+    {
+        format(cleanStyle, sizeof(cleanStyle), "gta6");
+    }
+    else
+    {
+        format(cleanStyle, sizeof(cleanStyle), "classic");
+    }
+    format(gPlayer[playerid][pHudStyle], 16, "%s", cleanStyle);
+    if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
+    {
+        new q[160];
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE characters SET hud_style='%e' WHERE id=%d",
+            cleanStyle, gPlayer[playerid][pCharId]);
+        mysql_tquery(gDbHandle, q);
+    }
+    Hud_Notify(playerid, "success", "Model HUD",
+        !strcmp(cleanStyle, "gta6", true) ? "Model HUD diganti ke GTA VI Style." : "Model HUD dikembalikan ke Kota Impian Klasik (Default).", 3600);
     return 1;
 }
 
@@ -202,12 +328,27 @@ public OnCefHudMinimap(playerid, browserid, bool:enabled)
 forward OnCefHudSaveSettings(playerid, browserid, const settingsJson[]);
 public OnCefHudSaveSettings(playerid, browserid, const settingsJson[])
 {
-    #pragma unused settingsJson
     if (browserid != BROWSER_ID_HUD)
     {
         return 1;
     }
-    Hud_Notify(playerid, "success", "Pengaturan HUD", "Pengaturan tampilan HUD disimpan secara lokal.", 3800);
+    if (strfind(settingsJson, "\"hudStyle\":\"gta6\"", true) != -1)
+    {
+        format(gPlayer[playerid][pHudStyle], 16, "gta6");
+    }
+    else if (strfind(settingsJson, "\"hudStyle\":\"classic\"", true) != -1)
+    {
+        format(gPlayer[playerid][pHudStyle], 16, "classic");
+    }
+    if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
+    {
+        new q[160];
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE characters SET hud_style='%e' WHERE id=%d",
+            gPlayer[playerid][pHudStyle], gPlayer[playerid][pCharId]);
+        mysql_tquery(gDbHandle, q);
+    }
+    Hud_Notify(playerid, "success", "Pengaturan HUD", "Pengaturan tampilan HUD disimpan.", 3800);
     return 1;
 }
 
@@ -218,7 +359,16 @@ public OnCefHudResetSettings(playerid, browserid)
     {
         return 1;
     }
-    Hud_Notify(playerid, "info", "Pengaturan HUD", "Pengaturan HUD dikembalikan ke bawaan.", 3800);
+    format(gPlayer[playerid][pHudStyle], 16, "classic");
+    if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
+    {
+        new q[144];
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE characters SET hud_style='classic' WHERE id=%d",
+            gPlayer[playerid][pCharId]);
+        mysql_tquery(gDbHandle, q);
+    }
+    Hud_Notify(playerid, "info", "Pengaturan HUD", "Pengaturan HUD dikembalikan ke bawaan (Klasik).", 3800);
     return 1;
 }
 
