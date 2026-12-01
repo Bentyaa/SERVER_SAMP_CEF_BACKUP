@@ -120,6 +120,7 @@ forward Hud_StartProgress(playerid, const label[], durationMs, bool:canCancel);
 forward Hud_StopProgress(playerid, bool:cancelled);
 forward Hud_ShowHelpText(playerid, const key[], const text[]);
 forward Hud_HideHelpText(playerid);
+forward Hud_ForceHideHelpText(playerid);
 forward Hud_ShowIdCard(playerid, const payloadJson[]);
 forward CefBridge_SyncEscapeCapture(playerid);
 
@@ -159,6 +160,14 @@ public Hud_ShowHelpText(playerid, const key[], const text[])
     {
         return 0;
     }
+    if (gPlayer[playerid][pShopOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pInvOpen]
+        || gPlayer[playerid][pOxTargetFocused] || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pFactionUiOpen]
+        || gPlayer[playerid][pPhoneOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen]
+        || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen])
+    {
+        Hud_ForceHideHelpText(playerid);
+        return 0;
+    }
     if (gPlayer[playerid][pHelpTextVisible]
         && !strcmp(gPlayer[playerid][pLastHelpKey], key, false)
         && !strcmp(gPlayer[playerid][pLastHelpText], text, false))
@@ -168,7 +177,7 @@ public Hud_ShowHelpText(playerid, const key[], const text[])
     gPlayer[playerid][pHelpTextVisible] = true;
     format(gPlayer[playerid][pLastHelpKey], 16, "%s", key);
     format(gPlayer[playerid][pLastHelpText], 96, "%s", text);
-    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_BOOL(true), CEF_STR(key), CEF_STR(text));
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_INT(1), CEF_STR(key), CEF_STR(text));
     return 1;
 }
 
@@ -182,12 +191,21 @@ public Hud_HideHelpText(playerid)
     {
         return 0;
     }
+    return Hud_ForceHideHelpText(playerid);
+}
+
+public Hud_ForceHideHelpText(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
     gPlayer[playerid][pHelpTextVisible] = false;
     gPlayer[playerid][pLastHelpKey][0] = '\0';
     gPlayer[playerid][pLastHelpText][0] = '\0';
     if (gPlayer[playerid][pHudOpen])
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_BOOL(false), CEF_STR(""), CEF_STR(""));
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_INT(0), CEF_STR(""), CEF_STR(""));
     }
     return 1;
 }

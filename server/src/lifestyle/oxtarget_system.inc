@@ -87,9 +87,16 @@ public OxTarget_ForceClose(playerid)
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:leftTarget");
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(0));
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:visible", CEF_INT(0));
+        CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
         CefBridge_SyncEscapeCapture(playerid);
     }
     return 1;
+}
+
+stock bool:OxTarget_IsActive(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return false;
+    return (gTargetState[playerid][ptActive] || gTargetState[playerid][ptFocused]);
 }
 
 stock bool:OxTarget_IsFocused(playerid)
@@ -377,6 +384,7 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
             CEF_SetBrowserVisible(playerid, BROWSER_ID_OXTARGET, true);
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:visible", CEF_INT(1));
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(0));
+            CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
             if (gTargetState[playerid][ptTimerActive])
             {
                 KillTimer(gTargetState[playerid][ptTimer]);

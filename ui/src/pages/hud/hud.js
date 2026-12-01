@@ -1085,10 +1085,18 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         }
     }
 
+    let helpTextHideGuardUntil = 0;
     function showHelpText(show, key, text) {
         if (!DOM.gfTextUi) return;
-        if (!show || !text) {
+        const isShow = (show === true || show === 1 || show === '1' || show === 'true');
+        if (!isShow || !text) {
+            helpTextHideGuardUntil = Date.now() + 300;
             DOM.gfTextUi.classList.remove('show');
+            if (DOM.gfTextUiKey) DOM.gfTextUiKey.textContent = '';
+            if (DOM.gfTextUiText) DOM.gfTextUiText.textContent = '';
+            return;
+        }
+        if (Date.now() < helpTextHideGuardUntil) {
             return;
         }
         const safeKey = String(key || '').trim();

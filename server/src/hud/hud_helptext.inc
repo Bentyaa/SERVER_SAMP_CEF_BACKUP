@@ -34,9 +34,11 @@ stock HudHelp_CheckPlayer(playerid)
         || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pPaydayUiOpen]
         || gPlayer[playerid][pOxTargetFocused]
+        || gPlayer[playerid][pChatUiFocused]
+        || OxTarget_IsActive(playerid)
         || gPlayer[playerid][pHudSettingsOpen])
     {
-        Hud_HideHelpText(playerid);
+        Hud_ForceHideHelpText(playerid);
         return 0;
     }
 
