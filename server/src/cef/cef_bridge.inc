@@ -210,6 +210,45 @@ stock CefBridge_Init()
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
+static gLastChatF6KeyTick[MAX_PLAYERS];
+
+forward OnCefChatReenableNative(playerid);
+public OnCefChatReenableNative(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pHudOpen]) return 1;
+    if (!gPlayer[playerid][pChatUiFocused])
+    {
+        CefBridge_SyncEscapeCapture(playerid);
+    }
+    return 1;
+}
+
+public OnCefChatInputState(playerid, bool:open)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pHudOpen]) return 1;
+    if (open)
+    {
+        // Tutup kotak chat bawaan SA-MP seketika
+        CEF_ToggleChatInput(playerid, false);
+        CEF_ClearChat(playerid);
+        // Hanya buka FiveM Chatlog jika BUKAN dipicu oleh F6
+        if ((GetTickCount() - gLastChatF6KeyTick[playerid]) > 300)
+        {
+            if (!gPlayer[playerid][pChatUiOpen]) CefBridge_OpenChatOverlay(playerid);
+            if (gPlayer[playerid][pChatUiOpen] && !gPlayer[playerid][pChatUiFocused])
+            {
+                CefBridge_FocusChat(playerid, true);
+            }
+        }
+        else
+        {
+            // F6 ditekan -> biarkan tetap tertutup lalu aktifkan lagi listener T
+            SetTimerEx("OnCefChatReenableNative", 100, false, "i", playerid);
+        }
+    }
+    return 1;
+}
+
 forward CefBridge_SyncEscapeCapture(playerid);
 public CefBridge_SyncEscapeCapture(playerid)
 {
@@ -247,6 +286,7 @@ public CefBridge_SyncEscapeCapture(playerid)
 
     if (anyModalOpen)
     {
+        CEF_ToggleChatInput(playerid, false);
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_CUSTOM);
         CEF_EnableKey(playerid, 0x1B, true);
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
@@ -256,6 +296,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x4C, false); // L
         CEF_EnableKey(playerid, 0x4B, false); // K
         CEF_EnableKey(playerid, 0x54, false); // T (jangan ganggu ketik di form modal)
+        CEF_EnableKey(playerid, 0x75, false); // F6
         // Izinkan F1/F2/F3 untuk toggle-tutup panel masing-masing
         CEF_EnableKey(playerid, 0x70, gPlayer[playerid][pRadialOpen]);
         CEF_EnableKey(playerid, 0x71, gPlayer[playerid][pInvOpen]);
@@ -264,6 +305,9 @@ public CefBridge_SyncEscapeCapture(playerid)
     }
     else if (hotbarActive)
     {
+        // Biarkan chat input native aktif agar T (0x54) tidak ditelan oleh omp-cef WndProc;
+        // begitu T ditekan, OnCefPressKey / OnCefChatInputState langsung mengalihkan ke FiveM Chatlog!
+        CEF_ToggleChatInput(playerid, true);
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true); // 1..5 hotbar
@@ -275,6 +319,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
         CEF_EnableKey(playerid, 0x54, true); // T (khusus Chatlog)
+        CEF_EnableKey(playerid, 0x75, true); // F6 (dideteksi agar ditolak/tidak membuka chat)
         CEF_EnableKey(playerid, 0x4D, true); // M
         CEF_EnableKey(playerid, 0x4B, true); // K
         CEF_EnableKey(playerid, 0x4C, true); // L
@@ -528,6 +573,7 @@ stock CefBridge_OpenOxTarget(playerid)
     if (gPlayer[playerid][pOxTargetOpen]) return 1;
     CEF_CreateBrowser(playerid, BROWSER_ID_OXTARGET, CEF_URL_OXTARGET, false, false, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_OXTARGET, 58);
+    CEF_SetBrowserVisible(playerid, BROWSER_ID_OXTARGET, false);
     gPlayer[playerid][pOxTargetOpen] = true;
     return 1;
 }
@@ -1073,6 +1119,12 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         Inv_ToggleTasHotkey(playerid);
         return 1;
     }
+    else if (key == 0x75 && down && !repeat && IsPlayerConnected(playerid))
+    {
+        // F6 ditekan -> tandai agar OnCefChatInputState menolak & menutupnya (khusus T saja)
+        gLastChatF6KeyTick[playerid] = GetTickCount();
+        return 1;
+    }
     else if (key == 0x54 && down && !repeat && IsPlayerConnected(playerid))
     {
         // HANYA tombol T -> Buka FiveM Chatlog Input & Filter Bar
@@ -1084,6 +1136,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pChatUiOpen]) CefBridge_OpenChatOverlay(playerid);
         if (gPlayer[playerid][pChatUiOpen] && !gPlayer[playerid][pChatUiFocused])
         {
+            CEF_ToggleChatInput(playerid, false);
             CEF_ClearChat(playerid);
             CefBridge_FocusChat(playerid, true);
         }
@@ -1210,6 +1263,7 @@ stock CefBridge_CloseShop(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_SHOP, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_SHOP);
     gPlayer[playerid][pShopOpen] = false;
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
     CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }

@@ -25,6 +25,8 @@ if (typeof document !== "undefined") {
   const entityLabelEl = document.getElementById("targetEntityLabel");
   const closeHintEl = document.getElementById("targetCloseHint");
 
+  let isVisible = false;
+
   function clearOptions() {
     wrapper.textContent = "";
     dotEl.classList.remove("has-target");
@@ -33,7 +35,7 @@ if (typeof document !== "undefined") {
 
   function renderOptions(title, options) {
     wrapper.textContent = "";
-    if (!Array.isArray(options) || options.length === 0) {
+    if (!isVisible || !Array.isArray(options) || options.length === 0) {
       clearOptions();
       return;
     }
@@ -63,7 +65,8 @@ if (typeof document !== "undefined") {
 
       item.append(iconEl, labelEl);
       item.addEventListener("click", () => {
-        // Sembunyikan overlay secara instan agar tidak pernah nyangkut saat modal lain terbuka
+        // Sembunyikan overlay secara instan & blokir packet setTarget yang terlambat
+        isVisible = false;
         rootEl.classList.add("is-hidden");
         rootEl.classList.remove("is-focused");
         clearOptions();
@@ -78,13 +81,18 @@ if (typeof document !== "undefined") {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
+      isVisible = false;
+      rootEl.classList.add("is-hidden");
+      rootEl.classList.remove("is-focused");
+      clearOptions();
       emitCef("target:close");
     }
   });
 
   // Protokol standar spesifikasi ox_target SA-MP CEF
   onCef("target:visible", (vis) => {
-    const show = vis === true || vis === 1 || vis === "1";
+    const show = vis === true || vis === 1 || vis === "1" || vis === "true";
+    isVisible = show;
     rootEl.classList.toggle("is-hidden", !show);
     if (!show) {
       rootEl.classList.remove("is-focused");
@@ -93,7 +101,7 @@ if (typeof document !== "undefined") {
   });
 
   onCef("target:focus", (focused) => {
-    const isFoc = focused === true || focused === 1 || focused === "1";
+    const isFoc = isVisible && (focused === true || focused === 1 || focused === "1" || focused === "true");
     rootEl.classList.toggle("is-focused", isFoc);
     if (closeHintEl) {
       closeHintEl.textContent = isFoc ? "Klik opsi atau tekan ESC untuk batal" : "Klik Kanan untuk memilih opsi";
@@ -101,6 +109,7 @@ if (typeof document !== "undefined") {
   });
 
   onCef("target:setTarget", (rawJson) => {
+    if (!isVisible) return;
     try {
       const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
       if (Array.isArray(parsed)) {

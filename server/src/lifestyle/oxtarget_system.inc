@@ -34,7 +34,9 @@ enum E_PLAYER_TARGET_STATE
 {
     bool:ptActive,
     bool:ptFocused,
+    bool:ptTimerActive,
     ptTimer,
+    ptReopenCooldownTick,
     ptEntityId,
     E_OXTARGET_TYPE:ptEntityType,
     ptOptCount,
@@ -51,9 +53,10 @@ forward OxTarget_ForceClose(playerid);
 
 static stock OxTarget_ResetState(playerid)
 {
-    if (gTargetState[playerid][ptTimer] != -1 && gTargetState[playerid][ptTimer] != 0)
+    if (gTargetState[playerid][ptTimerActive])
     {
         KillTimer(gTargetState[playerid][ptTimer]);
+        gTargetState[playerid][ptTimerActive] = false;
     }
     gTargetState[playerid][ptActive] = false;
     gTargetState[playerid][ptFocused] = false;
@@ -68,20 +71,19 @@ static stock OxTarget_ResetState(playerid)
 stock OxTarget_OnPlayerDisconnect(playerid)
 {
     OxTarget_ResetState(playerid);
+    gTargetState[playerid][ptReopenCooldownTick] = 0;
     return 1;
 }
 
 public OxTarget_ForceClose(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
-    new bool:wasFocused = gTargetState[playerid][ptFocused];
     OxTarget_ResetState(playerid);
+    gTargetState[playerid][ptReopenCooldownTick] = GetTickCount() + 600;
     if (IsPlayerConnected(playerid) && gPlayer[playerid][pOxTargetOpen])
     {
-        if (wasFocused)
-        {
-            CEF_FocusBrowser(playerid, BROWSER_ID_OXTARGET, false);
-        }
+        CEF_FocusBrowser(playerid, BROWSER_ID_OXTARGET, false);
+        CEF_SetBrowserVisible(playerid, BROWSER_ID_OXTARGET, false);
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:leftTarget");
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(0));
         CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:visible", CEF_INT(0));
@@ -362,20 +364,29 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     // 2. Left ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + mulai raycast 120ms
     if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK))
     {
+        if (gTargetState[playerid][ptReopenCooldownTick] != 0 && (GetTickCount() - gTargetState[playerid][ptReopenCooldownTick]) < 0)
+        {
+            return false; // abaikan stale KEY_WALK segera setelah menutup modal
+        }
         if (!gTargetState[playerid][ptActive])
         {
             gTargetState[playerid][ptActive] = true;
             gTargetState[playerid][ptFocused] = false;
             gTargetState[playerid][ptLastSig][0] = '\0';
             gTargetState[playerid][ptOptCount] = 0;
+            CEF_SetBrowserVisible(playerid, BROWSER_ID_OXTARGET, true);
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:visible", CEF_INT(1));
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(0));
-            if (gTargetState[playerid][ptTimer] != -1 && gTargetState[playerid][ptTimer] != 0)
+            if (gTargetState[playerid][ptTimerActive])
+            {
                 KillTimer(gTargetState[playerid][ptTimer]);
+                gTargetState[playerid][ptTimerActive] = false;
+            }
             gTargetState[playerid][ptTimer] = SetTimerEx("OnOxTargetScanTick", OXTARGET_SCAN_INTERVAL_MS, true, "i", playerid);
+            gTargetState[playerid][ptTimerActive] = true;
             OxTarget_ScanCamera(playerid);
         }
-        return false; // tetap izinkan interaksi ALT pintu/job jika ada, atau pengguna bisa tahan ALT untuk bidik
+        return false;
     }
 
     // 3. Left ALT (KEY_WALK) dilepas -> Tutup Otot Mata (kecuali sedang fokus kursor)
