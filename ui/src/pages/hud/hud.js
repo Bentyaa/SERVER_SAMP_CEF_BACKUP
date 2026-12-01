@@ -1416,6 +1416,19 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (isCefAvailable) {
             emitCef('hud:pageReady');
             emitCef('hud:minimap', settings.toggles.minimap);
+
+            // Auto-recreate World2D RP bubble saat jendela klien kembali aktif/focus (Alt-Tab / 2 klien 1 PC)
+            let lastBubbleResync = 0;
+            const triggerBubbleResync = () => {
+                const now = Date.now();
+                if (now - lastBubbleResync < 800) return;
+                lastBubbleResync = now;
+                emitCef('rpbubble:resync');
+            };
+            window.addEventListener('focus', triggerBubbleResync);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) triggerBubbleResync();
+            });
         }
     }
 

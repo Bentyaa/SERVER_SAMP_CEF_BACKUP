@@ -357,6 +357,7 @@ public OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bod
 
 public OnPlayerUpdate(playerid)
 {
+    RpChat_OnPlayerUpdate(playerid);
     if (gAdminState[playerid][pAdminNoClip])
     {
         AdminNoClip_OnPlayerUpdate(playerid);

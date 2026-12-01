@@ -6,9 +6,10 @@
 // Sistem Chat Roleplay & Komunikasi Inti (Fase M1 + World2D CEF Bubble /me, /do, /oocl)
 // Terlihat di atas kepala karakter untuk DIRI SENDIRI & pemain sekitar (<= 20m) via CEF_CreateWorld2DBrowser.
 
-#define RP_BUBBLE_DURATION_MS   9000
+#define RP_BUBBLE_DURATION_MS   10000
 #define RP_BUBBLE_TICK_MS       100
 #define RP_BUBBLE_RESEND_MS     300
+#define RP_BUBBLE_PAUSE_MS      550
 #define RP_BUBBLE_RANGE         20.0
 #define RP_BUBBLE_MAX_ACTIVE    32
 
@@ -25,11 +26,14 @@ static gRpBubbles[RP_BUBBLE_MAX_ACTIVE][E_RP_BUBBLE];
 static bool:gRpBubbleViewerHas[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
 static bool:gRpBubbleViewerAck[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
 static gRpBubbleViewerLastPush[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
+static gRpBubbleViewerLastUpd[MAX_PLAYERS];
+static gRpBubbleResyncCooldown[MAX_PLAYERS];
 static gRpBubbleTickTimer = -1;
 
 forward OnRpBubbleTick();
 forward OnCefRpBubbleReady(playerid, browserid);
 forward OnCefRpBubbleShown(playerid, browserid);
+forward OnCefRpBubbleResync(playerid, browserid);
 forward RpChat_ShowBubblePublic(playerid, const kind[], const rawText[]);
 
 static stock RpChat_SanitizeBubbleText(const src[], dest[], maxLen)
@@ -163,6 +167,12 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
             }
             else
             {
+                // Jika viewer lain sedang pause/Alt-Tab, tunda pembuatan World2D browser sampai jendelanya kembali aktif
+                if (viewer != speaker && gRpBubbleViewerLastUpd[viewer] != 0
+                    && (now - gRpBubbleViewerLastUpd[viewer]) >= RP_BUBBLE_PAUSE_MS)
+                {
+                    continue;
+                }
                 CEF_CreateWorld2DBrowser(viewer, browserId, CEF_URL_RPBUBBLE, sx, sy, sz + zOff, 360.0, 76.0, 0.0, 0.5, 1.0);
                 CEF_SetBrowserLayer(viewer, browserId, 20);
                 CEF_SetBrowserVisible(viewer, browserId, true);
@@ -205,6 +215,11 @@ stock RpChat_Init()
             gRpBubbleViewerLastPush[s][p] = 0;
         }
     }
+    for (new p = 0; p < MAX_PLAYERS; p++)
+    {
+        gRpBubbleViewerLastUpd[p] = 0;
+        gRpBubbleResyncCooldown[p] = 0;
+    }
 }
 
 stock RpChat_ClearBubble(playerid)
@@ -237,11 +252,50 @@ stock RpChat_OnPlayerDisconnect(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return;
     RpChat_ClearBubble(playerid);
+    gRpBubbleViewerLastUpd[playerid] = 0;
+    gRpBubbleResyncCooldown[playerid] = 0;
     for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
     {
         gRpBubbleViewerHas[s][playerid] = false;
         gRpBubbleViewerAck[s][playerid] = false;
         gRpBubbleViewerLastPush[s][playerid] = 0;
+    }
+}
+
+stock RpChat_RecreateBubblesForViewer(viewer, const reason[])
+{
+    if (viewer < 0 || viewer >= MAX_PLAYERS || !IsPlayerConnected(viewer) || !gPlayer[viewer][pCefReady]) return;
+    new now = GetTickCount();
+    if (gRpBubbleResyncCooldown[viewer] != 0 && (now - gRpBubbleResyncCooldown[viewer]) < 500) return;
+
+    new recreated = 0;
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        if (gRpBubbles[s][rpbActive] && gRpBubbleViewerHas[s][viewer])
+        {
+            CEF_DestroyBrowser(viewer, BROWSER_ID_RPBUBBLE_BASE + s);
+            gRpBubbleViewerHas[s][viewer] = false;
+            gRpBubbleViewerAck[s][viewer] = false;
+            gRpBubbleViewerLastPush[s][viewer] = 0;
+            recreated++;
+        }
+    }
+    if (recreated > 0)
+    {
+        gRpBubbleResyncCooldown[viewer] = now;
+        printf("[RPBUBBLE] RECREATE viewer=%d reason=%s count=%d", viewer, reason, recreated);
+    }
+}
+
+stock RpChat_OnPlayerUpdate(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return;
+    new now = GetTickCount();
+    new prev = gRpBubbleViewerLastUpd[playerid];
+    gRpBubbleViewerLastUpd[playerid] = now;
+    if (prev != 0 && (now - prev) >= RP_BUBBLE_PAUSE_MS && gRpBubbleTickTimer != -1)
+    {
+        RpChat_RecreateBubblesForViewer(playerid, "unpause");
     }
 }
 
@@ -298,6 +352,13 @@ public OnCefRpBubbleShown(playerid, browserid)
     gRpBubbleViewerAck[slot][playerid] = true;
     printf("[RPBUBBLE] SHOWN viewer=%d speaker=%d slot=%d browser=%d",
         playerid, gRpBubbles[slot][rpbSpeaker], slot, browserid);
+    return 1;
+}
+
+public OnCefRpBubbleResync(playerid, browserid)
+{
+    #pragma unused browserid
+    RpChat_RecreateBubblesForViewer(playerid, "focus");
     return 1;
 }
 
