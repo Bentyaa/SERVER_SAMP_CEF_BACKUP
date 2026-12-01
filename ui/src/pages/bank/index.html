@@ -57,13 +57,6 @@
           <button type="button" class="nav-item active" data-tab="overview">Overview</button>
           <button type="button" class="nav-item" data-tab="transfer">Transfer</button>
         </nav>
-
-        <div class="payday-box" id="paydayBox">
-          <span class="payday-kicker">PAYDAY TERKUMPUL</span>
-          <span class="payday-amount" id="paydayAmount">$0</span>
-          <span class="payday-meta" id="paydayMeta">0 / 60 menit</span>
-          <button type="button" class="btn-action btn-payday" id="btnClaimPayday" disabled>Klaim Payday</button>
-        </div>
       </div>
 
       <div class="player-footer">
@@ -100,7 +93,8 @@
                   </linearGradient>
                 </defs>
                 <polygon id="chartArea" points="0,48 360,48" fill="url(#chartGrad)" />
-                <polyline id="chartLine" points="0,48 360,48" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <polyline id="chartLine" points="0,48 360,48" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <g id="chartDots"></g>
               </svg>
             </div>
             <div class="cashflow-metrics">

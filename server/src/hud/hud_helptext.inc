@@ -32,6 +32,7 @@ stock HudHelp_CheckPlayer(playerid)
         || gPlayer[playerid][pGarageUiOpen]
         || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen]
+        || gPlayer[playerid][pPaydayUiOpen]
         || gPlayer[playerid][pHudSettingsOpen])
     {
         Hud_HideHelpText(playerid);
@@ -97,10 +98,15 @@ stock HudHelp_CheckPlayer(playerid)
         }
     }
 
-    // 2. Ekonomi & Inventory: Kantor Bank, ATM, Warung/Toko/Apotek, Loker Penyimpanan
+    // 2. Ekonomi & Inventory: Kantor Bank, Loket Payday, ATM, Warung/Toko/Apotek, Loker Penyimpanan
     if (Atm_IsPlayerNearBankBranch(playerid, 4.0))
     {
         Hud_ShowHelpText(playerid, "/bank", "Buka Teller Kantor Bank (Setor, Tarik, Transfer)");
+        return 1;
+    }
+    if (Atm_IsPlayerNearPaydayPoint(playerid, 4.0))
+    {
+        Hud_ShowHelpText(playerid, "/payday", "Buka Loket Klaim Payday Balai Kota");
         return 1;
     }
     for (new i = 0; i < ECON_MAX_ATMS; i++)

@@ -29,11 +29,55 @@ body {
 .fac-panel {
   --fac-accent: #38bdf8;
   --fac-accent-rgb: 56, 189, 248;
-  padding: var(--ki-space-4) var(--ki-space-5);
+  padding: 18px 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  background: #121620;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 3px solid var(--fac-accent);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+.fac-panel .ki-well {
+  background: #181d2a;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+}
+
+.fac-panel .ki-btn:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  color: #94a3b8;
+  border-color: rgba(255, 255, 255, 0.1);
+  opacity: 0.75;
+}
+
+.bill-method-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bill-field-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bill-due-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.bill-due-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* 8 Identitas Tema Warna Per-Faksi */

@@ -83,8 +83,9 @@ if (typeof document !== "undefined") {
       ["From", `${bill.sender || "-"} (${bill.society || "-"})`],
       ["Amount", formatMoney(bill.amount)],
       ["Payment Method", bill.payMethod || "Bank"],
-      ["Status", String(bill.status || "unpaid").toUpperCase()],
+      ["Status", bill.autoDeducted ? "PAID (AUTO-POTONG)" : String(bill.status || "unpaid").toUpperCase()],
       ["Date", bill.date || "-"],
+      ["Jatuh Tempo", bill.dueDate ? bill.dueDate : "Tanpa batas waktu"],
       ["Reason", bill.reason || "-"]
     ];
     rows.forEach(([k, v]) => {

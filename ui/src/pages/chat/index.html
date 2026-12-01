@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Log — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="./chat.css" />
+</head>
+<body>
+  <div class="chat-wrapper passive" id="chatNui">
+    <!-- Top Channel Navigation Bar -->
+    <div class="chat-header-bar">
+      <div class="channel-tabs" id="channelTabs">
+        <button type="button" class="channel-tab active" data-channel="all">All</button>
+        <button type="button" class="channel-tab" data-channel="local">Local</button>
+        <button type="button" class="channel-tab" data-channel="ooc">OOC</button>
+        <button type="button" class="channel-tab" data-channel="job">Job</button>
+        <button type="button" class="channel-tab" data-channel="dispatch">Dispatch</button>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btnToggleFade" title="Toggle Auto-Fade">F</button>
+        <button type="button" class="icon-btn" id="btnClearFeed" title="Bersihkan Chat">✕</button>
+      </div>
+    </div>
+
+    <!-- Message Feed Area -->
+    <div class="chat-feed" id="chatFeed"></div>
+
+    <!-- Bottom Input Bar (aktif saat F5 / /chat) -->
+    <div class="chat-input-wrapper">
+      <div class="chat-input-box">
+        <input
+          type="text"
+          class="chat-input"
+          id="chatInput"
+          maxlength="128"
+          placeholder="Ketik pesan IC atau /perintah... (ESC untuk tutup)"
+          autocomplete="off"
+        />
+        <button type="button" class="btn-send" id="btnSendMsg" title="Kirim">➤</button>
+      </div>
+      <div class="suggestions-box" id="suggestionsBox"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./chat.js"></script>
+</body>
+</html>

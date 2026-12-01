@@ -212,7 +212,7 @@ public OnFactionsLoaded()
         cache_get_value_name_int(r, "veh_color2", gFactions[fid][fdVehColor2]);
 
         new lbl[160];
-        format(lbl, sizeof(lbl), "{F5C842}[PANEL DUTY · %s]\n{FFFFFF}%s",
+        format(lbl, sizeof(lbl), "{F5C842}[PANEL DUTY - %s]\n{FFFFFF}%s",
             gFactions[fid][fdTag], gFactions[fid][fdName]);
         gFactions[fid][fdDutyLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ] + 0.5, 14.0,

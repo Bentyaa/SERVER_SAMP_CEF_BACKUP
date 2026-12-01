@@ -189,6 +189,15 @@ stock CefBridge_Init()
     CEF_RegisterEvent("billing:pay", "OnCefBillingPay", Argument_Integer);
     CEF_RegisterEvent("billing:cancel", "OnCefBillingCancel", Argument_Integer);
 
+    // Cash Give di Tas, Loket Payday Terpisah (1020), dan FiveM Chatlog Overlay (1021)
+    CEF_RegisterEvent("inv:give_cash", "OnCefInvGiveCash", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("payday:ui_ready", "OnCefPaydayUiReady");
+    CEF_RegisterEvent("payday:claim", "OnCefPaydayClaim");
+    CEF_RegisterEvent("payday:close", "OnCefPaydayClose");
+    CEF_RegisterEvent("chat:ui_ready", "OnCefChatUiReady");
+    CEF_RegisterEvent("chat:submit", "OnCefChatSubmit", Argument_String);
+    CEF_RegisterEvent("chat:blur", "OnCefChatBlur");
+
     // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
     CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");
     CEF_RegisterEvent("rpbubble:shown", "OnCefRpBubbleShown");
@@ -216,6 +225,8 @@ public CefBridge_SyncEscapeCapture(playerid)
         || gPlayer[playerid][pGarageUiOpen]
         || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen]
+        || gPlayer[playerid][pPaydayUiOpen]
+        || gPlayer[playerid][pChatUiFocused]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -257,6 +268,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x70, true); // F1
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
+        CEF_EnableKey(playerid, 0x74, true); // F5 (FiveM Chatlog focus)
         CEF_EnableKey(playerid, 0x4D, true); // M
         CEF_EnableKey(playerid, 0x4B, true); // K
         CEF_EnableKey(playerid, 0x4C, true); // L
@@ -428,6 +440,7 @@ stock CefBridge_OpenHud(playerid)
     CEF_SetBrowserAudioMode(playerid, BROWSER_ID_HUD, AUDIO_MODE_UI);
     gPlayer[playerid][pHudOpen] = true;
     gPlayer[playerid][pHudSettingsOpen] = false;
+    CefBridge_OpenChatOverlay(playerid);
     CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
@@ -438,10 +451,63 @@ stock CefBridge_CloseHud(playerid)
     {
         return 0;
     }
+    CefBridge_CloseChatOverlay(playerid);
     CEF_FocusBrowser(playerid, BROWSER_ID_HUD, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_HUD);
     gPlayer[playerid][pHudOpen] = false;
     gPlayer[playerid][pHudSettingsOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+public CefBridge_OpenPayday(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pPaydayUiOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_PAYDAY, CEF_URL_PAYDAY, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_PAYDAY, 62);
+    gPlayer[playerid][pPaydayUiOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+public CefBridge_ClosePayday(playerid)
+{
+    if (!gPlayer[playerid][pPaydayUiOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_PAYDAY, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_PAYDAY);
+    gPlayer[playerid][pPaydayUiOpen] = false;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+stock CefBridge_OpenChatOverlay(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pChatUiOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_CHAT, CEF_URL_CHAT, false, false, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_CHAT, 15);
+    gPlayer[playerid][pChatUiOpen] = true;
+    gPlayer[playerid][pChatUiFocused] = false;
+    return 1;
+}
+
+stock CefBridge_CloseChatOverlay(playerid)
+{
+    if (!gPlayer[playerid][pChatUiOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_CHAT, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_CHAT);
+    gPlayer[playerid][pChatUiOpen] = false;
+    gPlayer[playerid][pChatUiFocused] = false;
+    return 1;
+}
+
+stock CefBridge_FocusChat(playerid, bool:focused)
+{
+    if (!gPlayer[playerid][pChatUiOpen]) return 0;
+    gPlayer[playerid][pChatUiFocused] = focused;
+    CEF_FocusBrowser(playerid, BROWSER_ID_CHAT, focused);
+    CEF_EmitEvent(playerid, BROWSER_ID_CHAT, "chat:focus", CEF_BOOL(focused));
     CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
@@ -917,6 +983,16 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             CefBridge_CloseBilling(playerid);
             return 1;
         }
+        if (gPlayer[playerid][pPaydayUiOpen])
+        {
+            CefBridge_ClosePayday(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pChatUiFocused])
+        {
+            CefBridge_FocusChat(playerid, false);
+            return 1;
+        }
         if (gPlayer[playerid][pBankOpen])
         {
             Bank_Close(playerid);
@@ -961,6 +1037,14 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
         Inv_ToggleTasHotkey(playerid);
+        return 1;
+    }
+    else if (key == 0x74 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // F5 -> Toggle FiveM Chatlog Input & Filter Bar
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
+        if (gPlayer[playerid][pChatUiOpen]) CefBridge_FocusChat(playerid, !gPlayer[playerid][pChatUiFocused]);
         return 1;
     }
     else if (key == 0x72 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))

@@ -17,7 +17,7 @@ export const HOTBAR_SLOTS = 5;
 export const GROUND_GRID_SLOTS = 15;
 export const DEFAULT_MAX_WEIGHT_GRAM = 20000;
 
-// Whitelist eksplisit seluruh 8 ikon terverifikasi di ./images/
+// Whitelist eksplisit seluruh ikon terverifikasi di ./images/
 export const ICON_URL_MAP = Object.freeze({
   water: "./images/water.png",
   burger: "./images/burger.png",
@@ -27,6 +27,23 @@ export const ICON_URL_MAP = Object.freeze({
   burger_chicken: "./images/burger_chicken.png",
   bandage: "./images/bandage.png",
   advancedkit: "./images/advancedkit.png",
+  money: "./images/money.png",
+  black_money: "./images/black_money.png",
+  card_id: "./images/card_id.png",
+  driver_license: "./images/driver_license.png",
+  healt_license: "./images/healt_license.png",
+  hunting_license: "./images/hunting_license.png",
+  weed: "./images/weed.png",
+  meth: "./images/meth.png",
+  cocaine: "./images/cocaine.png",
+  scrapmetal: "./images/scrapmetal.png",
+  garbage: "./images/garbage.png",
+  paperbag: "./images/paperbag.png",
+  weapon_wrench: "./images/WEAPON_WRENCH.png",
+  phone: "./images/phone.png",
+  radio: "./images/radio.png",
+  lockpick: "./images/lockpick.png",
+  carkey: "./images/carkey.png",
 });
 
 const DEFAULT_CATALOG = {
@@ -571,12 +588,13 @@ function initInventoryApp() {
       return;
     }
 
-    const srcItem = itemsBySlot.get(giveSourceSlot);
+    const isCashMode = giveSourceSlot === -999;
+    const srcItem = isCashMode ? null : itemsBySlot.get(giveSourceSlot);
     for (const p of nearbyPlayers) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "nearby-player-btn";
-      btn.disabled = isBusy || !srcItem;
+      btn.disabled = isBusy || (!isCashMode && !srcItem);
 
       const left = document.createElement("div");
       left.className = "nearby-player-left";
@@ -594,7 +612,20 @@ function initInventoryApp() {
 
       btn.append(left, dist);
       btn.addEventListener("click", () => {
-        if (isBusy || giveSourceSlot < 0) return;
+        if (isBusy) return;
+        if (giveSourceSlot === -999) {
+          const cashAmt = parseInt(String(giveQtyInputEl.value || "").trim(), 10);
+          if (!Number.isInteger(cashAmt) || cashAmt <= 0 || cashAmt > playerCash) {
+            showFeedback(false, "Nominal uang tunai tidak valid atau melebihi saldo cash Anda.");
+            return;
+          }
+          isBusy = true;
+          emitCef("inv:give_cash", p.playerId, p.charId, cashAmt);
+          closeGiveModal();
+          render();
+          return;
+        }
+        if (giveSourceSlot < 0) return;
         const cur = itemsBySlot.get(giveSourceSlot);
         if (!cur) return;
         const amount = resolveTransferAmount({ rawInput: giveQtyInputEl.value, stackQty: cur.qty });
@@ -1195,6 +1226,42 @@ function initInventoryApp() {
     if (!visible) {
       emitCef("inv:close");
     }
+  });
+
+  let playerCash = 0;
+  const cashItemAmountEl = document.getElementById("cashItemAmount");
+  const giveCashBtnEl = document.getElementById("giveCashBtn");
+
+  function updateCashDisplay() {
+    if (cashItemAmountEl) {
+      const formatted = Math.max(0, Math.trunc(playerCash)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      cashItemAmountEl.textContent = `$${formatted}`;
+    }
+    if (giveCashBtnEl) {
+      giveCashBtnEl.disabled = isBusy || playerCash <= 0;
+    }
+  }
+
+  if (giveCashBtnEl) {
+    giveCashBtnEl.addEventListener("click", () => {
+      if (playerCash <= 0) {
+        showFeedback(false, "Anda tidak memiliki uang tunai untuk diberikan.");
+        return;
+      }
+      closeContextMenu();
+      giveSourceSlot = -999;
+      giveQtyInputEl.max = String(playerCash);
+      giveQtyInputEl.value = String(Math.min(playerCash, 100));
+      giveItemSummaryEl.textContent = `Uang Tunai (Cash: $${playerCash.toLocaleString("id-ID")}) — masukkan nominal lalu klik pemain tujuan`;
+      giveModalEl.classList.remove("hidden");
+      emitCef("inv:req_nearby_players");
+      renderNearbyPlayersList();
+    });
+  }
+
+  onCef("inv:cash", (cashVal) => {
+    playerCash = Math.max(0, Number(cashVal) || 0);
+    updateCashDisplay();
   });
 
   onCef("inv:player_meta", (rpName) => {

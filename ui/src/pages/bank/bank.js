@@ -213,25 +213,54 @@ if (typeof document !== "undefined") {
   function renderChart() {
     const line = document.getElementById("chartLine");
     const area = document.getElementById("chartArea");
+    const dots = document.getElementById("chartDots");
     if (!line || !area) return;
-    const pts = state.history.slice(0, 10).reverse().map((r) => r.balanceAfter);
-    if (pts.length <= 1) {
-      line.setAttribute("points", "0,48 360,48");
-      line.setAttribute("stroke", "rgba(255,255,255,0.08)");
-      area.setAttribute("points", "0,48 360,48");
-      return;
+
+    const histPts = state.history.slice(0, 12).reverse().map((r) => Math.max(0, Number(r.balanceAfter) || 0));
+    let pts = histPts.slice();
+    if (pts.length === 0) {
+      pts = [Math.max(0, state.bank), Math.max(0, state.bank)];
+    } else if (pts.length === 1) {
+      const firstRow = state.history[0];
+      const delta = firstRow ? (firstRow.direction === "credit" ? -firstRow.amount : firstRow.amount) : 0;
+      const prevBal = Math.max(0, pts[0] + delta);
+      pts = [prevBal, pts[0]];
     }
+
     const maxV = Math.max(...pts, 100);
-    const minV = Math.min(...pts, 0);
-    const range = maxV - minV || 1;
+    const minV = Math.min(...pts);
+    const pad = Math.max(10, (maxV - minV) * 0.15);
+    const lo = Math.max(0, minV - pad);
+    const hi = maxV + pad;
+    const range = hi - lo || 1;
+
     const coords = pts.map((v, idx) => {
-      const x = (idx / (pts.length - 1)) * 360;
-      const y = 48 - ((v - minV) / range) * 42;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
+      const x = 6 + (idx / Math.max(1, pts.length - 1)) * 348;
+      const y = 46 - ((v - lo) / range) * 38;
+      return { x, y };
     });
-    line.setAttribute("points", coords.join(" "));
-    line.setAttribute("stroke", "#c93b3b");
-    area.setAttribute("points", `0,48 ${coords.join(" ")} 360,48`);
+
+    const ptsStr = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+    const last = coords[coords.length - 1];
+    const first = coords[0];
+    line.setAttribute("points", ptsStr);
+    line.setAttribute("stroke", "#ef4444");
+    area.setAttribute("points", `${first.x.toFixed(1)},50 ${ptsStr} ${last.x.toFixed(1)},50`);
+
+    if (dots) {
+      dots.textContent = "";
+      const svgNS = "http://www.w3.org/2000/svg";
+      coords.forEach((c, idx) => {
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", c.x.toFixed(1));
+        circle.setAttribute("cy", c.y.toFixed(1));
+        circle.setAttribute("r", idx === coords.length - 1 ? "3.2" : "2.1");
+        circle.setAttribute("fill", idx === coords.length - 1 ? "#ffffff" : "#ef4444");
+        circle.setAttribute("stroke", "#ef4444");
+        circle.setAttribute("stroke-width", "1.2");
+        dots.appendChild(circle);
+      });
+    }
   }
 
   function renderAll() {
@@ -248,9 +277,12 @@ if (typeof document !== "undefined") {
     document.getElementById("playerName").textContent = state.playerName || "-";
     document.getElementById("playerAccount").textContent = `Rek: ${state.account || "-"}`;
 
-    document.getElementById("paydayAmount").textContent = formatUsd(state.paydayAccrued);
-    document.getElementById("paydayMeta").textContent = `${state.paydayMinutes} / ${state.paydayInterval} menit`;
-    document.getElementById("btnClaimPayday").disabled = state.busy || state.paydayAccrued <= 0;
+    const pdAmtEl = document.getElementById("paydayAmount");
+    const pdMetaEl = document.getElementById("paydayMeta");
+    const pdBtnEl = document.getElementById("btnClaimPayday");
+    if (pdAmtEl) pdAmtEl.textContent = formatUsd(state.paydayAccrued);
+    if (pdMetaEl) pdMetaEl.textContent = `${state.paydayMinutes} / ${state.paydayInterval} menit`;
+    if (pdBtnEl) pdBtnEl.disabled = state.busy || state.paydayAccrued <= 0;
 
     // Cash flow summary from history
     let inc = 0;
@@ -318,11 +350,14 @@ if (typeof document !== "undefined") {
     el.value = "";
   });
 
-  document.getElementById("btnClaimPayday").addEventListener("click", () => {
-    if (state.paydayAccrued <= 0) return;
-    state.busy = true;
-    emitCef("bank:claim_payday");
-  });
+  const claimBtn = document.getElementById("btnClaimPayday");
+  if (claimBtn) {
+    claimBtn.addEventListener("click", () => {
+      if (state.paydayAccrued <= 0) return;
+      state.busy = true;
+      emitCef("bank:claim_payday");
+    });
+  }
 
   document.getElementById("btnTransferLookup").addEventListener("click", () => {
     const acc = document.getElementById("transferAccount").value.trim();
@@ -377,10 +412,12 @@ if (typeof document !== "undefined") {
     if (!visible) emitCef("bank:close");
   });
 
-  onCef("bank:history", (payload) => {
+  function handleHistory(payload) {
     state.history = parseHistoryPayload(payload);
     renderAll();
-  });
+  }
+  onCef("bank:history_data", handleHistory);
+  onCef("bank:history", handleHistory);
 
   onCef("bank:transfer_preview", (ok, targetName, acc, amt, token, ttlSec, errMsg) => {
     state.busy = false;

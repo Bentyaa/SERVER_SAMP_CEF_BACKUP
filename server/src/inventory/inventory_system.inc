@@ -154,6 +154,88 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
     return true;
 }
 
+static gInvCashGiveTarget[MAX_PLAYERS];
+static gInvCashGiveAmount[MAX_PLAYERS];
+
+forward OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount);
+forward OnInvGiveCashCharged(charId, playerid, ok, targetid);
+
+public OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen]) return 1;
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        Inv_SendFeedback(playerid, false, "Tidak dapat memberikan uang saat sedang pingsan.");
+        return 1;
+    }
+    if (targetid < 0 || targetid >= MAX_PLAYERS || targetid == playerid || !IsPlayerConnected(targetid)
+        || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] != targetCharId)
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan tidak ditemukan atau sudah keluar.");
+        return 1;
+    }
+    if (GetPlayerInterior(playerid) != GetPlayerInterior(targetid) || GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetid))
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan terlalu jauh.");
+        return 1;
+    }
+    new Float:tx, Float:ty, Float:tz;
+    GetPlayerPos(targetid, tx, ty, tz);
+    if (!IsPlayerInRangeOfPoint(playerid, 4.5, tx, ty, tz))
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan terlalu jauh (maksimal 4,5 meter).");
+        return 1;
+    }
+    if (amount <= 0 || amount > gPlayer[playerid][pCash] || amount > ECON_MAX_TX_AMOUNT)
+    {
+        Inv_SendFeedback(playerid, false, "Nominal uang tunai tidak valid atau melebihi saldo cash Anda.");
+        return 1;
+    }
+
+    new tName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(targetid, tName, sizeof(tName));
+    gInvCashGiveTarget[playerid] = targetid;
+    gInvCashGiveAmount[playerid] = amount;
+
+    if (!Econ_Charge(playerid, ECON_WALLET_CASH, amount, "cash_give", tName, "Beri Uang Tunai", "OnInvGiveCashCharged", targetid))
+    {
+        Inv_SendFeedback(playerid, false, "Transaksi sedang sibuk. Coba sesaat lagi.");
+        return 1;
+    }
+    return 1;
+}
+
+public OnInvGiveCashCharged(charId, playerid, ok, targetid)
+{
+    if (!IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] != charId) return 1;
+    new amount = gInvCashGiveAmount[playerid];
+    gInvCashGiveAmount[playerid] = 0;
+    gInvCashGiveTarget[playerid] = INVALID_PLAYER_ID;
+
+    if (!ok || amount <= 0)
+    {
+        Inv_SendFeedback(playerid, false, "Gagal memberikan uang tunai. Pastikan saldo cukup.");
+        return 1;
+    }
+
+    if (IsPlayerConnected(targetid) && gPlayer[targetid][pLoggedIn])
+    {
+        new sName[MAX_PLAYER_NAME + 1], tName[MAX_PLAYER_NAME + 1], msg[128];
+        Player_GetRpName(playerid, sName, sizeof(sName));
+        Player_GetRpName(targetid, tName, sizeof(tName));
+        Econ_Credit(targetid, ECON_WALLET_CASH, amount, "cash_recv", sName, "Terima Uang Tunai");
+
+        format(msg, sizeof(msg), "Anda memberikan uang tunai $%d kepada %s.", amount, tName);
+        Inv_SendFeedback(playerid, true, msg);
+        if (gPlayer[playerid][pInvOpen]) CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[playerid][pCash]));
+
+        format(msg, sizeof(msg), "Anda menerima uang tunai $%d dari %s.", amount, sName);
+        Hud_SendToast(targetid, "success", "Uang Tunai", msg, 3800);
+        if (gPlayer[targetid][pInvOpen]) CEF_EmitEvent(targetid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[targetid][pCash]));
+    }
+    return 1;
+}
+
 forward OnCefInvUiReady(playerid, browserid);
 public OnCefInvUiReady(playerid, browserid)
 {

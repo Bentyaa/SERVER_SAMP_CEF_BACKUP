@@ -1181,61 +1181,65 @@ public OnFactionPedagangCookPaid(charId, playerid, ok, extraArg)
 stock bool:FactionSvc_BillCitizen(playerid, targetid, amount, const rawDesc[])
 {
     new fid = gPlayer[playerid][pFactionId];
-    if (fid != FACTION_BENGKEL && fid != FACTION_PEDAGANG && fid != FACTION_GOJEK && fid != FACTION_TRANS)
+    if (fid != FACTION_BENGKEL && fid != FACTION_PEDAGANG && fid != FACTION_GOJEK && fid != FACTION_TRANS
+        && fid != FACTION_SAPD && fid != FACTION_EMS && fid != FACTION_PEMERINTAH)
     {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Faksi Anda tidak menggunakan kasir tagihan layanan langsung.");
+        FactionSvc_Feedback(playerid, false, "Kasir Tagihan", "Faksi Anda tidak memiliki akses kasir tagihan billing.");
         return false;
     }
     if (!gFactionPlayer[playerid][fpDuty])
     {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Anda harus ON DUTY terlebih dahulu untuk mengirim tagihan layanan.");
+        FactionSvc_Feedback(playerid, false, "Kasir Tagihan", "Anda harus ON DUTY terlebih dahulu untuk mengirim tagihan billing.");
         return false;
     }
     if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || targetid == playerid)
     {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Pelanggan target tidak ditemukan.");
+        FactionSvc_Feedback(playerid, false, "Kasir Tagihan", "ID Pelanggan tidak ditemukan atau belum masuk kota.");
         return false;
     }
-    if (!FactionSvc_AreNearby(playerid, targetid, 7.0))
+    if (amount < 25 || amount > 500000)
     {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Pelanggan terlalu jauh (maksimal 7 meter).");
-        return false;
-    }
-    if (amount < 25 || amount > 15000)
-    {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Nominal tagihan antara $25 hingga $15.000.");
-        return false;
-    }
-    if (gFactionPlayer[targetid][fpTxBusy] || Inv_IsTxBusy(targetid))
-    {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Pelanggan sedang memproses transaksi lain; tunggu sesaat.");
+        FactionSvc_Feedback(playerid, false, "Kasir Tagihan", "Nominal tagihan antara $25 hingga $500.000.");
         return false;
     }
 
-    new E_ECON_WALLET:wallet = (gPlayer[targetid][pCash] >= amount) ? ECON_WALLET_CASH : ECON_WALLET_BANK;
-    if (wallet == ECON_WALLET_BANK && gPlayer[targetid][pBank] < amount)
+    // Format terstruktur dari UI: "Bank|days|hours|mins|keterangan" (atau fallback teks biasa)
+    new method[16], dDays = 0, dHours = 0, dMins = 30, descBuf[96];
+    format(method, sizeof(method), "Bank");
+    descBuf[0] = '\0';
+
+    if (sscanf(rawDesc, "p<|>s[16]iiis[96]", method, dDays, dHours, dMins, descBuf))
     {
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Saldo Tunai & Bank pelanggan tidak mencukupi untuk tagihan ini.");
+        format(method, sizeof(method), "Bank");
+        dDays = 0; dHours = 0; dMins = 30;
+        format(descBuf, sizeof(descBuf), "%s", rawDesc);
+    }
+
+    if (dDays < 0) dDays = 0;
+    if (dDays > 30) dDays = 30;
+    if (dHours < 0) dHours = 0;
+    if (dHours > 23) dHours = 23;
+    if (dMins < 0) dMins = 0;
+    if (dMins > 59) dMins = 59;
+    new totalMins = (dDays * 1440) + (dHours * 60) + dMins;
+
+    new cleanDesc[96];
+    Econ_SanitizeText(descBuf, cleanDesc, sizeof(cleanDesc));
+    if (strlen(cleanDesc) < 2) format(cleanDesc, sizeof(cleanDesc), "Tagihan Layanan %s", gFactions[fid][fdTag]);
+
+    if (!CallLocalFunction("Billing_CreateInvoice", "iiisis", playerid, targetid, amount, method, totalMins, cleanDesc))
+    {
+        FactionSvc_Feedback(playerid, false, "Kasir Tagihan", "Gagal membuat tagihan billing.");
         return false;
     }
 
-    new cleanDesc[80];
-    Econ_SanitizeText(rawDesc, cleanDesc, sizeof(cleanDesc));
-    if (strlen(cleanDesc) < 2) format(cleanDesc, sizeof(cleanDesc), "Layanan %s", gFactions[fid][fdTag]);
-
-    gFactionPlayer[targetid][fpTxBusy] = true;
-    gFactionPlayer[targetid][fpPendTargetPid] = playerid;
-    gFactionPlayer[targetid][fpPendTargetCharId] = gPlayer[playerid][pCharId];
-    gFactionPlayer[targetid][fpPendAmount] = amount;
-    gFactionPlayer[targetid][fpPendExtraId] = fid;
-
-    if (!Econ_Charge(targetid, wallet, amount, "fac_bill", gFactions[fid][fdTag], cleanDesc, "OnFactionServiceBillPaid", gFactionPlayer[targetid][fpSessionSeq]))
-    {
-        gFactionPlayer[targetid][fpTxBusy] = false;
-        FactionSvc_Feedback(playerid, false, "Tagihan Layanan", "Gagal memulai transaksi penagihan.");
-        return false;
-    }
-    FactionSvc_Feedback(playerid, true, "Tagihan Layanan", "Memproses pembayaran tagihan pelanggan...");
+    new custName[MAX_PLAYER_NAME + 1], logSum[144];
+    Player_GetRpName(targetid, custName, sizeof(custName));
+    gFactionPlayer[playerid][fpShiftActionCount]++;
+    format(logSum, sizeof(logSum), "Kirim billing $%d (%s, batas %dh %dj %dm) ke %s [ID %d]",
+        amount, method, dDays, dHours, dMins, custName, targetid);
+    FactionCore_LogDutyActivity(fid, playerid, "service", logSum, amount);
+    FactionSvc_Feedback(playerid, true, "Kasir Tagihan", "Tagihan billing berhasil dikirim ke pelanggan.");
     return true;
 }
 

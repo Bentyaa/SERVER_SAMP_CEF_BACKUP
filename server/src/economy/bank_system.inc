@@ -34,13 +34,17 @@ public Bank_Open(playerid)
         return 0;
     }
 
-    if (Atm_IsPlayerNearBankBranch(playerid))
+    if (Atm_IsPlayerNearBankBranch(playerid, 4.5))
     {
         gBankAccessMode[playerid] = 2;
     }
     else if (Atm_IsPlayerNearAny(playerid))
     {
         gBankAccessMode[playerid] = 1;
+    }
+    else if (Atm_IsPlayerNearPaydayPoint(playerid, 4.0))
+    {
+        return Payday_OpenUi(playerid);
     }
     else
     {
@@ -121,10 +125,10 @@ static stock bool:Bank_ValidateAtmGate(playerid, browserid, const action[], bool
         Bank_Close(playerid);
         return false;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+    if (!Atm_IsPlayerNearBankOrAtm(playerid))
     {
-        Bank_SendResult(playerid, false, action, "Anda terlalu jauh dari mesin ATM.");
-        Hud_Notify(playerid, "warning", "ATM", "Sesi ditutup karena Anda menjauh dari mesin ATM.", 4000);
+        Bank_SendResult(playerid, false, action, "Anda terlalu jauh dari mesin ATM atau Kantor Bank.");
+        Hud_Notify(playerid, "warning", "Perbankan", "Sesi ditutup karena Anda menjauh dari mesin ATM / Kantor Bank.", 4000);
         Bank_Close(playerid);
         return false;
     }
@@ -160,7 +164,7 @@ public OnCefBankUiReady(playerid, browserid)
     {
         return 1;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+    if (!Atm_IsPlayerNearBankOrAtm(playerid))
     {
         Bank_Close(playerid);
         return 1;
@@ -247,7 +251,7 @@ public OnCefBankHistory(playerid, browserid)
     {
         return 1;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+    if (!Atm_IsPlayerNearBankOrAtm(playerid))
     {
         Bank_Close(playerid);
         return 1;
@@ -554,7 +558,7 @@ public OnEconTransferLookupDone(playerid, seq, amount, const cleanNote[])
     }
     gEconPlayer[playerid][epTxBusy] = false;
 
-    if (!gPlayer[playerid][pBankOpen] || !Atm_IsPlayerNearAny(playerid))
+    if (!gPlayer[playerid][pBankOpen] || !Atm_IsPlayerNearBankOrAtm(playerid))
     {
         Bank_Close(playerid);
         return 1;
@@ -802,11 +806,12 @@ public OnCefBankTransferCancel(playerid, browserid)
 forward OnCefBankClaimPayday(playerid, browserid);
 public OnCefBankClaimPayday(playerid, browserid)
 {
-    if (!Bank_ValidateAtmGate(playerid, browserid, "payday", true))
+    if (!Bank_ValidateAtmGate(playerid, browserid, "payday", false))
     {
         return 1;
     }
-    return Payday_ClaimFromAtm(playerid);
+    Bank_SendResult(playerid, false, "payday", "Klaim Payday hanya dapat dilakukan di Loket Payday Balai Kota (/payday).");
+    return 1;
 }
 
 forward OnCefBankClose(playerid, browserid);
