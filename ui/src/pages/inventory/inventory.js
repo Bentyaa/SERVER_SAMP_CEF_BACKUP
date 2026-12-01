@@ -44,6 +44,16 @@ export const ICON_URL_MAP = Object.freeze({
   radio: "./images/radio.png",
   lockpick: "./images/lockpick.png",
   carkey: "./images/carkey.png",
+  crushed_stone: "./images/crushed_stone.png",
+  furnace_stone: "./images/furnace_stone.png",
+  iron_ingot: "./images/iron_ingot.png",
+  gold_ingot: "./images/gold_ingot.png",
+  wood_log: "./images/wood_log.png",
+  wood_plank: "./images/wood_plank.png",
+  uranium_ore: "./images/uranium_ore.png",
+  uranium: "./images/uranium.png",
+  venison: "./images/venison.png",
+  deer_pelt: "./images/deer_pelt.png",
 });
 
 const DEFAULT_CATALOG = {

@@ -48,6 +48,7 @@
 #include "vehicles/veh_ctrl.inc"
 #include "economy/billing_system.inc"
 #include "chat/chat_ui.inc"
+#include "lifestyle/oxtarget_system.inc"
 #include "hud/hud_helptext.inc"
 
 new gHudTimer = -1;

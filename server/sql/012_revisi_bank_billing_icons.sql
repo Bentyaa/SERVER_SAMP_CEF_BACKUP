@@ -1,4 +1,4 @@
--- Migrasi 012: Jatuh Tempo Auto-Potong Billing & Ikon Item Inventory yang Cocok 1:1
+-- Migrasi 012: Jatuh Tempo Auto-Potong Billing & Ikon Item Inventory 9..25 (100% Cocok 1:1)
 -- Idempotent untuk MariaDB 10.4.32 (InnoDB, utf8mb4_unicode_ci).
 -- Jalankan secara manual pada database aktif (samp_cef_rp).
 
@@ -9,10 +9,18 @@ ALTER TABLE player_bills
 
 CREATE INDEX IF NOT EXISTS idx_bills_due ON player_bills (recipient_char_id, status, due_at);
 
--- 2. Pasang HANYA icon_file yang benar-benar cocok 1:1 dari GAMEMODE-AS-INVENTORY\web\images.
---    Item yang belum memiliki gambar spesifik (9..14, 17..20) dikosongkan ('') agar tidak salah ikon.
-UPDATE items SET icon_file = ''                    WHERE id IN (9, 10, 11, 12, 13, 14, 17, 18, 19, 20);
+-- 2. Pasang icon_file yang cocok 1:1 pada seluruh item ID 9..25
+UPDATE items SET icon_file = 'crushed_stone.png'   WHERE id =  9;
+UPDATE items SET icon_file = 'furnace_stone.png'   WHERE id = 10;
+UPDATE items SET icon_file = 'iron_ingot.png'      WHERE id = 11;
+UPDATE items SET icon_file = 'gold_ingot.png'      WHERE id = 12;
+UPDATE items SET icon_file = 'wood_log.png'        WHERE id = 13;
+UPDATE items SET icon_file = 'wood_plank.png'      WHERE id = 14;
 UPDATE items SET icon_file = 'weed.png'            WHERE id IN (15, 16);
+UPDATE items SET icon_file = 'uranium_ore.png'     WHERE id = 17;
+UPDATE items SET icon_file = 'uranium.png'         WHERE id = 18;
+UPDATE items SET icon_file = 'venison.png'         WHERE id = 19;
+UPDATE items SET icon_file = 'deer_pelt.png'       WHERE id = 20;
 UPDATE items SET icon_file = 'scrapmetal.png'      WHERE id = 21;
 UPDATE items SET icon_file = 'card_id.png'         WHERE id = 22;
 UPDATE items SET icon_file = 'driver_license.png'  WHERE id = 23;

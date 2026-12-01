@@ -53,6 +53,7 @@ enum E_PLAYER_DATA
     bool:pPaydayUiOpen,
     bool:pChatUiOpen,
     bool:pChatUiFocused,
+    bool:pOxTargetOpen,
     bool:pPropertyBlipsHidden,
     pPhoneNumber[16],
     pPhoneUiStyle,

@@ -34,6 +34,7 @@
 #define CEF_URL_BILLING             "http://cef/rp_ui/pages/billing/index.html"
 #define CEF_URL_PAYDAY              "http://cef/rp_ui/pages/payday/index.html"
 #define CEF_URL_CHAT                "http://cef/rp_ui/pages/chat/index.html"
+#define CEF_URL_OXTARGET            "http://cef/rp_ui/pages/oxtarget/index.html"
 #define CEF_URL_RPBUBBLE            "http://cef/rp_ui/pages/rpbubble/index.html"
 
 #define BROWSER_ID_LOADING          1000
@@ -58,6 +59,7 @@
 #define BROWSER_ID_BILLING          1019
 #define BROWSER_ID_PAYDAY           1020
 #define BROWSER_ID_CHAT             1021
+#define BROWSER_ID_OXTARGET         1022
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
 #define LOADING_SCREEN_DURATION_MS  3500
