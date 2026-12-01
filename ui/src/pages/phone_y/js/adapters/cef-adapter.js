@@ -245,9 +245,18 @@
                 global.cef.emit('phone:call_action', 'hangup');
                 return Promise.resolve({ ok: true });
             }
-            if (action === 'phone:sendMessage') {
-                global.cef.emit('phone:send_sms', String(p.number || p.to || ''), String(p.text || ''));
-                return Promise.resolve({ ok: true, message: { id: 'm-' + Date.now(), fromMe: true, text: String(p.text || ''), time: 'Baru saja' } });
+            if (action === 'phone:messageSend' || action === 'phone:sendMessage') {
+                const targetNum = String(p.number || p.to || '').trim();
+                const msgText = String(p.text || '').trim();
+                global.cef.emit('phone:send_sms', targetNum, msgText);
+                const msgObj = { id: 'm-' + Date.now(), fromMe: true, text: msgText, time: 'Baru saja' };
+                const existing = (global.SDPhoneState && global.SDPhoneState.get().messages || []).find(function (t) {
+                    return String(t.number) === targetNum;
+                });
+                const threadObj = existing
+                    ? Object.assign({}, existing, { items: (existing.items || []).concat([msgObj]) })
+                    : { number: targetNum, name: p.name || targetNum, unread: 0, items: [msgObj] };
+                return Promise.resolve({ ok: true, message: msgObj, thread: threadObj });
             }
             if (action === 'phone:addContact' || action === 'phone:saveContact') {
                 global.cef.emit('phone:add_contact', String(p.name || ''), String(p.number || ''));

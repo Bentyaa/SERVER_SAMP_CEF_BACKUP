@@ -151,7 +151,7 @@ function initRadialApp() {
       els.sub.textContent = "Kontrol terpadu Mesin, Lampu, Sabuk, Helm, Kunci (L) & Kap Bagasi";
     } else {
       els.heading.textContent = "RADIAL MENU (F1)";
-      els.sub.textContent = "HP (M) · Tas (F2) · Emote (F3) · Wardrobe (3) · Kunci (L) · Kartu Identitas di Tas";
+      els.sub.textContent = "HP (M) · Tas (F2) · Emote (F3) · Wardrobe (K) · Kunci (L) · Kartu Identitas di Tas";
     }
   }
 

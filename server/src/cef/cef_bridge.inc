@@ -12,6 +12,7 @@ forward Veh_ToggleLockHotkey(playerid);
 forward bool:Phone_ToggleHotkey(playerid);
 forward bool:Wardrobe_ToggleHotkey(playerid);
 forward bool:Radial_ToggleHotkey(playerid, openMode);
+forward RpChat_OnCefBrowserCreated(playerid, browserid);
 
 stock CefBridge_Init()
 {
@@ -205,6 +206,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x11, false);
         CEF_EnableKey(playerid, 0x4D, false); // M (jangan ganggu ketik di form modal)
         CEF_EnableKey(playerid, 0x4C, false); // L
+        CEF_EnableKey(playerid, 0x4B, false); // K
         // Izinkan F1/F2/F3 untuk toggle-tutup panel masing-masing
         CEF_EnableKey(playerid, 0x70, gPlayer[playerid][pRadialOpen]);
         CEF_EnableKey(playerid, 0x71, gPlayer[playerid][pInvOpen]);
@@ -215,15 +217,16 @@ public CefBridge_SyncEscapeCapture(playerid)
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
-        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true); // 1,2,4,5 hotbar; 3=Wardrobe & Toys
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true); // 1..5 hotbar
         // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
         CEF_EnableKey(playerid, 0xA2, true);
         CEF_EnableKey(playerid, 0x11, true);
-        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, M=HP, 3=Wardrobe/Toys, L=Kunci Kendaraan
+        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
         CEF_EnableKey(playerid, 0x70, true); // F1
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
         CEF_EnableKey(playerid, 0x4D, true); // M
+        CEF_EnableKey(playerid, 0x4B, true); // K
         CEF_EnableKey(playerid, 0x4C, true); // L
         CEF_SetKeyCapture(playerid, true);
     }
@@ -238,6 +241,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x71, false);
         CEF_EnableKey(playerid, 0x72, false);
         CEF_EnableKey(playerid, 0x4D, false);
+        CEF_EnableKey(playerid, 0x4B, false);
         CEF_EnableKey(playerid, 0x4C, false);
         CEF_SetKeyCapture(playerid, false);
     }
@@ -852,6 +856,18 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         Veh_ToggleLockHotkey(playerid);
         return 1;
     }
+    else if (key == 0x4B && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // K -> Buka Wardrobe & Toys (/baju)
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+            || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
+            || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen]) return 1;
+        Wardrobe_ToggleHotkey(playerid);
+        return 1;
+    }
     else if (key >= 0x31 && key <= 0x35 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
     {
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0)
@@ -869,12 +885,6 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
             || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {
-            return 1;
-        }
-        if (key == 0x33)
-        {
-            // Tombol 3 -> Buka Wardrobe & Toys
-            Wardrobe_ToggleHotkey(playerid);
             return 1;
         }
         Inv_UseSlot(playerid, key - 0x31, true);
@@ -995,5 +1005,9 @@ public OnCefBrowserCreated(playerid, browserid, bool:success, E_CEF_CREATE_STATU
 {
     printf("[CEF] OnCefBrowserCreated playerid=%d browserid=%d success=%d code=%d reason='%s'",
         playerid, browserid, _:success, _:code, reason);
+    if (success && browserid >= BROWSER_ID_RPBUBBLE_BASE && browserid < BROWSER_ID_RPBUBBLE_BASE + 32)
+    {
+        RpChat_OnCefBrowserCreated(playerid, browserid);
+    }
     return 1;
 }

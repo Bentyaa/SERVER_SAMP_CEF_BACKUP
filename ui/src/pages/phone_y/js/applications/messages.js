@@ -258,7 +258,7 @@
         const contacts = State.get().contacts;
         global.SDPhoneUI.openSheet('New Message',
             '<div id="nc-err" class="ios-error-banner hidden"></div>' +
-            '<div class="ios-field"><label>Phone Number</label><input type="text" id="nc-num" class="ios-input" placeholder="5550188201" /></div>' +
+            '<div class="ios-field"><label>Nomor HP Tujuan</label><input type="text" id="nc-num" class="ios-input" placeholder="555-1001" /></div>' +
             (contacts.length
                 ? '<div class="ios-field"><label>Or Pick Contact</label><select id="nc-pick" class="ios-select"><option value="">-- Select Contact --</option>' +
                   contacts.map(function (c) { return '<option value="' + State.escapeHtml(c.number) + '" data-cname="' + State.escapeHtml(c.name) + '">' + State.escapeHtml(c.name) + ' (' + State.escapeHtml(State.formatPhoneNumber(c.number)) + ')</option>'; }).join('') +
@@ -275,25 +275,31 @@
                     });
                 }
                 body.querySelector('#nc-send').addEventListener('click', function () {
-                    const num = numEl.value.replace(/\D/g, '');
+                    const num = numEl.value.trim().replace(/[^0-9\-]/g, '');
                     const txt = body.querySelector('#nc-body').value.trim();
                     const errEl = body.querySelector('#nc-err');
-                    if (num.length < 3 || !txt) {
-                        errEl.textContent = 'Enter a valid number and message.';
+                    if (num.length < 4 || !txt) {
+                        errEl.textContent = 'Masukkan nomor HP (mis. 555-1001) dan isi pesan.';
                         errEl.classList.remove('hidden');
                         return;
                     }
                     Bridge.request('phone:messageSend', { number: num, text: txt, type: 'text' }).then(function (res) {
                         if (!res || res.ok === false) {
-                            errEl.textContent = (res && res.error) || 'Failed to send.';
+                            errEl.textContent = (res && res.error) || 'Gagal mengirim pesan.';
                             errEl.classList.remove('hidden');
                             return;
                         }
+                        const threadObj = res.thread || {
+                            number: num,
+                            name: num,
+                            unread: 0,
+                            items: [res.message || { id: 'm-' + Date.now(), fromMe: true, text: txt, time: 'Baru saja' }]
+                        };
                         const cur = State.get().messages.slice();
-                        const idx = cur.findIndex(function (t) { return t.number === res.thread.number; });
-                        if (idx >= 0) cur[idx] = res.thread;
-                        else cur.unshift(res.thread);
-                        activeNumber = res.thread.number;
+                        const idx = cur.findIndex(function (t) { return t.number === threadObj.number; });
+                        if (idx >= 0) cur[idx] = threadObj;
+                        else cur.unshift(threadObj);
+                        activeNumber = threadObj.number;
                         global.SDPhoneUI.closeModal();
                         State.set({ messages: cur }, 'messages');
                     });

@@ -1,5 +1,6 @@
 /**
  * World2D RP Bubble Controller (/me, /do, /oocl) — 0 innerHTML, 100% XSS-safe
+ * Dilengkapi retry handshake rpbubble:ready agar semua viewer sekitar pasti menerima teks.
  */
 (function () {
   "use strict";
@@ -7,6 +8,10 @@
   var root = document.getElementById("bubbleRoot");
   var prefixEl = document.getElementById("bubblePrefix");
   var textEl = document.getElementById("bubbleText");
+  var received = false;
+  var boundCef = false;
+  var retryTimer = null;
+  var retryCount = 0;
 
   var PREFIX_MAP = {
     me: "ME:",
@@ -25,20 +30,45 @@
       root.classList.remove("is-visible");
       return;
     }
+    received = true;
+    if (retryTimer) {
+      clearInterval(retryTimer);
+      retryTimer = null;
+    }
     root.setAttribute("data-kind", norm);
     prefixEl.textContent = PREFIX_MAP[norm] || "ME:";
     textEl.textContent = cleanText;
     root.classList.add("is-visible");
   }
 
-  if (typeof window.cef === "object" && window.cef !== null && typeof window.cef.on === "function") {
-    window.cef.on("rpbubble:set", function (kind, text) {
-      applyBubble(kind, text);
-    });
-    if (typeof window.cef.emit === "function") {
-      window.cef.emit("rpbubble:ready");
+  function tryHandshake() {
+    if (typeof window.cef === "object" && window.cef !== null && typeof window.cef.on === "function") {
+      if (!boundCef) {
+        boundCef = true;
+        window.cef.on("rpbubble:set", function (kind, text) {
+          applyBubble(kind, text);
+        });
+      }
+      if (!received && typeof window.cef.emit === "function") {
+        window.cef.emit("rpbubble:ready");
+      }
+      return true;
     }
+    return false;
+  }
+
+  if (tryHandshake()) {
+    retryTimer = setInterval(function () {
+      retryCount++;
+      if (received || retryCount >= 15) {
+        clearInterval(retryTimer);
+        retryTimer = null;
+        return;
+      }
+      tryHandshake();
+    }, 200);
   } else {
+    // Fallback preview di browser biasa (non-CEF)
     applyBubble("me", "test test test");
   }
 })();

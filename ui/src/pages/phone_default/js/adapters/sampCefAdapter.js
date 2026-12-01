@@ -69,17 +69,19 @@
             number: peer,
             avatar: 'assets/images/gallery/photo-08.jpg',
             unread: 0,
-            lastTime: m.ts || '',
-            messages: []
+            muted: false,
+            time: String(m.ts || ''),
+            items: []
           };
           order.push(map[peer]);
         }
-        map[peer].lastTime = m.ts || map[peer].lastTime;
-        map[peer].messages.push({
+        map[peer].time = String(m.ts || map[peer].time || '');
+        map[peer].items.push({
           id: 'm-' + i,
-          sender: isMe ? 'me' : 'them',
+          from: isMe ? 'me' : 'them',
           text: String(m.body || ''),
-          time: String(m.ts || '')
+          time: String(m.ts || ''),
+          reaction: null
         });
       }
       return order;

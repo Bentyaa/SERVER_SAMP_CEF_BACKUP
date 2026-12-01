@@ -127,6 +127,11 @@ test("REV-01 — 3 UI Smartphone memiliki 8 aplikasi & fungsi identik (Telepon, 
     assert.ok(adp.includes("phone:posts") && adp.includes("phone:create_post") && adp.includes("phone:service_call") && adp.includes("phone:gps"),
       "Semua adapter smartphone wajib terhubung ke event Kicau/Iklan, Layanan Kota, & Maps GPS");
   }
+  // Regresi SMS iPhone 14 Pro Max Default (items/from) & Y-Series Titanium (phone:messageSend + thread)
+  assert.ok(defAdp.includes("items: []") && defAdp.includes("from: isMe ? 'me' : 'them'"),
+    "phone_default adapter wajib memakai struktur thread items[] & from agar SMS bisa dikirim");
+  assert.ok(yAdp.includes("action === 'phone:messageSend'") && yAdp.includes("thread: threadObj"),
+    "phone_y adapter wajib menangani phone:messageSend & mengembalikan thread");
 });
 
 test("REV-02 — World2D CEF RP Bubble (/me, /do, /oocl) tampil untuk diri sendiri & sekitar, 0 backdrop-filter, 0 innerHTML", () => {
@@ -138,8 +143,8 @@ test("REV-02 — World2D CEF RP Bubble (/me, /do, /oocl) tampil untuk diri sendi
   const bJs = fs.readFileSync(path.join(UI_SRC, "pages/rpbubble/rpbubble.js"), "utf8");
 
   assert.ok(cfg.includes("CEF_URL_RPBUBBLE") && cfg.includes("BROWSER_ID_RPBUBBLE_BASE"));
-  assert.ok(bridge.includes('CEF_RegisterEvent("rpbubble:ready"'));
-  assert.ok(rpChat.includes("CEF_CreateWorld2DBrowser") && rpChat.includes("CEF_SetWorld2DBrowserPos") && rpChat.includes("viewer == speaker"));
+  assert.ok(bridge.includes('CEF_RegisterEvent("rpbubble:ready"') && bridge.includes("RpChat_OnCefBrowserCreated"));
+  assert.ok(rpChat.includes("CEF_CreateWorld2DBrowser") && rpChat.includes("CEF_SetWorld2DBrowserPos") && rpChat.includes("viewer == speaker") && rpChat.includes("gRpBubbleViewerAck"));
   assert.ok(bHtml.includes('id="bubblePrefix"') && bHtml.includes('id="bubbleText"'));
   assert.equal(/backdrop-filter\s*:/i.test(bCss), false, "rpbubble.css wajib 0 backdrop-filter");
   assert.equal(/\binfinite\b/i.test(bCss.replace(/\/\*[\s\S]*?\*\//g, "")), false, "rpbubble.css wajib 0 animasi infinite");
@@ -158,7 +163,7 @@ test("REV-03 — Pemisahan Keybind (F1/F2/F3/M/3/L), Kartu Identitas Fisik (010 
   const bridge = fs.readFileSync(path.join(REPO_ROOT, "server/src/cef/cef_bridge.inc"), "utf8");
   const lifeSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/lifestyle/lifestyle_system.inc"), "utf8");
   assert.equal(lifeSys.includes("KEY_NO"), false, "Radial Menu tidak boleh lagi terikat tombol N (KEY_NO)");
-  for (const vk of ["0x70", "0x71", "0x72", "0x4D", "0x4C", "0x33"]) {
+  for (const vk of ["0x70", "0x71", "0x72", "0x4D", "0x4B", "0x4C"]) {
     assert.ok(bridge.includes(vk), `cef_bridge.inc wajib menangani pintasan ${vk}`);
   }
   assert.ok(bridge.includes("Radial_ToggleHotkey(playerid, 0)") && bridge.includes("Radial_ToggleHotkey(playerid, 1)"));

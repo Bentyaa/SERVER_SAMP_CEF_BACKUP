@@ -41,7 +41,8 @@
     });
 
     var rowsHtml = threads.length ? threads.map(function (t) {
-      var last = t.items[t.items.length - 1];
+      var list = Array.isArray(t.items) ? t.items : [];
+      var last = list[list.length - 1];
       var preview = last ? (last.text || (last.photo ? '📷 Photo' : (last.spotify ? '🎵 ' + last.spotify.title : ''))) : 'No messages yet';
       return (
         '<div class="msg-thread-row" data-thread="' + Fmt.escapeHtml(t.id) + '">' +
@@ -111,6 +112,7 @@
       return;
     }
 
+    if (!Array.isArray(thread.items)) thread.items = [];
     var unreadTotal = NS.State.getUnreadMessagesCount();
 
     var itemsHtml = thread.items.length ? thread.items.map(function (m) {
@@ -325,20 +327,26 @@
       });
     });
 
-    container.querySelector('#compose-send').addEventListener('click', function () {
+    function submitCompose() {
       var to = container.querySelector('#compose-to').value.trim();
       var txt = container.querySelector('#compose-text').value.trim();
       if (!to || !txt) {
-        NS.Toast('Enter a recipient and message');
+        NS.Toast('Masukkan nomor tujuan dan isi pesan');
         return;
       }
       var thread = findOrCreateThread(to);
+      if (!Array.isArray(thread.items)) thread.items = [];
       thread.items.push({ id: Fmt.uid('m'), from: 'me', text: txt, time: Fmt.formatClock(), reaction: null });
       thread.time = Fmt.formatClock();
       NS.Bridge.send('phone:message:send', { number: thread.number, contactName: thread.contactName, text: txt });
       activeThreadId = thread.id;
       view = 'chat';
       NS.Router.refresh();
+    }
+
+    container.querySelector('#compose-send').addEventListener('click', submitCompose);
+    container.querySelector('#compose-text').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') submitCompose();
     });
   }
 

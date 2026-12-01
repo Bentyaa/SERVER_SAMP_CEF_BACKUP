@@ -22,6 +22,7 @@ enum E_RP_BUBBLE
 
 static gRpBubbles[RP_BUBBLE_MAX_ACTIVE][E_RP_BUBBLE];
 static bool:gRpBubbleViewerHas[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
+static bool:gRpBubbleViewerAck[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
 static gRpBubbleTickTimer = -1;
 
 forward OnRpBubbleTick();
@@ -60,6 +61,7 @@ static stock RpChat_DestroySlot(slot)
                 CEF_DestroyBrowser(p, browserId);
             }
             gRpBubbleViewerHas[slot][p] = false;
+            gRpBubbleViewerAck[slot][p] = false;
         }
     }
     gRpBubbles[slot][rpbActive] = false;
@@ -138,8 +140,9 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
             if (gRpBubbleViewerHas[slot][viewer])
             {
                 CEF_SetWorld2DBrowserPos(viewer, browserId, sx, sy, sz + zOff);
-                if (pushTextToExisting)
+                if (pushTextToExisting || !gRpBubbleViewerAck[slot][viewer])
                 {
+                    CEF_SetBrowserVisible(viewer, browserId, true);
                     CEF_EmitEvent(viewer, browserId, "rpbubble:set",
                         CEF_STR(gRpBubbles[slot][rpbKind]),
                         CEF_STR(gRpBubbles[slot][rpbText]));
@@ -148,8 +151,10 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
             else
             {
                 CEF_CreateWorld2DBrowser(viewer, browserId, CEF_URL_RPBUBBLE, sx, sy, sz + zOff, 360.0, 76.0, 0.0, 0.5, 1.0);
-                CEF_SetBrowserLayer(viewer, browserId, 5);
+                CEF_SetBrowserLayer(viewer, browserId, 20);
+                CEF_SetBrowserVisible(viewer, browserId, true);
                 gRpBubbleViewerHas[slot][viewer] = true;
+                gRpBubbleViewerAck[slot][viewer] = false;
             }
         }
         else if (gRpBubbleViewerHas[slot][viewer])
@@ -159,6 +164,7 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
                 CEF_DestroyBrowser(viewer, browserId);
             }
             gRpBubbleViewerHas[slot][viewer] = false;
+            gRpBubbleViewerAck[slot][viewer] = false;
         }
     }
 }
@@ -180,6 +186,7 @@ stock RpChat_Init()
         for (new p = 0; p < MAX_PLAYERS; p++)
         {
             gRpBubbleViewerHas[s][p] = false;
+            gRpBubbleViewerAck[s][p] = false;
         }
     }
 }
@@ -217,7 +224,24 @@ stock RpChat_OnPlayerDisconnect(playerid)
     for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
     {
         gRpBubbleViewerHas[s][playerid] = false;
+        gRpBubbleViewerAck[s][playerid] = false;
     }
+}
+
+public RpChat_OnCefBrowserCreated(playerid, browserid)
+{
+    new slot = browserid - BROWSER_ID_RPBUBBLE_BASE;
+    if (slot < 0 || slot >= RP_BUBBLE_MAX_ACTIVE) return 1;
+    if (!gRpBubbles[slot][rpbActive] || playerid < 0 || playerid >= MAX_PLAYERS || !gRpBubbleViewerHas[slot][playerid])
+    {
+        return 1;
+    }
+    CEF_SetBrowserLayer(playerid, browserid, 20);
+    CEF_SetBrowserVisible(playerid, browserid, true);
+    CEF_EmitEvent(playerid, browserid, "rpbubble:set",
+        CEF_STR(gRpBubbles[slot][rpbKind]),
+        CEF_STR(gRpBubbles[slot][rpbText]));
+    return 1;
 }
 
 public OnCefRpBubbleReady(playerid, browserid)
@@ -228,6 +252,9 @@ public OnCefRpBubbleReady(playerid, browserid)
     {
         return 1;
     }
+    gRpBubbleViewerAck[slot][playerid] = true;
+    CEF_SetBrowserLayer(playerid, browserid, 20);
+    CEF_SetBrowserVisible(playerid, browserid, true);
     CEF_EmitEvent(playerid, browserid, "rpbubble:set",
         CEF_STR(gRpBubbles[slot][rpbKind]),
         CEF_STR(gRpBubbles[slot][rpbText]));
