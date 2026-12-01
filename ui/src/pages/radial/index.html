@@ -16,8 +16,8 @@
           <div class="rad-brand">
             <img src="../../assets/brand/logo-128.png" alt="Kota Impian" class="rad-logo" />
             <div>
-              <h1 class="ki-heading ki-heading--gold">RADIAL MENU &amp; EMOTES RP</h1>
-              <p class="rad-sub">Akses cepat interaksi warga, kendaraan, identitas, &amp; 32 animasi roleplay (Tekan N / ESC)</p>
+              <h1 id="radHeading" class="ki-heading ki-heading--gold">RADIAL MENU KOTA IMPIAN</h1>
+              <p id="radSub" class="rad-sub">Aksi cepat warga &amp; kendaraan · HP (M) · Tas (F2) · Emote (F3) · Wardrobe (3) · Kunci (L)</p>
             </div>
           </div>
           <div class="rad-header-right">
@@ -26,18 +26,25 @@
           </div>
         </header>
 
-        <nav class="rad-tabs" role="tablist" aria-label="Mode Menu Radial">
-          <button type="button" class="rad-tab is-active" data-mode="quick" role="tab" aria-selected="true">Aksi Cepat (Radial)</button>
-          <button type="button" class="rad-tab" data-mode="emotes" role="tab" aria-selected="false">32 Emote &amp; Animasi RP</button>
-        </nav>
-
-        <!-- MODE 1: RADIAL QUICK ACTIONS -->
-        <section id="mode-quick" class="rad-view is-active">
+        <!-- MODE 1: RADIAL MENU (F1) -->
+        <section id="mode-quick" class="rad-view is-active" aria-label="Radial Menu">
           <div id="quickActionsGrid" class="radial-grid"></div>
         </section>
 
-        <!-- MODE 2: 32 EMOTE & ANIMASI RP -->
-        <section id="mode-emotes" class="rad-view">
+        <!-- MODE 2: PANEL KELOLA KENDARAAN (Sub-panel Radial khusus saat di dalam kendaraan) -->
+        <section id="mode-vehicle" class="rad-view" aria-label="Kelola Kendaraan">
+          <div class="veh-panel-bar">
+            <button id="vehBackBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">&larr; Kembali ke Radial</button>
+            <div class="veh-panel-meta">
+              <span id="vehModelBadge" class="veh-badge">KENDARAAN</span>
+              <span id="vehRoleBadge" class="veh-role">Pengemudi</span>
+            </div>
+          </div>
+          <div id="vehicleControlsGrid" class="radial-grid radial-grid--veh"></div>
+        </section>
+
+        <!-- MODE 3: 32 EMOTE & ANIMASI RP (F3 / /e) -->
+        <section id="mode-emotes" class="rad-view" aria-label="Daftar Emote">
           <div class="emote-toolbar">
             <div id="emoteCatPills" class="pill-group" role="group" aria-label="Kategori emote"></div>
             <input id="emoteSearchInput" type="text" class="ki-input search-input" maxlength="32" autocomplete="off" placeholder="Cari emote (/e duduk, lambai...)" />

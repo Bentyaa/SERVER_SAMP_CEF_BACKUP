@@ -109,3 +109,82 @@ test("UPG-04 — Server Pawn: Progress Bar, Proximity Left Help Text, & 3D Bubbl
     assert.equal(/Tekan ALT/i.test(content), false, `${rel} tidak boleh memuat 'Tekan ALT' pada penanda 3D Text (dipindah ke GF-UI Help Text)`);
   }
 });
+
+test("REV-01 — 3 UI Smartphone memiliki 8 aplikasi & fungsi identik (Telepon, Pesan, M-Banking, Pengaturan, Kicau & Iklan, Layanan Kota, Maps GPS, Kalkulator)", () => {
+  const defHome = fs.readFileSync(path.join(UI_SRC, "pages/phone_default/js/applications/homescreen.js"), "utf8");
+  const defAdp = fs.readFileSync(path.join(UI_SRC, "pages/phone_default/js/adapters/sampCefAdapter.js"), "utf8");
+  const skyState = fs.readFileSync(path.join(UI_SRC, "pages/phone_sky/js/state.js"), "utf8");
+  const skyAdp = fs.readFileSync(path.join(UI_SRC, "pages/phone_sky/js/adapters/sampCefAdapter.js"), "utf8");
+  const yIcons = fs.readFileSync(path.join(UI_SRC, "pages/phone_y/js/services/icons.js"), "utf8");
+  const yAdp = fs.readFileSync(path.join(UI_SRC, "pages/phone_y/js/adapters/cef-adapter.js"), "utf8");
+
+  for (const label of ["Telepon", "Pesan", "M-Banking", "Pengaturan", "Kicau & Iklan", "Layanan Kota", "Maps GPS", "Kalkulator"]) {
+    assert.ok(defHome.includes(label), `phone_default wajib memuat aplikasi '${label}'`);
+    assert.ok(skyState.includes(label), `phone_sky wajib memuat aplikasi '${label}'`);
+    assert.ok(yIcons.includes(label), `phone_y wajib memuat aplikasi '${label}'`);
+  }
+  for (const adp of [defAdp, skyAdp, yAdp]) {
+    assert.ok(adp.includes("phone:posts") && adp.includes("phone:create_post") && adp.includes("phone:service_call") && adp.includes("phone:gps"),
+      "Semua adapter smartphone wajib terhubung ke event Kicau/Iklan, Layanan Kota, & Maps GPS");
+  }
+});
+
+test("REV-02 — World2D CEF RP Bubble (/me, /do, /oocl) tampil untuk diri sendiri & sekitar, 0 backdrop-filter, 0 innerHTML", () => {
+  const cfg = fs.readFileSync(path.join(REPO_ROOT, "server/src/core/config.inc"), "utf8");
+  const bridge = fs.readFileSync(path.join(REPO_ROOT, "server/src/cef/cef_bridge.inc"), "utf8");
+  const rpChat = fs.readFileSync(path.join(REPO_ROOT, "server/src/commands/rp_chat.inc"), "utf8");
+  const bHtml = fs.readFileSync(path.join(UI_SRC, "pages/rpbubble/index.html"), "utf8");
+  const bCss = fs.readFileSync(path.join(UI_SRC, "pages/rpbubble/rpbubble.css"), "utf8");
+  const bJs = fs.readFileSync(path.join(UI_SRC, "pages/rpbubble/rpbubble.js"), "utf8");
+
+  assert.ok(cfg.includes("CEF_URL_RPBUBBLE") && cfg.includes("BROWSER_ID_RPBUBBLE_BASE"));
+  assert.ok(bridge.includes('CEF_RegisterEvent("rpbubble:ready"'));
+  assert.ok(rpChat.includes("CEF_CreateWorld2DBrowser") && rpChat.includes("CEF_SetWorld2DBrowserPos") && rpChat.includes("viewer == speaker"));
+  assert.ok(bHtml.includes('id="bubblePrefix"') && bHtml.includes('id="bubbleText"'));
+  assert.equal(/backdrop-filter\s*:/i.test(bCss), false, "rpbubble.css wajib 0 backdrop-filter");
+  assert.equal(/\binfinite\b/i.test(bCss.replace(/\/\*[\s\S]*?\*\//g, "")), false, "rpbubble.css wajib 0 animasi infinite");
+  assert.equal(/\.innerHTML\s*=/.test(bJs), false, "rpbubble.js wajib 0 innerHTML");
+  assert.ok(bJs.includes("rpbubble:ready") && bJs.includes("rpbubble:set"));
+});
+
+test("REV-03 — Pemisahan Keybind (F1/F2/F3/M/3/L), Kartu Identitas Fisik (010 SQL + Tas + HUD), & Panel Kelola Kendaraan khusus di kendaraan", async () => {
+  const sql10 = fs.readFileSync(path.join(REPO_ROOT, "server/sql/010_revisi_ui_cards.sql"), "utf8");
+  assert.equal(/^\s*USE\s+\w+\s*;/im.test(sql10), false, "SQL 010 tidak boleh meng-hardcode USE db");
+  assert.equal(/\bDELETE\s+FROM\b/i.test(sql10), false, "SQL 010 dilarang memuat DELETE FROM");
+  for (const code of ["card_ktp", "card_sim", "card_bpjs", "card_hunt"]) {
+    assert.ok(sql10.includes(code), `SQL 010 wajib mendaftarkan item kartu fisik ${code}`);
+  }
+
+  const bridge = fs.readFileSync(path.join(REPO_ROOT, "server/src/cef/cef_bridge.inc"), "utf8");
+  const lifeSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/lifestyle/lifestyle_system.inc"), "utf8");
+  assert.equal(lifeSys.includes("KEY_NO"), false, "Radial Menu tidak boleh lagi terikat tombol N (KEY_NO)");
+  for (const vk of ["0x70", "0x71", "0x72", "0x4D", "0x4C", "0x33"]) {
+    assert.ok(bridge.includes(vk), `cef_bridge.inc wajib menangani pintasan ${vk}`);
+  }
+  assert.ok(bridge.includes("Radial_ToggleHotkey(playerid, 0)") && bridge.includes("Radial_ToggleHotkey(playerid, 1)"));
+  assert.ok(bridge.includes("Inv_ToggleTasHotkey") && bridge.includes("Phone_ToggleHotkey") && bridge.includes("Wardrobe_ToggleHotkey") && bridge.includes("Veh_ToggleLockHotkey"));
+
+  const hudHtml = fs.readFileSync(path.join(UI_SRC, "pages/hud/index.html"), "utf8");
+  const hudJs = fs.readFileSync(path.join(UI_SRC, "pages/hud/hud.js"), "utf8");
+  assert.ok(hudHtml.includes('id="ki-idcard"') && hudJs.includes("'hud:idCard'"));
+
+  const invSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/inventory/inventory_system.inc"), "utf8");
+  assert.ok(invSys.includes("Inv_ShowIdentityCard") && invSys.includes("INV_ITEM_CARD_KTP") && invSys.includes("INV_ITEM_CARD_HUNT"));
+
+  // Menu Kelola Kendaraan hanya muncul saat di dalam kendaraan; HP/Tas/Wardrobe/Identitas sudah dipisah dari Radial
+  const { buildRadialActionItems } = await import("../src/pages/radial/radial.js");
+  const onFoot = buildRadialActionItems({ inVehicle: false, hasFaction: true, hideWeapons: false });
+  const inVeh = buildRadialActionItems({ inVehicle: true, hasFaction: true, hideWeapons: false });
+  assert.equal(onFoot.some((a) => a.id === "manage_vehicle"), false, "Kelola Kendaraan tidak boleh muncul saat berjalan kaki");
+  assert.equal(inVeh.some((a) => a.id === "manage_vehicle"), true, "Kelola Kendaraan wajib muncul saat berada di dalam kendaraan");
+  for (const removed of ["open_phone", "open_inv", "open_wardrobe", "show_id"]) {
+    assert.equal(onFoot.some((a) => a.id === removed), false, `Item ${removed} wajib sudah dipisah dari Radial Menu`);
+  }
+});
+
+test("REV-04 — Penambang: menekan ALT di luar gua tambang hening tanpa spam notifikasi", () => {
+  const jobWorker = fs.readFileSync(path.join(REPO_ROOT, "server/src/jobs/job_worker.inc"), "utf8");
+  const jobSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/jobs/job_system.inc"), "utf8");
+  assert.ok(jobWorker.includes("JobMiner_TryMine(playerid, bool:silentIfOutside = false)"), "JobMiner_TryMine wajib memiliki flag silentIfOutside");
+  assert.ok(jobSys.includes("JobMiner_TryMine(playerid, true)"), "Job_OnKeyStateChange wajib memanggil JobMiner_TryMine(playerid, true)");
+});

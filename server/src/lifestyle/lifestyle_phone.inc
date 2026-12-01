@@ -61,6 +61,20 @@ stock bool:Phone_OpenUi(playerid)
     return (CefBridge_OpenPhone(playerid) != 0);
 }
 
+public bool:Phone_ToggleHotkey(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return false;
+    }
+    if (gPlayer[playerid][pPhoneOpen])
+    {
+        CefBridge_ClosePhone(playerid);
+        return true;
+    }
+    return Phone_OpenUi(playerid);
+}
+
 stock Phone_SendState(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pPhoneOpen] || !Db_IsConnected() || gPlayer[playerid][pCharId] <= 0) return;

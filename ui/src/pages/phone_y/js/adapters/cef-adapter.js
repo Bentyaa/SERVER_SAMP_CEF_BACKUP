@@ -21,14 +21,14 @@
     ];
 
     const KOTA_POIS = [
-        { id: '1', code: 1, name: 'Bandara Internasional LS', category: 'Transportasi', x: 1698, y: -2329 },
-        { id: '2', code: 2, name: 'Balai Kota & Disnaker', category: 'Pemerintah', x: 1481, y: -1772 },
-        { id: '3', code: 3, name: 'Showroom Kendaraan Kota', category: 'Dealer', x: 381, y: -1323 },
-        { id: '4', code: 4, name: 'Kantor Polda SAPD', category: 'Darurat', x: 1554, y: -1675 },
-        { id: '5', code: 5, name: 'Rumah Sakit EMS', category: 'Medis', x: 1172, y: -1323 },
-        { id: '6', code: 6, name: 'Bengkel Kota', category: 'Layanan', x: 1041, y: -1026 },
-        { id: '7', code: 7, name: 'Toko Baju Bandara LS', category: 'Fashion', x: 1741, y: -2489 },
-        { id: '8', code: 8, name: 'Toko Baju Commerce Kota', category: 'Fashion', x: 1293, y: -1874 }
+        { id: '1', code: 1, name: 'Bandara Internasional LS', category: 'Transportasi', x: 1698, y: -2329, color: '#38bdf8' },
+        { id: '2', code: 2, name: 'Balai Kota & Disnaker', category: 'Pemerintah', x: 1481, y: -1772, color: '#f5c842' },
+        { id: '3', code: 3, name: 'Showroom Kendaraan Kota', category: 'Dealer', x: 381, y: -1323, color: '#30d158' },
+        { id: '4', code: 4, name: 'Kantor Polda SAPD', category: 'Kepolisian', x: 1554, y: -1675, color: '#0a84ff' },
+        { id: '5', code: 5, name: 'Rumah Sakit EMS', category: 'Medis', x: 1172, y: -1323, color: '#ff453a' },
+        { id: '6', code: 6, name: 'Bengkel Kota', category: 'Mekanik', x: 1041, y: -1026, color: '#ff9f0a' },
+        { id: '7', code: 7, name: 'Toko Baju Bandara LS', category: 'Fashion', x: 1741, y: -2489, color: '#bf5af2' },
+        { id: '8', code: 8, name: 'Toko Baju Commerce Kota', category: 'Fashion', x: 1293, y: -1874, color: '#bf5af2' }
     ];
 
     function safeJsonParse(raw) {
@@ -74,6 +74,9 @@
                     };
                 }) : [];
 
+                const accNum = String(st.bankAcc || '10000000');
+                const last4 = accNum.length >= 4 ? accNum.slice(-4) : accNum;
+
                 dispatchLocal('phone:init', {
                     visible: true,
                     locked: false,
@@ -86,25 +89,35 @@
                         uiStyle: typeof st.uiStyle === 'number' ? st.uiStyle : 2,
                         coords: { x: 1481, y: -1772, z: 18.7, zone: 'Kota Impian' }
                     },
+                    citizen: {
+                        ktp: Boolean(st.ktp),
+                        sim: Boolean(st.sim),
+                        bpjs: Boolean(st.bpjs),
+                        hunt: Boolean(st.hunt),
+                        factionTag: st.factionTag || 'Warga',
+                        adPrice: Number(st.adPrice) || 100
+                    },
                     wallpapers: WALLPAPERS_JPG,
                     contacts: contacts,
                     banking: {
                         cash: Number(st.cash) || 0,
                         accounts: [{
                             id: 'acc-main',
-                            name: 'Rekening Utama',
-                            number: st.bankAcc || '10000000',
+                            label: 'Bank Kota Impian',
+                            holder: st.name || 'Warga Kota Impian',
+                            iban: accNum,
+                            last4: last4,
                             balance: Number(st.bank) || 0,
-                            type: 'checking'
+                            style: 'titanium'
                         }],
                         transactions: [],
                         invoices: []
                     },
                     maps: { activeWaypoint: null, pois: KOTA_POIS, friends: [] },
                     services: [
-                        { id: '911', name: 'Darurat 911 (SAPD & EMS)', number: '911', category: 'Darurat', available: true },
-                        { id: 'gojek', name: 'Gojek Kota Impian', number: 'gojek', category: 'Transportasi', available: true },
-                        { id: 'taksi', name: 'Taksi Trans Kota', number: 'taksi', category: 'Transportasi', available: true }
+                        { id: '911', name: 'Darurat 911 (SAPD & EMS)', desc: 'Polisi & Ambulans darurat', color: '#ef4444' },
+                        { id: 'gojek', name: 'Gojek Kota Impian', desc: 'Ojek cepat driver ON DUTY', color: '#22c55e' },
+                        { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Armada taksi resmi kota', color: '#f59e0b' }
                     ]
                 });
                 dispatchLocal('phone:setVisible', true);
@@ -149,6 +162,16 @@
                 global.SDPhoneState.set({ messages: list }, 'messages');
             });
 
+            global.cef.on('phone:posts', function (rawJson) {
+                const data = safeJsonParse(rawJson);
+                if (!data || !Array.isArray(data.posts) || !global.SDPhoneState) return;
+                const key = data.postType === 'ad' ? 'ad' : 'twit';
+                const prev = global.SDPhoneState.get().social || { twit: [], ad: [] };
+                const next = Object.assign({ twit: [], ad: [] }, prev);
+                next[key] = data.posts;
+                global.SDPhoneState.set({ social: next }, 'social');
+            });
+
             global.cef.on('phone:feedback', function (_ok, msg) {
                 if (msg) {
                     dispatchLocal('phone:notify', { app: 'settings', title: 'Smartphone', message: String(msg) });
@@ -175,7 +198,7 @@
             if (!hasNativeCef()) return false;
             attachNativeListeners();
             const p = payload || {};
-            if (eventName === 'phone:ready') {
+            if (eventName === 'phone:ready' || eventName === 'phone:sync') {
                 global.cef.emit('phone:ui_ready');
                 return true;
             }
@@ -190,6 +213,18 @@
             if (eventName === 'phone:setWaypoint') {
                 const code = Number(p.code || p.id) || 2;
                 global.cef.emit('phone:gps', code);
+                return true;
+            }
+            if (eventName === 'phone:reqPosts') {
+                global.cef.emit('phone:req_posts', String(p.postType || 'twit'));
+                return true;
+            }
+            if (eventName === 'phone:createPost') {
+                global.cef.emit('phone:create_post', String(p.postType || 'twit'), String(p.content || ''));
+                return true;
+            }
+            if (eventName === 'phone:callService') {
+                global.cef.emit('phone:service_call', String(p.service || p.id || '911'), String(p.note || 'Butuh bantuan'));
                 return true;
             }
             return true;

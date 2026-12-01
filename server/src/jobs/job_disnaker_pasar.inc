@@ -499,7 +499,8 @@ public OnJobBuyKtpDone(charId, playerid, ok, extraArg)
     if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
     {
         gPlayer[playerid][pHasKtp] = true;
-        Job_SendUiFeedback(playerid, true, "KTP resmi Kota Impian berhasil diterbitkan! Biaya $1.500 telah dipotong.");
+        Inv_GrantCardItem(playerid, INV_ITEM_CARD_KTP);
+        Job_SendUiFeedback(playerid, true, "KTP resmi Kota Impian berhasil diterbitkan & masuk ke Tas Anda! Biaya $1.500 telah dipotong.");
         Job_SendUiState(playerid);
     }
     return 1;

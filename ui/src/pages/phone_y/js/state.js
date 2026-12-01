@@ -42,8 +42,10 @@
             passcode: '1234',
             reducedMotion: false,
             hideBalances: false,
-            installedApps: ['phone', 'messages', 'camera', 'photos', 'bank', 'maps', 'settings', 'notes', 'calculator', 'weather', 'clock', 'services', 'appstore']
+            installedApps: ['phone', 'messages', 'bank', 'settings', 'social', 'services', 'maps', 'calculator']
         },
+        citizen: { ktp: false, sim: false, bpjs: false, hunt: false, factionTag: 'Warga', adPrice: 100 },
+        social: { twit: [], ad: [] },
         wallpapers: [],
         contacts: [],
         callHistory: [],

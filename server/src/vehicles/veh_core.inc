@@ -1040,6 +1040,50 @@ stock bool:Veh_ToggleLockByVid(playerid, vid, bool:fromUi = false)
     return true;
 }
 
+public Veh_ToggleLockHotkey(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return 0;
+    }
+    new vid = Veh_FindNearestControllable(playerid, 8.0);
+    if (vid == INVALID_VEHICLE_ID)
+    {
+        Hud_Notify(playerid, "warning", "Kunci (L)", "Tidak ada kendaraan milik Anda dalam jarak 8 meter.", 3200);
+        return 0;
+    }
+    return Veh_ToggleLockByVid(playerid, vid, false) ? 1 : 0;
+}
+
+public bool:Veh_IsBootOpen(vehicleid)
+{
+    if (vehicleid <= 0 || vehicleid >= MAX_VEHICLES || !gVehRuntime[vehicleid][vrActive]) return false;
+    return gVehRuntime[vehicleid][vrBootOpen];
+}
+
+public bool:Veh_ToggleBoot(playerid)
+{
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+    {
+        Hud_Notify(playerid, "error", "Kap Bagasi", "Anda harus menjadi pengemudi kendaraan.", 3200);
+        return false;
+    }
+    new vid = GetPlayerVehicleID(playerid);
+    if (vid <= 0 || vid >= MAX_VEHICLES || !IsValidVehicle(vid)) return false;
+    if (!gVehRuntime[vid][vrActive])
+    {
+        gVehRuntime[vid][vrActive] = true;
+        Veh_TrackActive(vid);
+        gVehRuntime[vid][vrType] = VEH_TYPE_ADMIN;
+        gVehRuntime[vid][vrModel] = GetVehicleModel(vid);
+        gVehRuntime[vid][vrFuel] = 100;
+    }
+    gVehRuntime[vid][vrBootOpen] = !gVehRuntime[vid][vrBootOpen];
+    Veh_ApplyParams(vid);
+    Hud_Notify(playerid, "info", "Kap Bagasi", gVehRuntime[vid][vrBootOpen] ? "Kap bagasi DIBUKA." : "Kap bagasi DITUTUP.", 2600);
+    return true;
+}
+
 // =========================================================================
 // Perintah Pemain: /en, /lampu, /sl, /seatbelt, /park, /bagasi, /gpsoff
 // =========================================================================

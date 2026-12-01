@@ -318,6 +318,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         Job_OnPlayerDeath(playerid);
         Faction_OnPlayerDeath(playerid);
         Lifestyle_OnPlayerDeath(playerid);
+        RpChat_ClearBubble(playerid);
         Hud_StopProgress(playerid, true);
         Hud_HideHelpText(playerid);
 

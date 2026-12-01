@@ -179,6 +179,7 @@ enum E_LIFE_PLAYER
     lpLastPostTick,
     lpEditToySlot,
     bool:lpHelmetOn,
+    lpRadialOpenMode,
     // Pending async buy (skin / toy / iklan)
     lpPendInt1,
     lpPendInt2,

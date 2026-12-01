@@ -1,0 +1,125 @@
+/*
+ * World2D RP Bubble (/me, /do, /oocl) — Kota Impian Roleplay
+ * Ultra-ringan untuk proyeksi World2D CEF:
+ *   - 0 backdrop-filter
+ *   - 0 animasi infinite
+ *   - Transparan penuh di luar pill
+ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.rpb-stage {
+  --pill-bg: linear-gradient(135deg, #c72874 0%, #e13b8c 100%);
+  --pill-border: rgba(255, 198, 226, 0.35);
+  --caret-color: #d63181;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 4px 10px 6px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.rpb-stage.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rpb-stage[data-kind="me"] {
+  --pill-bg: linear-gradient(135deg, #c72874 0%, #e13b8c 100%);
+  --pill-border: rgba(255, 198, 226, 0.36);
+  --caret-color: #d63181;
+}
+
+.rpb-stage[data-kind="do"] {
+  --pill-bg: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+  --pill-border: rgba(253, 230, 138, 0.42);
+  --caret-color: #c86508;
+}
+
+.rpb-stage[data-kind="oocl"] {
+  --pill-bg: linear-gradient(135deg, #334155 0%, #475569 100%);
+  --pill-border: rgba(203, 213, 225, 0.36);
+  --caret-color: #3e4c60;
+}
+
+.rpb-pill {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.28;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+.rpb-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.94;
+}
+
+.rpb-svg {
+  display: none;
+  width: 14px;
+  height: 14px;
+}
+
+.rpb-stage[data-kind="me"] .rpb-svg--me,
+.rpb-stage[data-kind="do"] .rpb-svg--do,
+.rpb-stage[data-kind="oocl"] .rpb-svg--oocl {
+  display: block;
+}
+
+.rpb-prefix {
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.rpb-text {
+  font-weight: 500;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rpb-caret {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid var(--caret-color);
+  margin-top: -1px;
+}

@@ -44,6 +44,12 @@
 #define INV_RS_JOB_GRANT            17
 #define INV_RS_JOB_CONSUME          13
 
+// Item ID kartu identitas fisik di tas (010_revisi_ui_cards.sql)
+#define INV_ITEM_CARD_KTP           22
+#define INV_ITEM_CARD_SIM           23
+#define INV_ITEM_CARD_BPJS          24
+#define INV_ITEM_CARD_HUNT          25
+
 enum E_INV_PLAYER
 {
     invSessionSeq,
@@ -60,7 +66,8 @@ enum E_INV_PLAYER
     invOpenStorageAnchorIdx,
     invOpenStorageVehId,
     invOpenStorageFactionId,
-    invOpenShopIdx
+    invOpenShopIdx,
+    bool:invCardSyncTried[4]
 };
 
 new gInvPlayer[MAX_PLAYERS][E_INV_PLAYER];
@@ -73,6 +80,9 @@ forward Inv_SendNearbyPlayersToCef(playerid);
 forward Drop_SendNearbyToCef(playerid);
 forward Storage_BroadcastRefresh(storageId);
 forward Shop_SendState(playerid);
+forward Inv_SyncIdentityCards(playerid);
+forward Inv_GrantCardItem(playerid, itemId);
+forward Inv_ToggleTasHotkey(playerid);
 
 stock bool:Inv_IsTxBusy(playerid)
 {
@@ -100,6 +110,10 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
     gInvPlayer[playerid][invOpenShopIdx] = -1;
+    for (new ci = 0; ci < 4; ci++)
+    {
+        gInvPlayer[playerid][invCardSyncTried][ci] = false;
+    }
 }
 
 stock Inv_SanitizeText(const src[], dest[], maxLen)

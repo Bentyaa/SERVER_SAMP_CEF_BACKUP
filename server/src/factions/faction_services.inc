@@ -333,6 +333,7 @@ stock bool:FactionSvc_SapdIssueSim(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasSim] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_SIM);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -665,6 +666,7 @@ stock bool:FactionSvc_EmsIssueBpjs(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasBpjs] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_BPJS);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -941,6 +943,7 @@ stock bool:FactionSvc_GovIssueKtp(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasKtp] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_KTP);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -976,6 +979,7 @@ stock bool:FactionSvc_GovIssueHunt(playerid, targetid)
         return false;
     }
     gPlayer[targetid][pHasHuntLicense] = true;
+    Inv_GrantCardItem(targetid, INV_ITEM_CARD_HUNT);
     if (Db_IsConnected() && gPlayer[targetid][pCharId] > 0)
     {
         new q[160];
@@ -1091,7 +1095,8 @@ public OnFactionHuntLicPaid(charId, playerid, ok, extraArg)
     if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
     {
         gPlayer[playerid][pHasHuntLicense] = true;
-        Hud_Notify(playerid, "success", "Izin Berburu Aktif", "Izin Berburu resmi Kota Impian aktif! Biaya $1.000 telah dipotong.", 4800);
+        Inv_GrantCardItem(playerid, INV_ITEM_CARD_HUNT);
+        Hud_Notify(playerid, "success", "Izin Berburu Aktif", "Izin Berburu resmi Kota Impian aktif & kartu masuk ke Tas Anda! Biaya $1.000 dipotong.", 4800);
     }
     return 1;
 }

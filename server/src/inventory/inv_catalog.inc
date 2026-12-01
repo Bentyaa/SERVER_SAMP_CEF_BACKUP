@@ -142,6 +142,10 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(19, "daging_rusa",   "Daging Rusa",         "material",   20,  400, "",                    2804, "Hasil buruan hutan. Jual legal di Pasar #4.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(20, "kulit_rusa",    "Kulit Rusa",          "material",   20,  300, "",                    1279, "Kulit hasil berburu bernilai tinggi. Jual di Pasar #4.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(21, "komponen_bengkel","Komponen Bengkel",  "tool",       50,  150, "",                   19627, "Suku cadang mekanik untuk perbaikan & pengecatan kendaraan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(22, "card_ktp",      "Kartu Tanda Penduduk (KTP)", "document", 1, 10, "",                 1581, "Kartu identitas resmi Kota Impian. Gunakan untuk memperlihatkan ke sekitar.", false, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(23, "card_sim",      "Surat Izin Mengemudi (SIM)", "document", 1, 10, "",                 1581, "Kartu SIM resmi SAPD Kota Impian. Gunakan untuk memperlihatkan ke sekitar.", false, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(24, "card_bpjs",     "Kartu Kesehatan (BPJS)",     "document", 1, 10, "",                 1581, "Kartu jaminan kesehatan resmi EMS. Gunakan untuk memperlihatkan ke sekitar.", false, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(25, "card_hunt",     "Kartu Lisensi Berburu",      "document", 1, 10, "",                 1581, "Kartu lisensi berburu resmi Pemerintah. Gunakan untuk memperlihatkan.", false, true, 0.0, 0.0, 0, 0, 0);
 }
 
 stock Inv_LoadCatalogFromDb()
@@ -240,7 +244,9 @@ stock Inv_SendCatalogToCef(playerid)
             || gItemCatalog[id][eItemArmour] > 0.0
             || gItemCatalog[id][eItemHunger] > 0
             || gItemCatalog[id][eItemThirst] > 0
-            || gItemCatalog[id][eItemStressRelief] > 0);
+            || gItemCatalog[id][eItemStressRelief] > 0
+            || !strcmp(gItemCatalog[id][eItemCode], "repair_kit", true)
+            || !strcmp(gItemCatalog[id][eItemCategory], "document", true));
         format(entry, sizeof(entry), "%s%d~%s~%s~%s~%d~%d~%s~%s~%d~%d~%d",
             payload[0] == '\0' ? "" : "|",
             id,

@@ -1,5 +1,6 @@
 /**
- * Radial Menu & 32 Emotes Controller — Kota Impian Roleplay (BROWSER_ID_RADIAL = 1015)
+ * Radial Menu (F1), Panel Kelola Kendaraan (Khusus di dalam Kendaraan) & Panel 32 Emotes (F3)
+ * Kota Impian Roleplay (BROWSER_ID_RADIAL = 1015)
  * - 100% Vanilla ES Modules, 0 innerHTML, 0 <select> native.
  */
 import { emitCef, isCefRuntime, onCef, simulateServerEvent } from "../../bridge/cef-bridge.js";
@@ -76,53 +77,202 @@ export function renderEmoteButtonElement(doc, emote, onPick) {
   return btn;
 }
 
+export function buildRadialActionItems(st) {
+  const items = [];
+  // Menu Kelola Kendaraan HANYA muncul saat pemain berada di dalam kendaraan
+  if (st.inVehicle) {
+    items.push({
+      id: "manage_vehicle",
+      code: "KENDARAAN",
+      title: "Kelola Kendaraan",
+      sub: "Panel terpadu: Mesin, Lampu, Seatbelt, Helm, Kunci & Kap",
+      isVehicleEntry: true,
+    });
+  }
+  items.push(
+    { id: "open_faction", code: "FAKSI", title: "Panel Duty Faksi", sub: "Buka panel dinas faksi resmi Anda", disabled: !st.hasFaction },
+    { id: "open_job", code: "KERJA", title: "Disnaker & Kerja", sub: "Info pekerjaan & penanda GPS kerja" },
+    { id: "toggle_weapons", code: "SENJATA", title: st.hideWeapons ? "Tampil Senjata" : "Sembunyi Senjata", sub: "Atur visual senjata di badan" },
+    { id: "open_hud_settings", code: "HUD", title: "Pengaturan HUD", sub: "Ubah HUD Klasik / GTA VI (/hudsettings)" },
+    { id: "call_911", code: "911", title: "Darurat 911", sub: "Kirim sinyal darurat cepat ke SAPD & EMS" },
+    { id: "stop_anim", code: "ANIM", title: "Hentikan Animasi", sub: "Reset posisi animasi karakter (/stopanim)" },
+  );
+  return items;
+}
+
 function initRadialApp() {
   const els = {
+    heading: document.getElementById("radHeading"),
+    sub: document.getElementById("radSub"),
     closeBtn: document.getElementById("closeBtn"),
     stopAnimQuickBtn: document.getElementById("stopAnimQuickBtn"),
+    modeQuick: document.getElementById("mode-quick"),
+    modeVehicle: document.getElementById("mode-vehicle"),
+    modeEmotes: document.getElementById("mode-emotes"),
     quickGrid: document.getElementById("quickActionsGrid"),
+    vehBackBtn: document.getElementById("vehBackBtn"),
+    vehModelBadge: document.getElementById("vehModelBadge"),
+    vehRoleBadge: document.getElementById("vehRoleBadge"),
+    vehGrid: document.getElementById("vehicleControlsGrid"),
     emoteCatPills: document.getElementById("emoteCatPills"),
     emoteSearchInput: document.getElementById("emoteSearchInput"),
     emotesGrid: document.getElementById("emotesGrid"),
   };
 
-  let state = { inVehicle: false, hasFaction: false, hasJob: false, helmetOn: false, hideWeapons: false };
+  let state = {
+    openMode: "radial",
+    inVehicle: false,
+    isDriver: false,
+    vehName: "",
+    engineOn: false,
+    lightsOn: false,
+    seatbeltOn: false,
+    helmetOn: false,
+    locked: false,
+    bootOpen: false,
+    hasFaction: false,
+    hasJob: false,
+    hideWeapons: false,
+  };
+  let currentView = "quick"; // "quick" | "vehicle" | "emotes"
   let activeCat = "all";
 
-  function buildQuickActions() {
-    const actions = [
-      { id: "open_phone", code: "HP", title: "Smartphone", sub: "SMS, Telp, 911, Kicau & GPS" },
-      { id: "open_inv", code: "TAS", title: "Tas Inventory", sub: "Kelola barang & slot cepat" },
-      { id: "open_wardrobe", code: "SKIN", title: "Wardrobe & Toys", sub: "Lemari baju & aksesoris badan" },
-      { id: "show_id", code: "KTP", title: "Tunjukkan Identitas", sub: "KTP, SIM, BPJS ke warga sekitar" },
-      { id: "open_faction", code: "FAKSI", title: "Panel Duty Faksi", sub: "Buka panel dinas faksi Anda", disabled: !state.hasFaction },
-      { id: "open_job", code: "KERJA", title: "Disnaker & Kerja", sub: "Info pekerjaan & GPS kerja" },
-      { id: "toggle_helmet", code: "HELM", title: state.helmetOn ? "Lepas Helm" : "Pasang Helm", sub: "Helm pengaman motor" },
-      { id: "toggle_weapons", code: "SENJATA", title: state.hideWeapons ? "Tampil Senjata" : "Sembunyi Senjata", sub: "Visual senjata di badan" },
-      { id: "veh_engine", code: "MESIN", title: "Mesin Kendaraan", sub: "Nyalakan / matikan mesin (/en)", disabled: !state.inVehicle },
-      { id: "veh_lights", code: "LAMPU", title: "Lampu Kendaraan", sub: "Nyalakan / matikan lampu", disabled: !state.inVehicle },
-      { id: "veh_lock", code: "KUNCI", title: "Kunci Kendaraan", sub: "Kunci / buka pintu kendaraan" },
-      { id: "veh_seatbelt", code: "SABUK", title: "Sabuk Pengaman", sub: "Pasang / lepas seatbelt", disabled: !state.inVehicle },
-    ];
+  function applyView(viewName) {
+    currentView = viewName;
+    els.modeQuick.classList.toggle("is-active", viewName === "quick");
+    els.modeVehicle.classList.toggle("is-active", viewName === "vehicle");
+    els.modeEmotes.classList.toggle("is-active", viewName === "emotes");
 
+    if (viewName === "emotes") {
+      els.heading.textContent = "EMOTE & ANIMASI RP (F3)";
+      els.sub.textContent = "32 animasi roleplay Kota Impian — Tekan F3 atau ESC untuk menutup";
+    } else if (viewName === "vehicle") {
+      els.heading.textContent = "PANEL KELOLA KENDARAAN";
+      els.sub.textContent = "Kontrol terpadu Mesin, Lampu, Sabuk, Helm, Kunci (L) & Kap Bagasi";
+    } else {
+      els.heading.textContent = "RADIAL MENU (F1)";
+      els.sub.textContent = "HP (M) · Tas (F2) · Emote (F3) · Wardrobe (3) · Kunci (L) · Kartu Identitas di Tas";
+    }
+  }
+
+  function createTile(cfg, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    let cls = "rad-tile";
+    if (cfg.isVehicleEntry) cls += " rad-tile--vehicle-entry";
+    if (cfg.isOn) cls += " rad-tile--on";
+    btn.className = cls;
+    btn.disabled = Boolean(cfg.disabled);
+
+    const top = document.createElement("div");
+    top.className = "rad-tile-top";
+
+    const c = document.createElement("span");
+    c.className = "rad-tile-code";
+    c.textContent = cfg.code;
+    top.appendChild(c);
+
+    if (cfg.stateText) {
+      const sp = document.createElement("span");
+      sp.className = cfg.isOn ? "rad-state-pill is-on" : "rad-state-pill";
+      sp.textContent = cfg.stateText;
+      top.appendChild(sp);
+    }
+
+    const t = document.createElement("span");
+    t.className = "rad-tile-title";
+    t.textContent = cfg.title;
+
+    const s = document.createElement("span");
+    s.className = "rad-tile-sub";
+    s.textContent = cfg.sub;
+
+    btn.append(top, t, s);
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function buildQuickActions() {
+    const actions = buildRadialActionItems(state);
     els.quickGrid.replaceChildren();
     for (const a of actions) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "rad-tile";
-      btn.disabled = Boolean(a.disabled);
-      const c = document.createElement("span");
-      c.className = "rad-tile-code";
-      c.textContent = a.code;
-      const t = document.createElement("span");
-      t.className = "rad-tile-title";
-      t.textContent = a.title;
-      const s = document.createElement("span");
-      s.className = "rad-tile-sub";
-      s.textContent = a.sub;
-      btn.append(c, t, s);
-      btn.addEventListener("click", () => emitCef("radial:action", a.id));
-      els.quickGrid.appendChild(btn);
+      els.quickGrid.appendChild(createTile(a, () => {
+        if (a.id === "manage_vehicle") {
+          if (state.inVehicle) {
+            buildVehicleControls();
+            applyView("vehicle");
+          }
+          return;
+        }
+        emitCef("radial:action", a.id);
+      }));
+    }
+  }
+
+  function buildVehicleControls() {
+    els.vehModelBadge.textContent = state.vehName ? state.vehName.toUpperCase() : "KENDARAAN";
+    els.vehRoleBadge.textContent = state.isDriver ? "Posisi: Pengemudi" : "Posisi: Penumpang";
+
+    const controls = [
+      {
+        id: "veh_engine",
+        code: "MESIN",
+        title: state.engineOn ? "Matikan Mesin" : "Nyalakan Mesin",
+        sub: "Pintasan cepat: CTRL Kiri atau /en",
+        stateText: state.engineOn ? "MENYALA" : "MATI",
+        isOn: state.engineOn,
+        disabled: !state.isDriver,
+      },
+      {
+        id: "veh_lights",
+        code: "LAMPU",
+        title: state.lightsOn ? "Matikan Lampu" : "Nyalakan Lampu",
+        sub: "Lampu utama kendaraan (/lampu)",
+        stateText: state.lightsOn ? "MENYALA" : "MATI",
+        isOn: state.lightsOn,
+        disabled: !state.isDriver,
+      },
+      {
+        id: "veh_seatbelt",
+        code: "SABUK",
+        title: state.seatbeltOn ? "Lepas Seatbelt" : "Pasang Seatbelt",
+        sub: "Sabuk pengaman kabin (/seatbelt)",
+        stateText: state.seatbeltOn ? "TERPASANG" : "LEPAS",
+        isOn: state.seatbeltOn,
+        disabled: false,
+      },
+      {
+        id: "toggle_helmet",
+        code: "HELM",
+        title: state.helmetOn ? "Lepas Helm" : "Pasang Helm",
+        sub: "Helm pengaman motor (/helm)",
+        stateText: state.helmetOn ? "DIPAKAI" : "LEPAS",
+        isOn: state.helmetOn,
+        disabled: false,
+      },
+      {
+        id: "veh_lock",
+        code: "KUNCI",
+        title: state.locked ? "Buka Kunci Pintu" : "Kunci Pintu",
+        sub: "Pintasan cepat: Tombol L atau /sl",
+        stateText: state.locked ? "TERKUNCI" : "TERBUKA",
+        isOn: state.locked,
+        disabled: false,
+      },
+      {
+        id: "veh_boot",
+        code: "BAGASI",
+        title: state.bootOpen ? "Tutup Kap Bagasi" : "Buka Kap Bagasi",
+        sub: "Buka/tutup kap belakang dari kabin",
+        stateText: state.bootOpen ? "TERBUKA" : "TERTUTUP",
+        isOn: state.bootOpen,
+        disabled: !state.isDriver,
+      },
+    ];
+
+    els.vehGrid.replaceChildren();
+    for (const c of controls) {
+      els.vehGrid.appendChild(createTile(c, () => emitCef("radial:action", c.id)));
     }
   }
 
@@ -146,48 +296,78 @@ function initRadialApp() {
     }
   }
 
-  document.querySelectorAll(".rad-tab").forEach((t) => {
-    t.addEventListener("click", () => {
-      const mode = t.dataset.mode;
-      document.querySelectorAll(".rad-tab").forEach((b) => b.classList.toggle("is-active", b === t));
-      document.querySelectorAll(".rad-view").forEach((v) => v.classList.toggle("is-active", v.id === `mode-${mode}`));
-    });
-  });
-
   const closeRad = () => emitCef("radial:close");
   els.closeBtn.addEventListener("click", closeRad);
   els.stopAnimQuickBtn.addEventListener("click", () => emitCef("radial:action", "stop_anim"));
+  els.vehBackBtn.addEventListener("click", () => applyView("quick"));
   els.emoteSearchInput.addEventListener("input", renderEmotes);
 
   onCef("radial:state", (raw) => {
     try {
       const d = JSON.parse(raw);
       if (d) {
+        const prevMode = state.openMode;
         state = {
+          openMode: d.openMode === "emotes" ? "emotes" : "radial",
           inVehicle: Boolean(d.inVehicle),
+          isDriver: Boolean(d.isDriver),
+          vehName: String(d.vehName || ""),
+          engineOn: Boolean(d.engineOn),
+          lightsOn: Boolean(d.lightsOn),
+          seatbeltOn: Boolean(d.seatbeltOn),
+          helmetOn: Boolean(d.helmetOn),
+          locked: Boolean(d.locked),
+          bootOpen: Boolean(d.bootOpen),
           hasFaction: Boolean(d.hasFaction),
           hasJob: Boolean(d.hasJob),
-          helmetOn: Boolean(d.helmetOn),
           hideWeapons: Boolean(d.hideWeapons),
         };
+        buildQuickActions();
+        buildVehicleControls();
+        if (state.openMode === "emotes") {
+          applyView("emotes");
+        } else if (currentView === "vehicle" && state.inVehicle && prevMode === "radial") {
+          applyView("vehicle");
+        } else {
+          applyView("quick");
+        }
       }
-      buildQuickActions();
     } catch {}
   });
+
   onCef("cef:escape_menu", closeRad);
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
       ev.preventDefault();
+      if (currentView === "vehicle") {
+        applyView("quick");
+        return;
+      }
       closeRad();
     }
   });
 
   buildQuickActions();
+  buildVehicleControls();
   renderEmotes();
   emitCef("radial:ui_ready");
 
   if (!isCefRuntime()) {
-    simulateServerEvent("radial:state", JSON.stringify({ inVehicle: true, hasFaction: true, hasJob: true, helmetOn: false, hideWeapons: false }));
+    simulateServerEvent("radial:state", JSON.stringify({
+      openMode: "radial",
+      inVehicle: true,
+      isDriver: true,
+      vehName: "Sultan",
+      engineOn: true,
+      lightsOn: false,
+      seatbeltOn: true,
+      helmetOn: false,
+      locked: false,
+      bootOpen: false,
+      hasFaction: true,
+      hasJob: true,
+      hideWeapons: false,
+    }));
   }
 }
 

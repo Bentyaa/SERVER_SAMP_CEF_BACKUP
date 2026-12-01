@@ -6,7 +6,12 @@
 forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
 forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
+forward Inv_ToggleTasHotkey(playerid);
 forward bool:Veh_ToggleEngine(playerid);
+forward Veh_ToggleLockHotkey(playerid);
+forward bool:Phone_ToggleHotkey(playerid);
+forward bool:Wardrobe_ToggleHotkey(playerid);
+forward bool:Radial_ToggleHotkey(playerid, openMode);
 
 stock CefBridge_Init()
 {
@@ -157,6 +162,9 @@ stock CefBridge_Init()
     CEF_RegisterEvent("radial:action", "OnCefRadialAction", Argument_String);
     CEF_RegisterEvent("radial:emote", "OnCefRadialEmote", Argument_Integer);
 
+    // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
+    CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -195,16 +203,28 @@ public CefBridge_SyncEscapeCapture(playerid)
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
         CEF_EnableKey(playerid, 0xA2, false);
         CEF_EnableKey(playerid, 0x11, false);
+        CEF_EnableKey(playerid, 0x4D, false); // M (jangan ganggu ketik di form modal)
+        CEF_EnableKey(playerid, 0x4C, false); // L
+        // Izinkan F1/F2/F3 untuk toggle-tutup panel masing-masing
+        CEF_EnableKey(playerid, 0x70, gPlayer[playerid][pRadialOpen]);
+        CEF_EnableKey(playerid, 0x71, gPlayer[playerid][pInvOpen]);
+        CEF_EnableKey(playerid, 0x72, gPlayer[playerid][pRadialOpen]);
         CEF_SetKeyCapture(playerid, true);
     }
     else if (hotbarActive)
     {
         CEF_SetEscapeMenuMode(playerid, CEF_ESCAPE_MENU_GTA);
         CEF_EnableKey(playerid, 0x1B, false);
-        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true);
+        for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, true); // 1,2,4,5 hotbar; 3=Wardrobe & Toys
         // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
         CEF_EnableKey(playerid, 0xA2, true);
         CEF_EnableKey(playerid, 0x11, true);
+        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, M=HP, 3=Wardrobe/Toys, L=Kunci Kendaraan
+        CEF_EnableKey(playerid, 0x70, true); // F1
+        CEF_EnableKey(playerid, 0x71, true); // F2
+        CEF_EnableKey(playerid, 0x72, true); // F3
+        CEF_EnableKey(playerid, 0x4D, true); // M
+        CEF_EnableKey(playerid, 0x4C, true); // L
         CEF_SetKeyCapture(playerid, true);
     }
     else
@@ -214,6 +234,11 @@ public CefBridge_SyncEscapeCapture(playerid)
         for (new k = 0x31; k <= 0x35; k++) CEF_EnableKey(playerid, k, false);
         CEF_EnableKey(playerid, 0xA2, false);
         CEF_EnableKey(playerid, 0x11, false);
+        CEF_EnableKey(playerid, 0x70, false);
+        CEF_EnableKey(playerid, 0x71, false);
+        CEF_EnableKey(playerid, 0x72, false);
+        CEF_EnableKey(playerid, 0x4D, false);
+        CEF_EnableKey(playerid, 0x4C, false);
         CEF_SetKeyCapture(playerid, false);
     }
     return 1;
@@ -778,6 +803,55 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             return 1;
         }
     }
+    else if (key == 0x70 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // F1 -> Toggle Radial Menu
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
+        Radial_ToggleHotkey(playerid, 0);
+        return 1;
+    }
+    else if (key == 0x71 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // F2 -> Toggle Tas Inventory
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
+        Inv_ToggleTasHotkey(playerid);
+        return 1;
+    }
+    else if (key == 0x72 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // F3 -> Toggle Emote & Animasi RP
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
+        Radial_ToggleHotkey(playerid, 1);
+        return 1;
+    }
+    else if (key == 0x4D && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // M -> Buka Smartphone (/hp)
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pWardrobeOpen]
+            || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
+            || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen]) return 1;
+        Phone_ToggleHotkey(playerid);
+        return 1;
+    }
+    else if (key == 0x4C && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // L -> Kunci / Buka Kunci Kendaraan (/sl)
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+            || gPlayer[playerid][pWardrobeOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen]
+            || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCreditsOpen]
+            || gPlayer[playerid][pHudSettingsOpen]) return 1;
+        Veh_ToggleLockHotkey(playerid);
+        return 1;
+    }
     else if (key >= 0x31 && key <= 0x35 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
     {
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0)
@@ -790,10 +864,17 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         }
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
-            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+            || gPlayer[playerid][pWardrobeOpen] || gPlayer[playerid][pRadialOpen]
             || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
             || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen])
         {
+            return 1;
+        }
+        if (key == 0x33)
+        {
+            // Tombol 3 -> Buka Wardrobe & Toys
+            Wardrobe_ToggleHotkey(playerid);
             return 1;
         }
         Inv_UseSlot(playerid, key - 0x31, true);

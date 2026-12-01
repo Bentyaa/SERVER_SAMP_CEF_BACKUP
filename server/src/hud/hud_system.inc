@@ -120,6 +120,7 @@ forward Hud_StartProgress(playerid, const label[], durationMs, bool:canCancel);
 forward Hud_StopProgress(playerid, bool:cancelled);
 forward Hud_ShowHelpText(playerid, const key[], const text[]);
 forward Hud_HideHelpText(playerid);
+forward Hud_ShowIdCard(playerid, const payloadJson[]);
 forward CefBridge_SyncEscapeCapture(playerid);
 
 public Hud_StartProgress(playerid, const label[], durationMs, bool:canCancel)
@@ -188,6 +189,16 @@ public Hud_HideHelpText(playerid)
     {
         CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_BOOL(false), CEF_STR(""), CEF_STR(""));
     }
+    return 1;
+}
+
+public Hud_ShowIdCard(playerid, const payloadJson[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen])
+    {
+        return 0;
+    }
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:idCard", CEF_STR(payloadJson));
     return 1;
 }
 

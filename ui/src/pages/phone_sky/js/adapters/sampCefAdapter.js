@@ -7,6 +7,17 @@
 
   var Sky = (global.SkyPhone = global.SkyPhone || {});
 
+  var KOTA_POIS = [
+    { id: '1', code: 1, name: 'Bandara Internasional LS', category: 'Transportasi', x: 1698, y: -2329, color: '#38bdf8' },
+    { id: '2', code: 2, name: 'Balai Kota & Disnaker', category: 'Pemerintah', x: 1481, y: -1772, color: '#f5c842' },
+    { id: '3', code: 3, name: 'Showroom Kendaraan Kota', category: 'Dealer', x: 381, y: -1323, color: '#30d158' },
+    { id: '4', code: 4, name: 'Kantor Polda SAPD', category: 'Kepolisian', x: 1554, y: -1675, color: '#0a84ff' },
+    { id: '5', code: 5, name: 'Rumah Sakit EMS', category: 'Medis', x: 1172, y: -1323, color: '#ff453a' },
+    { id: '6', code: 6, name: 'Bengkel Kota', category: 'Mekanik', x: 1041, y: -1026, color: '#ff9f0a' },
+    { id: '7', code: 7, name: 'Toko Baju Bandara LS', category: 'Fashion', x: 1741, y: -2489, color: '#bf5af2' },
+    { id: '8', code: 8, name: 'Toko Baju Commerce Kota', category: 'Fashion', x: 1293, y: -1874, color: '#bf5af2' }
+  ];
+
   function createSampCefAdapter() {
     var handlers = {};
     var boundNative = false;
@@ -64,6 +75,7 @@
           banking: {
             balance: Number(st.bank) || 0,
             cash: Number(st.cash) || 0,
+            accountNumber: st.bankAcc || '10000000',
             iban: st.bankAcc || '10000000',
             owner: st.name || 'Warga Kota Impian'
           }
@@ -73,6 +85,16 @@
           Sky.State.mutate(function (s) {
             s.locked = false;
             s.visible = true;
+            s.citizen = {
+              ktp: Boolean(st.ktp),
+              sim: Boolean(st.sim),
+              bpjs: Boolean(st.bpjs),
+              hunt: Boolean(st.hunt),
+              factionTag: st.factionTag || 'Warga',
+              adPrice: Number(st.adPrice) || 100
+            };
+            if (!s.social) s.social = { twit: [], ad: [] };
+            if (s.gps) s.gps.pois = KOTA_POIS.slice();
           }, 'shell');
         }
 
@@ -119,6 +141,19 @@
         }, 'messages');
       });
 
+      global.cef.on('phone:posts', function (rawJson) {
+        var data = safeParse(rawJson);
+        if (!data || !Array.isArray(data.posts) || !Sky.State || !Sky.State.get()) return;
+        var key = data.postType === 'ad' ? 'ad' : 'twit';
+        Sky.State.mutate(function (s) {
+          if (!s.social) s.social = { twit: [], ad: [] };
+          s.social[key] = data.posts;
+        }, 'social');
+        if (Sky.Router && Sky.State.get().activeApp && Sky.State.get().activeApp.id === 'social') {
+          Sky.Router.rerender();
+        }
+      });
+
       global.cef.on('phone:feedback', function (ok, msg) {
         if (Sky.Notifications && msg) {
           Sky.Notifications.push({ appId: 'settings', title: ok ? 'Smartphone' : 'Info', body: String(msg) });
@@ -152,7 +187,7 @@
         bindServerEventsOnce();
         var p = payload || {};
         try {
-          if (eventName === 'phone:ready') {
+          if (eventName === 'phone:ready' || eventName === 'phone:bank:refresh') {
             global.cef.emit('phone:ui_ready');
           } else if (eventName === 'phone:close') {
             global.cef.emit('phone:close');
@@ -170,6 +205,12 @@
             global.cef.emit('phone:add_contact', String(p.name || ''), String(p.number || ''));
           } else if (eventName === 'phone:gps:setWaypoint') {
             global.cef.emit('phone:gps', Number(p.code) || 2);
+          } else if (eventName === 'phone:service_call') {
+            global.cef.emit('phone:service_call', String(p.service || '911'), String(p.note || ''));
+          } else if (eventName === 'phone:posts:req') {
+            global.cef.emit('phone:req_posts', String(p.postType || 'twit'));
+          } else if (eventName === 'phone:posts:create') {
+            global.cef.emit('phone:create_post', String(p.postType || 'twit'), String(p.content || ''));
           }
         } catch (err) {
           console.error('[SkyCefAdapter] Emit error:', eventName, err);

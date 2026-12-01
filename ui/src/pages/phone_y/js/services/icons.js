@@ -5,36 +5,28 @@
 (function (global) {
     'use strict';
 
+    // 8 Aplikasi Terpadu Kota Impian (sama persis dengan iPhone Default & Sky Series)
     const APP_META = {
-        phone:      { id: 'phone',      label: 'Phone',      bg: 'linear-gradient(180deg, #5ef27a 0%, #24b848 100%)', color: '#ffffff', base: true, dock: true },
-        messages:   { id: 'messages',   label: 'Messages',   bg: 'linear-gradient(180deg, #62f47f 0%, #27bd4b 100%)', color: '#ffffff', base: true, dock: true },
-        camera:     { id: 'camera',     label: 'Camera',     bg: 'linear-gradient(180deg, #3c3e44 0%, #1c1c1e 100%)', color: '#ffffff', base: true, dock: true },
-        photos:     { id: 'photos',     label: 'Photos',     bg: 'linear-gradient(180deg, #ffffff 0%, #eef0f5 100%)', color: '#111111', base: true, dock: true },
-        bank:       { id: 'bank',       label: 'Wallet',     bg: 'linear-gradient(180deg, #1ad3a5 0%, #008c6e 100%)', color: '#ffffff', base: true },
-        maps:       { id: 'maps',       label: 'Maps',       bg: 'linear-gradient(180deg, #3698ff 0%, #0a6ae6 100%)', color: '#ffffff', base: true },
-        settings:   { id: 'settings',   label: 'Settings',   bg: 'linear-gradient(180deg, #98989f 0%, #636368 100%)', color: '#ffffff', base: true },
-        notes:      { id: 'notes',      label: 'Notes',      bg: 'linear-gradient(180deg, #ffd454 0%, #f5b418 100%)', color: '#ffffff', base: true },
-        calculator: { id: 'calculator', label: 'Calculator', bg: 'linear-gradient(180deg, #38383c 0%, #1c1c1e 100%)', color: '#ff9f0a', base: true },
-        weather:    { id: 'weather',    label: 'Weather',    bg: 'linear-gradient(180deg, #5ac8fa 0%, #0a84ff 100%)', color: '#ffffff', base: true },
-        clock:      { id: 'clock',      label: 'Clock',      bg: 'linear-gradient(180deg, #2b2b2f 0%, #111113 100%)', color: '#ffffff', base: true },
-        services:   { id: 'services',   label: 'Services',   bg: 'linear-gradient(180deg, #20c9b4 0%, #0f8a7d 100%)', color: '#ffffff', base: false },
-        appstore:   { id: 'appstore',   label: 'App Store',  bg: 'linear-gradient(180deg, #2ea2ff 0%, #0066eb 100%)', color: '#ffffff', base: true }
+        phone:      { id: 'phone',      label: 'Telepon',      bg: 'linear-gradient(180deg, #5ef27a 0%, #24b848 100%)', color: '#ffffff', base: true, dock: true },
+        messages:   { id: 'messages',   label: 'Pesan',        bg: 'linear-gradient(180deg, #62f47f 0%, #27bd4b 100%)', color: '#ffffff', base: true, dock: true },
+        bank:       { id: 'bank',       label: 'M-Banking',    bg: 'linear-gradient(180deg, #1ad3a5 0%, #008c6e 100%)', color: '#ffffff', base: true, dock: true },
+        settings:   { id: 'settings',   label: 'Pengaturan',   bg: 'linear-gradient(180deg, #98989f 0%, #636368 100%)', color: '#ffffff', base: true, dock: true },
+        social:     { id: 'social',     label: 'Kicau & Iklan', bg: 'linear-gradient(180deg, #38bdf8 0%, #2563eb 100%)', color: '#ffffff', base: true },
+        services:   { id: 'services',   label: 'Layanan Kota', bg: 'linear-gradient(180deg, #ef4444 0%, #b91c1c 100%)', color: '#ffffff', base: true },
+        maps:       { id: 'maps',       label: 'Maps GPS',     bg: 'linear-gradient(180deg, #3698ff 0%, #0a6ae6 100%)', color: '#ffffff', base: true },
+        calculator: { id: 'calculator', label: 'Kalkulator',   bg: 'linear-gradient(180deg, #38383c 0%, #1c1c1e 100%)', color: '#ff9f0a', base: true }
     };
 
     const APP_SVGS = {
         phone: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>',
         messages: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.13.94 4.08 2.49 5.56L3.2 21l4.38-1.45C8.92 19.84 10.42 20 12 20c5.52 0 10-3.82 10-8.5S17.52 3 12 3z"/></svg>',
-        camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
-        photos: '<svg viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="3.4" fill="#ff9f0a" opacity="0.9"/><circle cx="17.2" cy="9.5" r="3.4" fill="#ff375f" opacity="0.9"/><circle cx="17.2" cy="14.8" r="3.4" fill="#bf5af2" opacity="0.9"/><circle cx="12" cy="17.5" r="3.4" fill="#0a84ff" opacity="0.9"/><circle cx="6.8" cy="14.8" r="3.4" fill="#30d158" opacity="0.9"/><circle cx="6.8" cy="9.5" r="3.4" fill="#ffd60a" opacity="0.9"/></svg>',
         bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>',
-        maps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z" fill="rgba(255,255,255,0.22)"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>',
         settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-        notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+        social: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+        services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6M12 9v6"/></svg>',
+        maps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z" fill="rgba(255,255,255,0.22)"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>',
         calculator: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="11" r="1" fill="currentColor"/><circle cx="16" cy="11" r="1" fill="#ff9f0a" stroke="#ff9f0a"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/><circle cx="16" cy="15" r="1" fill="#ff9f0a" stroke="#ff9f0a"/></svg>',
-        weather: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14.5" cy="9" r="4" fill="#ffd60a"/><path d="M7.5 18h9.2a3.3 3.3 0 0 0 .3-6.58A5 5 0 0 0 7.3 10.5 3.7 3.7 0 0 0 7.5 18z" fill="#ffffff"/></svg>',
-        clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/><circle cx="12" cy="12" r="1.2" fill="#ff9f0a" stroke="#ff9f0a"/></svg>',
-        services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>',
-        appstore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L4.5 18"/><path d="M12 4l7.5 14"/><path d="M6.5 14.5h11"/></svg>'
+        weather: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14.5" cy="9" r="4" fill="#ffd60a"/><path d="M7.5 18h9.2a3.3 3.3 0 0 0 .3-6.58A5 5 0 0 0 7.3 10.5 3.7 3.7 0 0 0 7.5 18z" fill="#ffffff"/></svg>'
     };
 
     const UI_SVGS = {

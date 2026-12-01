@@ -674,6 +674,20 @@ CMD:baju(playerid, const params[])
 }
 alias:baju("wardrobe", "fashion", "toys")
 
+public bool:Wardrobe_ToggleHotkey(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return false;
+    }
+    if (gPlayer[playerid][pWardrobeOpen])
+    {
+        CefBridge_CloseWardrobe(playerid);
+        return true;
+    }
+    return Wardrobe_OpenUi(playerid);
+}
+
 CMD:helm(playerid, const params[])
 {
     #pragma unused params

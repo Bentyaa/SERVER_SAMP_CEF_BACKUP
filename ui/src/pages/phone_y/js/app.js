@@ -498,10 +498,9 @@
             bank: unpaidInvoices
         };
 
-        const dockIds = ['phone', 'messages', 'camera', 'photos'];
-        const installed = st.settings.installedApps || Object.keys(Icons.APP_META);
-        const gridIds = installed.filter(function (id) {
-            return dockIds.indexOf(id) === -1 && Icons.APP_META[id];
+        const dockIds = ['phone', 'messages', 'bank', 'settings'];
+        const gridIds = ['social', 'services', 'maps', 'calculator'].filter(function (id) {
+            return Boolean(Icons.APP_META[id]);
         });
 
         const primaryBal = (st.banking.accounts && st.banking.accounts[0]) ? st.banking.accounts[0].balance : 0;
@@ -516,9 +515,9 @@
                     '<div class="widget-foot">' + State.escapeHtml(w.condition) + ' · H:' + w.high + '° L:' + w.low + '°</div>' +
                 '</button>' +
                 '<button type="button" class="home-widget wallet-widget" data-open-app="bank">' +
-                    '<div class="widget-kicker"><span>Maze Bank</span><span style="color:#30d158;">●</span></div>' +
+                    '<div class="widget-kicker"><span>Bank Kota Impian</span><span style="color:#30d158;">●</span></div>' +
                     '<div class="widget-wallet-bal tabular-nums">' + balStr + '</div>' +
-                    '<div class="widget-foot">Checking · ' + (unpaidInvoices > 0 ? unpaidInvoices + ' due' : 'All paid') + '</div>' +
+                    '<div class="widget-foot">Tunai: ' + State.formatMoney(st.banking.cash || 0) + '</div>' +
                 '</button>' +
             '</div>' +
             '<div class="home-app-grid ios-scroll">' +

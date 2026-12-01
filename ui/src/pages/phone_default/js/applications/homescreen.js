@@ -6,22 +6,19 @@
 
   var NS = (global.SAMPPhone = global.SAMPPhone || {});
 
+  // 8 Aplikasi Terpadu Kota Impian (sama persis dengan Sky Series & Y-Series Titanium)
   var HOME_APPS = [
-    { id: 'whatsapp', label: 'WhatsApp', icon: 'assets/images/apps/whatsapp.png' },
-    { id: 'instagram', label: 'Instagram', icon: 'assets/images/apps/instagram.png' },
-    { id: 'snapchat', label: 'Snapchat', icon: 'assets/images/apps/snapchat.png' },
-    { id: 'maps', label: 'Maps', icon: 'assets/images/apps/maps.png' },
-    { id: 'appstore', label: 'App Store', icon: 'assets/images/apps/appstore.png' },
-    { id: 'settings', label: 'Settings', icon: 'assets/icons/app-settings.svg' },
-    { id: 'calculator', label: 'Calculator', icon: 'assets/images/apps/calculator.png' },
-    { id: 'banking', label: 'MasterCard', icon: 'assets/images/apps/mastercard.png', mastercard: true }
+    { id: 'social', label: 'Kicau & Iklan', icon: 'assets/images/apps/instagram.png' },
+    { id: 'services', label: 'Layanan Kota', icon: 'assets/images/apps/appstore.png' },
+    { id: 'maps', label: 'Maps GPS', icon: 'assets/images/apps/maps.png' },
+    { id: 'calculator', label: 'Kalkulator', icon: 'assets/images/apps/calculator.png' }
   ];
 
   var DOCK_APPS = [
-    { id: 'phone', label: 'Phone', icon: 'assets/images/apps/phone.png' },
-    { id: 'camera', label: 'Camera', icon: 'assets/images/apps/camera.png' },
-    { id: 'gallery', label: 'Photos', icon: 'assets/images/apps/photos.png' },
-    { id: 'messages', label: 'Messages', icon: 'assets/images/apps/messages.png', badge: 'messages' }
+    { id: 'phone', label: 'Telepon', icon: 'assets/images/apps/phone.png' },
+    { id: 'messages', label: 'Pesan', icon: 'assets/images/apps/messages.png', badge: 'messages' },
+    { id: 'banking', label: 'M-Banking', icon: 'assets/images/apps/mastercard.png', mastercard: true },
+    { id: 'settings', label: 'Pengaturan', icon: 'assets/icons/app-settings.svg' }
   ];
 
   function weatherIcon(type) {
@@ -278,10 +275,10 @@
           '<span class="cc-focus-circle">' + Icons.moon(18) + '</span>' +
           '<span style="font-size:14px;font-weight:700">Focus</span>' +
         '</button>' +
-        '<button type="button" class="cc-tile cc-shortcut-btn' + (st.flashlightOn ? ' is-active' : '') + '" data-cc-action="flashlight" title="Flashlight">' + Icons.flashlight(24) + '</button>' +
-        '<button type="button" class="cc-tile cc-shortcut-btn" data-cc-action="calculator" title="Calculator">' + Icons.calculator(24) + '</button>' +
-        '<button type="button" class="cc-tile cc-shortcut-btn" data-cc-action="camera" title="Camera">' + Icons.camera(24) + '</button>' +
-        '<button type="button" class="cc-tile cc-shortcut-btn" data-cc-action="spotify" title="Music">' + Icons.spotify(26) + '</button>' +
+        '<button type="button" class="cc-tile cc-shortcut-btn' + (st.flashlightOn ? ' is-active' : '') + '" data-cc-action="flashlight" title="Senter">' + Icons.flashlight(24) + '</button>' +
+        '<button type="button" class="cc-tile cc-shortcut-btn" data-cc-action="calculator" title="Kalkulator">' + Icons.calculator(24) + '</button>' +
+        '<button type="button" class="cc-tile cc-shortcut-btn" data-cc-action="maps" title="Maps GPS">' + Icons.pin(24) + '</button>' +
+        '<button type="button" class="cc-tile cc-shortcut-btn" data-cc-action="services" title="Layanan Kota">' + Icons.phone(22) + '</button>' +
       '</div>' +
       '<button type="button" class="cc-close-hint" id="cc-close-btn">Tap here or press Home bar to close</button>';
 

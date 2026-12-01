@@ -3,131 +3,293 @@
 #endif
 #define _SRC_COMMANDS_RP_CHAT_INC
 
-// Sistem Chat Roleplay & Komunikasi Inti (Fase M1 + 3D Bubble Karakter /me, /do, /oocl)
+// Sistem Chat Roleplay & Komunikasi Inti (Fase M1 + World2D CEF Bubble /me, /do, /oocl)
+// Terlihat di atas kepala karakter untuk DIRI SENDIRI & pemain sekitar (<= 20m) via CEF_CreateWorld2DBrowser.
 
 #define RP_BUBBLE_DURATION_MS   6500
+#define RP_BUBBLE_TICK_MS       100
 #define RP_BUBBLE_RANGE         20.0
+#define RP_BUBBLE_MAX_ACTIVE    32
 
-static STREAMER_TAG_3D_TEXT_LABEL:gRpBubbleLabel[MAX_PLAYERS];
-static gRpBubbleTimer[MAX_PLAYERS];
+enum E_RP_BUBBLE
+{
+    bool:rpbActive,
+    rpbSpeaker,
+    rpbKind[8],
+    rpbText[128],
+    rpbExpireTick
+};
 
-forward OnRpBubbleExpire(playerid);
+static gRpBubbles[RP_BUBBLE_MAX_ACTIVE][E_RP_BUBBLE];
+static bool:gRpBubbleViewerHas[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
+static gRpBubbleTickTimer = -1;
+
+forward OnRpBubbleTick();
+forward OnCefRpBubbleReady(playerid, browserid);
+forward RpChat_ShowBubblePublic(playerid, const kind[], const rawText[]);
+
+static stock RpChat_SanitizeBubbleText(const src[], dest[], maxLen)
+{
+    new out = 0;
+    for (new i = 0; src[i] != '\0' && out < maxLen - 1; i++)
+    {
+        new c = src[i];
+        if (c == '\r' || c == '\n' || c == '\t')
+        {
+            dest[out++] = ' ';
+        }
+        else if (c >= 32 && c != 127)
+        {
+            dest[out++] = c;
+        }
+    }
+    dest[out] = '\0';
+}
+
+static stock RpChat_DestroySlot(slot)
+{
+    if (slot < 0 || slot >= RP_BUBBLE_MAX_ACTIVE) return;
+    new browserId = BROWSER_ID_RPBUBBLE_BASE + slot;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (p >= 0 && p < MAX_PLAYERS && gRpBubbleViewerHas[slot][p])
+        {
+            if (IsPlayerConnected(p) && gPlayer[p][pCefReady])
+            {
+                CEF_DestroyBrowser(p, browserId);
+            }
+            gRpBubbleViewerHas[slot][p] = false;
+        }
+    }
+    gRpBubbles[slot][rpbActive] = false;
+    gRpBubbles[slot][rpbSpeaker] = INVALID_PLAYER_ID;
+    gRpBubbles[slot][rpbKind][0] = '\0';
+    gRpBubbles[slot][rpbText][0] = '\0';
+    gRpBubbles[slot][rpbExpireTick] = 0;
+}
+
+static stock RpChat_FindSlotBySpeaker(speakerid)
+{
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        if (gRpBubbles[s][rpbActive] && gRpBubbles[s][rpbSpeaker] == speakerid)
+        {
+            return s;
+        }
+    }
+    return -1;
+}
+
+static stock RpChat_AllocSlot(speakerid)
+{
+    new existing = RpChat_FindSlotBySpeaker(speakerid);
+    if (existing != -1) return existing;
+
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        if (!gRpBubbles[s][rpbActive]) return s;
+    }
+
+    // Jika 32 slot penuh, ganti slot yang paling dekat waktu kedaluwarsanya
+    new oldestSlot = 0;
+    new oldestExp = gRpBubbles[0][rpbExpireTick];
+    for (new s = 1; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        if ((gRpBubbles[s][rpbExpireTick] - oldestExp) < 0)
+        {
+            oldestExp = gRpBubbles[s][rpbExpireTick];
+            oldestSlot = s;
+        }
+    }
+    RpChat_DestroySlot(oldestSlot);
+    return oldestSlot;
+}
+
+static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
+{
+    if (slot < 0 || slot >= RP_BUBBLE_MAX_ACTIVE || !gRpBubbles[slot][rpbActive]) return;
+    new speaker = gRpBubbles[slot][rpbSpeaker];
+    if (speaker < 0 || speaker >= MAX_PLAYERS || !IsPlayerConnected(speaker) || !gPlayer[speaker][pLoggedIn]
+        || GetPlayerState(speaker) == PLAYER_STATE_SPECTATING || gAdminState[speaker][pAdminNoClip])
+    {
+        RpChat_DestroySlot(slot);
+        return;
+    }
+
+    new Float:sx, Float:sy, Float:sz;
+    GetPlayerPos(speaker, sx, sy, sz);
+    new Float:zOff = IsPlayerInAnyVehicle(speaker) ? 1.12 : 1.06;
+    new sInt = GetPlayerInterior(speaker);
+    new sVw = GetPlayerVirtualWorld(speaker);
+    new browserId = BROWSER_ID_RPBUBBLE_BASE + slot;
+
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new viewer = gConnectedPlayers[idx];
+        if (viewer < 0 || viewer >= MAX_PLAYERS || !IsPlayerConnected(viewer)) continue;
+
+        new bool:eligible = (gPlayer[viewer][pLoggedIn] && gPlayer[viewer][pCefReady] && gPlayer[viewer][pHudOpen]
+            && GetPlayerInterior(viewer) == sInt && GetPlayerVirtualWorld(viewer) == sVw
+            && (viewer == speaker || IsPlayerInRangeOfPoint(viewer, RP_BUBBLE_RANGE, sx, sy, sz)));
+
+        if (eligible)
+        {
+            if (gRpBubbleViewerHas[slot][viewer])
+            {
+                CEF_SetWorld2DBrowserPos(viewer, browserId, sx, sy, sz + zOff);
+                if (pushTextToExisting)
+                {
+                    CEF_EmitEvent(viewer, browserId, "rpbubble:set",
+                        CEF_STR(gRpBubbles[slot][rpbKind]),
+                        CEF_STR(gRpBubbles[slot][rpbText]));
+                }
+            }
+            else
+            {
+                CEF_CreateWorld2DBrowser(viewer, browserId, CEF_URL_RPBUBBLE, sx, sy, sz + zOff, 360.0, 76.0, 0.0, 0.5, 1.0);
+                CEF_SetBrowserLayer(viewer, browserId, 5);
+                gRpBubbleViewerHas[slot][viewer] = true;
+            }
+        }
+        else if (gRpBubbleViewerHas[slot][viewer])
+        {
+            if (gPlayer[viewer][pCefReady])
+            {
+                CEF_DestroyBrowser(viewer, browserId);
+            }
+            gRpBubbleViewerHas[slot][viewer] = false;
+        }
+    }
+}
 
 stock RpChat_Init()
 {
-    for (new i = 0; i < MAX_PLAYERS; i++)
+    if (gRpBubbleTickTimer != -1)
     {
-        gRpBubbleLabel[i] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
-        gRpBubbleTimer[i] = -1;
+        KillTimer(gRpBubbleTickTimer);
+        gRpBubbleTickTimer = -1;
+    }
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        gRpBubbles[s][rpbActive] = false;
+        gRpBubbles[s][rpbSpeaker] = INVALID_PLAYER_ID;
+        gRpBubbles[s][rpbKind][0] = '\0';
+        gRpBubbles[s][rpbText][0] = '\0';
+        gRpBubbles[s][rpbExpireTick] = 0;
+        for (new p = 0; p < MAX_PLAYERS; p++)
+        {
+            gRpBubbleViewerHas[s][p] = false;
+        }
     }
 }
 
 stock RpChat_ClearBubble(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return;
-    if (gRpBubbleTimer[playerid] != -1)
+    new slot = RpChat_FindSlotBySpeaker(playerid);
+    if (slot != -1)
     {
-        KillTimer(gRpBubbleTimer[playerid]);
-        gRpBubbleTimer[playerid] = -1;
+        RpChat_DestroySlot(slot);
     }
-    if (IsValidDynamic3DTextLabel(gRpBubbleLabel[playerid]))
-    {
-        DestroyDynamic3DTextLabel(gRpBubbleLabel[playerid]);
-    }
-    gRpBubbleLabel[playerid] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
 }
 
 stock RpChat_DestroyAll()
 {
-    for (new i = 0; i < MAX_PLAYERS; i++)
+    if (gRpBubbleTickTimer != -1)
     {
-        RpChat_ClearBubble(i);
+        KillTimer(gRpBubbleTickTimer);
+        gRpBubbleTickTimer = -1;
+    }
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        if (gRpBubbles[s][rpbActive])
+        {
+            RpChat_DestroySlot(s);
+        }
     }
 }
 
 stock RpChat_OnPlayerDisconnect(playerid)
 {
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return;
     RpChat_ClearBubble(playerid);
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
+    {
+        gRpBubbleViewerHas[s][playerid] = false;
+    }
 }
 
-public OnRpBubbleExpire(playerid)
+public OnCefRpBubbleReady(playerid, browserid)
 {
-    if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
-    gRpBubbleTimer[playerid] = -1;
-    if (IsValidDynamic3DTextLabel(gRpBubbleLabel[playerid]))
+    new slot = browserid - BROWSER_ID_RPBUBBLE_BASE;
+    if (slot < 0 || slot >= RP_BUBBLE_MAX_ACTIVE) return 1;
+    if (!gRpBubbles[slot][rpbActive] || playerid < 0 || playerid >= MAX_PLAYERS || !gRpBubbleViewerHas[slot][playerid])
     {
-        DestroyDynamic3DTextLabel(gRpBubbleLabel[playerid]);
+        return 1;
     }
-    gRpBubbleLabel[playerid] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    CEF_EmitEvent(playerid, browserid, "rpbubble:set",
+        CEF_STR(gRpBubbles[slot][rpbKind]),
+        CEF_STR(gRpBubbles[slot][rpbText]));
     return 1;
 }
 
-// Bungkus teks panjang di sekitar batas 48 karakter agar rapi di atas kepala/tubuh karakter
-static stock RpChat_WrapLine(const src[], dest[], destLen)
+public OnRpBubbleTick()
 {
-    new len = strlen(src);
-    if (len <= 48)
+    new now = GetTickCount();
+    new activeCount = 0;
+    for (new s = 0; s < RP_BUBBLE_MAX_ACTIVE; s++)
     {
-        format(dest, destLen, "%s", src);
-        return;
-    }
-    new splitAt = -1;
-    for (new i = 48; i >= 24; i--)
-    {
-        if (src[i] == ' ')
+        if (!gRpBubbles[s][rpbActive]) continue;
+        if ((now - gRpBubbles[s][rpbExpireTick]) >= 0)
         {
-            splitAt = i;
-            break;
+            RpChat_DestroySlot(s);
+            continue;
         }
+        RpChat_SyncSlotViewers(s, false);
+        if (gRpBubbles[s][rpbActive]) activeCount++;
     }
-    if (splitAt == -1) splitAt = 48;
-    new part1[64];
-    strmid(part1, src, 0, splitAt, sizeof(part1));
-    format(dest, destLen, "%s\n%s", part1, src[splitAt + (src[splitAt] == ' ' ? 1 : 0)]);
+    if (activeCount == 0 && gRpBubbleTickTimer != -1)
+    {
+        KillTimer(gRpBubbleTickTimer);
+        gRpBubbleTickTimer = -1;
+    }
+    return 1;
 }
 
-// Menampilkan bubble 3D menempel pada karakter (terlihat oleh diri sendiri & pemain sekitar 20m)
+// Menampilkan floating World2D CEF bubble di atas karakter (terlihat oleh diri sendiri & pemain sekitar 20m)
 stock RpChat_ShowCharacterBubble(playerid, const kind[], const rawText[])
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn]) return;
     if (GetPlayerState(playerid) == PLAYER_STATE_SPECTATING || gAdminState[playerid][pAdminNoClip]) return;
 
-    RpChat_ClearBubble(playerid);
+    new cleanText[128];
+    RpChat_SanitizeBubbleText(rawText, cleanText, sizeof(cleanText));
+    if (cleanText[0] == '\0') return;
 
-    new wrapped[144], display[192];
-    RpChat_WrapLine(rawText, wrapped, sizeof(wrapped));
+    new slot = RpChat_AllocSlot(playerid);
+    new bool:wasActive = gRpBubbles[slot][rpbActive];
 
-    new baseColor = 0xFFFFFFFF;
-    if (!strcmp(kind, "me", true))
-    {
-        format(display, sizeof(display), "{C2A2DA}* %s", wrapped);
-        baseColor = COLOR_RP_ACTION;
-    }
-    else if (!strcmp(kind, "do", true))
-    {
-        format(display, sizeof(display), "{F5C842}[DO]\n{FEF3C7}%s", wrapped);
-        baseColor = 0xF5C842FF;
-    }
-    else
-    {
-        format(display, sizeof(display), "{94A3B8}(( OOC ))\n{E2E8F0}%s", wrapped);
-        baseColor = COLOR_OOC_LOCAL;
-    }
+    gRpBubbles[slot][rpbActive] = true;
+    gRpBubbles[slot][rpbSpeaker] = playerid;
+    if (!strcmp(kind, "me", true)) format(gRpBubbles[slot][rpbKind], 8, "me");
+    else if (!strcmp(kind, "do", true)) format(gRpBubbles[slot][rpbKind], 8, "do");
+    else format(gRpBubbles[slot][rpbKind], 8, "oocl");
+    format(gRpBubbles[slot][rpbText], 128, "%s", cleanText);
+    gRpBubbles[slot][rpbExpireTick] = GetTickCount() + RP_BUBBLE_DURATION_MS;
 
-    new interior = GetPlayerInterior(playerid);
-    new vw = GetPlayerVirtualWorld(playerid);
-    gRpBubbleLabel[playerid] = CreateDynamic3DTextLabel(
-        display,
-        baseColor,
-        0.0, 0.0, 0.36,
-        RP_BUBBLE_RANGE,
-        playerid,
-        INVALID_VEHICLE_ID,
-        1,
-        vw,
-        interior
-    );
-    gRpBubbleTimer[playerid] = SetTimerEx("OnRpBubbleExpire", RP_BUBBLE_DURATION_MS, false, "i", playerid);
+    RpChat_SyncSlotViewers(slot, wasActive);
+
+    if (gRpBubbleTickTimer == -1)
+    {
+        gRpBubbleTickTimer = SetTimer("OnRpBubbleTick", RP_BUBBLE_TICK_MS, true);
+    }
+}
+
+public RpChat_ShowBubblePublic(playerid, const kind[], const rawText[])
+{
+    RpChat_ShowCharacterBubble(playerid, kind, rawText);
+    return 1;
 }
 
 stock RpChat_SendProximity(playerid, Float:radius, color, const message[])

@@ -8,22 +8,16 @@
   var Sky = (global.SkyPhone = global.SkyPhone || {});
   var STORAGE_KEY = 'sky_series_phone_prefs_v1';
 
+  // 8 Aplikasi Terpadu Kota Impian (sama persis dengan iPhone Default & Y-Series Titanium)
   var APP_CATALOG = [
-    { id: 'phone', name: 'Phone', category: 'Communication', core: true, dock: true },
-    { id: 'messages', name: 'Messages', category: 'Communication', core: true, dock: true },
-    { id: 'banking', name: 'Sky Bank', category: 'Finance', core: true, dock: true },
-    { id: 'settings', name: 'Settings', category: 'Utilities', core: true, dock: true },
-    { id: 'maps', name: 'Maps', category: 'Navigation', core: true, dock: false },
-    { id: 'gallery', name: 'Photos', category: 'Media', core: true, dock: false },
-    { id: 'camera', name: 'Camera', category: 'Media', core: true, dock: false },
-    { id: 'appstore', name: 'App Store', category: 'Utilities', core: true, dock: false },
-    { id: 'notifications', name: 'Alerts', category: 'Utilities', core: true, dock: false },
-    { id: 'weather', name: 'Weather', category: 'Utilities', core: false, dock: false },
-    { id: 'clock', name: 'Clock', category: 'Utilities', core: false, dock: false },
-    { id: 'calculator', name: 'Calculator', category: 'Utilities', core: false, dock: false },
-    { id: 'notes', name: 'Notes', category: 'Productivity', core: false, dock: false },
-    { id: 'music', name: 'Music', category: 'Media', core: false, dock: false },
-    { id: 'radio', name: 'Radio', category: 'Communication', core: false, dock: false }
+    { id: 'phone', name: 'Telepon', category: 'Komunikasi', core: true, dock: true },
+    { id: 'messages', name: 'Pesan', category: 'Komunikasi', core: true, dock: true },
+    { id: 'banking', name: 'M-Banking', category: 'Keuangan', core: true, dock: true },
+    { id: 'settings', name: 'Pengaturan', category: 'Sistem', core: true, dock: true },
+    { id: 'social', name: 'Kicau & Iklan', category: 'Sosial', core: true, dock: false },
+    { id: 'services', name: 'Layanan Kota', category: 'Darurat', core: true, dock: false },
+    { id: 'maps', name: 'Maps GPS', category: 'Navigasi', core: true, dock: false },
+    { id: 'calculator', name: 'Kalkulator', category: 'Utilitas', core: true, dock: false }
   ];
 
   var WALLPAPERS = [

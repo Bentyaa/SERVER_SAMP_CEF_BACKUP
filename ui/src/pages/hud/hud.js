@@ -1098,6 +1098,56 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         DOM.gfTextUi.classList.add('show');
     }
 
+    // ==========================================
+    // Kartu Identitas Fisik Overlay (KTP / SIM / BPJS / Lisensi — 0 innerHTML)
+    // ==========================================
+    let idCardTimer = null;
+    function showIdCard(rawJson) {
+        const cardEl = document.getElementById('ki-idcard');
+        if (!cardEl) return;
+        let d = null;
+        try {
+            d = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        } catch (_e) {
+            return;
+        }
+        if (!d || typeof d !== 'object') return;
+
+        const kind = ['ktp', 'sim', 'bpjs', 'hunt'].includes(String(d.kind || '').toLowerCase())
+            ? String(d.kind).toLowerCase()
+            : 'ktp';
+        cardEl.setAttribute('data-kind', kind);
+
+        const holder = String(d.holder || 'Warga Kota Impian');
+        const initials = holder
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(w => w.charAt(0).toUpperCase())
+            .join('') || 'KI';
+
+        const setTxt = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = String(val || '-');
+        };
+        setTxt('ki-idcard-issuer', d.issuer || 'PEMERINTAH KOTA IMPIAN');
+        setTxt('ki-idcard-title', d.title || 'KARTU IDENTITAS');
+        setTxt('ki-idcard-badge', d.badgeNo || 'KI-000001');
+        setTxt('ki-idcard-avatar', initials);
+        setTxt('ki-idcard-holder', holder);
+        setTxt('ki-idcard-dob', `${d.gender || 'Laki-laki'} · ${d.dob || '-'}`);
+        setTxt('ki-idcard-origin', d.origin || 'Los Santos');
+        setTxt('ki-idcard-phone', d.phone || '-');
+        setTxt('ki-idcard-faction', d.faction || 'Warga Sipil');
+        setTxt('ki-idcard-status', d.status || 'RESMI · AKTIF');
+
+        cardEl.classList.add('show');
+        clearTimeout(idCardTimer);
+        idCardTimer = setTimeout(() => {
+            cardEl.classList.remove('show');
+        }, 7500);
+    }
+
     // Toggle Overall HUD Visibility
     function toggleHud(visible) {
         if (visible) {
@@ -1174,6 +1224,10 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 
     onCef('hud:helpText', function (show, key, text) {
         showHelpText(show, key, text);
+    });
+
+    onCef('hud:idCard', function (rawJson) {
+        showIdCard(rawJson);
     });
 
     // ESC handling when the server uses CEF_ESCAPE_MENU_CUSTOM.

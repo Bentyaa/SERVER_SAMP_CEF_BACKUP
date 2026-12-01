@@ -1586,6 +1586,160 @@ body.hud-style-gta6 #vehicle-box {
 .g6-pill.is-lights { background: rgba(246, 224, 139, 0.22); color: #f6e08b; }
 .g6-pill.is-locked { background: rgba(255, 77, 109, 0.22); color: #ff4d6d; }
 
+/* ========================
+   KARTU IDENTITAS FISIK OVERLAY (KTP / SIM / BPJS / LISENSI BERBURU)
+   0 backdrop-filter, 0 animasi infinite
+======================== */
+.ki-idcard {
+    --idc: 59, 130, 246;
+    position: fixed;
+    top: 120px;
+    left: 24px;
+    width: 344px;
+    max-width: 88vw;
+    border-radius: 14px;
+    overflow: hidden;
+    background:
+        radial-gradient(125% 130% at 0% 0%, rgba(var(--idc), 0.26), transparent 60%),
+        rgba(12, 18, 34, 0.96);
+    border: 1px solid rgba(var(--idc), 0.55);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+    color: #f1f5f9;
+    font-family: 'Barlow', system-ui, sans-serif;
+    z-index: 410;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-18px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.ki-idcard.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.ki-idcard[data-kind="ktp"] { --idc: 59, 130, 246; }
+.ki-idcard[data-kind="sim"] { --idc: 239, 68, 68; }
+.ki-idcard[data-kind="bpjs"] { --idc: 34, 197, 94; }
+.ki-idcard[data-kind="hunt"] { --idc: 245, 158, 11; }
+
+.ki-idcard-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 14px 9px;
+    background: rgba(var(--idc), 0.16);
+    border-bottom: 1px solid rgba(var(--idc), 0.35);
+}
+
+.ki-idcard-issuer {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.ki-idcard-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 19px;
+    letter-spacing: 1.2px;
+    line-height: 1.05;
+    color: #ffffff;
+}
+
+.ki-idcard-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(var(--idc), 0.55);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.ki-idcard-body {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    align-items: center;
+}
+
+.ki-idcard-avatar {
+    width: 58px;
+    height: 70px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 1px;
+    color: #fff;
+    background: linear-gradient(160deg, rgba(var(--idc), 0.65), rgba(15, 23, 42, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.ki-idcard-fields {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.ki-idcard-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+}
+
+.ki-idcard-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: rgba(226, 232, 240, 0.72);
+}
+
+.ki-idcard-row strong {
+    color: #f8fafc;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ki-idcard-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 14px;
+    background: rgba(0, 0, 0, 0.28);
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 10.5px;
+}
+
+.ki-idcard-status {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: rgb(var(--idc));
+}
+
+.ki-idcard-note {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(231, 196, 139, 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
     #hud-container,
     #vehicle-box,
@@ -1595,7 +1749,8 @@ body.hud-style-gta6 #vehicle-box {
     .hud-toast,
     .hud-banner,
     .gf-progress,
-    .gf-textui {
+    .gf-textui,
+    .ki-idcard {
         transition: none;
     }
 }

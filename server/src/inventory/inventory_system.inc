@@ -12,6 +12,148 @@
 forward bool:Veh_CanUseRepairKit(playerid);
 forward Veh_ApplyRepairKit(playerid);
 
+static stock Inv_EscapeCardJson(const src[], dest[], maxLen)
+{
+    new out = 0;
+    for (new i = 0; src[i] != '\0' && out < maxLen - 2; i++)
+    {
+        new c = src[i];
+        if (c == '"' || c == '\\')
+        {
+            if (out >= maxLen - 3) break;
+            dest[out++] = '\\';
+            dest[out++] = c;
+        }
+        else if (c >= 32 && c != 127)
+        {
+            dest[out++] = c;
+        }
+    }
+    dest[out] = '\0';
+}
+
+static stock Inv_GetCardFactionLabel(fid, dest[], len)
+{
+    switch (fid)
+    {
+        case 1: format(dest, len, "SAPD Kepolisian");
+        case 2: format(dest, len, "EMS Rumah Sakit");
+        case 3: format(dest, len, "Pemerintah Kota");
+        case 4: format(dest, len, "Bengkel Mekanik");
+        case 5: format(dest, len, "Pedagang Kota");
+        case 6: format(dest, len, "Gojek Kota");
+        case 7: format(dest, len, "Trans Taksi");
+        default: format(dest, len, "Warga Sipil");
+    }
+}
+
+static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
+{
+    new kind[12], title[48], issuer[48], statusTxt[32], meAction[96], badgeNo[32];
+    new charId = gPlayer[playerid][pCharId];
+    switch (itemId)
+    {
+        case INV_ITEM_CARD_KTP:
+        {
+            format(kind, sizeof(kind), "ktp");
+            format(title, sizeof(title), "KARTU TANDA PENDUDUK");
+            format(issuer, sizeof(issuer), "PEMERINTAH KOTA IMPIAN");
+            format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasKtp] ? "RESMI · AKTIF" : "TERDATA");
+            format(badgeNo, sizeof(badgeNo), "3271-%06d-KI", charId);
+            format(meAction, sizeof(meAction), "memperlihatkan Kartu Tanda Penduduk (KTP) kepada sekitar");
+        }
+        case INV_ITEM_CARD_SIM:
+        {
+            format(kind, sizeof(kind), "sim");
+            format(title, sizeof(title), "SURAT IZIN MENGEMUDI");
+            format(issuer, sizeof(issuer), "KEPOLISIAN SAPD KOTA IMPIAN");
+            format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasSim] ? "GOLONGAN A & C · AKTIF" : "TERDATA");
+            format(badgeNo, sizeof(badgeNo), "SIM-%06d-PD", charId);
+            format(meAction, sizeof(meAction), "memperlihatkan Surat Izin Mengemudi (SIM) kepada sekitar");
+        }
+        case INV_ITEM_CARD_BPJS:
+        {
+            format(kind, sizeof(kind), "bpjs");
+            format(title, sizeof(title), "KARTU KESEHATAN BPJS");
+            format(issuer, sizeof(issuer), "RUMAH SAKIT EMS KOTA IMPIAN");
+            format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasBpjs] ? "JAMINAN AKTIF" : "TERDATA");
+            format(badgeNo, sizeof(badgeNo), "BPJS-%06d-RS", charId);
+            format(meAction, sizeof(meAction), "memperlihatkan Kartu Kesehatan (BPJS) kepada sekitar");
+        }
+        case INV_ITEM_CARD_HUNT:
+        {
+            format(kind, sizeof(kind), "hunt");
+            format(title, sizeof(title), "KARTU LISENSI BERBURU");
+            format(issuer, sizeof(issuer), "BALAI KOTA IMPIAN");
+            format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasHuntLicense] ? "IZIN LEGAL · AKTIF" : "TERDATA");
+            format(badgeNo, sizeof(badgeNo), "HUNT-%06d-GV", charId);
+            format(meAction, sizeof(meAction), "memperlihatkan Kartu Lisensi Berburu kepada sekitar");
+        }
+        default: return false;
+    }
+
+    new rpName[MAX_PLAYER_NAME + 1], facLabel[32], phoneBuf[16];
+    new escName[48], escDob[24], escOrigin[64], escPhone[24], escFac[40];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    Inv_GetCardFactionLabel(gPlayer[playerid][pFactionId], facLabel, sizeof(facLabel));
+    if (gPlayer[playerid][pPhoneNumber][0] != '\0') format(phoneBuf, sizeof(phoneBuf), "%s", gPlayer[playerid][pPhoneNumber]);
+    else format(phoneBuf, sizeof(phoneBuf), "-");
+    Inv_EscapeCardJson(rpName, escName, sizeof(escName));
+    Inv_EscapeCardJson(gPlayer[playerid][pBirthdate], escDob, sizeof(escDob));
+    Inv_EscapeCardJson(gPlayer[playerid][pOrigin], escOrigin, sizeof(escOrigin));
+    Inv_EscapeCardJson(phoneBuf, escPhone, sizeof(escPhone));
+    Inv_EscapeCardJson(facLabel, escFac, sizeof(escFac));
+
+    new json[512];
+    format(json, sizeof(json),
+        "{\"kind\":\"%s\",\"title\":\"%s\",\"issuer\":\"%s\",\"holder\":\"%s\",\"badgeNo\":\"%s\"," \
+        "\"dob\":\"%s\",\"gender\":\"%s\",\"origin\":\"%s\",\"phone\":\"%s\",\"faction\":\"%s\",\"status\":\"%s\"}",
+        kind, title, issuer, escName, badgeNo,
+        escDob, (gPlayer[playerid][pGender] == 2) ? "Perempuan" : "Laki-laki",
+        escOrigin, escPhone, escFac, statusTxt);
+
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ApplyAnimation(playerid, "GANGS", "prtial_gngtlkA", 4.1, false, false, false, false, 1800, SYNC_ALL);
+    }
+    CallLocalFunction("RpChat_ShowBubblePublic", "iss", playerid, "me", meAction);
+
+    // Tampilkan kartu fisik ke diri sendiri + semua pemain sekitar dalam radius 5.5m
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new pInt = GetPlayerInterior(playerid), pVw = GetPlayerVirtualWorld(playerid);
+    new shownCount = 0;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new other = gConnectedPlayers[idx];
+        if (!IsPlayerConnected(other) || !gPlayer[other][pLoggedIn]) continue;
+        if (other == playerid)
+        {
+            Hud_ShowIdCard(playerid, json);
+            continue;
+        }
+        if (GetPlayerInterior(other) != pInt || GetPlayerVirtualWorld(other) != pVw) continue;
+        if (IsPlayerInRangeOfPoint(other, 5.5, px, py, pz))
+        {
+            Hud_ShowIdCard(other, json);
+            shownCount++;
+        }
+    }
+
+    new fb[112];
+    if (shownCount > 0)
+    {
+        format(fb, sizeof(fb), "Memperlihatkan %s kepada Anda & %d warga di sekitar.", gItemCatalog[itemId][eItemName], shownCount);
+    }
+    else
+    {
+        format(fb, sizeof(fb), "Melihat & memperlihatkan %s Anda.", gItemCatalog[itemId][eItemName]);
+    }
+    if (!fromHotbar) Inv_SendFeedback(playerid, true, fb);
+    else Hud_SendToast(playerid, "info", "Kartu Identitas", fb, 3500);
+    return true;
+}
+
 forward OnCefInvUiReady(playerid, browserid);
 public OnCefInvUiReady(playerid, browserid)
 {
@@ -93,6 +235,13 @@ public Inv_UseSlot(playerid, slot, bool:fromHotbar)
         }
         return 0;
     }
+    // Item kartu identitas fisik (#22..#25): TIDAK dikonsumsi! Perlihatkan ke diri sendiri & sekitar 5.5m
+    if (itemId >= INV_ITEM_CARD_KTP && itemId <= INV_ITEM_CARD_HUNT)
+    {
+        gInvPlayer[playerid][invLastUseTick] = nowTick;
+        return Inv_ShowIdentityCard(playerid, itemId, fromHotbar) ? 1 : 0;
+    }
+
     // Item #8 (`repair_kit` — Kotak Perkakas) untuk perbaikan kendaraan terdekat
     new bool:isRepairKit = !strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true);
     if (isRepairKit)
@@ -885,12 +1034,40 @@ CMD:tas(playerid, const params[])
         if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
         if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
         if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+        if (gPlayer[playerid][pPhoneOpen]) CefBridge_ClosePhone(playerid);
+        if (gPlayer[playerid][pWardrobeOpen]) CefBridge_CloseWardrobe(playerid);
+        if (gPlayer[playerid][pRadialOpen]) CefBridge_CloseRadial(playerid);
         Storage_CloseForPlayer(playerid);
         CefBridge_OpenInventory(playerid);
     }
     return 1;
 }
 alias:tas("inv", "inventory")
+
+public Inv_ToggleTasHotkey(playerid)
+{
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady] || gPlayer[playerid][pKnockedDown]) return 0;
+    if (gPlayer[playerid][pInvOpen])
+    {
+        Storage_CloseForPlayer(playerid);
+        CefBridge_CloseInventory(playerid);
+        return 1;
+    }
+    if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+    if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+    if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+    if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+    if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+    if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+    if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
+    if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+    if (gPlayer[playerid][pPhoneOpen]) CefBridge_ClosePhone(playerid);
+    if (gPlayer[playerid][pWardrobeOpen]) CefBridge_CloseWardrobe(playerid);
+    if (gPlayer[playerid][pRadialOpen]) CefBridge_CloseRadial(playerid);
+    Storage_CloseForPlayer(playerid);
+    CefBridge_OpenInventory(playerid);
+    return 1;
+}
 
 // =========================================================================
 // API & Perintah Admin Inventory Atomik:
@@ -1457,6 +1634,60 @@ public OnInvJobConsumeDone(charId, origPid, seq, enqueueTick, slot, qty, extraAr
     if (onDoneCb[0] != '\0')
     {
         CallLocalFunction(onDoneCb, "iiii", charId, livePid, (ok == 1) ? 1 : 0, extraArg);
+    }
+    return 1;
+}
+
+public Inv_GrantCardItem(playerid, itemId)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (itemId < INV_ITEM_CARD_KTP || itemId > INV_ITEM_CARD_HUNT) return 0;
+    new idx = itemId - INV_ITEM_CARD_KTP;
+    gInvPlayer[playerid][invCardSyncTried][idx] = false;
+    if (Inv_CountItem(playerid, itemId) > 0) return 1;
+    if (!Inv_IsTxBusy(playerid) && Econ_DbIsConnected())
+    {
+        gInvPlayer[playerid][invCardSyncTried][idx] = true;
+        if (!Inv_JobGrantItem(playerid, itemId, 1, "Penerbitan Kartu Identitas", "", 0))
+        {
+            gInvPlayer[playerid][invCardSyncTried][idx] = false;
+        }
+    }
+    else
+    {
+        Inv_LoadFromDb(playerid);
+    }
+    return 1;
+}
+
+public Inv_SyncIdentityCards(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn]
+        || gPlayer[playerid][pCharId] <= 0 || Inv_IsTxBusy(playerid) || !Econ_DbIsConnected())
+    {
+        return 0;
+    }
+
+    static const cardIds[4] = { INV_ITEM_CARD_KTP, INV_ITEM_CARD_SIM, INV_ITEM_CARD_BPJS, INV_ITEM_CARD_HUNT };
+    new bool:owned[4];
+    owned[0] = gPlayer[playerid][pHasKtp];
+    owned[1] = gPlayer[playerid][pHasSim];
+    owned[2] = gPlayer[playerid][pHasBpjs];
+    owned[3] = gPlayer[playerid][pHasHuntLicense];
+
+    for (new i = 0; i < 4; i++)
+    {
+        new cid = cardIds[i];
+        if (!owned[i] || gInvPlayer[playerid][invCardSyncTried][i]) continue;
+        if (!gItemCatalog[cid][eItemExists]) continue;
+        if (Inv_CountItem(playerid, cid) > 0)
+        {
+            gInvPlayer[playerid][invCardSyncTried][i] = true;
+            continue;
+        }
+        gInvPlayer[playerid][invCardSyncTried][i] = true;
+        Inv_JobGrantItem(playerid, cid, 1, "Sinkron Kartu Identitas", "", 0);
+        return 1;
     }
     return 1;
 }

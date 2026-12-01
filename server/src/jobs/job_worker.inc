@@ -171,22 +171,28 @@ stock JobWorker_CancelAll(playerid, bool:silent = false)
 // =========================================================================
 // 1. PENAMBANG (Tambang Batu -> Cuci di Sungai -> Lebur Besi/Emas)
 // =========================================================================
-stock bool:JobMiner_TryMine(playerid)
+stock bool:JobMiner_TryMine(playerid, bool:silentIfOutside = false)
 {
     if (gPlayer[playerid][pJobId] != JOB_MINER)
     {
-        Hud_Notify(playerid, "warning", "Penambang", "Anda harus mengambil pekerjaan Penambang di Disnaker terlebih dahulu.", 4000);
+        if (!silentIfOutside)
+        {
+            Hud_Notify(playerid, "warning", "Penambang", "Anda harus mengambil pekerjaan Penambang di Disnaker terlebih dahulu.", 4000);
+        }
         return false;
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown]) return false;
+    if (GetPlayerInterior(playerid) != 10)
+    {
+        if (!silentIfOutside)
+        {
+            Hud_Notify(playerid, "info", "Penambang", "Masuk ke gua Tambang melalui pintu tambang terlebih dahulu.", 3800);
+        }
+        return false;
+    }
     if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid))
     {
         Hud_Notify(playerid, "warning", "Penambang", "Selesaikan aktivitas atau transaksi Anda terlebih dahulu.", 3200);
-        return false;
-    }
-    if (GetPlayerInterior(playerid) != 10)
-    {
-        Hud_Notify(playerid, "info", "Penambang", "Masuk ke gua Tambang melalui pintu tambang terlebih dahulu.", 3800);
         return false;
     }
 
