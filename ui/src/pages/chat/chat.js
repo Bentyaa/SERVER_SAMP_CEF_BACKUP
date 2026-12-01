@@ -45,15 +45,29 @@ if (typeof document !== "undefined") {
     }
   }
 
+  let justOpenedAt = 0;
+
   function setFocusMode(focused) {
     isFocused = Boolean(focused);
     wrapper.classList.toggle("passive", !isFocused);
     if (isFocused) {
+      justOpenedAt = Date.now();
       wrapper.classList.remove("faded");
       clearTimeout(fadeTimer);
-      setTimeout(() => {
-        if (inputEl) inputEl.focus();
-      }, 20);
+      if (inputEl) {
+        inputEl.value = "";
+        requestAnimationFrame(() => {
+          inputEl.focus();
+          setTimeout(() => {
+            if (isFocused && inputEl) {
+              inputEl.focus();
+              if (inputEl.value.toLowerCase() === "t" && Date.now() - justOpenedAt < 180) {
+                inputEl.value = "";
+              }
+            }
+          }, 45);
+        });
+      }
     } else {
       sugBox.classList.remove("open");
       if (inputEl) inputEl.blur();

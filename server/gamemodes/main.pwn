@@ -379,6 +379,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if (OxTarget_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
     if (!Veh_OnKeyStateChange(playerid, newkeys, oldkeys))
     {
         if (!Job_OnKeyStateChange(playerid, newkeys, oldkeys))

@@ -7,17 +7,19 @@
   <link rel="stylesheet" href="./oxtarget.css" />
 </head>
 <body>
-  <div class="target-header-hint" id="targetHeaderHint">
-    <span class="target-entity-label" id="targetEntityLabel">OTOT MATA AKTIF</span>
-    <span class="target-close-hint">Klik opsi atau tekan ALT / ESC untuk tutup</span>
-  </div>
+  <div class="ox-root is-hidden" id="oxRoot">
+    <div class="target-header-hint is-hidden" id="targetHeaderHint">
+      <span class="target-entity-label" id="targetEntityLabel">OTOT MATA</span>
+      <span class="target-close-hint" id="targetCloseHint">Klik Kanan untuk memilih opsi</span>
+    </div>
 
-  <!-- Daftar Opsi di Tengah Atas Titik -->
-  <div class="options-wrapper" id="optionsWrapper"></div>
+    <!-- Daftar Opsi di Tengah Atas Titik -->
+    <div class="options-wrapper" id="optionsWrapper"></div>
 
-  <!-- Titik Pusat Target -->
-  <div class="target-dot-wrapper" id="targetDotWrapper">
-    <div class="target-dot" id="targetDot"></div>
+    <!-- Titik Pusat Target -->
+    <div class="target-dot-wrapper" id="targetDotWrapper">
+      <div class="target-dot" id="targetDot"></div>
+    </div>
   </div>
 
   <script type="module" src="./oxtarget.js"></script>

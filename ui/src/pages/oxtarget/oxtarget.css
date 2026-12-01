@@ -14,9 +14,24 @@ html, body {
   color: #f2f2f3;
 }
 
+.ox-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ox-root.is-hidden,
+.is-hidden {
+  display: none !important;
+}
+
+.ox-root.is-focused .options-wrapper {
+  pointer-events: auto;
+}
+
 .target-header-hint {
   position: fixed;
-  top: calc(50% + 18px);
+  top: calc(50% + 16px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -40,11 +55,11 @@ html, body {
 
 .target-close-hint {
   font-size: 9.5px;
-  color: rgba(226, 232, 240, 0.72);
+  color: rgba(226, 232, 240, 0.78);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
-/* Titik Merah Kecil di Pusat Layar */
+/* Titik Pusat Target (Tepat di Tengah Layar) */
 .target-dot-wrapper {
   position: fixed;
   top: 50%;
@@ -61,7 +76,7 @@ html, body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(225, 225, 230, 0.8);
+  background: rgba(225, 225, 230, 0.82);
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
   transition: transform 0.14s ease, background 0.14s ease;
 }
@@ -83,6 +98,7 @@ html, body {
   align-items: center;
   z-index: 110;
   width: max-content;
+  pointer-events: none;
 }
 
 /* Grid 2 Kolom Simetris dengan Batang Garis Merah di Tengah */
@@ -107,7 +123,6 @@ html, body {
   pointer-events: none;
 }
 
-/* Kotak Opsi Aksi (0 backdrop-filter untuk 60 FPS CEF) */
 .option-item {
   position: relative;
   width: 100%;

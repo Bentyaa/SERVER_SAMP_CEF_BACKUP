@@ -54,6 +54,7 @@ enum E_PLAYER_DATA
     bool:pChatUiOpen,
     bool:pChatUiFocused,
     bool:pOxTargetOpen,
+    bool:pOxTargetFocused,
     bool:pPropertyBlipsHidden,
     pPhoneNumber[16],
     pPhoneUiStyle,

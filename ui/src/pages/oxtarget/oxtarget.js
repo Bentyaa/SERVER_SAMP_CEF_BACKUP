@@ -18,22 +18,30 @@ const ICON_GLYPHS = {
 };
 
 if (typeof document !== "undefined") {
+  const rootEl = document.getElementById("oxRoot");
   const wrapper = document.getElementById("optionsWrapper");
   const dotEl = document.getElementById("targetDot");
+  const hintWrap = document.getElementById("targetHeaderHint");
   const entityLabelEl = document.getElementById("targetEntityLabel");
+  const closeHintEl = document.getElementById("targetCloseHint");
+
+  function clearOptions() {
+    wrapper.textContent = "";
+    dotEl.classList.remove("has-target");
+    hintWrap.classList.add("is-hidden");
+  }
 
   function renderOptions(title, options) {
     wrapper.textContent = "";
-    if (entityLabelEl) {
-      entityLabelEl.textContent = String(title || "OTOT MATA AKTIF");
-    }
-
     if (!Array.isArray(options) || options.length === 0) {
-      dotEl.classList.remove("has-target");
+      clearOptions();
       return;
     }
 
     dotEl.classList.add("has-target");
+    hintWrap.classList.remove("is-hidden");
+    entityLabelEl.textContent = String(title || "TARGET");
+
     const displayOptions = options.length === 1 ? [options[0], Object.assign({}, options[0])] : options;
 
     const grid = document.createElement("div");
@@ -55,7 +63,7 @@ if (typeof document !== "undefined") {
 
       item.append(iconEl, labelEl);
       item.addEventListener("click", () => {
-        emitCef("oxtarget:select", String(opt.action || ""), Number(opt.targetId) || 0);
+        emitCef("target:select", Number(opt.id) || 0);
       });
       grid.appendChild(item);
     });
@@ -64,28 +72,50 @@ if (typeof document !== "undefined") {
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" || e.key === "Alt") {
+    if (e.key === "Escape") {
       e.preventDefault();
-      emitCef("oxtarget:close");
+      emitCef("target:close");
     }
   });
 
-  onCef("oxtarget:state", (rawJson) => {
+  // Protokol standar spesifikasi ox_target SA-MP CEF
+  onCef("target:visible", (vis) => {
+    const show = vis === true || vis === 1 || vis === "1";
+    rootEl.classList.toggle("is-hidden", !show);
+    if (!show) {
+      rootEl.classList.remove("is-focused");
+      clearOptions();
+    }
+  });
+
+  onCef("target:focus", (focused) => {
+    const isFoc = focused === true || focused === 1 || focused === "1";
+    rootEl.classList.toggle("is-focused", isFoc);
+    if (closeHintEl) {
+      closeHintEl.textContent = isFoc ? "Klik opsi atau tekan ESC untuk batal" : "Klik Kanan untuk memilih opsi";
+    }
+  });
+
+  onCef("target:setTarget", (rawJson) => {
     try {
       const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
-      if (parsed && typeof parsed === "object") {
-        renderOptions(parsed.title || "OTOT MATA AKTIF", parsed.options || []);
+      if (Array.isArray(parsed)) {
+        renderOptions("TARGET", parsed);
+      } else if (parsed && typeof parsed === "object") {
+        renderOptions(parsed.title || "TARGET", parsed.options || []);
       }
     } catch (_err) {
-      renderOptions("OTOT MATA AKTIF", []);
+      clearOptions();
     }
+  });
+
+  onCef("target:leftTarget", () => {
+    clearOptions();
   });
 
   onCef("cef:escape_menu", (visible) => {
     if (visible === true || visible === 1 || visible === "1") {
-      emitCef("oxtarget:close");
+      emitCef("target:close");
     }
   });
-
-  emitCef("oxtarget:ui_ready");
 }

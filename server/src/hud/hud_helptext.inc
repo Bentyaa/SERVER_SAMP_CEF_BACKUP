@@ -33,7 +33,7 @@ stock HudHelp_CheckPlayer(playerid)
         || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pPaydayUiOpen]
-        || gPlayer[playerid][pOxTargetOpen]
+        || gPlayer[playerid][pOxTargetFocused]
         || gPlayer[playerid][pHudSettingsOpen])
     {
         Hud_HideHelpText(playerid);

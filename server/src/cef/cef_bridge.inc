@@ -198,10 +198,9 @@ stock CefBridge_Init()
     CEF_RegisterEvent("chat:submit", "OnCefChatSubmit", Argument_String);
     CEF_RegisterEvent("chat:blur", "OnCefChatBlur");
 
-    // Otot Mata / ox_target (BROWSER_ID_OXTARGET = 1022)
-    CEF_RegisterEvent("oxtarget:ui_ready", "OnCefOxTargetUiReady");
-    CEF_RegisterEvent("oxtarget:select", "OnCefOxTargetSelect", Argument_String, Argument_Integer);
-    CEF_RegisterEvent("oxtarget:close", "OnCefOxTargetClose");
+    // Otot Mata / ox_target (BROWSER_ID_OXTARGET = 1022 — protokol standar spesifikasi SA-MP CEF)
+    CEF_RegisterEvent("target:select", "OnTargetSelect", Argument_Integer);
+    CEF_RegisterEvent("target:close", "OnTargetClose");
 
     // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
     CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");
@@ -231,7 +230,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pPaydayUiOpen]
-        || gPlayer[playerid][pOxTargetOpen]
+        || gPlayer[playerid][pOxTargetFocused]
         || gPlayer[playerid][pChatUiFocused]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
@@ -257,12 +256,10 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x4C, false); // L
         CEF_EnableKey(playerid, 0x4B, false); // K
         CEF_EnableKey(playerid, 0x54, false); // T (jangan ganggu ketik di form modal)
-        CEF_EnableKey(playerid, 0x75, false); // F6
-        // Izinkan F1/F2/F3/ALT untuk toggle-tutup panel masing-masing
+        // Izinkan F1/F2/F3 untuk toggle-tutup panel masing-masing
         CEF_EnableKey(playerid, 0x70, gPlayer[playerid][pRadialOpen]);
         CEF_EnableKey(playerid, 0x71, gPlayer[playerid][pInvOpen]);
         CEF_EnableKey(playerid, 0x72, gPlayer[playerid][pRadialOpen]);
-        CEF_EnableKey(playerid, 0xA4, gPlayer[playerid][pOxTargetOpen]);
         CEF_SetKeyCapture(playerid, true);
     }
     else if (hotbarActive)
@@ -273,13 +270,11 @@ public CefBridge_SyncEscapeCapture(playerid)
         // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
         CEF_EnableKey(playerid, 0xA2, true);
         CEF_EnableKey(playerid, 0x11, true);
-        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
+        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, T=Chatlog, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
         CEF_EnableKey(playerid, 0x70, true); // F1
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
-        CEF_EnableKey(playerid, 0x75, true); // F6 (FiveM Chatlog focus)
-        CEF_EnableKey(playerid, 0x54, true); // T  (FiveM Chatlog focus)
-        CEF_EnableKey(playerid, 0xA4, true); // Left ALT (Otot Mata / ox_target)
+        CEF_EnableKey(playerid, 0x54, true); // T (khusus Chatlog)
         CEF_EnableKey(playerid, 0x4D, true); // M
         CEF_EnableKey(playerid, 0x4B, true); // K
         CEF_EnableKey(playerid, 0x4C, true); // L
@@ -453,6 +448,7 @@ stock CefBridge_OpenHud(playerid)
     gPlayer[playerid][pHudOpen] = true;
     gPlayer[playerid][pHudSettingsOpen] = false;
     CefBridge_OpenChatOverlay(playerid);
+    CefBridge_OpenOxTarget(playerid);
     CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
@@ -463,6 +459,7 @@ stock CefBridge_CloseHud(playerid)
     {
         return 0;
     }
+    CefBridge_CloseOxTarget(playerid);
     CefBridge_CloseChatOverlay(playerid);
     CEF_FocusBrowser(playerid, BROWSER_ID_HUD, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_HUD);
@@ -528,10 +525,9 @@ stock CefBridge_OpenOxTarget(playerid)
 {
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
     if (gPlayer[playerid][pOxTargetOpen]) return 1;
-    CEF_CreateBrowser(playerid, BROWSER_ID_OXTARGET, CEF_URL_OXTARGET, true, true, 0.0, 0.0);
+    CEF_CreateBrowser(playerid, BROWSER_ID_OXTARGET, CEF_URL_OXTARGET, false, false, 0.0, 0.0);
     CEF_SetBrowserLayer(playerid, BROWSER_ID_OXTARGET, 58);
     gPlayer[playerid][pOxTargetOpen] = true;
-    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -541,7 +537,6 @@ stock CefBridge_CloseOxTarget(playerid)
     CEF_FocusBrowser(playerid, BROWSER_ID_OXTARGET, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_OXTARGET);
     gPlayer[playerid][pOxTargetOpen] = false;
-    CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
 
@@ -1021,9 +1016,9 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
             CefBridge_ClosePayday(playerid);
             return 1;
         }
-        if (gPlayer[playerid][pOxTargetOpen])
+        if (gPlayer[playerid][pOxTargetFocused])
         {
-            CefBridge_CloseOxTarget(playerid);
+            CallLocalFunction("OxTarget_ForceClose", "i", playerid);
             return 1;
         }
         if (gPlayer[playerid][pChatUiFocused])
@@ -1077,25 +1072,17 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         Inv_ToggleTasHotkey(playerid);
         return 1;
     }
-    else if ((key == 0x54 || key == 0x75) && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    else if (key == 0x54 && down && !repeat && IsPlayerConnected(playerid))
     {
-        // T / F6 -> Buka FiveM Chatlog Input & Filter Bar (menggantikan chat bawaan SA-MP)
+        // HANYA tombol T -> Buka FiveM Chatlog Input & Filter Bar (abaikan CapsLock/NumLock pada modifiers)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
+        if (!gPlayer[playerid][pChatUiOpen]) CefBridge_OpenChatOverlay(playerid);
         if (gPlayer[playerid][pChatUiOpen] && !gPlayer[playerid][pChatUiFocused])
         {
             CEF_ClearChat(playerid);
             CefBridge_FocusChat(playerid, true);
         }
-        return 1;
-    }
-    else if (key == 0xA4 && down && !repeat && IsPlayerConnected(playerid))
-    {
-        // Left ALT -> Toggle Otot Mata / ox_target
-        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0) return 1;
-        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
-        if (gPlayer[playerid][pChatUiFocused]) return 1;
-        CallLocalFunction("OxTarget_Toggle", "i", playerid);
         return 1;
     }
     else if (key == 0x72 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
