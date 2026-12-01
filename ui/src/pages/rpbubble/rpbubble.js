@@ -1,6 +1,7 @@
 /**
  * World2D RP Bubble Controller (/me, /do, /oocl) — 0 innerHTML, 100% XSS-safe
- * Dilengkapi retry handshake rpbubble:ready agar semua viewer sekitar pasti menerima teks.
+ * Dilengkapi polling window.cef, retry handshake rpbubble:ready, wake-up focus/visibility,
+ * dan konfirmasi DOM rpbubble:shown agar semua viewer sekitar pasti menerima & menampilkan bubble.
  */
 (function () {
   "use strict";
@@ -39,6 +40,9 @@
     prefixEl.textContent = PREFIX_MAP[norm] || "ME:";
     textEl.textContent = cleanText;
     root.classList.add("is-visible");
+    if (typeof window.cef === "object" && window.cef !== null && typeof window.cef.emit === "function") {
+      window.cef.emit("rpbubble:shown");
+    }
   }
 
   function tryHandshake() {
@@ -57,18 +61,37 @@
     return false;
   }
 
-  if (tryHandshake()) {
+  function startRetryLoop() {
+    if (retryTimer) return;
     retryTimer = setInterval(function () {
       retryCount++;
-      if (received || retryCount >= 15) {
+      if (received || retryCount >= 50) {
         clearInterval(retryTimer);
         retryTimer = null;
         return;
       }
       tryHandshake();
-    }, 200);
-  } else {
-    // Fallback preview di browser biasa (non-CEF)
+    }, 150);
+  }
+
+  tryHandshake();
+  startRetryLoop();
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !received) {
+      tryHandshake();
+      startRetryLoop();
+    }
+  });
+  window.addEventListener("focus", function () {
+    if (!received) {
+      tryHandshake();
+      startRetryLoop();
+    }
+  });
+
+  // Fallback preview hanya saat dibuka lokal di browser biasa (file://)
+  if (typeof window.cef !== "object" && window.location && window.location.protocol === "file:") {
     applyBubble("me", "test test test");
   }
 })();

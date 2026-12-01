@@ -426,14 +426,14 @@
 
         function getEmergencyFallbackData() {
             return {
-                player: { id: 0, name: 'Player', phoneNumber: '5550100001', carrier: 'LS Mobile 5G', simSlot: 'SIM 1', coords: { x: 1481, y: -1742, z: 13.5, zone: 'Los Santos' } },
-                settings: { theme: 'dark', darkTheme: 'default', frameColor: 'titanium', shellStyle: 'classic', wallpaper: 'assets/images/wallpapers/wp-homescreen.jpg', lockWallpaper: 'assets/images/wallpapers/wp-lockscreen.jpg', phoneScale: 85, phoneAlign: 'bottom-right', brightness: 100, volume: 75, silent: false, dnd: false, airplane: false, wifi: true, flashlight: false, passcodeEnabled: false, passcode: '1234', reducedMotion: false, hideBalances: false, installedApps: ['phone', 'messages', 'camera', 'photos', 'bank', 'maps', 'settings', 'notes', 'calculator', 'weather', 'clock', 'services', 'appstore'] },
-                wallpapers: [{ id: 'wp-homescreen', name: 'iOS Aurora', url: 'assets/images/wallpapers/wp-homescreen.jpg' }],
+                player: { id: 0, name: 'Warga Kota Impian', phoneNumber: '-', carrier: 'Kota Impian 5G', simSlot: 'Warga', coords: { x: 1481, y: -1772, z: 18.7, zone: 'Kota Impian' } },
+                settings: { theme: 'dark', darkTheme: 'default', frameColor: 'titanium', shellStyle: 'classic', wallpaper: 'assets/images/wallpapers/wp-homescreen.jpg', lockWallpaper: 'assets/images/wallpapers/wp-lockscreen.jpg', phoneScale: 85, phoneAlign: 'bottom-right', brightness: 100, volume: 75, silent: false, dnd: false, airplane: false, wifi: true, flashlight: false, passcodeEnabled: false, passcode: '1234', reducedMotion: false, hideBalances: false, installedApps: ['phone', 'messages', 'bank', 'settings', 'social', 'services', 'maps', 'calculator'] },
+                wallpapers: [{ id: 'wp-homescreen', name: 'Default', url: 'assets/images/wallpapers/wp-homescreen.jpg' }],
                 contacts: [], callHistory: [], voicemails: [], messages: [],
-                banking: { cash: 0, accounts: [{ id: 'maze-checking', label: 'Maze Bank Â· Checking', iban: 'LS-0000-0001', last4: '0001', balance: 5000, holder: 'PLAYER', style: 'titanium' }], transactions: [], invoices: [] },
+                banking: { cash: 0, accounts: [{ id: 'acc-main', label: 'Bank Kota Impian', iban: '-', last4: '0000', balance: 0, holder: 'Warga Kota Impian', style: 'titanium' }], transactions: [], invoices: [] },
                 maps: { activeWaypoint: null, pois: [], friends: [] },
                 photos: [], notes: [], notifications: [],
-                weather: { city: 'Los Santos', temp: 26, condition: 'Clear', icon: 'sun', high: 29, low: 19, humidity: 50, wind: 10, uv: 5, hourly: [], daily: [] },
+                weather: { city: 'Kota Impian', temp: 27, condition: 'Cerah', icon: 'sun', high: 31, low: 22, humidity: 55, wind: 10, uv: 5, hourly: [], daily: [] },
                 alarms: [], services: []
             };
         }

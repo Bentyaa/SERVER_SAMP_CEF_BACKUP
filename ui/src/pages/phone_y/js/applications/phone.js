@@ -274,7 +274,7 @@
         global.SDPhoneUI.openSheet(isEdit ? 'Edit Contact' : 'New Contact',
             '<div id="cf-err" class="ios-error-banner hidden"></div>' +
             '<div class="ios-field"><label>Full Name</label><input type="text" id="cf-name" class="ios-input" placeholder="e.g. DeShawn Reed" value="' + State.escapeHtml(existing ? (existing.name || '') : '') + '" /></div>' +
-            '<div class="ios-field"><label>Phone Number</label><input type="text" id="cf-num" class="ios-input" placeholder="5550194821" value="' + State.escapeHtml(existing ? (existing.number || '') : '') + '" /></div>' +
+            '<div class="ios-field"><label>Nomor Telepon</label><input type="text" id="cf-num" class="ios-input" placeholder="555-1001" value="' + State.escapeHtml(existing ? (existing.number || '') : '') + '" /></div>' +
             '<div class="ios-field"><label>Note / Occupation</label><input type="text" id="cf-note" class="ios-input" placeholder="Optional note..." value="' + State.escapeHtml(existing ? (existing.note || '') : '') + '" /></div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 18px;">' +
                 '<span style="font-size:15px;font-weight:500;">Favorite Contact</span>' +

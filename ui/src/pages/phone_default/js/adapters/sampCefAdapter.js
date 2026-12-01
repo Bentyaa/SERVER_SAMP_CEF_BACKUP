@@ -140,9 +140,10 @@
           pois: KOTA_POIS.slice()
         });
         base.social = (cur && cur.social) || { twit: [], ad: [] };
-        if (cur && Array.isArray(cur.messages) && cur.messages.length > 0) {
-          base.messages = cur.messages;
-        }
+        base.messages = (cur && Array.isArray(cur.messages)) ? cur.messages : [];
+        base.recents = (cur && Array.isArray(cur.recents)) ? cur.recents : [];
+        base.notifications = (cur && Array.isArray(cur.notifications)) ? cur.notifications : [];
+        base.gallery = [];
         if (cur && cur.weather && cur.weather.city) base.weather = cur.weather;
 
         if (NS.State) {

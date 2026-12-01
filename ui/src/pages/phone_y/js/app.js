@@ -314,7 +314,7 @@
                     '<button type="button" id="di-play-toggle" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.16);font-size:14px;font-weight:700;">' + (np.playing ? '❚❚' : '▶') + '</button>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;opacity:0.75;">' +
-                    '<span>' + State.escapeHtml(st.player.carrier || 'LS Mobile 5G') + '</span>' +
+                    '<span>' + State.escapeHtml(st.player.carrier || 'Kota Impian 5G') + '</span>' +
                     '<span>' + (Bridge.isCef ? 'SA-MP CEF Connected' : 'Mock Dev Mode') + '</span>' +
                 '</div>';
             const playBtn = document.getElementById('di-play-toggle');
@@ -405,7 +405,7 @@
         }
 
         DOM.lockScreen.innerHTML =
-            '<div class="lock-badge">' + Icons.UI.lock + '<span>' + State.escapeHtml(st.player.carrier || 'LS Mobile 5G') + '</span></div>' +
+            '<div class="lock-badge">' + Icons.UI.lock + '<span>' + State.escapeHtml(st.player.carrier || 'Kota Impian 5G') + '</span></div>' +
             '<div class="lock-date">' + clk.date + '</div>' +
             '<div class="lock-time tabular-nums">' + clk.time + '</div>' +
             '<div class="lock-notifications">' + notifsHtml + '</div>' +

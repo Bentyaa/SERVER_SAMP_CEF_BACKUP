@@ -20,8 +20,8 @@
         modal: null,
         call: null, // { callId, name, number, direction, state: 'incoming'|'ringing'|'connected', startedAt, muted, speaker, minimized }
         timer: { running: false, remainingSec: 0, totalSec: 0 },
-        nowPlaying: { playing: false, title: 'Midnight City Drive', artist: 'Los Santos FM', duration: 214, progress: 68 },
-        player: { id: 0, name: 'Loading...', phoneNumber: '5550194821', carrier: 'LS Mobile 5G', simSlot: 'SIM 1', coords: { x: 1481, y: -1742, z: 13.5, zone: 'Los Santos' } },
+        nowPlaying: { playing: false, title: 'Radio Kota Impian', artist: 'Kota Impian FM', duration: 0, progress: 0 },
+        player: { id: 0, name: 'Warga Kota Impian', phoneNumber: '-', carrier: 'Kota Impian 5G', simSlot: 'Warga', coords: { x: 1481, y: -1772, z: 18.7, zone: 'Kota Impian' } },
         settings: {
             theme: 'dark',
             darkTheme: 'default',

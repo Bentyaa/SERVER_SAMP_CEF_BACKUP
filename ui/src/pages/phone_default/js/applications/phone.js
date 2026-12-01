@@ -247,7 +247,7 @@
             '<div class="contact-mycard">' +
               '<img src="' + Fmt.escapeHtml(st.device.avatar || 'assets/images/gallery/photo-07.jpg') + '" alt="">' +
               '<div>' +
-                '<div style="font-size:18px;font-weight:800">' + Fmt.escapeHtml(st.device.ownerName || 'Nick Name') + '</div>' +
+                '<div style="font-size:18px;font-weight:800">' + Fmt.escapeHtml(st.device.ownerName || 'Warga Kota Impian') + '</div>' +
                 '<div style="font-size:13px;color:var(--text-muted)">My Card • #' + Fmt.escapeHtml(st.device.phoneNumber || '0332') + '</div>' +
               '</div>' +
             '</div>' +

@@ -56,7 +56,7 @@
       brightEl.style.opacity = ((100 - b) / 140).toFixed(2);
     }
 
-    if (carrierEl) carrierEl.textContent = d.airplaneMode ? 'OFF' : (d.carrier || 'SMP');
+    if (carrierEl) carrierEl.textContent = d.airplaneMode ? 'OFF' : (d.carrier || 'KI 5G');
     if (signalEl) signalEl.classList.toggle('is-airplane', Boolean(d.airplaneMode));
     if (locEl) locEl.innerHTML = NS.Icons.locationArrow(11);
 
@@ -128,8 +128,8 @@
       NS.State.patch({
         activeCall: {
           status: 'incoming',
-          number: p.number || '1881',
-          name: p.name || (matched && matched.name) || 'GRITDSGN',
+          number: p.number || '-',
+          name: p.name || (matched && matched.name) || 'Tidak Dikenal',
           avatar: p.avatar || (matched && matched.avatar) || 'assets/images/gallery/photo-03.jpg',
           startedAt: null,
           muted: false,

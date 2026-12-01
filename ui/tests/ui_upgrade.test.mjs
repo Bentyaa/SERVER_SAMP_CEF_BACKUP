@@ -143,13 +143,13 @@ test("REV-02 — World2D CEF RP Bubble (/me, /do, /oocl) tampil untuk diri sendi
   const bJs = fs.readFileSync(path.join(UI_SRC, "pages/rpbubble/rpbubble.js"), "utf8");
 
   assert.ok(cfg.includes("CEF_URL_RPBUBBLE") && cfg.includes("BROWSER_ID_RPBUBBLE_BASE"));
-  assert.ok(bridge.includes('CEF_RegisterEvent("rpbubble:ready"') && bridge.includes("RpChat_OnCefBrowserCreated"));
-  assert.ok(rpChat.includes("CEF_CreateWorld2DBrowser") && rpChat.includes("CEF_SetWorld2DBrowserPos") && rpChat.includes("viewer == speaker") && rpChat.includes("gRpBubbleViewerAck"));
+  assert.ok(bridge.includes('CEF_RegisterEvent("rpbubble:ready"') && bridge.includes('CEF_RegisterEvent("rpbubble:shown"') && bridge.includes("RpChat_OnCefBrowserCreated"));
+  assert.ok(rpChat.includes("CEF_CreateWorld2DBrowser") && rpChat.includes("CEF_SetWorld2DBrowserPos") && rpChat.includes("viewer == speaker") && rpChat.includes("gRpBubbleViewerAck") && rpChat.includes("OnCefRpBubbleShown"));
   assert.ok(bHtml.includes('id="bubblePrefix"') && bHtml.includes('id="bubbleText"'));
   assert.equal(/backdrop-filter\s*:/i.test(bCss), false, "rpbubble.css wajib 0 backdrop-filter");
   assert.equal(/\binfinite\b/i.test(bCss.replace(/\/\*[\s\S]*?\*\//g, "")), false, "rpbubble.css wajib 0 animasi infinite");
   assert.equal(/\.innerHTML\s*=/.test(bJs), false, "rpbubble.js wajib 0 innerHTML");
-  assert.ok(bJs.includes("rpbubble:ready") && bJs.includes("rpbubble:set"));
+  assert.ok(bJs.includes("rpbubble:ready") && bJs.includes("rpbubble:set") && bJs.includes("rpbubble:shown") && bJs.includes("visibilitychange"));
 });
 
 test("REV-03 — Pemisahan Keybind (F1/F2/F3/M/3/L), Kartu Identitas Fisik (010 SQL + Tas + HUD), & Panel Kelola Kendaraan khusus di kendaraan", async () => {
@@ -192,4 +192,24 @@ test("REV-04 — Penambang: menekan ALT di luar gua tambang hening tanpa spam no
   const jobSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/jobs/job_system.inc"), "utf8");
   assert.ok(jobWorker.includes("JobMiner_TryMine(playerid, bool:silentIfOutside = false)"), "JobMiner_TryMine wajib memiliki flag silentIfOutside");
   assert.ok(jobSys.includes("JobMiner_TryMine(playerid, true)"), "Job_OnKeyStateChange wajib memanggil JobMiner_TryMine(playerid, true)");
+});
+
+test("REV-05 — Ketiga UI HP bebas data dummy (kontak, SMS, riwayat, transaksi, notifikasi)", () => {
+  const defFallback = fs.readFileSync(path.join(UI_SRC, "pages/phone_default/js/adapters/mockDataFallback.js"), "utf8");
+  const skyFallback = fs.readFileSync(path.join(UI_SRC, "pages/phone_sky/js/services/mockDataFallback.js"), "utf8");
+  const yState = fs.readFileSync(path.join(UI_SRC, "pages/phone_y/js/state.js"), "utf8");
+  const yMock = fs.readFileSync(path.join(UI_SRC, "pages/phone_y/js/adapters/mock-adapter.js"), "utf8");
+
+  for (const dummy of ["Jack Sun", "Pablo Mechanic", "GRIT DSGN", "Dr. Sarah Vance", "Carlos Cab", "LS-4820-0332"]) {
+    assert.equal(defFallback.includes(dummy), false, `phone_default tidak boleh memuat dummy '${dummy}'`);
+  }
+  for (const dummy of ["Daren Pratama", "Raka Wijaya", "Nadia Kusuma", "Bima Santoso", "Vino Mahendra", "LS-4820-9914"]) {
+    assert.equal(skyFallback.includes(dummy), false, `phone_sky tidak boleh memuat dummy '${dummy}'`);
+  }
+  for (const dummy of ["5550194821", "Midnight City Drive", "LS Mobile 5G"]) {
+    assert.equal(yState.includes(dummy), false, `phone_y state.js tidak boleh memuat dummy '${dummy}'`);
+  }
+  for (const dummy of ["Maze Bank", "5550100001"]) {
+    assert.equal(yMock.includes(dummy), false, `phone_y mock-adapter.js tidak boleh memuat dummy '${dummy}'`);
+  }
 });

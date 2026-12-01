@@ -242,7 +242,7 @@
     el.classList.remove('hidden');
     el.innerHTML =
       '<div class="cc-top-status">' +
-        '<span>' + Fmt.escapeHtml(d.carrier || 'SMP') + ' ' + (d.wifi ? Icons.wifi(14) : '') + '</span>' +
+        '<span>' + Fmt.escapeHtml(d.carrier || 'KI 5G') + ' ' + (d.wifi ? Icons.wifi(14) : '') + '</span>' +
         '<span>' + (d.battery || 83) + '%</span>' +
       '</div>' +
       '<div class="cc-grid">' +

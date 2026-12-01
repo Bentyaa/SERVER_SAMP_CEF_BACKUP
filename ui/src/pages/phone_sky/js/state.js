@@ -6,7 +6,7 @@
   'use strict';
 
   var Sky = (global.SkyPhone = global.SkyPhone || {});
-  var STORAGE_KEY = 'sky_series_phone_prefs_v1';
+  var STORAGE_KEY = 'sky_series_phone_prefs_v2';
 
   // 8 Aplikasi Terpadu Kota Impian (sama persis dengan iPhone Default & Y-Series Titanium)
   var APP_CATALOG = [

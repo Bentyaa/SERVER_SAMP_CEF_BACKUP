@@ -6,8 +6,9 @@
 // Sistem Chat Roleplay & Komunikasi Inti (Fase M1 + World2D CEF Bubble /me, /do, /oocl)
 // Terlihat di atas kepala karakter untuk DIRI SENDIRI & pemain sekitar (<= 20m) via CEF_CreateWorld2DBrowser.
 
-#define RP_BUBBLE_DURATION_MS   6500
+#define RP_BUBBLE_DURATION_MS   9000
 #define RP_BUBBLE_TICK_MS       100
+#define RP_BUBBLE_RESEND_MS     300
 #define RP_BUBBLE_RANGE         20.0
 #define RP_BUBBLE_MAX_ACTIVE    32
 
@@ -23,10 +24,12 @@ enum E_RP_BUBBLE
 static gRpBubbles[RP_BUBBLE_MAX_ACTIVE][E_RP_BUBBLE];
 static bool:gRpBubbleViewerHas[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
 static bool:gRpBubbleViewerAck[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
+static gRpBubbleViewerLastPush[RP_BUBBLE_MAX_ACTIVE][MAX_PLAYERS];
 static gRpBubbleTickTimer = -1;
 
 forward OnRpBubbleTick();
 forward OnCefRpBubbleReady(playerid, browserid);
+forward OnCefRpBubbleShown(playerid, browserid);
 forward RpChat_ShowBubblePublic(playerid, const kind[], const rawText[]);
 
 static stock RpChat_SanitizeBubbleText(const src[], dest[], maxLen)
@@ -62,6 +65,7 @@ static stock RpChat_DestroySlot(slot)
             }
             gRpBubbleViewerHas[slot][p] = false;
             gRpBubbleViewerAck[slot][p] = false;
+            gRpBubbleViewerLastPush[slot][p] = 0;
         }
     }
     gRpBubbles[slot][rpbActive] = false;
@@ -125,6 +129,7 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
     new sInt = GetPlayerInterior(speaker);
     new sVw = GetPlayerVirtualWorld(speaker);
     new browserId = BROWSER_ID_RPBUBBLE_BASE + slot;
+    new now = GetTickCount();
 
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
@@ -140,9 +145,17 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
             if (gRpBubbleViewerHas[slot][viewer])
             {
                 CEF_SetWorld2DBrowserPos(viewer, browserId, sx, sy, sz + zOff);
-                if (pushTextToExisting || !gRpBubbleViewerAck[slot][viewer])
+                if (pushTextToExisting)
                 {
-                    CEF_SetBrowserVisible(viewer, browserId, true);
+                    gRpBubbleViewerAck[slot][viewer] = false;
+                    gRpBubbleViewerLastPush[slot][viewer] = now;
+                    CEF_EmitEvent(viewer, browserId, "rpbubble:set",
+                        CEF_STR(gRpBubbles[slot][rpbKind]),
+                        CEF_STR(gRpBubbles[slot][rpbText]));
+                }
+                else if (!gRpBubbleViewerAck[slot][viewer] && (now - gRpBubbleViewerLastPush[slot][viewer]) >= RP_BUBBLE_RESEND_MS)
+                {
+                    gRpBubbleViewerLastPush[slot][viewer] = now;
                     CEF_EmitEvent(viewer, browserId, "rpbubble:set",
                         CEF_STR(gRpBubbles[slot][rpbKind]),
                         CEF_STR(gRpBubbles[slot][rpbText]));
@@ -155,6 +168,7 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
                 CEF_SetBrowserVisible(viewer, browserId, true);
                 gRpBubbleViewerHas[slot][viewer] = true;
                 gRpBubbleViewerAck[slot][viewer] = false;
+                gRpBubbleViewerLastPush[slot][viewer] = now;
             }
         }
         else if (gRpBubbleViewerHas[slot][viewer])
@@ -165,6 +179,7 @@ static stock RpChat_SyncSlotViewers(slot, bool:pushTextToExisting = false)
             }
             gRpBubbleViewerHas[slot][viewer] = false;
             gRpBubbleViewerAck[slot][viewer] = false;
+            gRpBubbleViewerLastPush[slot][viewer] = 0;
         }
     }
 }
@@ -187,6 +202,7 @@ stock RpChat_Init()
         {
             gRpBubbleViewerHas[s][p] = false;
             gRpBubbleViewerAck[s][p] = false;
+            gRpBubbleViewerLastPush[s][p] = 0;
         }
     }
 }
@@ -225,7 +241,26 @@ stock RpChat_OnPlayerDisconnect(playerid)
     {
         gRpBubbleViewerHas[s][playerid] = false;
         gRpBubbleViewerAck[s][playerid] = false;
+        gRpBubbleViewerLastPush[s][playerid] = 0;
     }
+}
+
+static stock RpChat_PushBubbleToViewer(viewer, slot, browserid)
+{
+    new speaker = gRpBubbles[slot][rpbSpeaker];
+    if (speaker >= 0 && speaker < MAX_PLAYERS && IsPlayerConnected(speaker))
+    {
+        new Float:sx, Float:sy, Float:sz;
+        GetPlayerPos(speaker, sx, sy, sz);
+        new Float:zOff = IsPlayerInAnyVehicle(speaker) ? 1.12 : 1.06;
+        CEF_SetWorld2DBrowserPos(viewer, browserid, sx, sy, sz + zOff);
+    }
+    CEF_SetBrowserLayer(viewer, browserid, 20);
+    CEF_SetBrowserVisible(viewer, browserid, true);
+    gRpBubbleViewerLastPush[slot][viewer] = GetTickCount();
+    CEF_EmitEvent(viewer, browserid, "rpbubble:set",
+        CEF_STR(gRpBubbles[slot][rpbKind]),
+        CEF_STR(gRpBubbles[slot][rpbText]));
 }
 
 public RpChat_OnCefBrowserCreated(playerid, browserid)
@@ -236,11 +271,7 @@ public RpChat_OnCefBrowserCreated(playerid, browserid)
     {
         return 1;
     }
-    CEF_SetBrowserLayer(playerid, browserid, 20);
-    CEF_SetBrowserVisible(playerid, browserid, true);
-    CEF_EmitEvent(playerid, browserid, "rpbubble:set",
-        CEF_STR(gRpBubbles[slot][rpbKind]),
-        CEF_STR(gRpBubbles[slot][rpbText]));
+    RpChat_PushBubbleToViewer(playerid, slot, browserid);
     return 1;
 }
 
@@ -252,12 +283,21 @@ public OnCefRpBubbleReady(playerid, browserid)
     {
         return 1;
     }
+    RpChat_PushBubbleToViewer(playerid, slot, browserid);
+    return 1;
+}
+
+public OnCefRpBubbleShown(playerid, browserid)
+{
+    new slot = browserid - BROWSER_ID_RPBUBBLE_BASE;
+    if (slot < 0 || slot >= RP_BUBBLE_MAX_ACTIVE) return 1;
+    if (!gRpBubbles[slot][rpbActive] || playerid < 0 || playerid >= MAX_PLAYERS || !gRpBubbleViewerHas[slot][playerid])
+    {
+        return 1;
+    }
     gRpBubbleViewerAck[slot][playerid] = true;
-    CEF_SetBrowserLayer(playerid, browserid, 20);
-    CEF_SetBrowserVisible(playerid, browserid, true);
-    CEF_EmitEvent(playerid, browserid, "rpbubble:set",
-        CEF_STR(gRpBubbles[slot][rpbKind]),
-        CEF_STR(gRpBubbles[slot][rpbText]));
+    printf("[RPBUBBLE] SHOWN viewer=%d speaker=%d slot=%d browser=%d",
+        playerid, gRpBubbles[slot][rpbSpeaker], slot, browserid);
     return 1;
 }
 
@@ -306,6 +346,14 @@ stock RpChat_ShowCharacterBubble(playerid, const kind[], const rawText[])
     gRpBubbles[slot][rpbExpireTick] = GetTickCount() + RP_BUBBLE_DURATION_MS;
 
     RpChat_SyncSlotViewers(slot, wasActive);
+
+    new vCount = 0;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new v = gConnectedPlayers[idx];
+        if (v >= 0 && v < MAX_PLAYERS && gRpBubbleViewerHas[slot][v]) vCount++;
+    }
+    printf("[RPBUBBLE] SHOW speaker=%d slot=%d kind=%s viewers=%d", playerid, slot, gRpBubbles[slot][rpbKind], vCount);
 
     if (gRpBubbleTickTimer == -1)
     {

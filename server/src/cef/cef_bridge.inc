@@ -165,6 +165,7 @@ stock CefBridge_Init()
 
     // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
     CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");
+    CEF_RegisterEvent("rpbubble:shown", "OnCefRpBubbleShown");
 
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
