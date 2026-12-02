@@ -4,10 +4,12 @@
 #define _SRC_LIFESTYLE_OXTARGET_SYSTEM_INC
 
 // Sistem Otot Mata / ox_target SA-MP CEF (BROWSER_ID_OXTARGET = 1022)
-// Mengikuti spesifikasi arsitektur SA-MP CEF:
+// Arsitektur Native 3D Collision Raycast (CWorld::ProcessLineOfSight di client.dll) + Model Registry (ala ox_target:addModel):
 //   - Overlay CEF permanen non-focused saat masuk kota (dibuka di CefBridge_OpenHud).
-//   - Tahan Left ALT (KEY_WALK) -> titik bidik aktif + timer raycast kamera 120ms (GetPlayerCameraPos + FrontVector + Dot Product).
-//   - Lepas Left ALT (jika belum fokus) -> tutup titik bidik & hentikan timer.
+//   - Tahan Left ALT (KEY_WALK) -> client.dll menjalankan CWorld::ProcessLineOfSight (max 7.0m) -> kirim oxtarget:raycastHit (~80ms, anti-spam).
+//   - Server mencocokkan entityType/modelId/hitPos terhadap Model Registry (ATM, SPBU, Pohon, Batu, Brankas, Kanabis, Uranium, NPC, dll.),
+//     bagian bodi kendaraan presisi (Pintu FL/FR/RL/RR, Kap Mesin, Bagasi), sesama player, serta fallback Zona/Ring Marker non-fisik.
+//   - Lepas Left ALT (jika belum fokus) -> tutup titik bidik & hentikan raycast client.
 //   - Klik Kanan (KEY_HANDBRAKE) saat opsi tampil -> aktifkan kursor CEF (CEF_FocusBrowser true).
 //   - Klik opsi -> target:select -> validasi ulang jarak server-side -> eksekusi aksi -> tutup target.
 
@@ -20,81 +22,118 @@
 #define OXTARGET_RING_MODEL_BLUE    19605 // EnExMarker4-2 (ring bercahaya kecil tanpa kolisi — titik layanan)
 #define OXTARGET_RING_MODEL_GREEN   19606 // EnExMarker4-3 (ring bercahaya kecil tanpa kolisi — pekerjaan & pasar gelap)
 
-// Parameter toleransi Vertical Capsule/Cylinder (Radius ketat & Rentang Tinggi Z) untuk Camera Raycast
-// A. Target berwujud fisik / objek / NPC / pintu (mengikuti dimensi asli)
+// Parameter jarak validasi Native 3D Collision Raycast (entitas fisik 100% murni dari CWorld::ProcessLineOfSight)
 #define OXTARGET_RAY_PLAYER_DIST    3.8
-#define OXTARGET_RAY_PLAYER_RAD     0.42
-#define OXTARGET_RAY_NPC_DIST       4.0
-#define OXTARGET_RAY_NPC_RAD        0.45
 #define OXTARGET_RAY_VEH_DIST       4.8
-#define OXTARGET_RAY_VEH_RAD        1.15
-#define OXTARGET_RAY_ATM_DIST       3.2
-#define OXTARGET_RAY_ATM_RAD        0.48
-#define OXTARGET_RAY_STONE_DIST     3.0
-#define OXTARGET_RAY_STONE_RAD      0.58
-#define OXTARGET_RAY_SPBU_DIST      6.0
-#define OXTARGET_RAY_SPBU_RAD       1.35
-#define OXTARGET_RAY_TREE_DIST      4.0
-#define OXTARGET_RAY_TREE_RAD       0.85
-#define OXTARGET_RAY_DELIV_DIST     4.5
-#define OXTARGET_RAY_DELIV_RAD      1.25
-#define OXTARGET_RAY_ROB_DIST       3.2
-#define OXTARGET_RAY_ROB_RAD        0.55
-#define OXTARGET_RAY_LADANG_DIST    3.0
-#define OXTARGET_RAY_LADANG_RAD     0.60
-#define OXTARGET_RAY_OLAHK_DIST     3.8
-#define OXTARGET_RAY_OLAHK_RAD      0.75
-#define OXTARGET_RAY_URAN_DIST      3.2
-#define OXTARGET_RAY_URAN_RAD       0.65
-#define OXTARGET_RAY_MIXU_DIST      4.0
-#define OXTARGET_RAY_MIXU_RAD       0.95
-#define OXTARGET_RAY_DOKTER_DIST    4.0
-#define OXTARGET_RAY_DOKTER_RAD     0.65
-#define OXTARGET_RAY_DOOR_DIST      3.2
-#define OXTARGET_RAY_DOOR_RAD       0.80
 #define OXTARGET_RAY_BTN_DIST       3.0
-#define OXTARGET_RAY_BTN_RAD        0.75
 
-// B. Target berbasis area/titik dengan penanda lingkaran kecil (hitbox ketat tepat di ring marker)
+// Parameter toleransi ketat HANYA untuk Zona Ring Marker & Pintu Interior non-fisik (tanpa objek 3D)
 #define OXTARGET_RAY_BANK_DIST      4.0
-#define OXTARGET_RAY_BANK_RAD       0.55
-#define OXTARGET_RAY_PAYDAY_DIST    4.0
-#define OXTARGET_RAY_PAYDAY_RAD     0.55
+#define OXTARGET_RAY_BANK_RAD       0.52
 #define OXTARGET_RAY_SHOWROOM_DIST  4.5
-#define OXTARGET_RAY_SHOWROOM_RAD   0.60
-#define OXTARGET_RAY_GARAGE_DIST    5.5
-#define OXTARGET_RAY_GARAGE_RAD     0.65
+#define OXTARGET_RAY_SHOWROOM_RAD   0.55
+#define OXTARGET_RAY_GARAGE_DIST    5.2
+#define OXTARGET_RAY_GARAGE_RAD     0.60
 #define OXTARGET_RAY_SHOP_DIST      3.5
-#define OXTARGET_RAY_SHOP_RAD       0.55
+#define OXTARGET_RAY_SHOP_RAD       0.52
 #define OXTARGET_RAY_DUTY_DIST      4.0
-#define OXTARGET_RAY_DUTY_RAD       0.55
+#define OXTARGET_RAY_DUTY_RAD       0.52
 #define OXTARGET_RAY_DISNAKER_DIST  4.0
-#define OXTARGET_RAY_DISNAKER_RAD   0.55
-#define OXTARGET_RAY_WASH_DIST      6.0
-#define OXTARGET_RAY_WASH_RAD       0.70
+#define OXTARGET_RAY_DISNAKER_RAD   0.52
 #define OXTARGET_RAY_LEBUR_DIST     3.5
-#define OXTARGET_RAY_LEBUR_RAD      0.55
-#define OXTARGET_RAY_INS_DIST       4.0
-#define OXTARGET_RAY_INS_RAD        0.55
+#define OXTARGET_RAY_LEBUR_RAD      0.52
 #define OXTARGET_RAY_LOKER_DIST     3.5
-#define OXTARGET_RAY_LOKER_RAD      0.55
+#define OXTARGET_RAY_LOKER_RAD      0.52
 #define OXTARGET_RAY_PASAR_DIST     4.0
-#define OXTARGET_RAY_PASAR_RAD      0.55
+#define OXTARGET_RAY_PASAR_RAD      0.52
 #define OXTARGET_RAY_LPROC_DIST     3.8
-#define OXTARGET_RAY_LPROC_RAD      0.55
+#define OXTARGET_RAY_LPROC_RAD      0.52
 #define OXTARGET_RAY_BRANKAS_DIST   3.8
-#define OXTARGET_RAY_BRANKAS_RAD    0.55
+#define OXTARGET_RAY_BRANKAS_RAD    0.52
 #define OXTARGET_RAY_COMP_DIST      4.0
-#define OXTARGET_RAY_COMP_RAD       0.55
+#define OXTARGET_RAY_COMP_RAD       0.52
 #define OXTARGET_RAY_BM_DIST        4.0
-#define OXTARGET_RAY_BM_RAD         0.55
+#define OXTARGET_RAY_BM_RAD         0.52
+#define OXTARGET_RAY_DELIV_DIST     4.2
+#define OXTARGET_RAY_DELIV_RAD      0.65
+#define OXTARGET_RAY_OLAHK_DIST     3.6
+#define OXTARGET_RAY_OLAHK_RAD      0.60
+#define OXTARGET_RAY_MIXU_DIST      3.8
+#define OXTARGET_RAY_MIXU_RAD       0.65
+#define OXTARGET_RAY_DOOR_DIST      3.2
+#define OXTARGET_RAY_DOOR_RAD       0.65
+
+#define OXTARGET_MAX_MODELS         160
+#define OXTARGET_MAX_MODEL_OPTS     3
 
 enum E_OXTARGET_TYPE
 {
     TARGET_TYPE_NONE = 0,
     TARGET_TYPE_GLOBAL_PLAYER,
     TARGET_TYPE_GLOBAL_VEHICLE,
-    TARGET_TYPE_ZONE
+    TARGET_TYPE_ZONE,
+    TARGET_TYPE_MODEL
+};
+
+enum E_OXMODEL_KIND
+{
+    OXMODEL_KIND_OBJECT = 0, // building / dynamic object (ATM, SPBU, batu, pohon, brankas, dll.)
+    OXMODEL_KIND_PED         // ped / dynamic actor (NPC Rental, Dokter, Asuransi, dll.)
+};
+
+enum E_OXNATIVE_HIT_KIND
+{
+    OXRAY_NONE = 0,
+    OXRAY_BUILDING,
+    OXRAY_OBJECT,
+    OXRAY_VEHICLE,
+    OXRAY_PED
+};
+
+enum E_OXTARGET_MODEL_ENTRY
+{
+    bool:omUsed,
+    omModelId,
+    E_OXMODEL_KIND:omKind,
+    omZoneCode,          // 0 = pure custom model action, >0 = sinkron dengan zona/handler sistem
+    Float:omMaxDist,
+    omTitle[48],
+    omOptCount,
+    omOptAction0[24],
+    omOptLabel0[48],
+    omOptIcon0[16],
+    omOptAction1[24],
+    omOptLabel1[48],
+    omOptIcon1[16],
+    omOptAction2[24],
+    omOptLabel2[48],
+    omOptIcon2[16]
+};
+
+enum E_OXNATIVE_RAY_STATE
+{
+    bool:nrHasClient,
+    bool:nrReceivedThisHold,
+    nrLastTick,
+    E_OXNATIVE_HIT_KIND:nrKind,
+    nrModelId,
+    Float:nrHitX,
+    Float:nrHitY,
+    Float:nrHitZ,
+    Float:nrDist,
+    Float:nrEntX,
+    Float:nrEntY,
+    Float:nrEntZ
+};
+
+enum E_OXVERIFIED_ANCHOR
+{
+    bool:vaValid,
+    Float:vaX,
+    Float:vaY,
+    Float:vaZ,
+    vaInt,
+    vaVw
 };
 
 // Bagian spesifik kendaraan (hitbox per-bagian untuk Pintu, Bagasi, Kap Mesin)
@@ -125,12 +164,21 @@ enum E_PLAYER_TARGET_STATE
     ptEntityId,
     ptSubPart,
     E_OXTARGET_TYPE:ptEntityType,
+    Float:ptHitX,
+    Float:ptHitY,
+    Float:ptHitZ,
     ptOptCount,
     ptLastSig[64]
 };
 
 static gTargetState[MAX_PLAYERS][E_PLAYER_TARGET_STATE];
 static gTargetOpts[MAX_PLAYERS][OXTARGET_MAX_PLAYER_OPTS][E_OXTARGET_OPT_SLOT];
+static gOxModels[OXTARGET_MAX_MODELS][E_OXTARGET_MODEL_ENTRY];
+static gOxModelCount = 0;
+static bool:gOxModelsRegistered = false;
+static gNativeRay[MAX_PLAYERS][E_OXNATIVE_RAY_STATE];
+static gOxVerifiedAtm[MAX_PLAYERS][E_OXVERIFIED_ANCHOR];
+static gOxVerifiedSpbu[MAX_PLAYERS][E_OXVERIFIED_ANCHOR];
 static STREAMER_TAG_OBJECT:gOxRingMarkers[OXTARGET_MAX_RING_MARKERS] = { STREAMER_TAG_OBJECT:INVALID_STREAMER_ID, ... };
 static gOxRingMarkerCount = 0;
 static STREAMER_TAG_ACTOR:gOxWorldActors[OXTARGET_MAX_WORLD_ACTORS] = { STREAMER_TAG_ACTOR:INVALID_STREAMER_ID, ... };
@@ -154,6 +202,7 @@ static gOxHeadIdCount[MAX_PLAYERS];
 static PlayerText3D:gOxSelfIdLabel[MAX_PLAYERS] = { PlayerText3D:INVALID_3DTEXT_ID, ... };
 
 forward OnOxTargetScanTick(playerid);
+forward OnOxTargetRaycastHit(playerid, browserid, const payload[]);
 forward OnTargetSelect(playerid, browserid, optionId);
 forward OnTargetClose(playerid, browserid);
 forward OnTargetGiveCash(playerid, browserid, targetId, amount);
@@ -164,6 +213,8 @@ forward OxTarget_IsActivePublic(playerid);
 forward OxTarget_StopCarryPublic(playerid);
 forward OxTarget_DropCarryHotkey(playerid);
 forward OxTarget_RebuildAreaMarkers();
+forward OxTarget_IsNearVerifiedAtm(playerid);
+forward OxTarget_IsNearVerifiedSpbu(playerid);
 
 static stock OxTarget_AddRingMarker(Float:x, Float:y, Float:z, vw, interior, modelId = OXTARGET_RING_MODEL_BLUE)
 {
@@ -210,11 +261,218 @@ stock OxTarget_DestroyAreaMarkers()
     gOxWorldActorCount = 0;
 }
 
+// =========================================================================
+// Model Registry (ala FiveM ox_target:addModel) — Registrasi Model ID -> Aksi
+// =========================================================================
+stock OxTarget_FindModelEntry(modelId, E_OXMODEL_KIND:kind = OXMODEL_KIND_OBJECT)
+{
+    for (new i = 0; i < gOxModelCount; i++)
+    {
+        if (gOxModels[i][omUsed] && gOxModels[i][omModelId] == modelId && gOxModels[i][omKind] == kind)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Daftarkan 1 Model ID ke tabel target Otot Mata.
+// Jika (modelId, kind) sudah ada, opsi baru akan ditambahkan (maks 3 opsi per model).
+stock OxTarget_AddModel(
+    modelId, const title[], const action[], const label[], const icon[],
+    Float:maxDist = 3.5, E_OXMODEL_KIND:kind = OXMODEL_KIND_OBJECT, zoneCode = 0)
+{
+    new slot = OxTarget_FindModelEntry(modelId, kind);
+    if (slot == -1)
+    {
+        if (gOxModelCount >= OXTARGET_MAX_MODELS) return -1;
+        slot = gOxModelCount++;
+        gOxModels[slot][omUsed] = true;
+        gOxModels[slot][omModelId] = modelId;
+        gOxModels[slot][omKind] = kind;
+        gOxModels[slot][omZoneCode] = zoneCode;
+        gOxModels[slot][omMaxDist] = maxDist;
+        format(gOxModels[slot][omTitle], 48, "%s", title);
+        gOxModels[slot][omOptCount] = 0;
+    }
+
+    new optIdx = gOxModels[slot][omOptCount];
+    if (optIdx >= OXTARGET_MAX_MODEL_OPTS) return slot;
+
+    switch (optIdx)
+    {
+        case 0:
+        {
+            format(gOxModels[slot][omOptAction0], 24, "%s", action);
+            format(gOxModels[slot][omOptLabel0], 48, "%s", label);
+            format(gOxModels[slot][omOptIcon0], 16, "%s", icon);
+        }
+        case 1:
+        {
+            format(gOxModels[slot][omOptAction1], 24, "%s", action);
+            format(gOxModels[slot][omOptLabel1], 48, "%s", label);
+            format(gOxModels[slot][omOptIcon1], 16, "%s", icon);
+        }
+        case 2:
+        {
+            format(gOxModels[slot][omOptAction2], 24, "%s", action);
+            format(gOxModels[slot][omOptLabel2], 48, "%s", label);
+            format(gOxModels[slot][omOptIcon2], 16, "%s", icon);
+        }
+    }
+    gOxModels[slot][omOptCount]++;
+    return slot;
+}
+
+// Daftarkan banyak Model ID sekaligus dengan aksi yang sama (ala ox_target:addModel({ ... }, opt)).
+stock OxTarget_AddModels(
+    const models[], count, const title[], const action[], const label[], const icon[],
+    Float:maxDist = 3.5, E_OXMODEL_KIND:kind = OXMODEL_KIND_OBJECT, zoneCode = 0)
+{
+    for (new i = 0; i < count; i++)
+    {
+        OxTarget_AddModel(models[i], title, action, label, icon, maxDist, kind, zoneCode);
+    }
+    return count;
+}
+
+stock OxTarget_RegisterDefaultModels()
+{
+    if (gOxModelsRegistered) return gOxModelCount;
+    gOxModelsRegistered = true;
+    gOxModelCount = 0;
+
+    // 1. Mesin ATM (bawaan GTA:SA & mapping server)
+    static const atmModels[] = { 2942, 2754, 19324, 2618 };
+    OxTarget_AddModels(atmModels, sizeof(atmModels),
+        "MESIN ATM", "open_atm", "Akses Mesin ATM (Tarik)", "bank",
+        3.8, OXMODEL_KIND_OBJECT, 3);
+
+    // 2. Pompa SPBU (bawaan GTA:SA & mapping server) — 2 opsi otomatis
+    static const spbuModels[] = { 1676, 1686, 3465 };
+    OxTarget_AddModels(spbuModels, sizeof(spbuModels),
+        "MESIN POMPA SPBU", "spbu_refuel", "Isi Bensin Kendaraan", "car",
+        6.5, OXMODEL_KIND_OBJECT, 20);
+    OxTarget_AddModels(spbuModels, sizeof(spbuModels),
+        "MESIN POMPA SPBU", "spbu_jerrycan", "Isi Jerigen Bensin", "bag",
+        6.5, OXMODEL_KIND_OBJECT, 20);
+
+    // 3. Batu Tambang (Interior 10 & mapping tambang)
+    static const stoneModels[] = { 3930, 897, 898, 905, 1304 };
+    OxTarget_AddModels(stoneModels, sizeof(stoneModels),
+        "BATU TAMBANG", "miner_mine", "Gali Batu Tambang", "wrench",
+        3.8, OXMODEL_KIND_OBJECT, 9);
+
+    // 4. Pohon Tukang Kayu (mesh pohon hutan/Flint County/Whetstone — terverifikasi dekat titik kerja)
+    static const treeModels[] = {
+        615, 616, 617, 618,
+        654, 655, 656, 657, 658, 659, 660, 661,
+        669, 670, 671, 672, 673, 674,
+        685, 686, 687, 688, 689, 690, 691,
+        700, 713, 714, 715, 716, 717, 718,
+        727, 728, 729, 730, 731, 732, 733, 734, 735
+    };
+    OxTarget_AddModels(treeModels, sizeof(treeModels),
+        "POHON KAYU", "lumber_chop", "Tebang Pohon Kayu", "wrench",
+        4.5, OXMODEL_KIND_OBJECT, 21);
+
+    // 5. Objek Kriminal & Keypad Pintu
+    OxTarget_AddModel(2332, "BRANKAS PERAMPOKAN", "crime_rob", "Bobol Brankas Toko", "lock",
+        3.6, OXMODEL_KIND_OBJECT, 23);
+    OxTarget_AddModel(19473, "TANAMAN KANABIS", "crime_ladang", "Panen Daun Kanabis", "wrench",
+        3.4, OXMODEL_KIND_OBJECT, 24);
+    OxTarget_AddModel(3632, "BIJIH URANIUM", "crime_uranium", "Ambil Bijih Uranium", "wrench",
+        3.6, OXMODEL_KIND_OBJECT, 26);
+    OxTarget_AddModel(2886, "KEYPAD PINTU", "world_button", "Buka / Tutup Pintu Keypad", "door",
+        3.5, OXMODEL_KIND_OBJECT, 31);
+
+    // 6. NPC Dinamis (hitbox ped asli + pencocokan posisi terdekat — tanpa ring/pickup visual)
+    OxTarget_AddModel(9, "LOKET PAYDAY BALAI KOTA", "open_payday", "Buka Loket Klaim Payday", "cash",
+        4.5, OXMODEL_KIND_PED, 2);
+    OxTarget_AddModel(171, "NPC RENTAL KENDARAAN", "open_rental", "Sewa Kendaraan Rental", "car",
+        4.5, OXMODEL_KIND_PED, 19);
+    OxTarget_AddModel(187, "NPC ASURANSI KENDARAAN", "open_insurance", "Klaim Asuransi Kendaraan", "docs",
+        4.5, OXMODEL_KIND_PED, 12);
+    OxTarget_AddModel(274, "DOKTER RUMAH SAKIT", "world_berobat", "Berobat ke Dokter RS ($150)", "medical",
+        4.5, OXMODEL_KIND_PED, 28);
+
+    printf("[OXTARGET] Registrasi Model ID selesai: %d model aktif untuk Native 3D Raycast.", gOxModelCount);
+    return gOxModelCount;
+}
+
+static stock OxTarget_SetVerifiedAtmAnchor(playerid, Float:x, Float:y, Float:z, interior, vw)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return;
+    gOxVerifiedAtm[playerid][vaValid] = true;
+    gOxVerifiedAtm[playerid][vaX] = x;
+    gOxVerifiedAtm[playerid][vaY] = y;
+    gOxVerifiedAtm[playerid][vaZ] = z;
+    gOxVerifiedAtm[playerid][vaInt] = interior;
+    gOxVerifiedAtm[playerid][vaVw] = vw;
+}
+
+static stock OxTarget_SetVerifiedSpbuAnchor(playerid, Float:x, Float:y, Float:z, interior, vw)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return;
+    gOxVerifiedSpbu[playerid][vaValid] = true;
+    gOxVerifiedSpbu[playerid][vaX] = x;
+    gOxVerifiedSpbu[playerid][vaY] = y;
+    gOxVerifiedSpbu[playerid][vaZ] = z;
+    gOxVerifiedSpbu[playerid][vaInt] = interior;
+    gOxVerifiedSpbu[playerid][vaVw] = vw;
+}
+
+static stock OxTarget_ClearVerifiedAnchors(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return;
+    gOxVerifiedAtm[playerid][vaValid] = false;
+    gOxVerifiedSpbu[playerid][vaValid] = false;
+}
+
+public OxTarget_IsNearVerifiedAtm(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
+    if (!gOxVerifiedAtm[playerid][vaValid]) return 0;
+    if (GetPlayerInterior(playerid) != gOxVerifiedAtm[playerid][vaInt]
+        || GetPlayerVirtualWorld(playerid) != gOxVerifiedAtm[playerid][vaVw])
+    {
+        gOxVerifiedAtm[playerid][vaValid] = false;
+        return 0;
+    }
+    if (!IsPlayerInRangeOfPoint(playerid, 4.2,
+        gOxVerifiedAtm[playerid][vaX], gOxVerifiedAtm[playerid][vaY], gOxVerifiedAtm[playerid][vaZ]))
+    {
+        gOxVerifiedAtm[playerid][vaValid] = false;
+        return 0;
+    }
+    return 1;
+}
+
+public OxTarget_IsNearVerifiedSpbu(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
+    if (!gOxVerifiedSpbu[playerid][vaValid]) return 0;
+    if (GetPlayerInterior(playerid) != gOxVerifiedSpbu[playerid][vaInt]
+        || GetPlayerVirtualWorld(playerid) != gOxVerifiedSpbu[playerid][vaVw])
+    {
+        gOxVerifiedSpbu[playerid][vaValid] = false;
+        return 0;
+    }
+    if (!IsPlayerInRangeOfPoint(playerid, 7.5,
+        gOxVerifiedSpbu[playerid][vaX], gOxVerifiedSpbu[playerid][vaY], gOxVerifiedSpbu[playerid][vaZ]))
+    {
+        gOxVerifiedSpbu[playerid][vaValid] = false;
+        return 0;
+    }
+    return 1;
+}
+
 public OxTarget_RebuildAreaMarkers()
 {
+    OxTarget_RegisterDefaultModels();
     OxTarget_DestroyAreaMarkers();
 
-    // 1. Kantor Bank (Teller 1 & 2)
+    // 1. Kantor Bank (Teller 1 & 2 — zona non-fisik di depan loket)
     new bCount = Atm_GetBankBranchCount();
     for (new i = 0; i < bCount; i++)
     {
@@ -225,10 +483,10 @@ public OxTarget_RebuildAreaMarkers()
         }
     }
 
-    // 2. Loket Payday Balai Kota
-    OxTarget_AddRingMarker(ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z, 0, 0, OXTARGET_RING_MODEL_BLUE);
+    // Catatan: Loket Payday Balai Kota memakai NPC fisik PAYCHECK (skin 9 di world_actors)
+    // yang terdaftar di Model Registry ox_target — tanpa ring marker visual.
 
-    // 3. Showroom Kendaraan
+    // 2. Showroom Kendaraan (zona non-fisik)
     OxTarget_AddRingMarker(VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 0, 0, OXTARGET_RING_MODEL_BLUE);
 
     // 4. Garasi Umum
@@ -268,14 +526,9 @@ public OxTarget_RebuildAreaMarkers()
     // 7. Kantor Disnaker
     OxTarget_AddRingMarker(JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 0, 0, OXTARGET_RING_MODEL_GREEN);
 
-    // 8. Kerja Tambang (Batu Tambang Interior 10 & Tungku Peleburan — Cuci Batu kini memakai Polygon + tombol E)
-    for (new i = 0; i < JOB_MINER_STONE_COUNT; i++)
-    {
-        OxTarget_AddRingMarker(
-            gMinerStoneCoords[i][0], gMinerStoneCoords[i][1], gMinerStoneCoords[i][2],
-            -1, 10, OXTARGET_RING_MODEL_GREEN
-        );
-    }
+    // 8. Kerja Tambang — Tungku Peleburan (zona non-fisik).
+    //    Batu Tambang (model 3930 di Interior 10) sudah memakai objek fisik + Model Registry ox_target (tanpa ring marker),
+    //    dan Cuci Batu memakai Area Polygon + tombol E.
     for (new i = 0; i < JOB_MINER_LEBUR_COUNT; i++)
     {
         OxTarget_AddRingMarker(
@@ -359,8 +612,14 @@ static stock OxTarget_ResetState(playerid)
     gTargetState[playerid][ptEntityId] = -1;
     gTargetState[playerid][ptSubPart] = 0;
     gTargetState[playerid][ptEntityType] = TARGET_TYPE_NONE;
+    gTargetState[playerid][ptHitX] = 0.0;
+    gTargetState[playerid][ptHitY] = 0.0;
+    gTargetState[playerid][ptHitZ] = 0.0;
     gTargetState[playerid][ptOptCount] = 0;
     gTargetState[playerid][ptLastSig][0] = '\0';
+    gNativeRay[playerid][nrReceivedThisHold] = false;
+    gNativeRay[playerid][nrKind] = OXRAY_NONE;
+    gNativeRay[playerid][nrModelId] = 0;
 }
 
 stock OxTarget_StopCarry(playerid, bool:silent = false)
@@ -663,6 +922,9 @@ stock OxTarget_OnPlayerDisconnect(playerid)
 {
     OxTarget_ClearHeadIds(playerid);
     OxTarget_StopCarry(playerid, true);
+    OxTarget_ClearVerifiedAnchors(playerid);
+    gNativeRay[playerid][nrHasClient] = false;
+    gNativeRay[playerid][nrLastTick] = 0;
     gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
     gOxCashTargetCharId[playerid] = 0;
     gOxCashAmount[playerid] = 0;
@@ -676,16 +938,17 @@ stock OxTarget_OnPlayerDeath(playerid)
 {
     OxTarget_ClearHeadIds(playerid);
     OxTarget_StopCarry(playerid, false);
+    OxTarget_ClearVerifiedAnchors(playerid);
     OxTarget_ForceClose(playerid);
     return 1;
 }
 
-public OxTarget_ForceClose(playerid)
+static stock OxTarget_CloseInternal(playerid, bool:withReopenCooldown)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
     OxTarget_ClearHeadIds(playerid);
     OxTarget_ResetState(playerid);
-    gTargetState[playerid][ptReopenCooldownTick] = GetTickCount() + 600;
+    gTargetState[playerid][ptReopenCooldownTick] = withReopenCooldown ? (GetTickCount() + 250) : 0;
     if (IsPlayerConnected(playerid) && gPlayer[playerid][pOxTargetOpen])
     {
         CEF_FocusBrowser(playerid, BROWSER_ID_OXTARGET, false);
@@ -697,6 +960,11 @@ public OxTarget_ForceClose(playerid)
         CefBridge_SyncEscapeCapture(playerid);
     }
     return 1;
+}
+
+public OxTarget_ForceClose(playerid)
+{
+    return OxTarget_CloseInternal(playerid, true);
 }
 
 stock bool:OxTarget_IsActive(playerid)
@@ -830,692 +1098,741 @@ static stock OxTarget_GetVehDoorLayout(modelid)
     return 2;
 }
 
-// Konversi offset lokal kendaraan (+X=kanan, +Y=depan, +Z=atas) ke koordinat dunia
-static stock OxTarget_VehLocalToWorld(
-    Float:vx, Float:vy, Float:vz, Float:va,
-    Float:lx, Float:ly, Float:lz,
-    &Float:wx, &Float:wy, &Float:wz)
+static stock Float:OxTarget_Dist3D(Float:ax, Float:ay, Float:az, Float:bx, Float:by, Float:bz)
 {
-    new Float:cosA = floatcos(va, degrees);
-    new Float:sinA = floatsin(va, degrees);
-    wx = vx + (lx * cosA) - (ly * sinA);
-    wy = vy + (lx * sinA) + (ly * cosA);
-    wz = vz + lz;
+    new Float:dx = ax - bx;
+    new Float:dy = ay - by;
+    new Float:dz = az - bz;
+    return floatsqroot((dx * dx) + (dy * dy) + (dz * dz));
 }
 
-// Raycast per-bagian kendaraan: Kap Mesin, Bagasi, Pintu FL/FR/RL/RR, dan fallback Bodi Umum
-static stock bool:OxTarget_ScanVehiclePart(
-    Float:cx, Float:cy, Float:cz,
-    Float:fx, Float:fy, Float:fz,
-    vehicleid,
-    &outPart, &Float:outScore)
+// Klasifikasi bagian kendaraan secara presisi menggunakan titik tumbukan asli (hitPos)
+// pada collision mesh kendaraan relatif terhadap posisi & sudut rotasi (GetVehicleZAngle).
+static stock OxTarget_ClassifyVehicleHitPart(vehicleid, Float:hx, Float:hy, Float:hz)
 {
     new modelid = GetVehicleModel(vehicleid);
-    if (modelid < 400) return false;
+    if (modelid < 400) return OXTARGET_VEH_PART_BODY;
+
+    new Float:sx, Float:sy, Float:sz;
+    GetVehicleModelInfo(modelid, VEHICLE_MODEL_INFO_SIZE, sx, sy, sz);
+    #pragma unused sz
+    if (sx < 0.6) sx = 2.0;
+    if (sy < 1.0) sy = 4.4;
+
+    new layout = OxTarget_GetVehDoorLayout(modelid);
+    if (layout == 0 || sx < 1.15)
+    {
+        return OXTARGET_VEH_PART_BODY; // Motor / sepeda / kapal
+    }
 
     new Float:vx, Float:vy, Float:vz, Float:va;
     GetVehiclePos(vehicleid, vx, vy, vz);
     GetVehicleZAngle(vehicleid, va);
 
-    new Float:sx, Float:sy, Float:sz;
-    GetVehicleModelInfo(modelid, VEHICLE_MODEL_INFO_SIZE, sx, sy, sz);
-    if (sx < 0.6) sx = 2.0;
-    if (sy < 1.0) sy = 4.4;
-    if (sz < 0.6) sz = 1.5;
+    // Transformasi balik (World -> Local kendaraan: +lx = kanan, +ly = depan/kap mesin, -ly = belakang/bagasi)
+    new Float:dx = hx - vx;
+    new Float:dy = hy - vy;
+    new Float:dz = hz - vz;
+    #pragma unused dz
+    new Float:cosA = floatcos(va, degrees);
+    new Float:sinA = floatsin(va, degrees);
 
-    new layout = OxTarget_GetVehDoorLayout(modelid);
-    if (layout == 0 || sx < 1.15)
+    new Float:lx = (dx * cosA) + (dy * sinA);
+    new Float:ly = -(dx * sinA) + (dy * cosA);
+
+    new Float:halfW = sx * 0.5;
+    new Float:halfL = sy * 0.5;
+
+    // 1. Kap Mesin (depan) & Bagasi (belakang)
+    if (ly >= (halfL * 0.42) && floatabs(lx) <= (halfW * 0.96))
     {
-        // Motor / sepeda / kapal: hanya hitbox bodi umum ketat
-        new Float:bikeRad = (sx * 0.55 > 0.72) ? 0.72 : (sx * 0.55);
-        if (bikeRad < 0.45) bikeRad = 0.45;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, vx, vy, vz - 0.45, vz + (sz * 0.60), bikeRad, OXTARGET_RAY_VEH_DIST, outScore))
+        return OXTARGET_VEH_PART_BONNET;
+    }
+    if (ly <= -(halfL * 0.42) && floatabs(lx) <= (halfW * 0.96))
+    {
+        return OXTARGET_VEH_PART_BOOT;
+    }
+
+    // 2. Pintu Samping (Kiri: lx < 0, Kanan: lx >= 0)
+    if (floatabs(lx) >= (halfW * 0.30) && ly > -(halfL * 0.62) && ly < (halfL * 0.58))
+    {
+        if (layout == 1)
         {
-            outPart = OXTARGET_VEH_PART_BODY;
+            return (lx < 0.0) ? OXTARGET_VEH_PART_DOOR_FL : OXTARGET_VEH_PART_DOOR_FR;
+        }
+        new Float:fxSeat, Float:fySeat, Float:fzSeat;
+        GetVehicleModelInfo(modelid, VEHICLE_MODEL_INFO_FRONTSEAT, fxSeat, fySeat, fzSeat);
+        new Float:rxSeat, Float:rySeat, Float:rzSeat;
+        GetVehicleModelInfo(modelid, VEHICLE_MODEL_INFO_REARSEAT, rxSeat, rySeat, rzSeat);
+        new Float:doorSplitY = (fySeat != 0.0 && rySeat != 0.0) ? ((fySeat + rySeat) * 0.5) : -0.15;
+
+        if (ly >= doorSplitY)
+        {
+            return (lx < 0.0) ? OXTARGET_VEH_PART_DOOR_FL : OXTARGET_VEH_PART_DOOR_FR;
+        }
+        return (lx < 0.0) ? OXTARGET_VEH_PART_DOOR_RL : OXTARGET_VEH_PART_DOOR_RR;
+    }
+
+    // 3. Fallback area atas/kaca sesuai posisi longitudinal
+    if (ly > (halfL * 0.28)) return OXTARGET_VEH_PART_BONNET;
+    if (ly < -(halfL * 0.28)) return OXTARGET_VEH_PART_BOOT;
+    return OXTARGET_VEH_PART_BODY;
+}
+
+static stock OxTarget_FindVehicleByNativeHit(playerid, pVw, modelId, Float:ex, Float:ey, Float:ez)
+{
+    new bestVid = INVALID_VEHICLE_ID;
+    new Float:bestEntDist = 4.5;
+    for (new v = 1; v < MAX_VEHICLES; v++)
+    {
+        if (GetVehicleModel(v) != modelId) continue;
+        if (GetVehicleVirtualWorld(v) != pVw) continue;
+        new Float:vx, Float:vy, Float:vz;
+        GetVehiclePos(v, vx, vy, vz);
+        if (GetPlayerDistanceFromPoint(playerid, vx, vy, vz) > (OXTARGET_RAY_VEH_DIST + 3.5)) continue;
+        new Float:d = OxTarget_Dist3D(vx, vy, vz, ex, ey, ez);
+        if (d < bestEntDist)
+        {
+            bestEntDist = d;
+            bestVid = v;
+        }
+    }
+    return bestVid;
+}
+
+// Evaluasi hasil Native 3D Collision Raycast dari client.dll (vehicle, ped/player/NPC, building/object modelId).
+static stock bool:OxTarget_MatchNativeHit(
+    playerid, pInt, pVw,
+    &E_OXTARGET_TYPE:outType, &outId, &outSubPart,
+    &Float:outHitX, &Float:outHitY, &Float:outHitZ)
+{
+    new E_OXNATIVE_HIT_KIND:kind = gNativeRay[playerid][nrKind];
+    if (kind == OXRAY_NONE) return false;
+
+    new modelId = gNativeRay[playerid][nrModelId];
+    new Float:hx = gNativeRay[playerid][nrHitX];
+    new Float:hy = gNativeRay[playerid][nrHitY];
+    new Float:hz = gNativeRay[playerid][nrHitZ];
+    new Float:hitDist = gNativeRay[playerid][nrDist];
+    new Float:ex = gNativeRay[playerid][nrEntX];
+    new Float:ey = gNativeRay[playerid][nrEntY];
+    new Float:ez = gNativeRay[playerid][nrEntZ];
+
+    // Validasi jarak server-side terhadap posisi pemain saat ini
+    new Float:serverHitDist = GetPlayerDistanceFromPoint(playerid, hx, hy, hz);
+    if (serverHitDist > 7.8) return false;
+
+    // 1. Kendaraan (Vehicle) — anti tembus tembok/bodi + klasifikasi bagian presisi dari hitPos
+    if (kind == OXRAY_VEHICLE)
+    {
+        if (hitDist > (OXTARGET_RAY_VEH_DIST + 1.5)) return false;
+        new vid = OxTarget_FindVehicleByNativeHit(playerid, pVw, modelId, ex, ey, ez);
+        if (vid == INVALID_VEHICLE_ID) return false;
+        outType = TARGET_TYPE_GLOBAL_VEHICLE;
+        outId = vid;
+        outSubPart = OxTarget_ClassifyVehicleHitPart(vid, hx, hy, hz);
+        outHitX = hx;
+        outHitY = hy;
+        outHitZ = hz;
+        return true;
+    }
+
+    // 2. Ped / Actor: cocokkan sesama pemain terlebih dahulu, lalu NPC Dinamis berdasarkan Model ID (skin)
+    if (kind == OXRAY_PED)
+    {
+        // 2a. Sesama pemain (Give Cash, Carry Person, Sync Emote, EMS, SAPD)
+        if (hitDist <= (OXTARGET_RAY_PLAYER_DIST + 0.6))
+        {
+            new bestPid = INVALID_PLAYER_ID;
+            new Float:bestPedDist = 1.85;
+            for (new idx = 0; idx < gConnectedCount; idx++)
+            {
+                new other = gConnectedPlayers[idx];
+                if (other == playerid || !IsPlayerConnected(other) || !gPlayer[other][pLoggedIn]) continue;
+                if (GetPlayerInterior(other) != pInt || GetPlayerVirtualWorld(other) != pVw) continue;
+                new Float:tx, Float:ty, Float:tz;
+                GetPlayerPos(other, tx, ty, tz);
+                if (GetPlayerDistanceFromPoint(playerid, tx, ty, tz) > (OXTARGET_RAY_PLAYER_DIST + 0.8)) continue;
+                new Float:d = OxTarget_Dist3D(tx, ty, tz, ex, ey, ez);
+                // Beri sedikit bonus skor jika skin cocok tepat
+                new Float:effD = (GetPlayerSkin(other) == modelId) ? d : (d + 0.35);
+                if (effD < bestPedDist)
+                {
+                    bestPedDist = effD;
+                    bestPid = other;
+                }
+            }
+            if (bestPid != INVALID_PLAYER_ID)
+            {
+                outType = TARGET_TYPE_GLOBAL_PLAYER;
+                outId = bestPid;
+                outSubPart = 0;
+                outHitX = hx;
+                outHitY = hy;
+                outHitZ = hz;
+                return true;
+            }
+        }
+
+        // 2b. NPC Dinamis (NPC Paycheck 9, NPC Rental 171, NPC Asuransi 187, NPC Dokter 274, atau ped model kustom)
+        new mSlot = OxTarget_FindModelEntry(modelId, OXMODEL_KIND_PED);
+        if (mSlot != -1 && hitDist <= gOxModels[mSlot][omMaxDist])
+        {
+            new zCode = gOxModels[mSlot][omZoneCode];
+            if (zCode == 2) // NPC Paycheck / Loket Payday Balai Kota (skin 9 di world_actors)
+            {
+                if (pInt == 0 && pVw == 0 && OxTarget_Dist3D(ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z, ex, ey, ez) <= 3.5)
+                {
+                    outType = TARGET_TYPE_ZONE;
+                    outId = 2;
+                    outSubPart = 0;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                return false;
+            }
+            if (zCode == 19) // NPC Rental Kendaraan (skin 171)
+            {
+                new bestIdx = -1;
+                new Float:bestD = 3.5;
+                for (new i = 0; i < gVehRentalCount; i++)
+                {
+                    if (!gVehRentals[i][rpActive]) continue;
+                    if (gVehRentals[i][rpInterior] != pInt || gVehRentals[i][rpVirtualWorld] != pVw) continue;
+                    new Float:d = OxTarget_Dist3D(gVehRentals[i][rpPosX], gVehRentals[i][rpPosY], gVehRentals[i][rpPosZ], ex, ey, ez);
+                    if (d < bestD) { bestD = d; bestIdx = i; }
+                }
+                if (bestIdx != -1)
+                {
+                    outType = TARGET_TYPE_ZONE;
+                    outId = 19;
+                    outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                return false;
+            }
+            if (zCode == 12) // NPC Asuransi Kendaraan (skin 187)
+            {
+                new bestIdx = -1;
+                new Float:bestD = 3.5;
+                for (new i = 0; i < gInsuranceOfficeCount; i++)
+                {
+                    if (!gInsuranceOffices[i][ioActive]) continue;
+                    if (gInsuranceOffices[i][ioInterior] != pInt || gInsuranceOffices[i][ioVirtualWorld] != pVw) continue;
+                    new Float:d = OxTarget_Dist3D(gInsuranceOffices[i][ioPosX], gInsuranceOffices[i][ioPosY], gInsuranceOffices[i][ioPosZ], ex, ey, ez);
+                    if (d < bestD) { bestD = d; bestIdx = i; }
+                }
+                if (bestIdx != -1)
+                {
+                    outType = TARGET_TYPE_ZONE;
+                    outId = 12;
+                    outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                return false;
+            }
+            if (zCode == 28) // NPC Dokter RS (skin 274)
+            {
+                if (pInt == 0 && pVw == 0 && OxTarget_Dist3D(WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, ex, ey, ez) <= 3.5)
+                {
+                    outType = TARGET_TYPE_ZONE; outId = 28; outSubPart = 0;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                if (pInt == WORLD_RS_INT_ID && pVw == WORLD_RS_INT_VW && OxTarget_Dist3D(WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, ex, ey, ez) <= 3.5)
+                {
+                    outType = TARGET_TYPE_ZONE; outId = 28; outSubPart = 1;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                return false;
+            }
+            // Custom ped model terdaftar lewat OxTarget_AddModel(..., OXMODEL_KIND_PED, 0)
+            outType = TARGET_TYPE_MODEL;
+            outId = mSlot;
+            outSubPart = modelId;
+            outHitX = hx; outHitY = hy; outHitZ = hz;
             return true;
         }
         return false;
     }
 
-    new Float:fxSeat, Float:fySeat, Float:fzSeat;
-    GetVehicleModelInfo(modelid, VEHICLE_MODEL_INFO_FRONTSEAT, fxSeat, fySeat, fzSeat);
-    new Float:rxSeat, Float:rySeat, Float:rzSeat;
-    GetVehicleModelInfo(modelid, VEHICLE_MODEL_INFO_REARSEAT, rxSeat, rySeat, rzSeat);
-
-    new Float:halfW = sx * 0.48;
-    new Float:halfL = sy * 0.46;
-    new Float:halfH = sz * 0.45;
-    new Float:capRad = (halfW * 0.82 < 0.72) ? (halfW * 0.82) : 0.72;
-    if (capRad < 0.45) capRad = 0.45;
-
-    new Float:doorX = (fxSeat > 0.2) ? (fxSeat + 0.38) : halfW;
-    if (doorX > halfW + 0.12) doorX = halfW + 0.05;
-    new Float:frontDoorY = (fySeat != 0.0) ? fySeat : (halfL * 0.12);
-    new Float:rearDoorY = (rySeat != 0.0) ? rySeat : -(halfL * 0.24);
-    new Float:doorRad = 0.52;
-
-    new bool:hitAny = false;
-    new bestPart = OXTARGET_VEH_PART_BODY;
-    new Float:bestSc = 999.0;
-    new Float:sc = 0.0;
-    new Float:wx, Float:wy, Float:wz;
-
-    // 1. Kap Mesin (Depan / +Y)
-    OxTarget_VehLocalToWorld(vx, vy, vz, va, 0.0, halfL * 0.82, 0.0, wx, wy, wz);
-    if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, wx, wy, wz - 0.30, wz + (halfH * 0.72), capRad, OXTARGET_RAY_VEH_DIST, sc))
+    // 3. Building (bawaan map GTA:SA) & Object (CreateDynamicObject mapping server)
+    if (kind == OXRAY_BUILDING || kind == OXRAY_OBJECT)
     {
-        if (sc < bestSc) { bestSc = sc; bestPart = OXTARGET_VEH_PART_BONNET; hitAny = true; }
-    }
-
-    // 2. Bagasi (Belakang / -Y)
-    OxTarget_VehLocalToWorld(vx, vy, vz, va, 0.0, -(halfL * 0.82), 0.0, wx, wy, wz);
-    if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, wx, wy, wz - 0.30, wz + (halfH * 0.78), capRad, OXTARGET_RAY_VEH_DIST, sc))
-    {
-        if (sc < bestSc) { bestSc = sc; bestPart = OXTARGET_VEH_PART_BOOT; hitAny = true; }
-    }
-
-    // 3. Pintu Depan Kiri (-X) & Kanan (+X)
-    OxTarget_VehLocalToWorld(vx, vy, vz, va, -doorX, frontDoorY, 0.0, wx, wy, wz);
-    if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, wx, wy, wz - 0.35, wz + (halfH * 0.88), doorRad, OXTARGET_RAY_VEH_DIST, sc))
-    {
-        if (sc < bestSc) { bestSc = sc; bestPart = OXTARGET_VEH_PART_DOOR_FL; hitAny = true; }
-    }
-
-    OxTarget_VehLocalToWorld(vx, vy, vz, va, doorX, frontDoorY, 0.0, wx, wy, wz);
-    if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, wx, wy, wz - 0.35, wz + (halfH * 0.88), doorRad, OXTARGET_RAY_VEH_DIST, sc))
-    {
-        if (sc < bestSc) { bestSc = sc; bestPart = OXTARGET_VEH_PART_DOOR_FR; hitAny = true; }
-    }
-
-    // 4. Pintu Belakang Kiri & Kanan (khusus kendaraan 4 pintu)
-    if (layout == 2)
-    {
-        OxTarget_VehLocalToWorld(vx, vy, vz, va, -doorX, rearDoorY, 0.0, wx, wy, wz);
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, wx, wy, wz - 0.35, wz + (halfH * 0.88), doorRad, OXTARGET_RAY_VEH_DIST, sc))
+        new mSlot = OxTarget_FindModelEntry(modelId, OXMODEL_KIND_OBJECT);
+        if (mSlot != -1 && hitDist <= gOxModels[mSlot][omMaxDist])
         {
-            if (sc < bestSc) { bestSc = sc; bestPart = OXTARGET_VEH_PART_DOOR_RL; hitAny = true; }
+            new zCode = gOxModels[mSlot][omZoneCode];
+            switch (zCode)
+            {
+                case 3: // Mesin ATM (otomatis kenali semua ATM bawaan map & mapping baru tanpa daftar koordinat!)
+                {
+                    new atmSlot = -1;
+                    new Float:bestD = 3.0;
+                    for (new i = 0; i < ECON_MAX_ATMS; i++)
+                    {
+                        if (!gAtms[i][atmUsed] || gAtms[i][atmInterior] != pInt || gAtms[i][atmVw] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gAtms[i][atmX], gAtms[i][atmY], gAtms[i][atmZ], ex, ey, ez);
+                        if (d < bestD) { bestD = d; atmSlot = i; }
+                    }
+                    outType = TARGET_TYPE_ZONE;
+                    outId = 3;
+                    outSubPart = atmSlot; // -1 jika ATM bawaan map / mapping baru di luar DB
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 20: // Pompa SPBU (otomatis kenali semua pompa bawaan map & mapping baru!)
+                {
+                    new spbuSlot = -1;
+                    new Float:bestD = 9.0;
+                    for (new i = 0; i < gFuelStationCount; i++)
+                    {
+                        if (!gFuelStations[i][fsActive] || gFuelStations[i][fsInterior] != pInt || gFuelStations[i][fsVirtualWorld] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gFuelStations[i][fsPosX], gFuelStations[i][fsPosY], gFuelStations[i][fsPosZ], hx, hy, hz);
+                        if (d < bestD) { bestD = d; spbuSlot = i; }
+                    }
+                    outType = TARGET_TYPE_ZONE;
+                    outId = 20;
+                    outSubPart = spbuSlot; // -1 jika pompa bawaan map / mapping baru di luar DB
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 9: // Batu Tambang (Interior 10)
+                {
+                    if (pInt != 10) return false;
+                    new bestIdx = -1;
+                    new Float:bestD = 4.2;
+                    for (new i = 0; i < JOB_MINER_STONE_COUNT; i++)
+                    {
+                        new Float:d = OxTarget_Dist3D(gMinerStoneCoords[i][0], gMinerStoneCoords[i][1], gMinerStoneCoords[i][2], hx, hy, hz);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 9; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 21: // Pohon Tukang Kayu (mesh asli pohon di titik kerja)
+                {
+                    if (pInt != 0 || pVw != 0) return false;
+                    new bestIdx = -1;
+                    new Float:bestD = 5.2;
+                    for (new i = 0; i < JOB_LUMBER_TREE_COUNT; i++)
+                    {
+                        new Float:d1 = OxTarget_Dist3D(gLumberTreeCoords[i][0], gLumberTreeCoords[i][1], gLumberTreeCoords[i][2], ex, ey, ez);
+                        new Float:d2 = OxTarget_Dist3D(gLumberTreeCoords[i][0], gLumberTreeCoords[i][1], gLumberTreeCoords[i][2], hx, hy, hz);
+                        new Float:d = (d1 < d2) ? d1 : d2;
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 21; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 23: // Brankas Robbery (2332)
+                {
+                    new bestIdx = -1;
+                    new Float:bestD = 3.5;
+                    for (new i = 0; i < gRobberyCount; i++)
+                    {
+                        if (!gRobberyNodes[i][cnActive] || gRobberyNodes[i][cnInterior] != pInt || gRobberyNodes[i][cnVirtualWorld] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gRobberyNodes[i][cnPosX], gRobberyNodes[i][cnPosY], gRobberyNodes[i][cnPosZ], ex, ey, ez);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 23; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 24: // Tanaman Kanabis (19473)
+                {
+                    new bestIdx = -1;
+                    new Float:bestD = 3.5;
+                    for (new i = 0; i < gLadangCount; i++)
+                    {
+                        if (!gLadangNodes[i][cnActive] || gLadangNodes[i][cnInterior] != pInt || gLadangNodes[i][cnVirtualWorld] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gLadangNodes[i][cnPosX], gLadangNodes[i][cnPosY], gLadangNodes[i][cnPosZ], ex, ey, ez);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 24; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 26: // Kontainer / Bijih Uranium (3632)
+                {
+                    new bestIdx = -1;
+                    new Float:bestD = 3.5;
+                    for (new i = 0; i < gUraniumCount; i++)
+                    {
+                        if (!gUraniumNodes[i][cnActive] || gUraniumNodes[i][cnInterior] != pInt || gUraniumNodes[i][cnVirtualWorld] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gUraniumNodes[i][cnPosX], gUraniumNodes[i][cnPosY], gUraniumNodes[i][cnPosZ], ex, ey, ez);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 26; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 31: // Keypad Pintu (2886)
+                {
+                    new bestIdx = -1;
+                    new Float:bestD = 3.0;
+                    for (new i = 0; i < gWorldButtonCount; i++)
+                    {
+                        if (!gWorldButtons[i][wbActive] || gWorldButtons[i][wbDoorModel] <= 0) continue;
+                        if (gWorldButtons[i][wbInterior] != pInt || gWorldButtons[i][wbVw] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gWorldButtons[i][wbBtnX], gWorldButtons[i][wbBtnY], gWorldButtons[i][wbBtnZ], ex, ey, ez);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 31; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                default: // Pure custom Model ID terdaftar via OxTarget_AddModel (zoneCode == 0)
+                {
+                    outType = TARGET_TYPE_MODEL;
+                    outId = mSlot;
+                    outSubPart = modelId;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+            }
         }
 
-        OxTarget_VehLocalToWorld(vx, vy, vz, va, doorX, rearDoorY, 0.0, wx, wy, wz);
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, wx, wy, wz - 0.35, wz + (halfH * 0.88), doorRad, OXTARGET_RAY_VEH_DIST, sc))
+        // Cek objek pintu yang terhubung ke Keypad (wbDoorModel)
+        if (hitDist <= (OXTARGET_RAY_BTN_DIST + 1.2))
         {
-            if (sc < bestSc) { bestSc = sc; bestPart = OXTARGET_VEH_PART_DOOR_RR; hitAny = true; }
+            for (new i = 0; i < gWorldButtonCount; i++)
+            {
+                if (!gWorldButtons[i][wbActive] || gWorldButtons[i][wbDoorModel] != modelId) continue;
+                if (gWorldButtons[i][wbInterior] != pInt || gWorldButtons[i][wbVw] != pVw) continue;
+                if (GetPlayerDistanceFromPoint(playerid, gWorldButtons[i][wbBtnX], gWorldButtons[i][wbBtnY], gWorldButtons[i][wbBtnZ]) > (OXTARGET_RAY_BTN_DIST + 1.2)) continue;
+                if (OxTarget_Dist3D(gWorldButtons[i][wbCX], gWorldButtons[i][wbCY], gWorldButtons[i][wbCZ], ex, ey, ez) <= 4.0
+                    || OxTarget_Dist3D(gWorldButtons[i][wbOX], gWorldButtons[i][wbOY], gWorldButtons[i][wbOZ], ex, ey, ez) <= 4.0)
+                {
+                    outType = TARGET_TYPE_ZONE; outId = 31; outSubPart = i;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+            }
         }
     }
-
-    // 5. Fallback Bodi Umum (penalti skor +0.65 agar bagian spesifik selalu menang bila tersentuh sinar)
-    if (!hitAny)
-    {
-        new Float:bodyRad = (halfW < 0.95) ? halfW : 0.95;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, vx, vy, vz - 0.40, vz + halfH, bodyRad, OXTARGET_RAY_VEH_DIST, sc))
-        {
-            bestSc = sc + 0.65;
-            bestPart = OXTARGET_VEH_PART_BODY;
-            hitAny = true;
-        }
-    }
-
-    if (!hitAny) return false;
-    outPart = bestPart;
-    outScore = bestSc;
-    return true;
+    return false;
 }
 
-static stock OxTarget_ScanCamera(playerid)
+// Fallback pemindaian HANYA untuk zona/area non-fisik (Ring Marker Kantor Bank, Showroom, Garasi,
+// Warung, Panel Duty, Disnaker, Tungku Lebur, Loker, Pasar, Kemas Kayu, Brankas Faksi, Komponen,
+// Pasar Gelap, Depot Kurir, Olah Kanabis, Mixer Uranium, & Pintu Interior) dengan pelindung anti-tembus-tembok.
+// Catatan: Semua entitas fisik (ATM, SPBU, Kendaraan, NPC Paycheck/Rental/Asuransi/Dokter, Batu, Pohon,
+// Brankas, Kanabis, Uranium, Keypad) 100% murni dari Native 3D Collision Raycast (OxTarget_MatchNativeHit).
+static stock bool:OxTarget_ScanFallbackZones(
+    playerid, pInt, pVw, fid,
+    bool:useOcclusion, Float:camHitDist,
+    &E_OXTARGET_TYPE:outType, &outId, &outSubPart,
+    &Float:outHitX, &Float:outHitY, &Float:outHitZ)
 {
-    if (!IsPlayerConnected(playerid) || !gTargetState[playerid][ptActive] || !gPlayer[playerid][pOxTargetOpen]) return 0;
-    if (gTargetState[playerid][ptFocused]) return 0; // saat kursor aktif, kunci daftar opsi agar stabil untuk diklik
-
     new Float:cx, Float:cy, Float:cz, Float:fx, Float:fy, Float:fz;
     GetPlayerCameraPos(playerid, cx, cy, cz);
     GetPlayerCameraFrontVector(playerid, fx, fy, fz);
 
-    // Normalisasi front vector kamera untuk presisi proyeksi raycast
     new Float:fLen = floatsqroot((fx * fx) + (fy * fy) + (fz * fz));
-    if (fLen < 0.001) return 0;
-    fx /= fLen;
-    fy /= fLen;
-    fz /= fLen;
+    if (fLen < 0.001) return false;
+    fx /= fLen; fy /= fLen; fz /= fLen;
 
-    new pInt = GetPlayerInterior(playerid);
-    new pVw = GetPlayerVirtualWorld(playerid);
-    new fid = gPlayer[playerid][pFactionId];
-    new bool:onDuty = gFactionPlayer[playerid][fpDuty];
-
-    // Pilih 1 target terbaik (skor d_perp/radius terkecil) yang benar-benar ditembus
-    // sinar titik mata kamera dalam jarak interaksi maksimal.
     new E_OXTARGET_TYPE:bestType = TARGET_TYPE_NONE;
     new bestId = -1;
     new bestSubPart = 0;
     new Float:bestScore = 999.0;
+    new Float:bestX = 0.0, Float:bestY = 0.0, Float:bestZ = 0.0;
     new Float:score = 0.0;
+    new Float:maxCamDist = camHitDist + 1.15;
 
-    // 1. Warga / Pemain dalam bidikan kamera (capsule ketat: radius 0.42m, kaki-hingga-kepala)
-    for (new idx = 0; idx < gConnectedCount; idx++)
-    {
-        new other = gConnectedPlayers[idx];
-        if (other == playerid || !IsPlayerConnected(other) || !gPlayer[other][pLoggedIn]) continue;
-        if (GetPlayerInterior(other) != pInt || GetPlayerVirtualWorld(other) != pVw) continue;
-        new Float:tx, Float:ty, Float:tz;
-        GetPlayerPos(other, tx, ty, tz);
-        if (GetPlayerDistanceFromPoint(playerid, tx, ty, tz) > OXTARGET_RAY_PLAYER_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, tx, ty, tz - 0.90, tz + 0.90, OXTARGET_RAY_PLAYER_RAD, OXTARGET_RAY_PLAYER_DIST, score))
-        {
-            if (score < bestScore)
-            {
-                bestScore = score;
-                bestType = TARGET_TYPE_GLOBAL_PLAYER;
-                bestId = other;
-                bestSubPart = 0;
-            }
-        }
-    }
-
-    // 2. Kendaraan dalam bidikan kamera (per-bagian: Pintu FL/FR/RL/RR, Bagasi, Kap Mesin)
-    for (new v = 1; v < MAX_VEHICLES; v++)
-    {
-        if (GetVehicleModel(v) == 0 || GetVehicleVirtualWorld(v) != pVw) continue;
-        new Float:vx, Float:vy, Float:vz;
-        GetVehiclePos(v, vx, vy, vz);
-        if (GetPlayerDistanceFromPoint(playerid, vx, vy, vz) > (OXTARGET_RAY_VEH_DIST + 1.2)) continue;
-        new part = OXTARGET_VEH_PART_BODY;
-        if (OxTarget_ScanVehiclePart(cx, cy, cz, fx, fy, fz, v, part, score))
-        {
-            if (score < bestScore)
-            {
-                bestScore = score;
-                bestType = TARGET_TYPE_GLOBAL_VEHICLE;
-                bestId = v;
-                bestSubPart = part;
-            }
-        }
-    }
-
-    // 3. Zona Layanan Dunia — seluruhnya wajib ditembus sinar titik mata tepat di objek/penanda lingkaran kecil
-    // 1=Bank, 2=Payday, 3=ATM, 4=Showroom, 5=Garage, 6=Shop, 7=Duty, 8=Disnaker, 9=Batu Tambang, 10=Cuci Batu, 11=Lebur Batu
     if (pInt == 0 && pVw == 0)
     {
-        // 3a. Kantor Bank (Teller 1 & 2 — tepat di penanda lingkaran kecil)
+        // Kantor Bank (Teller 1 & 2)
         new bCount = Atm_GetBankBranchCount();
         for (new i = 0; i < bCount; i++)
         {
             new Float:bx, Float:by, Float:bz;
             if (!Atm_GetBankBranchPos(i, bx, by, bz)) continue;
             if (GetPlayerDistanceFromPoint(playerid, bx, by, bz) > OXTARGET_RAY_BANK_DIST) continue;
+            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, bx, by, bz) > maxCamDist) continue;
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, bx, by, bz - 0.90, bz + 0.35, OXTARGET_RAY_BANK_RAD, OXTARGET_RAY_BANK_DIST, score))
             {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 1;
-                }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 1; bestSubPart = i; bestX = bx; bestY = by; bestZ = bz; }
             }
         }
 
-        // 3b. Loket Payday Balai Kota
-        if (GetPlayerDistanceFromPoint(playerid, ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z) <= OXTARGET_RAY_PAYDAY_DIST)
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z - 0.90, ECON_PAYDAY_POINT_Z + 0.35,
-                OXTARGET_RAY_PAYDAY_RAD, OXTARGET_RAY_PAYDAY_DIST, score))
-            {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 2;
-                }
-            }
-        }
-
-        // 3c. Showroom Kendaraan
-        if (GetPlayerDistanceFromPoint(playerid, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z) <= OXTARGET_RAY_SHOWROOM_DIST)
+        // Showroom Kendaraan
+        if (GetPlayerDistanceFromPoint(playerid, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z) <= OXTARGET_RAY_SHOWROOM_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z - 0.90, VEH_SHOWROOM_Z + 0.35,
                 OXTARGET_RAY_SHOWROOM_RAD, OXTARGET_RAY_SHOWROOM_DIST, score))
             {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 4;
-                }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 4; bestSubPart = 0; bestX = VEH_SHOWROOM_X; bestY = VEH_SHOWROOM_Y; bestZ = VEH_SHOWROOM_Z; }
             }
         }
 
-        // 3d. Panel Duty Faksi (hanya milik faksi pemain — tepat di penanda lingkaran kecil)
+        // Panel Duty Faksi
         if (fid >= 1 && fid <= FACTION_MAX_ID && gFactions[fid][fdActive]
-            && GetPlayerDistanceFromPoint(playerid, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]) <= OXTARGET_RAY_DUTY_DIST)
+            && GetPlayerDistanceFromPoint(playerid, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]) <= OXTARGET_RAY_DUTY_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gFactions[fid][fdDutyX], gFactions[fid][fdDutyY],
                 gFactions[fid][fdDutyZ] - 0.90, gFactions[fid][fdDutyZ] + 0.35,
                 OXTARGET_RAY_DUTY_RAD, OXTARGET_RAY_DUTY_DIST, score))
             {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 7;
-                }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 7; bestSubPart = fid; bestX = gFactions[fid][fdDutyX]; bestY = gFactions[fid][fdDutyY]; bestZ = gFactions[fid][fdDutyZ]; }
             }
         }
 
-        // 3e. Kantor Disnaker (tepat di penanda lingkaran kecil)
-        if (GetPlayerDistanceFromPoint(playerid, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z) <= OXTARGET_RAY_DISNAKER_DIST)
+        // Kantor Disnaker
+        if (GetPlayerDistanceFromPoint(playerid, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z) <= OXTARGET_RAY_DISNAKER_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z - 0.90, JOB_DISNAKER_Z + 0.35,
                 OXTARGET_RAY_DISNAKER_RAD, OXTARGET_RAY_DISNAKER_DIST, score))
             {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 8;
-                }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 8; bestSubPart = 0; bestX = JOB_DISNAKER_X; bestY = JOB_DISNAKER_Y; bestZ = JOB_DISNAKER_Z; }
             }
         }
 
-        // 3f. Kerja Tambang — Tungku Peleburan (Cuci Batu kini memakai Area Polygon + Tombol E)
+        // Tungku Peleburan
         for (new i = 0; i < JOB_MINER_LEBUR_COUNT; i++)
         {
             if (GetPlayerDistanceFromPoint(playerid, gMinerLeburCoords[i][0], gMinerLeburCoords[i][1], gMinerLeburCoords[i][2]) > OXTARGET_RAY_LEBUR_DIST) continue;
+            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gMinerLeburCoords[i][0], gMinerLeburCoords[i][1], gMinerLeburCoords[i][2]) > maxCamDist) continue;
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gMinerLeburCoords[i][0], gMinerLeburCoords[i][1],
                 gMinerLeburCoords[i][2] - 0.90, gMinerLeburCoords[i][2] + 0.45,
                 OXTARGET_RAY_LEBUR_RAD, OXTARGET_RAY_LEBUR_DIST, score))
             {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 11;
-                }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 11; bestSubPart = i; bestX = gMinerLeburCoords[i][0]; bestY = gMinerLeburCoords[i][1]; bestZ = gMinerLeburCoords[i][2]; }
             }
         }
-    }
 
-    // 3g. Kerja Tambang — Batu Tambang di Interior 10 (objek batu fisik + ring marker)
-    if (pInt == 10)
-    {
-        for (new i = 0; i < JOB_MINER_STONE_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gMinerStoneCoords[i][0], gMinerStoneCoords[i][1], gMinerStoneCoords[i][2]) > OXTARGET_RAY_STONE_DIST) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gMinerStoneCoords[i][0], gMinerStoneCoords[i][1],
-                gMinerStoneCoords[i][2] - 0.85, gMinerStoneCoords[i][2] + 0.70,
-                OXTARGET_RAY_STONE_RAD, OXTARGET_RAY_STONE_DIST, score))
-            {
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestType = TARGET_TYPE_ZONE;
-                    bestId = 9;
-                }
-            }
-        }
-    }
-
-    // 3h. Mesin ATM (hitbox fisik ketat radius 0.48m, tinggi kabinet mesin)
-    for (new i = 0; i < ECON_MAX_ATMS; i++)
-    {
-        if (!gAtms[i][atmUsed]) continue;
-        if (gAtms[i][atmInterior] != pInt || gAtms[i][atmVw] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gAtms[i][atmX], gAtms[i][atmY], gAtms[i][atmZ]) > OXTARGET_RAY_ATM_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gAtms[i][atmX], gAtms[i][atmY], gAtms[i][atmZ] - 0.05, gAtms[i][atmZ] + 1.45,
-            OXTARGET_RAY_ATM_RAD, OXTARGET_RAY_ATM_DIST, score))
-        {
-            if (score < bestScore)
-            {
-                bestScore = score;
-                bestType = TARGET_TYPE_ZONE;
-                bestId = 3;
-            }
-        }
-    }
-
-    // 3i. Garasi Umum (tepat di penanda lingkaran kecil)
-    for (new i = 0; i < gPublicGarageCount; i++)
-    {
-        if (!gPublicGarages[i][pgActive]) continue;
-        if (gPublicGarages[i][pgInterior] != pInt || gPublicGarages[i][pgVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gPublicGarages[i][pgPosX], gPublicGarages[i][pgPosY], gPublicGarages[i][pgPosZ]) > OXTARGET_RAY_GARAGE_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gPublicGarages[i][pgPosX], gPublicGarages[i][pgPosY],
-            gPublicGarages[i][pgPosZ] - 0.90, gPublicGarages[i][pgPosZ] + 0.35,
-            OXTARGET_RAY_GARAGE_RAD, OXTARGET_RAY_GARAGE_DIST, score))
-        {
-            if (score < bestScore)
-            {
-                bestScore = score;
-                bestType = TARGET_TYPE_ZONE;
-                bestId = 5;
-            }
-        }
-    }
-
-    // 3j. Toko / Warung (tepat di penanda lingkaran kecil)
-    for (new i = 0; i < INV_MAX_SHOPS; i++)
-    {
-        if (!gShops[i][shActive]) continue;
-        if (gShops[i][shInterior] != pInt || gShops[i][shVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gShops[i][shPosX], gShops[i][shPosY], gShops[i][shPosZ]) > OXTARGET_RAY_SHOP_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gShops[i][shPosX], gShops[i][shPosY],
-            gShops[i][shPosZ] - 0.90, gShops[i][shPosZ] + 0.35,
-            OXTARGET_RAY_SHOP_RAD, OXTARGET_RAY_SHOP_DIST, score))
-        {
-            if (score < bestScore)
-            {
-                bestScore = score;
-                bestType = TARGET_TYPE_ZONE;
-                bestId = 6;
-                bestSubPart = 0;
-            }
-        }
-    }
-
-    // 3k. Kantor Asuransi Kendaraan — Hitbox Fisik NPC Asuransi (karakter)
-    for (new i = 0; i < gInsuranceOfficeCount; i++)
-    {
-        if (!gInsuranceOffices[i][ioActive]) continue;
-        if (gInsuranceOffices[i][ioInterior] != pInt || gInsuranceOffices[i][ioVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gInsuranceOffices[i][ioPosX], gInsuranceOffices[i][ioPosY], gInsuranceOffices[i][ioPosZ]) > OXTARGET_RAY_NPC_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gInsuranceOffices[i][ioPosX], gInsuranceOffices[i][ioPosY],
-            gInsuranceOffices[i][ioPosZ] - 0.90, gInsuranceOffices[i][ioPosZ] + 0.90,
-            OXTARGET_RAY_NPC_RAD, OXTARGET_RAY_NPC_DIST, score))
-        {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 12; bestSubPart = i; }
-        }
-    }
-
-    // 3l. Loker Penyimpanan Pribadi / Umum (ring marker biru)
-    for (new i = 0; i < INV_MAX_STORAGES; i++)
-    {
-        if (!gStorages[i][stActive]) continue;
-        if (gStorages[i][stInterior] != pInt || gStorages[i][stVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ]) > OXTARGET_RAY_LOKER_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gStorages[i][stPosX], gStorages[i][stPosY],
-            gStorages[i][stPosZ] - 0.90, gStorages[i][stPosZ] + 0.35,
-            OXTARGET_RAY_LOKER_RAD, OXTARGET_RAY_LOKER_DIST, score))
-        {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 13; bestSubPart = i; }
-        }
-    }
-
-    // 3m. 8 Kios Pasar Kota (ring marker biru)
-    for (new i = 0; i < gPasarPointCount; i++)
-    {
-        if (!gPasarPoints[i][ppActive]) continue;
-        if (gPasarPoints[i][ppInterior] != pInt || gPasarPoints[i][ppVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY], gPasarPoints[i][ppPosZ]) > OXTARGET_RAY_PASAR_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY],
-            gPasarPoints[i][ppPosZ] - 0.90, gPasarPoints[i][ppPosZ] + 0.35,
-            OXTARGET_RAY_PASAR_RAD, OXTARGET_RAY_PASAR_DIST, score))
-        {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 14; bestSubPart = i; }
-        }
-    }
-
-    // 3n. Zona Outdoor (int 0, vw 0): Kemas Kayu, Brankas Faksi, Toko Komponen, Pasar Gelap, Tebang Pohon, Depot Kurir, Olah Kanabis, Mixer Uranium
-    if (pInt == 0 && pVw == 0)
-    {
-        // Pengolahan / Kemas Kayu (ring marker hijau)
+        // Pengolahan / Kemas Kayu
         for (new i = 0; i < JOB_LUMBER_PROC_COUNT; i++)
         {
             if (GetPlayerDistanceFromPoint(playerid, gLumberProcCoords[i][0], gLumberProcCoords[i][1], gLumberProcCoords[i][2]) > OXTARGET_RAY_LPROC_DIST) continue;
+            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gLumberProcCoords[i][0], gLumberProcCoords[i][1], gLumberProcCoords[i][2]) > maxCamDist) continue;
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gLumberProcCoords[i][0], gLumberProcCoords[i][1],
                 gLumberProcCoords[i][2] - 0.90, gLumberProcCoords[i][2] + 0.40,
                 OXTARGET_RAY_LPROC_RAD, OXTARGET_RAY_LPROC_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 15; bestSubPart = i; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 15; bestSubPart = i; bestX = gLumberProcCoords[i][0]; bestY = gLumberProcCoords[i][1]; bestZ = gLumberProcCoords[i][2]; }
             }
         }
 
-        // Brankas Faksi (ring marker biru — khusus anggota faksi pemiliknya)
+        // Brankas Faksi
         if (fid >= 1 && fid <= FACTION_MAX_ID && gFactions[fid][fdActive]
-            && GetPlayerDistanceFromPoint(playerid, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ]) <= OXTARGET_RAY_BRANKAS_DIST)
+            && GetPlayerDistanceFromPoint(playerid, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ]) <= OXTARGET_RAY_BRANKAS_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ]) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY],
                 gFactions[fid][fdBrankasZ] - 0.90, gFactions[fid][fdBrankasZ] + 0.35,
                 OXTARGET_RAY_BRANKAS_RAD, OXTARGET_RAY_BRANKAS_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 16; bestSubPart = fid; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 16; bestSubPart = fid; bestX = gFactions[fid][fdBrankasX]; bestY = gFactions[fid][fdBrankasY]; bestZ = gFactions[fid][fdBrankasZ]; }
             }
         }
 
-        // Toko Komponen Bengkel (ring marker biru)
-        if (GetPlayerDistanceFromPoint(playerid, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z) <= OXTARGET_RAY_COMP_DIST)
+        // Toko Komponen Bengkel
+        if (GetPlayerDistanceFromPoint(playerid, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z) <= OXTARGET_RAY_COMP_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z - 0.90, FACTION_COMP_STORE_Z + 0.35,
                 OXTARGET_RAY_COMP_RAD, OXTARGET_RAY_COMP_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 17; bestSubPart = 0; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 17; bestSubPart = 0; bestX = FACTION_COMP_STORE_X; bestY = FACTION_COMP_STORE_Y; bestZ = FACTION_COMP_STORE_Z; }
             }
         }
 
-        // Pasar Gelap (ring marker hijau)
-        if (GetPlayerDistanceFromPoint(playerid, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z) <= OXTARGET_RAY_BM_DIST)
+        // Pasar Gelap
+        if (GetPlayerDistanceFromPoint(playerid, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z) <= OXTARGET_RAY_BM_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z - 0.90, CRIME_BLACKMARKET_Z + 0.35,
                 OXTARGET_RAY_BM_RAD, OXTARGET_RAY_BM_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 18; bestSubPart = 0; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 18; bestSubPart = 0; bestX = CRIME_BLACKMARKET_X; bestY = CRIME_BLACKMARKET_Y; bestZ = CRIME_BLACKMARKET_Z; }
             }
         }
 
-        // Tebang Pohon / Tukang Kayu (hitbox fisik full pohon: z-0.90 s.d. z+3.80, radius 0.85m)
-        for (new i = 0; i < JOB_LUMBER_TREE_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gLumberTreeCoords[i][0], gLumberTreeCoords[i][1], gLumberTreeCoords[i][2]) > OXTARGET_RAY_TREE_DIST) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gLumberTreeCoords[i][0], gLumberTreeCoords[i][1],
-                gLumberTreeCoords[i][2] - 0.90, gLumberTreeCoords[i][2] + 3.80,
-                OXTARGET_RAY_TREE_RAD, OXTARGET_RAY_TREE_DIST, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 21; bestSubPart = i; }
-            }
-        }
-
-        // Depot Kurir Paket (hitbox fisik full area van/depot)
-        if (GetPlayerDistanceFromPoint(playerid, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z) <= OXTARGET_RAY_DELIV_DIST)
+        // Depot Kurir Paket
+        if (GetPlayerDistanceFromPoint(playerid, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z) <= OXTARGET_RAY_DELIV_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z - 0.60, JOB_DELIVERY_DEPOT_Z + 1.45,
                 OXTARGET_RAY_DELIV_RAD, OXTARGET_RAY_DELIV_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 22; bestSubPart = 0; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 22; bestSubPart = 0; bestX = JOB_DELIVERY_DEPOT_X; bestY = JOB_DELIVERY_DEPOT_Y; bestZ = JOB_DELIVERY_DEPOT_Z; }
             }
         }
 
-        // Pengolahan Kanabis (hitbox fisik meja/alat pengolahan)
-        if (GetPlayerDistanceFromPoint(playerid, CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z) <= OXTARGET_RAY_OLAHK_DIST)
+        // Pengolahan Kanabis
+        if (GetPlayerDistanceFromPoint(playerid, CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z) <= OXTARGET_RAY_OLAHK_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z - 0.85, CRIME_KANABIS_OLAH_Z + 0.75,
                 OXTARGET_RAY_OLAHK_RAD, OXTARGET_RAY_OLAHK_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 25; bestSubPart = 0; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 25; bestSubPart = 0; bestX = CRIME_KANABIS_OLAH_X; bestY = CRIME_KANABIS_OLAH_Y; bestZ = CRIME_KANABIS_OLAH_Z; }
             }
         }
 
-        // Mixer Uranium (hitbox fisik mesin mixer)
-        if (GetPlayerDistanceFromPoint(playerid, CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z) <= OXTARGET_RAY_MIXU_DIST)
+        // Mixer Uranium
+        if (GetPlayerDistanceFromPoint(playerid, CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z) <= OXTARGET_RAY_MIXU_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z - 0.85, CRIME_URANIUM_MIX_Z + 1.35,
                 OXTARGET_RAY_MIXU_RAD, OXTARGET_RAY_MIXU_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 27; bestSubPart = 0; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 27; bestSubPart = 0; bestX = CRIME_URANIUM_MIX_X; bestY = CRIME_URANIUM_MIX_Y; bestZ = CRIME_URANIUM_MIX_Z; }
             }
         }
     }
 
-    // 3o. Rental Kendaraan — Hitbox Fisik NPC Rental (karakter)
-    for (new i = 0; i < gVehRentalCount; i++)
+    // Garasi Umum
+    for (new i = 0; i < gPublicGarageCount; i++)
     {
-        if (!gVehRentals[i][rpActive]) continue;
-        if (gVehRentals[i][rpInterior] != pInt || gVehRentals[i][rpVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gVehRentals[i][rpPosX], gVehRentals[i][rpPosY], gVehRentals[i][rpPosZ]) > OXTARGET_RAY_NPC_DIST) continue;
+        if (!gPublicGarages[i][pgActive]) continue;
+        if (gPublicGarages[i][pgInterior] != pInt || gPublicGarages[i][pgVirtualWorld] != pVw) continue;
+        if (GetPlayerDistanceFromPoint(playerid, gPublicGarages[i][pgPosX], gPublicGarages[i][pgPosY], gPublicGarages[i][pgPosZ]) > OXTARGET_RAY_GARAGE_DIST) continue;
+        if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gPublicGarages[i][pgPosX], gPublicGarages[i][pgPosY], gPublicGarages[i][pgPosZ]) > maxCamDist) continue;
         if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gVehRentals[i][rpPosX], gVehRentals[i][rpPosY],
-            gVehRentals[i][rpPosZ] - 0.90, gVehRentals[i][rpPosZ] + 0.90,
-            OXTARGET_RAY_NPC_RAD, OXTARGET_RAY_NPC_DIST, score))
+            gPublicGarages[i][pgPosX], gPublicGarages[i][pgPosY],
+            gPublicGarages[i][pgPosZ] - 0.90, gPublicGarages[i][pgPosZ] + 0.35,
+            OXTARGET_RAY_GARAGE_RAD, OXTARGET_RAY_GARAGE_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 19; bestSubPart = i; }
+            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 5; bestSubPart = i; bestX = gPublicGarages[i][pgPosX]; bestY = gPublicGarages[i][pgPosY]; bestZ = gPublicGarages[i][pgPosZ]; }
         }
     }
 
-    // 3p. Stasiun SPBU — Hitbox Fisik Full Kotak Mesin Pompa SPBU
-    for (new i = 0; i < gFuelStationCount; i++)
+    // Toko / Warung
+    for (new i = 0; i < INV_MAX_SHOPS; i++)
     {
-        if (!gFuelStations[i][fsActive]) continue;
-        if (gFuelStations[i][fsInterior] != pInt || gFuelStations[i][fsVirtualWorld] != pVw) continue;
-        new Float:maxSpbuD = (gFuelStations[i][fsRadius] > 1.0 && gFuelStations[i][fsRadius] < 8.5)
-            ? gFuelStations[i][fsRadius] : OXTARGET_RAY_SPBU_DIST;
-        if (GetPlayerDistanceFromPoint(playerid, gFuelStations[i][fsPosX], gFuelStations[i][fsPosY], gFuelStations[i][fsPosZ]) > maxSpbuD) continue;
+        if (!gShops[i][shActive]) continue;
+        if (gShops[i][shInterior] != pInt || gShops[i][shVirtualWorld] != pVw) continue;
+        if (GetPlayerDistanceFromPoint(playerid, gShops[i][shPosX], gShops[i][shPosY], gShops[i][shPosZ]) > OXTARGET_RAY_SHOP_DIST) continue;
+        if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gShops[i][shPosX], gShops[i][shPosY], gShops[i][shPosZ]) > maxCamDist) continue;
         if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gFuelStations[i][fsPosX], gFuelStations[i][fsPosY],
-            gFuelStations[i][fsPosZ] - 0.90, gFuelStations[i][fsPosZ] + 1.55,
-            OXTARGET_RAY_SPBU_RAD, maxSpbuD, score))
+            gShops[i][shPosX], gShops[i][shPosY],
+            gShops[i][shPosZ] - 0.90, gShops[i][shPosZ] + 0.35,
+            OXTARGET_RAY_SHOP_RAD, OXTARGET_RAY_SHOP_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 20; bestSubPart = i; }
+            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 6; bestSubPart = i; bestX = gShops[i][shPosX]; bestY = gShops[i][shPosY]; bestZ = gShops[i][shPosZ]; }
         }
     }
 
-    // 3q. Aktivitas Kriminal Berwujud Objek: Robbery (Brankas 2332), Ladang Kanabis (19473), Uranium (3632)
-    for (new i = 0; i < gRobberyCount; i++)
+    // Loker Penyimpanan
+    for (new i = 0; i < INV_MAX_STORAGES; i++)
     {
-        if (!gRobberyNodes[i][cnActive]) continue;
-        if (gRobberyNodes[i][cnInterior] != pInt || gRobberyNodes[i][cnVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gRobberyNodes[i][cnPosX], gRobberyNodes[i][cnPosY], gRobberyNodes[i][cnPosZ]) > OXTARGET_RAY_ROB_DIST) continue;
+        if (!gStorages[i][stActive]) continue;
+        if (gStorages[i][stInterior] != pInt || gStorages[i][stVirtualWorld] != pVw) continue;
+        if (GetPlayerDistanceFromPoint(playerid, gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ]) > OXTARGET_RAY_LOKER_DIST) continue;
+        if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ]) > maxCamDist) continue;
         if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gRobberyNodes[i][cnPosX], gRobberyNodes[i][cnPosY],
-            gRobberyNodes[i][cnPosZ] - 0.45, gRobberyNodes[i][cnPosZ] + 0.60,
-            OXTARGET_RAY_ROB_RAD, OXTARGET_RAY_ROB_DIST, score))
+            gStorages[i][stPosX], gStorages[i][stPosY],
+            gStorages[i][stPosZ] - 0.90, gStorages[i][stPosZ] + 0.35,
+            OXTARGET_RAY_LOKER_RAD, OXTARGET_RAY_LOKER_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 23; bestSubPart = i; }
-        }
-    }
-    for (new i = 0; i < gLadangCount; i++)
-    {
-        if (!gLadangNodes[i][cnActive]) continue;
-        if (gLadangNodes[i][cnInterior] != pInt || gLadangNodes[i][cnVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gLadangNodes[i][cnPosX], gLadangNodes[i][cnPosY], gLadangNodes[i][cnPosZ]) > OXTARGET_RAY_LADANG_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gLadangNodes[i][cnPosX], gLadangNodes[i][cnPosY],
-            gLadangNodes[i][cnPosZ] - 0.25, gLadangNodes[i][cnPosZ] + 1.25,
-            OXTARGET_RAY_LADANG_RAD, OXTARGET_RAY_LADANG_DIST, score))
-        {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 24; bestSubPart = i; }
-        }
-    }
-    for (new i = 0; i < gUraniumCount; i++)
-    {
-        if (!gUraniumNodes[i][cnActive]) continue;
-        if (gUraniumNodes[i][cnInterior] != pInt || gUraniumNodes[i][cnVirtualWorld] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gUraniumNodes[i][cnPosX], gUraniumNodes[i][cnPosY], gUraniumNodes[i][cnPosZ]) > OXTARGET_RAY_URAN_DIST) continue;
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            gUraniumNodes[i][cnPosX], gUraniumNodes[i][cnPosY],
-            gUraniumNodes[i][cnPosZ] - 0.35, gUraniumNodes[i][cnPosZ] + 1.05,
-            OXTARGET_RAY_URAN_RAD, OXTARGET_RAY_URAN_DIST, score))
-        {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 26; bestSubPart = i; }
+            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 13; bestSubPart = i; bestX = gStorages[i][stPosX]; bestY = gStorages[i][stPosY]; bestZ = gStorages[i][stPosZ]; }
         }
     }
 
-    // 3r. Dokter RS Lokal (Luar & Dalam RS — Hitbox Fisik Meja Resepsionis / NPC Dokter)
-    if (pInt == 0 && pVw == 0
-        && GetPlayerDistanceFromPoint(playerid, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z) <= OXTARGET_RAY_DOKTER_DIST)
+    // 8 Kios Pasar Kota
+    for (new i = 0; i < gPasarPointCount; i++)
     {
+        if (!gPasarPoints[i][ppActive]) continue;
+        if (gPasarPoints[i][ppInterior] != pInt || gPasarPoints[i][ppVirtualWorld] != pVw) continue;
+        if (GetPlayerDistanceFromPoint(playerid, gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY], gPasarPoints[i][ppPosZ]) > OXTARGET_RAY_PASAR_DIST) continue;
+        if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY], gPasarPoints[i][ppPosZ]) > maxCamDist) continue;
         if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z - 0.90, WORLD_RS_EXT_Z + 0.95,
-            OXTARGET_RAY_DOKTER_RAD, OXTARGET_RAY_DOKTER_DIST, score))
+            gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY],
+            gPasarPoints[i][ppPosZ] - 0.90, gPasarPoints[i][ppPosZ] + 0.35,
+            OXTARGET_RAY_PASAR_RAD, OXTARGET_RAY_PASAR_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 28; bestSubPart = 0; }
-        }
-    }
-    else if (pInt == WORLD_RS_INT_ID && pVw == WORLD_RS_INT_VW
-        && GetPlayerDistanceFromPoint(playerid, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z) <= OXTARGET_RAY_DOKTER_DIST)
-    {
-        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-            WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z - 0.90, WORLD_RS_INT_Z + 0.95,
-            OXTARGET_RAY_DOKTER_RAD, OXTARGET_RAY_DOKTER_DIST, score))
-        {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 28; bestSubPart = 1; }
+            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 14; bestSubPart = i; bestX = gPasarPoints[i][ppPosX]; bestY = gPasarPoints[i][ppPosY]; bestZ = gPasarPoints[i][ppPosZ]; }
         }
     }
 
-    // 3s. Pintu Masuk/Keluar Interior (Hitbox Full Pintu: radius 0.80m, z-0.95 s.d. z+1.35)
+    // Pintu Masuk/Keluar Interior
     for (new i = 0; i < gWorldDoorCount; i++)
     {
         if (!gWorldDoors[i][wdActive]) continue;
         if (gWorldDoors[i][wdExtInt] == pInt && gWorldDoors[i][wdExtVw] == pVw
-            && GetPlayerDistanceFromPoint(playerid, gWorldDoors[i][wdExtX], gWorldDoors[i][wdExtY], gWorldDoors[i][wdExtZ]) <= OXTARGET_RAY_DOOR_DIST)
+            && GetPlayerDistanceFromPoint(playerid, gWorldDoors[i][wdExtX], gWorldDoors[i][wdExtY], gWorldDoors[i][wdExtZ]) <= OXTARGET_RAY_DOOR_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gWorldDoors[i][wdExtX], gWorldDoors[i][wdExtY], gWorldDoors[i][wdExtZ]) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gWorldDoors[i][wdExtX], gWorldDoors[i][wdExtY],
                 gWorldDoors[i][wdExtZ] - 0.95, gWorldDoors[i][wdExtZ] + 1.35,
                 OXTARGET_RAY_DOOR_RAD, OXTARGET_RAY_DOOR_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 29; bestSubPart = i; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 29; bestSubPart = i; bestX = gWorldDoors[i][wdExtX]; bestY = gWorldDoors[i][wdExtY]; bestZ = gWorldDoors[i][wdExtZ]; }
             }
         }
         if ((gWorldDoors[i][wdIntX] != 0.0 || gWorldDoors[i][wdIntY] != 0.0 || gWorldDoors[i][wdIntZ] != 0.0)
             && gWorldDoors[i][wdIntInt] == pInt && gWorldDoors[i][wdIntVw] == pVw
-            && GetPlayerDistanceFromPoint(playerid, gWorldDoors[i][wdIntX], gWorldDoors[i][wdIntY], gWorldDoors[i][wdIntZ]) <= OXTARGET_RAY_DOOR_DIST)
+            && GetPlayerDistanceFromPoint(playerid, gWorldDoors[i][wdIntX], gWorldDoors[i][wdIntY], gWorldDoors[i][wdIntZ]) <= OXTARGET_RAY_DOOR_DIST
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gWorldDoors[i][wdIntX], gWorldDoors[i][wdIntY], gWorldDoors[i][wdIntZ]) <= maxCamDist))
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gWorldDoors[i][wdIntX], gWorldDoors[i][wdIntY],
                 gWorldDoors[i][wdIntZ] - 0.95, gWorldDoors[i][wdIntZ] + 1.35,
                 OXTARGET_RAY_DOOR_RAD, OXTARGET_RAY_DOOR_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 30; bestSubPart = i; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 30; bestSubPart = i; bestX = gWorldDoors[i][wdIntX]; bestY = gWorldDoors[i][wdIntY]; bestZ = gWorldDoors[i][wdIntZ]; }
             }
         }
     }
 
-    // 3t. Keypad / Pintu Tombol (Hitbox Full Pintu & Keypad: cek posisi keypad & objek pintu)
-    for (new i = 0; i < gWorldButtonCount; i++)
-    {
-        if (!gWorldButtons[i][wbActive] || gWorldButtons[i][wbDoorModel] <= 0) continue;
-        if (gWorldButtons[i][wbInterior] != pInt || gWorldButtons[i][wbVw] != pVw) continue;
-        if (GetPlayerDistanceFromPoint(playerid, gWorldButtons[i][wbBtnX], gWorldButtons[i][wbBtnY], gWorldButtons[i][wbBtnZ]) <= OXTARGET_RAY_BTN_DIST)
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gWorldButtons[i][wbBtnX], gWorldButtons[i][wbBtnY],
-                gWorldButtons[i][wbBtnZ] - 0.90, gWorldButtons[i][wbBtnZ] + 1.30,
-                OXTARGET_RAY_BTN_RAD, OXTARGET_RAY_BTN_DIST, score)
-                || OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gWorldButtons[i][wbCX], gWorldButtons[i][wbCY],
-                gWorldButtons[i][wbCZ] - 0.90, gWorldButtons[i][wbCZ] + 1.35,
-                OXTARGET_RAY_DOOR_RAD, OXTARGET_RAY_BTN_DIST + 1.2, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 31; bestSubPart = i; }
-            }
-        }
-    }
+    if (bestType == TARGET_TYPE_NONE) return false;
+    outType = bestType;
+    outId = bestId;
+    outSubPart = bestSubPart;
+    outHitX = bestX;
+    outHitY = bestY;
+    outHitZ = bestZ;
+    return true;
+}
+
+// Bangun signature anti-spam & kirim opsi target ke overlay CEF (digunakan bersama Native Raycast & Fallback)
+static stock OxTarget_EmitTargetResult(
+    playerid,
+    E_OXTARGET_TYPE:bestType, bestId, bestSubPart,
+    Float:hitX = 0.0, Float:hitY = 0.0, Float:hitZ = 0.0)
+{
+    new fid = gPlayer[playerid][pFactionId];
+    new bool:onDuty = gFactionPlayer[playerid][fpDuty];
 
     new bestPid = (bestType == TARGET_TYPE_GLOBAL_PLAYER) ? bestId : INVALID_PLAYER_ID;
     new bestVid = (bestType == TARGET_TYPE_GLOBAL_VEHICLE) ? bestId : INVALID_VEHICLE_ID;
     new zoneCode = (bestType == TARGET_TYPE_ZONE) ? bestId : 0;
+    new modelSlot = (bestType == TARGET_TYPE_MODEL) ? bestId : -1;
 
-    // Bangun signature anti-spam network (menyertakan bagian kendaraan, van kurir, status carry, emote aktif, & sub-index zona)
     new sig[64];
     new targetEmote = -1;
-    new carryMode = 0; // 0=none, 1=can_carry, 2=carrying_this
+    new carryMode = 0;
     new bool:isDelivVan = false;
+
     if (bestPid != INVALID_PLAYER_ID)
     {
         targetEmote = Radial_GetActiveEmoteIdx(bestPid);
@@ -1538,17 +1855,32 @@ static stock OxTarget_ScanCamera(playerid)
             ((dRL == 1) ? 2 : 0) + ((dRR == 1) ? 1 : 0),
             isDelivVan ? (gJobPlayer[playerid][jpDelivCarrying] ? 2 : 1) : 0);
     }
-    else if (zoneCode > 0) format(sig, sizeof(sig), "Z:%d:%d", zoneCode, bestSubPart);
-    else format(sig, sizeof(sig), "NONE");
+    else if (zoneCode > 0)
+    {
+        format(sig, sizeof(sig), "Z:%d:%d", zoneCode, bestSubPart);
+    }
+    else if (modelSlot >= 0 && modelSlot < gOxModelCount && gOxModels[modelSlot][omUsed])
+    {
+        format(sig, sizeof(sig), "M:%d:%d", modelSlot, bestSubPart);
+    }
+    else
+    {
+        format(sig, sizeof(sig), "NONE");
+    }
+
+    // Selalu simpan koordinat tumbukan terakhir untuk validasi jarak & anchor ATM/SPBU
+    gTargetState[playerid][ptHitX] = hitX;
+    gTargetState[playerid][ptHitY] = hitY;
+    gTargetState[playerid][ptHitZ] = hitZ;
 
     if (!strcmp(sig, gTargetState[playerid][ptLastSig], false))
     {
-        return 1; // target sama dengan tick sebelumnya, hemat bandwidth
+        return 1;
     }
     format(gTargetState[playerid][ptLastSig], 64, "%s", sig);
 
     gTargetState[playerid][ptOptCount] = 0;
-    if (bestPid == INVALID_PLAYER_ID && bestVid == INVALID_VEHICLE_ID && zoneCode == 0)
+    if (bestPid == INVALID_PLAYER_ID && bestVid == INVALID_VEHICLE_ID && zoneCode == 0 && modelSlot < 0)
     {
         gTargetState[playerid][ptEntityId] = -1;
         gTargetState[playerid][ptSubPart] = 0;
@@ -1677,13 +2009,34 @@ static stock OxTarget_ScanCamera(playerid)
                 }
             }
         }
-        // Van Kurir Paket: hitbox full satu mobil/van (wajib turun dari van untuk ambil/taruh kardus via Otot Mata)
         if (isDelivVan)
         {
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "deliv_carry_box",
                 gJobPlayer[playerid][jpDelivCarrying] ? "Taruh Kardus ke Van" : "Angkat Kardus Paket",
                 "bag", bestVid, 6.0);
         }
+    }
+    else if (modelSlot >= 0 && modelSlot < gOxModelCount && gOxModels[modelSlot][omUsed])
+    {
+        gTargetState[playerid][ptEntityId] = modelSlot;
+        gTargetState[playerid][ptSubPart] = bestSubPart;
+        gTargetState[playerid][ptEntityType] = TARGET_TYPE_MODEL;
+        format(title, sizeof(title), "%s", gOxModels[modelSlot][omTitle]);
+
+        new Float:mDist = gOxModels[modelSlot][omMaxDist];
+        new optN = gOxModels[modelSlot][omOptCount];
+        if (optN >= 1)
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
+                gOxModels[modelSlot][omOptAction0], gOxModels[modelSlot][omOptLabel0], gOxModels[modelSlot][omOptIcon0],
+                bestSubPart, mDist);
+        if (optN >= 2)
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
+                gOxModels[modelSlot][omOptAction1], gOxModels[modelSlot][omOptLabel1], gOxModels[modelSlot][omOptIcon1],
+                bestSubPart, mDist);
+        if (optN >= 3)
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
+                gOxModels[modelSlot][omOptAction2], gOxModels[modelSlot][omOptLabel2], gOxModels[modelSlot][omOptIcon2],
+                bestSubPart, mDist);
     }
     else
     {
@@ -1694,13 +2047,20 @@ static stock OxTarget_ScanCamera(playerid)
         {
             case 1: { format(title, sizeof(title), "KANTOR BANK KOTA IMPIAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_bank", "Buka Teller Kantor Bank", "bank", 0, 5.0); }
             case 2: { format(title, sizeof(title), "LOKET PAYDAY BALAI KOTA"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_payday", "Buka Loket Klaim Payday", "cash", 0, 5.0); }
-            case 3: { format(title, sizeof(title), "MESIN ATM"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_atm", "Akses Mesin ATM (Tarik)", "bank", 0, 4.0); }
+            case 3:
+            {
+                if (bestSubPart >= 0 && bestSubPart < ECON_MAX_ATMS && gAtms[bestSubPart][atmUsed] && gAtms[bestSubPart][atmLabel][0] != '\0')
+                    format(title, sizeof(title), "MESIN ATM · %s", gAtms[bestSubPart][atmLabel]);
+                else
+                    format(title, sizeof(title), "MESIN ATM");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_atm", "Akses Mesin ATM (Tarik)", "bank", 0, 4.2);
+            }
             case 4: { format(title, sizeof(title), "SHOWROOM KENDARAAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_showroom", "Buka Showroom", "car", 0, 5.5); }
             case 5: { format(title, sizeof(title), "GARASI UMUM"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_garage", "Buka Garasi Umum", "car", 0, 6.5); }
             case 6: { format(title, sizeof(title), "TOKO / WARUNG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_shop", "Belanja di Toko", "shop", 0, 4.5); }
             case 7: { format(title, sizeof(title), "PANEL DUTY FAKSI"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_faction", "Buka Panel Duty", "badge", 0, 5.0); }
             case 8: { format(title, sizeof(title), "DISNAKER KOTA IMPIAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_disnaker", "Buka Panel Disnaker & KTP", "docs", 0, 5.0); }
-            case 9: { format(title, sizeof(title), "BATU TAMBANG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_mine", "Gali Batu Tambang", "wrench", 0, 3.5); }
+            case 9: { format(title, sizeof(title), "BATU TAMBANG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_mine", "Gali Batu Tambang", "wrench", 0, 3.8); }
             case 11: { format(title, sizeof(title), "TUNGKU PELEBURAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_lebur", "Lebur 2x Batu Bersih", "wrench", 0, 4.0); }
             case 12:
             {
@@ -1788,6 +2148,104 @@ static stock OxTarget_ScanCamera(playerid)
     return 1;
 }
 
+// Evaluasi target aktif: 100% murni Native 3D Collision Raycast untuk semua entitas fisik
+// (ATM, SPBU, Kendaraan, Pemain, NPC Paycheck/Rental/Asuransi/Dokter, Batu, Pohon, Brankas,
+// Kanabis, Uranium, Keypad) + fallback ketat HANYA untuk Zona Ring Marker & Pintu Interior non-fisik.
+static stock OxTarget_EvaluateTarget(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gTargetState[playerid][ptActive] || !gPlayer[playerid][pOxTargetOpen]) return 0;
+    if (gTargetState[playerid][ptFocused]) return 0;
+
+    new pInt = GetPlayerInterior(playerid);
+    new pVw = GetPlayerVirtualWorld(playerid);
+    new fid = gPlayer[playerid][pFactionId];
+
+    new E_OXTARGET_TYPE:bestType = TARGET_TYPE_NONE;
+    new bestId = -1;
+    new bestSubPart = 0;
+    new Float:hitX = 0.0, Float:hitY = 0.0, Float:hitZ = 0.0;
+
+    // 1. Pencocokan entitas fisik murni dari hasil CWorld::ProcessLineOfSight (client.dll).
+    //    Tidak ada lagi tebakan radius/bounding-box jika sinar tidak menyentuh mesh fisik.
+    new bool:hasPhysicalHit = (gNativeRay[playerid][nrReceivedThisHold] && gNativeRay[playerid][nrKind] != OXRAY_NONE);
+    if (hasPhysicalHit)
+    {
+        if (OxTarget_MatchNativeHit(playerid, pInt, pVw, bestType, bestId, bestSubPart, hitX, hitY, hitZ))
+        {
+            return OxTarget_EmitTargetResult(playerid, bestType, bestId, bestSubPart, hitX, hitY, hitZ);
+        }
+    }
+
+    // 2. Fallback ketat HANYA untuk Zona Ring Marker & Pintu Interior non-fisik (tanpa objek 3D).
+    //    Jika raycast mengenai tembok/benda tak terdaftar di depan zona, aktifkan occlusion check
+    //    agar zona non-fisik tetap tidak bisa ditembus menembus tembok.
+    new bool:useOcclusion = false;
+    new Float:camHitDist = 14.0;
+    if (hasPhysicalHit)
+    {
+        new Float:cx, Float:cy, Float:cz;
+        GetPlayerCameraPos(playerid, cx, cy, cz);
+        camHitDist = OxTarget_Dist3D(cx, cy, cz,
+            gNativeRay[playerid][nrHitX], gNativeRay[playerid][nrHitY], gNativeRay[playerid][nrHitZ]);
+        useOcclusion = (camHitDist > 0.25);
+    }
+
+    if (OxTarget_ScanFallbackZones(playerid, pInt, pVw, fid, useOcclusion, camHitDist,
+        bestType, bestId, bestSubPart, hitX, hitY, hitZ))
+    {
+        return OxTarget_EmitTargetResult(playerid, bestType, bestId, bestSubPart, hitX, hitY, hitZ);
+    }
+
+    return OxTarget_EmitTargetResult(playerid, TARGET_TYPE_NONE, -1, 0);
+}
+
+public OnOxTargetRaycastHit(playerid, browserid, const payload[])
+{
+    #pragma unused browserid
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
+    {
+        return 1;
+    }
+    if (payload[0] == '\0' || !gPlayer[playerid][pOxTargetOpen] || gTargetState[playerid][ptFocused])
+    {
+        return 1;
+    }
+
+    new entityType[16], modelId;
+    new Float:hx, Float:hy, Float:hz, Float:distance, Float:ex, Float:ey, Float:ez;
+    if (sscanf(payload, "p<|>s[16]ifffffff", entityType, modelId, hx, hy, hz, distance, ex, ey, ez))
+    {
+        return 1;
+    }
+
+    new E_OXNATIVE_HIT_KIND:kind = OXRAY_NONE;
+    if (!strcmp(entityType, "building", true)) kind = OXRAY_BUILDING;
+    else if (!strcmp(entityType, "object", true)) kind = OXRAY_OBJECT;
+    else if (!strcmp(entityType, "vehicle", true)) kind = OXRAY_VEHICLE;
+    else if (!strcmp(entityType, "ped", true)) kind = OXRAY_PED;
+
+    gNativeRay[playerid][nrHasClient] = true;
+    gNativeRay[playerid][nrLastTick] = GetTickCount();
+    gNativeRay[playerid][nrKind] = kind;
+    gNativeRay[playerid][nrModelId] = (kind == OXRAY_NONE) ? 0 : modelId;
+    gNativeRay[playerid][nrHitX] = hx;
+    gNativeRay[playerid][nrHitY] = hy;
+    gNativeRay[playerid][nrHitZ] = hz;
+    gNativeRay[playerid][nrDist] = (distance < 0.0) ? 0.0 : distance;
+    gNativeRay[playerid][nrEntX] = ex;
+    gNativeRay[playerid][nrEntY] = ey;
+    gNativeRay[playerid][nrEntZ] = ez;
+
+    if (!gTargetState[playerid][ptActive])
+    {
+        return 1; // Simpan sebagai cache segar (<250ms) untuk frame pertama saat KEY_WALK tiba
+    }
+
+    gNativeRay[playerid][nrReceivedThisHold] = true;
+    OxTarget_EvaluateTarget(playerid);
+    return 1;
+}
+
 static stock bool:OxTarget_IsAnyModalOpen(playerid)
 {
     return (gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
@@ -1807,7 +2265,7 @@ public OnOxTargetScanTick(playerid)
         return 1;
     }
     OxTarget_UpdateHeadIds(playerid);
-    OxTarget_ScanCamera(playerid);
+    OxTarget_EvaluateTarget(playerid);
     return 1;
 }
 
@@ -1836,7 +2294,8 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         }
     }
 
-    // 2. Left ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + mulai raycast 120ms
+    // 2. Left ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + sinyal Native Raycast ke client.dll
+    //    (TIDAK pernah mengunci kontrol / fokus kursor saat baru menekan ALT)
     if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK))
     {
         if (gTargetState[playerid][ptReopenCooldownTick] != 0 && (GetTickCount() - gTargetState[playerid][ptReopenCooldownTick]) < 0)
@@ -1847,8 +2306,27 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         {
             gTargetState[playerid][ptActive] = true;
             gTargetState[playerid][ptFocused] = false;
+            gPlayer[playerid][pOxTargetFocused] = false;
             gTargetState[playerid][ptLastSig][0] = '\0';
             gTargetState[playerid][ptOptCount] = 0;
+
+            new nowTick = GetTickCount();
+            new bool:freshNativeHit = (gNativeRay[playerid][nrHasClient]
+                && gNativeRay[playerid][nrLastTick] != 0
+                && (nowTick - gNativeRay[playerid][nrLastTick]) >= 0
+                && (nowTick - gNativeRay[playerid][nrLastTick]) <= 250
+                && gNativeRay[playerid][nrKind] != OXRAY_NONE);
+            if (freshNativeHit)
+            {
+                gNativeRay[playerid][nrReceivedThisHold] = true;
+            }
+            else
+            {
+                gNativeRay[playerid][nrReceivedThisHold] = false;
+                gNativeRay[playerid][nrKind] = OXRAY_NONE;
+                gNativeRay[playerid][nrModelId] = 0;
+            }
+
             CEF_SetBrowserVisible(playerid, BROWSER_ID_OXTARGET, true);
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:visible", CEF_INT(1));
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(0));
@@ -1861,17 +2339,17 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
             gTargetState[playerid][ptTimer] = SetTimerEx("OnOxTargetScanTick", OXTARGET_SCAN_INTERVAL_MS, true, "i", playerid);
             gTargetState[playerid][ptTimerActive] = true;
             OxTarget_UpdateHeadIds(playerid);
-            OxTarget_ScanCamera(playerid);
+            OxTarget_EvaluateTarget(playerid);
         }
         return false;
     }
 
-    // 3. Left ALT (KEY_WALK) dilepas -> Tutup Otot Mata (kecuali sedang fokus kursor)
+    // 3. Left ALT (KEY_WALK) dilepas -> Tutup Otot Mata tanpa cooldown reopen (kecuali sedang fokus kursor)
     if (!(newkeys & KEY_WALK) && (oldkeys & KEY_WALK))
     {
         if (gTargetState[playerid][ptActive] && !gTargetState[playerid][ptFocused])
         {
-            OxTarget_ForceClose(playerid);
+            OxTarget_CloseInternal(playerid, false);
         }
         return false;
     }
@@ -1938,11 +2416,41 @@ public OnTargetSelect(playerid, browserid, optionId)
         }
         new Float:vx, Float:vy, Float:vz;
         GetVehiclePos(targetId, vx, vy, vz);
-        if (!IsPlayerInRangeOfPoint(playerid, maxDist, vx, vy, vz))
+        if (!IsPlayerInRangeOfPoint(playerid, maxDist + 1.5, vx, vy, vz))
         {
             OxTarget_ForceClose(playerid);
             Hud_Notify(playerid, "warning", "Otot Mata", "Kendaraan terlalu jauh.", 2800);
             return 1;
+        }
+    }
+    else if (eType == TARGET_TYPE_MODEL)
+    {
+        if (!IsPlayerInRangeOfPoint(playerid, maxDist + 1.0,
+            gTargetState[playerid][ptHitX], gTargetState[playerid][ptHitY], gTargetState[playerid][ptHitZ]))
+        {
+            OxTarget_ForceClose(playerid);
+            Hud_Notify(playerid, "warning", "Otot Mata", "Objek target terlalu jauh.", 2800);
+            return 1;
+        }
+    }
+
+    // Simpan anchor server-side terverifikasi untuk ATM / Pompa SPBU bawaan map atau mapping baru
+    new Float:hitAx = gTargetState[playerid][ptHitX];
+    new Float:hitAy = gTargetState[playerid][ptHitY];
+    new Float:hitAz = gTargetState[playerid][ptHitZ];
+    new bool:hasHitAnchor = (hitAx != 0.0 || hitAy != 0.0 || hitAz != 0.0);
+    if (hasHitAnchor && !strcmp(action, "open_atm", true))
+    {
+        if (IsPlayerInRangeOfPoint(playerid, 4.2, hitAx, hitAy, hitAz))
+        {
+            OxTarget_SetVerifiedAtmAnchor(playerid, hitAx, hitAy, hitAz, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
+        }
+    }
+    else if (hasHitAnchor && (!strcmp(action, "spbu_refuel", true) || !strcmp(action, "spbu_jerrycan", true)))
+    {
+        if (IsPlayerInRangeOfPoint(playerid, 7.5, hitAx, hitAy, hitAz))
+        {
+            OxTarget_SetVerifiedSpbuAnchor(playerid, hitAx, hitAy, hitAz, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid));
         }
     }
 
