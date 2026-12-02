@@ -29,6 +29,8 @@ stock Lifestyle_ResetPlayer(playerid)
     gLifePlayer[playerid][lpCallPeerNumber][0] = '\0';
     gLifePlayer[playerid][lpCallPeerName][0] = '\0';
     gLifePlayer[playerid][lpLastHeldWeapon] = WEAPON_FIST;
+    gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+    gLifePlayer[playerid][lpActiveEmoteTick] = 0;
     Wardrobe_ResetPlayerToys(playerid);
 }
 
@@ -85,6 +87,8 @@ stock Lifestyle_OnPlayerDeath(playerid)
     CefBridge_ClosePhone(playerid);
     CefBridge_CloseWardrobe(playerid);
     CefBridge_CloseRadial(playerid);
+    gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+    gLifePlayer[playerid][lpActiveEmoteTick] = 0;
 }
 
 public Lifestyle_OnSecondTick()
@@ -100,21 +104,24 @@ public Lifestyle_OnSecondTick()
     return 1;
 }
 
+forward Lifestyle_WardrobeHotkey(playerid);
+public Lifestyle_WardrobeHotkey(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned]
+        || gPlayer[playerid][pKnockedDown] || gFactionPlayer[playerid][fpCuffed])
+    {
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
+    if (!Wardrobe_IsNearAnyShop(playerid)) return 0;
+
+    Wardrobe_OpenUi(playerid);
+    return 1;
+}
+
 stock bool:Lifestyle_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
-    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pKnockedDown] || gFactionPlayer[playerid][fpCuffed])
-    {
-        return false;
-    }
-
-    // ALT di Toko Baju / Toko Aksesoris -> buka Wardrobe & Fashion CEF
-    if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
-    {
-        if (Wardrobe_IsNearAnyShop(playerid))
-        {
-            Wardrobe_OpenUi(playerid);
-            return true;
-        }
-    }
+    #pragma unused playerid, newkeys, oldkeys
+    // Akses Toko Baju / Toko Aksesoris telah dipindahkan dari ALT ke tombol E (0x45 -> Lifestyle_WardrobeHotkey)
     return false;
 }

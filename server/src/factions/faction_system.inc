@@ -124,47 +124,37 @@ stock bool:Faction_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     {
         return false;
     }
+    // Panel Duty, Brankas, Toko Komponen, Pasar Gelap, Robbery, Ladang, Olah Kanabis, Uranium & Mixer
+    // telah dimigrasi ke Otot Mata (ox_target); Garasi Dinas Faksi dipindah ke tombol E (Faction_GarageHotkey).
+    // Hanya Berburu (Hunting 22 titik) yang tetap mempertahankan mekanisme lama (ALT / /buru).
     if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
     {
-        // 1. Interaksi titik markas faksi sendiri (Duty, Brankas, Garasi Dinas)
-        new fid = gPlayer[playerid][pFactionId];
-        if (fid >= 1 && fid <= FACTION_MAX_ID && gFactions[fid][fdActive]
-            && GetPlayerInterior(playerid) == 0 && GetPlayerVirtualWorld(playerid) == 0)
-        {
-            if (IsPlayerInRangeOfPoint(playerid, 3.8, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]))
-            {
-                FactionCef_Open(playerid);
-                return true;
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.2, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ]))
-            {
-                FactionCore_OpenBrankas(playerid);
-                return true;
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 4.0, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ]))
-            {
-                FactionCore_SpawnDutyVehicle(playerid);
-                return true;
-            }
-        }
-
-        // 2. Toko Komponen Bengkel
-        if (IsPlayerInRangeOfPoint(playerid, 3.5, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z))
-        {
-            FactionSvc_BuyComponents(playerid, 5);
-            return true;
-        }
-
-        // 3. Aktivitas Kriminal & Berburu (Robbery, Ladang, Olah Kanabis, Uranium, Mixer Uranium, Hunting, Pasar Gelap)
-        if (Crime_TryRobbery(playerid)) return true;
-        if (Crime_TryLadang(playerid)) return true;
-        if (Crime_TryOlahKanabis(playerid)) return true;
-        if (Crime_TryUranium(playerid)) return true;
-        if (Crime_TryOlahUranium(playerid)) return true;
         if (Crime_TryHunting(playerid)) return true;
-        if (Crime_TrySellBlackMarket(playerid)) return true;
     }
     return false;
+}
+
+forward Faction_GarageHotkey(playerid);
+public Faction_GarageHotkey(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned]
+        || gPlayer[playerid][pKnockedDown] || gFactionPlayer[playerid][fpCuffed])
+    {
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
+    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
+
+    new fid = gPlayer[playerid][pFactionId];
+    if (fid >= 1 && fid <= FACTION_MAX_ID && gFactions[fid][fdActive])
+    {
+        if (IsPlayerInRangeOfPoint(playerid, 4.5, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ]))
+        {
+            FactionCore_SpawnDutyVehicle(playerid);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 // =========================================================================

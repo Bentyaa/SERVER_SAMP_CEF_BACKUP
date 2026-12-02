@@ -227,6 +227,7 @@ public OnInvLoaded(playerid, seq)
         CallLocalFunction("Job_SendUiState", "i", playerid);
     }
     CallLocalFunction("Inv_SyncIdentityCards", "i", playerid);
+    CallLocalFunction("Inv_SyncHotbarToHud", "i", playerid);
     return 1;
 }
 

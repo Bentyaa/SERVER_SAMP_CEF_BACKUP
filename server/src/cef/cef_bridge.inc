@@ -176,6 +176,7 @@ stock CefBridge_Init()
     CEF_RegisterEvent("garage:close", "OnCefGarageClose");
     CEF_RegisterEvent("garage:take", "OnCefGarageTake", Argument_Integer);
     CEF_RegisterEvent("garage:store", "OnCefGarageStore", Argument_Integer);
+    CEF_RegisterEvent("garage:claim", "OnCefGarageClaim", Argument_Integer, Argument_String);
 
     CEF_RegisterEvent("docs:ui_ready", "OnCefDocsUiReady");
     CEF_RegisterEvent("docs:close", "OnCefDocsClose");
@@ -201,6 +202,7 @@ stock CefBridge_Init()
     // Otot Mata / ox_target (BROWSER_ID_OXTARGET = 1022 — protokol standar spesifikasi SA-MP CEF)
     CEF_RegisterEvent("target:select", "OnTargetSelect", Argument_Integer);
     CEF_RegisterEvent("target:close", "OnTargetClose");
+    CEF_RegisterEvent("target:giveCash", "OnTargetGiveCash", Argument_Integer, Argument_Integer);
 
     // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
     CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");
@@ -295,7 +297,11 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x4D, false); // M (jangan ganggu ketik di form modal)
         CEF_EnableKey(playerid, 0x4C, false); // L
         CEF_EnableKey(playerid, 0x4B, false); // K
+        CEF_EnableKey(playerid, 0x45, false); // E (Garasi/Baju/Bus/Garasi Faksi/Cuci Batu — jangan ganggu ketik di form modal/chat)
+        CEF_EnableKey(playerid, 0x58, false); // X (Turunkan warga gendong — jangan ganggu ketik di form modal/chat)
+        CEF_EnableKey(playerid, 0x09, false); // TAB (Hotbar — nonaktif saat modal/chat terbuka)
         CEF_EnableKey(playerid, 0x54, false); // T (jangan ganggu ketik di form modal)
+        if (gPlayer[playerid][pHudOpen]) CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:hotbarHide");
         CEF_EnableKey(playerid, 0x75, false); // F6
         // Izinkan F1/F2/F3 untuk toggle-tutup panel masing-masing
         CEF_EnableKey(playerid, 0x70, gPlayer[playerid][pRadialOpen]);
@@ -313,11 +319,14 @@ public CefBridge_SyncEscapeCapture(playerid)
         // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
         CEF_EnableKey(playerid, 0xA2, true);
         CEF_EnableKey(playerid, 0x11, true);
-        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, T=Chatlog, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
+        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, T=Chatlog, TAB=Hotbar, E=Interaksi Cepat, X=Turunkan Gendong, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
         CEF_EnableKey(playerid, 0x70, true); // F1
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
         CEF_EnableKey(playerid, 0x54, true); // T (khusus Chatlog)
+        CEF_EnableKey(playerid, 0x09, true); // TAB (Tampilkan/sembunyikan Hotbar 1-5)
+        CEF_EnableKey(playerid, 0x45, true); // E (Garasi Umum, Toko Baju, Terminal Bus, Garasi Dinas Faksi, Cuci Batu)
+        CEF_EnableKey(playerid, 0x58, true); // X (Turunkan warga yang digendong)
         CEF_EnableKey(playerid, 0x4D, true); // M
         CEF_EnableKey(playerid, 0x4B, true); // K
         CEF_EnableKey(playerid, 0x4C, true); // L
@@ -333,6 +342,9 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x70, false);
         CEF_EnableKey(playerid, 0x71, false);
         CEF_EnableKey(playerid, 0x72, false);
+        CEF_EnableKey(playerid, 0x09, false);
+        CEF_EnableKey(playerid, 0x45, false);
+        CEF_EnableKey(playerid, 0x58, false);
         CEF_EnableKey(playerid, 0x4D, false);
         CEF_EnableKey(playerid, 0x4B, false);
         CEF_EnableKey(playerid, 0x4C, false);
@@ -558,7 +570,12 @@ stock CefBridge_FocusChat(playerid, bool:focused)
 {
     if (!gPlayer[playerid][pChatUiOpen]) return 0;
     gPlayer[playerid][pChatUiFocused] = focused;
-    CEF_SetBrowserLayer(playerid, BROWSER_ID_CHAT, focused ? 75 : 15);
+    if (focused)
+    {
+        // Pastikan browser chat selalu visible & di z-layer paling atas (sekaligus memicu repaint CEF)
+        CEF_SetBrowserVisible(playerid, BROWSER_ID_CHAT, true);
+    }
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_CHAT, focused ? 90 : 15);
     CEF_FocusBrowser(playerid, BROWSER_ID_CHAT, focused);
     CEF_EmitEvent(playerid, BROWSER_ID_CHAT, "chat:focus", CEF_INT(focused ? 1 : 0));
     CefBridge_SyncEscapeCapture(playerid);
@@ -1146,6 +1163,56 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
         Radial_ToggleHotkey(playerid, 1);
+        return 1;
+    }
+    else if (key == 0x45 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // E -> Akses Garasi Umum, Toko Baju & Aksesoris, Terminal Bus (3 Depot), & Garasi Dinas Faksi
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pKnockedDown] || gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pOxTargetFocused] || gPlayer[playerid][pGarageUiOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+            || gPlayer[playerid][pWardrobeOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pVehCtrlOpen]
+            || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen]
+            || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
+            || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen]) return 1;
+        if (CallLocalFunction("OxTarget_IsActivePublic", "i", playerid)) return 1;
+        if (CallLocalFunction("Veh_GarageHotkey", "i", playerid)) return 1;
+        if (CallLocalFunction("Lifestyle_WardrobeHotkey", "i", playerid)) return 1;
+        if (CallLocalFunction("Job_MinerWashHotkey", "i", playerid)) return 1;
+        if (CallLocalFunction("Job_BusDepotHotkey", "i", playerid)) return 1;
+        CallLocalFunction("Faction_GarageHotkey", "i", playerid);
+        return 1;
+    }
+    else if (key == 0x09 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // TAB -> Tampilkan / sembunyikan Hotbar (slot 1-5) di HUD CEF (scoreboard bawaan SA-MP diblokir)
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pOxTargetFocused] || gPlayer[playerid][pGarageUiOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+            || gPlayer[playerid][pWardrobeOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pVehCtrlOpen]
+            || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen]
+            || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
+            || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen]) return 1;
+        CallLocalFunction("Inv_ToggleHotbarOverlay", "i", playerid);
+        return 1;
+    }
+    else if (key == 0x58 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
+    {
+        // X -> Turunkan warga yang sedang digendong (Carry Person)
+        if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
+        if (gPlayer[playerid][pKnockedDown] || gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]
+            || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pOxTargetFocused] || gPlayer[playerid][pGarageUiOpen]
+            || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
+            || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
+            || gPlayer[playerid][pWardrobeOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pVehCtrlOpen]
+            || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen]
+            || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pInvOpen]
+            || gPlayer[playerid][pCreditsOpen] || gPlayer[playerid][pHudSettingsOpen]) return 1;
+        CallLocalFunction("OxTarget_DropCarryHotkey", "i", playerid);
         return 1;
     }
     else if (key == 0x4D && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))

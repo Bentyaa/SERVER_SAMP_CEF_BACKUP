@@ -21,7 +21,12 @@
 #define JOB_ITEM_KAYU_KEMAS         14
 
 #define JOB_KTP_PRICE               1500
-#define JOB_WORK_DURATION_MS        3000
+#define JOB_WORK_DURATION_MS        3500
+#define JOB_MINE_DURATION_MS        4000
+#define JOB_WASH_DURATION_MS        3500
+#define JOB_LEBUR_DURATION_MS       4500
+#define JOB_CHOP_DURATION_MS        4500
+#define JOB_KEMAS_DURATION_MS       3500
 #define JOB_NODE_COOLDOWN_SEC       25
 #define JOB_ATTACH_SLOT             9
 
@@ -59,6 +64,37 @@
 #define JOB_MINER_WASH_X            -427.2000
 #define JOB_MINER_WASH_Y            1207.4000
 #define JOB_MINER_WASH_Z            2.0000
+
+// Area Polygon 4 Titik Sungai Cuci Batu (tombol E)
+stock const Float:gMinerWashPoly[4][2] =
+{
+    { -410.23, 1151.83 },
+    { -430.09, 1146.28 },
+    { -446.08, 1246.41 },
+    { -413.37, 1241.27 }
+};
+
+stock bool:JobWorld_IsInMinerWashZone(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return false;
+    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return false;
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    if (pz < -5.0 || pz > 10.0) return false;
+
+    new bool:inside = false;
+    for (new i = 0; i < 4; i++)
+    {
+        new j = (i + 3) % 4;
+        new Float:xi = gMinerWashPoly[i][0], Float:yi = gMinerWashPoly[i][1];
+        new Float:xj = gMinerWashPoly[j][0], Float:yj = gMinerWashPoly[j][1];
+        if (((yi > py) != (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi))
+        {
+            inside = !inside;
+        }
+    }
+    return inside;
+}
 
 // Koordinat Tukang Kayu HQ (exact lumber_functions.inc)
 #define JOB_LUMBER_HQ_X             -439.7503

@@ -53,7 +53,7 @@ stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
     gVehPlayer[playerid][vpOpenRentalIdx] = (mode == VEH_UI_RENTAL) ? ctxIdx : -1;
     gVehPlayer[playerid][vpOpenInsIdx] = (mode == VEH_UI_INSURANCE) ? ctxIdx : -1;
 
-    if (mode == VEH_UI_GARAGE)
+    if (mode == VEH_UI_GARAGE || mode == VEH_UI_INSURANCE)
     {
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pGarageUiOpen])
@@ -77,7 +77,9 @@ public Veh_SendUiFeedback(playerid, bool:ok, const message[])
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
     if (gPlayer[playerid][pGarageUiOpen])
     {
-        Hud_SendToast(playerid, ok ? "success" : "error", "Garasi", message, 3600);
+        new fbTitle[24];
+        format(fbTitle, sizeof(fbTitle), (gVehPlayer[playerid][vpUiMode] == VEH_UI_INSURANCE) ? "Asuransi" : "Garasi");
+        Hud_SendToast(playerid, ok ? "success" : "error", fbTitle, message, 3600);
         GarageUi_SendState(playerid);
     }
     else if (gPlayer[playerid][pVehicleUiOpen])
@@ -95,27 +97,76 @@ forward OnCefGarageUiReady(playerid, browserid);
 forward OnCefGarageClose(playerid, browserid);
 forward OnCefGarageTake(playerid, browserid, vehDbId);
 forward OnCefGarageStore(playerid, browserid, vehDbId);
+forward OnCefGarageClaim(playerid, browserid, vehDbId, const walletStr[]);
 
 stock GarageUi_SendState(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pGarageUiOpen]) return;
+
+    // Mode Asuransi Kendaraan (UI bergaya Garasi)
+    if (gVehPlayer[playerid][vpUiMode] == VEH_UI_INSURANCE)
+    {
+        new insIdx = gVehPlayer[playerid][vpOpenInsIdx];
+        new insName[64] = "ASURANSI KENDARAAN", escInsName[96];
+        new claimFee = VEH_INSURANCE_CLAIM_FEE;
+        if (insIdx >= 0 && insIdx < gInsuranceOfficeCount && gInsuranceOffices[insIdx][ioActive])
+        {
+            format(insName, sizeof(insName), "%s", gInsuranceOffices[insIdx][ioName]);
+            claimFee = gInsuranceOffices[insIdx][ioClaimFee];
+        }
+        Admin_JsonEscape(insName, escInsName, sizeof(escInsName));
+
+        new json[3072];
+        format(json, sizeof(json),
+            "{\"mode\":\"insurance\",\"garageId\":0,\"garageName\":\"%s\",\"claimFee\":%d,\"vehicles\":[",
+            escInsName, claimFee);
+        new bool:first = true;
+        for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
+        {
+            if (!gPlayerOwnedVeh[playerid][s][ovUsed] || !gPlayerOwnedVeh[playerid][s][ovInInsurance]) continue;
+
+            new escMName[64], escPlate[32], item[320];
+            Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovName], escMName, sizeof(escMName));
+            Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovPlate], escPlate, sizeof(escPlate));
+            new slots = gPlayerOwnedVeh[playerid][s][ovInsuranceSlots];
+            new bool:canClaim = (slots > 0);
+
+            format(item, sizeof(item),
+                "%s{\"id\":%d,\"plate\":\"%s\",\"label\":\"%s\",\"fuel\":100,\"engine\":85,\"body\":85,\"status\":\"insurance\",\"insSlots\":%d,\"claimFee\":%d,\"canClaim\":%s}",
+                first ? "" : ",",
+                gPlayerOwnedVeh[playerid][s][ovDbId],
+                escPlate, escMName, slots, claimFee,
+                canClaim ? "true" : "false");
+            if (strlen(json) + strlen(item) + 8 >= sizeof(json)) break;
+            strcat(json, item, sizeof(json));
+            first = false;
+        }
+        strcat(json, "]}", sizeof(json));
+        CEF_EmitEvent(playerid, BROWSER_ID_GARAGE, "garage:state", CEF_STR(json));
+        return;
+    }
+
     new gIdx = gVehPlayer[playerid][vpOpenGarageIdx];
+    new curGarageDbId = 1;
     new gName[64] = "GARASI UMUM", escGName[96];
     if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
     {
+        curGarageDbId = gPublicGarages[gIdx][pgId];
         format(gName, sizeof(gName), "GARASI %s", gPublicGarages[gIdx][pgName]);
     }
     Admin_JsonEscape(gName, escGName, sizeof(escGName));
 
-    new json[2048];
-    format(json, sizeof(json), "{\"garageName\":\"%s\",\"vehicles\":[", escGName);
+    new json[3072];
+    format(json, sizeof(json), "{\"mode\":\"garage\",\"garageId\":%d,\"garageName\":\"%s\",\"vehicles\":[", curGarageDbId, escGName);
     new bool:first = true;
     for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
     {
         if (!gPlayerOwnedVeh[playerid][s][ovUsed] || gPlayerOwnedVeh[playerid][s][ovInInsurance]) continue;
 
-        new bool:canTake = false, bool:canStore = false;
+        new bool:canTake = false, bool:canStore = false, bool:inOtherGarage = false;
         new statusStr[16] = "garage";
+        new parkedGid = 0;
+        new parkedLoc[64] = "";
         new vid = gPlayerOwnedVeh[playerid][s][ovSampVehId];
         new enginePct = floatround((gPlayerOwnedVeh[playerid][s][ovHealth] / 1000.0) * 100.0);
         if (enginePct < 0) enginePct = 0;
@@ -141,21 +192,40 @@ stock GarageUi_SendState(playerid)
         }
         else
         {
-            canTake = true;
+            // Kendaraan tersimpan di garasi: normalisasi data legacy (0 / NULL -> Garasi #1)
+            parkedGid = (gPlayerOwnedVeh[playerid][s][ovParkedGarageId] > 0)
+                ? gPlayerOwnedVeh[playerid][s][ovParkedGarageId]
+                : 1;
+            VehWorld_GetGarageNameById(parkedGid, parkedLoc, sizeof(parkedLoc));
+            if (parkedGid == curGarageDbId)
+            {
+                canTake = true;
+            }
+            else
+            {
+                inOtherGarage = true;
+                format(statusStr, sizeof(statusStr), "other_garage");
+            }
         }
 
-        if (!canTake && !canStore) continue;
+        if (!canTake && !canStore && !inOtherGarage) continue;
 
-        new escMName[64], escPlate[32], item[256];
+        new escMName[64], escPlate[32], escLoc[96], item[384];
         Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovName], escMName, sizeof(escMName));
         Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovPlate], escPlate, sizeof(escPlate));
+        Admin_JsonEscape(parkedLoc, escLoc, sizeof(escLoc));
 
         format(item, sizeof(item),
-            "%s{\"id\":%d,\"plate\":\"%s\",\"label\":\"%s\",\"fuel\":%d,\"engine\":%d,\"body\":%d,\"status\":\"%s\",\"canTake\":%s,\"canStore\":%s}",
+            "%s{\"id\":%d,\"plate\":\"%s\",\"label\":\"%s\",\"fuel\":%d,\"engine\":%d,\"body\":%d,\"status\":\"%s\",\"canTake\":%s,\"canStore\":%s,\"inOtherGarage\":%s,\"garageId\":%d,\"garageLocation\":\"%s\"}",
             first ? "" : ",",
             gPlayerOwnedVeh[playerid][s][ovDbId],
             escPlate, escMName, fuelPct, enginePct, enginePct,
-            statusStr, canTake ? "true" : "false", canStore ? "true" : "false");
+            statusStr,
+            canTake ? "true" : "false",
+            canStore ? "true" : "false",
+            inOtherGarage ? "true" : "false",
+            parkedGid, escLoc);
+        if (strlen(json) + strlen(item) + 8 >= sizeof(json)) break;
         strcat(json, item, sizeof(json));
         first = false;
     }
@@ -180,8 +250,14 @@ public OnCefGarageClose(playerid, browserid)
 public OnCefGarageTake(playerid, browserid, vehDbId)
 {
     if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
-    VehWorld_TakeFromGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId);
-    CefBridge_CloseGarage(playerid);
+    if (VehWorld_TakeFromGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId))
+    {
+        CefBridge_CloseGarage(playerid);
+    }
+    else
+    {
+        GarageUi_SendState(playerid);
+    }
     return 1;
 }
 
@@ -190,6 +266,15 @@ public OnCefGarageStore(playerid, browserid, vehDbId)
     if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
     VehWorld_StoreInGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId, true);
     GarageUi_SendState(playerid);
+    return 1;
+}
+
+public OnCefGarageClaim(playerid, browserid, vehDbId, const walletStr[])
+{
+    if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
+    if (gVehPlayer[playerid][vpUiMode] != VEH_UI_INSURANCE) return 1;
+    new E_ECON_WALLET:wallet = (!strcmp(walletStr, "bank", true)) ? ECON_WALLET_BANK : ECON_WALLET_CASH;
+    VehWorld_ClaimInsurance(playerid, gVehPlayer[playerid][vpOpenInsIdx], vehDbId, wallet);
     return 1;
 }
 
@@ -333,7 +418,7 @@ public Veh_SendUiState(playerid)
         else
         {
             format(status, sizeof(status), "garage");
-            format(locLabel, sizeof(locLabel), "Tersimpan");
+            VehWorld_GetGarageNameById(1, locLabel, sizeof(locLabel));
         }
 
         Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovName], escName, sizeof(escName));

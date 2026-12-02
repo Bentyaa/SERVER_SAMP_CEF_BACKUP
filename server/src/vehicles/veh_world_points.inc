@@ -840,9 +840,25 @@ stock bool:VehWorld_TakeFromGarage(playerid, garageIdx, vehDbId)
         Veh_SendUiFeedback(playerid, false, "Kendaraan ini berada di Kantor Asuransi (/asuransi).");
         return false;
     }
-    if (gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] == 0 && gPlayerOwnedVeh[playerid][slot][ovSampVehId] != INVALID_VEHICLE_ID)
+    if (gPlayerOwnedVeh[playerid][slot][ovSampVehId] != INVALID_VEHICLE_ID && IsValidVehicle(gPlayerOwnedVeh[playerid][slot][ovSampVehId]))
     {
         Veh_SendUiFeedback(playerid, false, "Kendaraan ini sedang aktif di jalan (bukan di dalam garasi).");
+        return false;
+    }
+
+    // Validasi per-garasi: kendaraan hanya boleh diambil di garasi tempat terakhir disimpan
+    // Data legacy (parked_garage_id = 0 / NULL saat tidak spawned) diarahkan ke Garasi #1
+    new curGarageDbId = gPublicGarages[garageIdx][pgId];
+    new parkedGid = (gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] > 0)
+        ? gPlayerOwnedVeh[playerid][slot][ovParkedGarageId]
+        : 1;
+    if (parkedGid != curGarageDbId)
+    {
+        new storedName[64], errMsg[144];
+        VehWorld_GetGarageNameById(parkedGid, storedName, sizeof(storedName));
+        format(errMsg, sizeof(errMsg), "Kendaraan ini tersimpan di %s, bukan di garasi ini.", storedName);
+        Veh_SendUiFeedback(playerid, false, errMsg);
+        Hud_Notify(playerid, "warning", "Garasi Kota", errMsg, 4200);
         return false;
     }
 
@@ -977,16 +993,16 @@ stock bool:VehWorld_StartRefuel(playerid, reqLiters = 0)
         Hud_Notify(playerid, "warning", "SPBU", "Anda harus berada di area SPBU untuk mengisi bahan bakar.", 3800);
         return false;
     }
-    if (gVehPlayer[playerid][vpTxBusy])
+    if (gVehPlayer[playerid][vpTxBusy] || ProgressBar_IsActive(playerid))
     {
-        Hud_Notify(playerid, "warning", "SPBU", "Tunggu transaksi sebelumnya selesai.", 3200);
+        Hud_Notify(playerid, "warning", "SPBU", "Tunggu aktivitas atau transaksi sebelumnya selesai.", 3200);
         return false;
     }
 
-    new vid = Veh_FindNearestAny(playerid, 6.0);
+    new vid = Veh_FindNearestAny(playerid, 6.5);
     if (vid == INVALID_VEHICLE_ID || !IsValidVehicle(vid))
     {
-        Hud_Notify(playerid, "warning", "SPBU", "Tidak ada kendaraan dalam jarak 6 meter dari Anda.", 3600);
+        Hud_Notify(playerid, "warning", "SPBU", "Tidak ada kendaraan dalam jarak 6.5 meter dari Anda.", 3600);
         return false;
     }
     new model = GetVehicleModel(vid);
@@ -1032,17 +1048,263 @@ stock bool:VehWorld_StartRefuel(playerid, reqLiters = 0)
 
     gVehPlayer[playerid][vpPendSampVehId] = vid;
     gVehPlayer[playerid][vpPendFuelTarget] = curFuel + need;
-    gVehPlayer[playerid][vpTxBusy] = true;
 
-    new note[64];
-    format(note, sizeof(note), "Isi BBM +%d%% di %s", need, gFuelStations[spbuIdx][fsName]);
-    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_refill", gFuelStations[spbuIdx][fsName], note, "OnVehFuelPaid", curFuel + need))
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
     {
-        gVehPlayer[playerid][vpTxBusy] = false;
-        Hud_Notify(playerid, "error", "SPBU", "Gagal memproses pembayaran SPBU. Coba sesaat lagi.", 3800);
+        ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 4000, SYNC_ALL);
+    }
+    if (!ProgressBar_Start(playerid, "Mengisi Bahan Bakar Kendaraan...", 4000, "OnVehRefuelProgressDone", spbuIdx, need))
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Proses lain masih berjalan.", 2800);
         return false;
     }
     return true;
+}
+
+forward OnVehRefuelProgressDone(playerid, spbuIdx, need);
+public OnVehRefuelProgressDone(playerid, spbuIdx, need)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return 1;
+    }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ClearAnimations(playerid, SYNC_ALL);
+    }
+    if (spbuIdx < 0 || spbuIdx >= gFuelStationCount || !gFuelStations[spbuIdx][fsActive])
+    {
+        return 1;
+    }
+
+    new vid = gVehPlayer[playerid][vpPendSampVehId];
+    if (vid <= 0 || vid >= MAX_VEHICLES || !IsValidVehicle(vid) || !gVehRuntime[vid][vrActive])
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Kendaraan tidak ditemukan; pengisian BBM dibatalkan.", 3400);
+        return 1;
+    }
+    new Float:vx, Float:vy, Float:vz;
+    GetVehiclePos(vid, vx, vy, vz);
+    if (!IsPlayerInRangeOfPoint(playerid, 7.5, vx, vy, vz))
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Anda terlalu jauh dari kendaraan; pengisian BBM dibatalkan.", 3400);
+        return 1;
+    }
+    if (gVehRuntime[vid][vrEngine])
+    {
+        Hud_Notify(playerid, "error", "SPBU", "Mesin dinyalakan saat pengisian; pengisian dibatalkan.", 3600);
+        return 1;
+    }
+
+    new curFuel = gVehRuntime[vid][vrFuel];
+    new actualNeed = 100 - curFuel;
+    if (actualNeed <= 0)
+    {
+        Hud_Notify(playerid, "info", "SPBU", "Tangki kendaraan sudah penuh.", 3000);
+        return 1;
+    }
+    if (need > 0 && need < actualNeed) actualNeed = need;
+    new pricePer = gFuelStations[spbuIdx][fsPricePerPct];
+    if (pricePer < 1) pricePer = VEH_FUEL_PRICE_PER_PCT;
+    new totalCost = actualNeed * pricePer;
+
+    new E_ECON_WALLET:wallet = (gPlayer[playerid][pCash] >= totalCost) ? ECON_WALLET_CASH : ECON_WALLET_BANK;
+    if (wallet == ECON_WALLET_BANK && gPlayer[playerid][pBank] < totalCost)
+    {
+        Hud_Notify(playerid, "error", "SPBU", "Saldo tidak cukup untuk menyelesaikan pembayaran BBM.", 3800);
+        return 1;
+    }
+
+    gVehPlayer[playerid][vpPendFuelTarget] = curFuel + actualNeed;
+    gVehPlayer[playerid][vpTxBusy] = true;
+
+    new note[64];
+    format(note, sizeof(note), "Isi BBM +%d%% di %s", actualNeed, gFuelStations[spbuIdx][fsName]);
+    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_refill", gFuelStations[spbuIdx][fsName], note, "OnVehFuelPaid", curFuel + actualNeed))
+    {
+        gVehPlayer[playerid][vpTxBusy] = false;
+        Hud_Notify(playerid, "error", "SPBU", "Gagal memproses pembayaran SPBU. Coba sesaat lagi.", 3800);
+    }
+    return 1;
+}
+
+stock bool:VehWorld_StartFillJerrycan(playerid)
+{
+    new spbuIdx = VehWorld_FindNearestSpbu(playerid);
+    if (spbuIdx == -1)
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Anda harus berada di area SPBU untuk mengisi jerigen.", 3800);
+        return false;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown])
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Turun dari kendaraan untuk mengisi Jerigen Bensin.", 3400);
+        return false;
+    }
+    if (gVehPlayer[playerid][vpTxBusy] || Inv_IsTxBusy(playerid) || ProgressBar_IsActive(playerid))
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Tunggu aktivitas atau transaksi sebelumnya selesai.", 3200);
+        return false;
+    }
+
+    new emptySlot = Inv_FindSlotWithItem(playerid, INV_ITEM_JERIGEN_KOSONG, 1);
+    new totalCost = (emptySlot != -1) ? 150 : 250;
+    new addWeight = (emptySlot != -1) ? 2000 : 2500;
+    if (Inv_CalcPlayerWeight(playerid) + addWeight > INV_MAX_WEIGHT_GRAM)
+    {
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda tidak cukup muat untuk Jerigen Bensin (2,50 kg).", 3800);
+        return false;
+    }
+    if (Inv_PickBestSlotForItem(playerid, INV_ITEM_JERIGEN_BENSIN, 1) == -1)
+    {
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Tidak ada slot tas tersisa untuk Jerigen Bensin.", 3600);
+        return false;
+    }
+    new E_ECON_WALLET:wallet = (gPlayer[playerid][pCash] >= totalCost) ? ECON_WALLET_CASH : ECON_WALLET_BANK;
+    if (wallet == ECON_WALLET_BANK && gPlayer[playerid][pBank] < totalCost)
+    {
+        new msg[128];
+        format(msg, sizeof(msg), "Dana tidak cukup! Isi Jerigen Bensin membutuhkan $%d (Tunai/Bank).", totalCost);
+        Hud_Notify(playerid, "error", "SPBU", msg, 4000);
+        return false;
+    }
+
+    ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 3500, SYNC_ALL);
+    if (!ProgressBar_Start(playerid, "Mengisi Jerigen Bensin...", 3500, "OnVehJerrycanProgressDone", spbuIdx, emptySlot))
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Proses lain masih berjalan.", 2800);
+        return false;
+    }
+    return true;
+}
+
+forward OnVehJerrycanProgressDone(playerid, spbuIdx, emptySlot);
+public OnVehJerrycanProgressDone(playerid, spbuIdx, emptySlot)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return 1;
+    }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ClearAnimations(playerid, SYNC_ALL);
+    }
+    if (spbuIdx < 0 || spbuIdx >= gFuelStationCount || !gFuelStations[spbuIdx][fsActive])
+    {
+        return 1;
+    }
+    if (VehWorld_FindNearestSpbu(playerid) == -1)
+    {
+        Hud_Notify(playerid, "warning", "SPBU", "Anda meninggalkan area SPBU; pengisian jerigen dibatalkan.", 3400);
+        return 1;
+    }
+
+    new curEmptySlot = (emptySlot != -1) ? Inv_FindSlotWithItem(playerid, INV_ITEM_JERIGEN_KOSONG, 1) : -1;
+    new totalCost = (curEmptySlot != -1) ? 150 : 250;
+    new E_ECON_WALLET:wallet = (gPlayer[playerid][pCash] >= totalCost) ? ECON_WALLET_CASH : ECON_WALLET_BANK;
+    if (wallet == ECON_WALLET_BANK && gPlayer[playerid][pBank] < totalCost)
+    {
+        Hud_Notify(playerid, "error", "SPBU", "Saldo tidak cukup untuk membayar Jerigen Bensin.", 3800);
+        return 1;
+    }
+
+    gVehPlayer[playerid][vpTxBusy] = true;
+    new note[64];
+    format(note, sizeof(note), (curEmptySlot != -1) ? "Isi Ulang Jerigen di %s" : "Beli & Isi Jerigen di %s", gFuelStations[spbuIdx][fsName]);
+    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_jerrycan", gFuelStations[spbuIdx][fsName], note, "OnVehJerrycanPaid", curEmptySlot))
+    {
+        gVehPlayer[playerid][vpTxBusy] = false;
+        Hud_Notify(playerid, "error", "SPBU", "Gagal memproses pembayaran Jerigen Bensin.", 3600);
+    }
+    return 1;
+}
+
+forward OnVehJerrycanPaid(charId, playerid, bool:ok, emptySlot);
+public OnVehJerrycanPaid(charId, playerid, bool:ok, emptySlot)
+{
+    #pragma unused charId
+    if (playerid == INVALID_PLAYER_ID || !IsPlayerConnected(playerid)) return 1;
+    gVehPlayer[playerid][vpTxBusy] = false;
+
+    if (!ok)
+    {
+        Hud_Notify(playerid, "error", "SPBU", "Pembayaran Jerigen Bensin gagal.", 3800);
+        return 1;
+    }
+
+    if (emptySlot != -1 && Inv_FindSlotWithItem(playerid, INV_ITEM_JERIGEN_KOSONG, 1) != -1)
+    {
+        new s = Inv_FindSlotWithItem(playerid, INV_ITEM_JERIGEN_KOSONG, 1);
+        Inv_JobConsumeItem(playerid, s, INV_ITEM_JERIGEN_KOSONG, 1, "Tukar Jerigen Kosong di SPBU", "OnVehJerrycanEmptyConsumed", 1);
+    }
+    else
+    {
+        Inv_JobGrantItem(playerid, INV_ITEM_JERIGEN_BENSIN, 1, "Isi Jerigen Bensin di SPBU");
+        PlayerPlaySound(playerid, 1085, 0.0, 0.0, 0.0);
+        Hud_Notify(playerid, "success", "SPBU Kota Impian", "Jerigen Bensin penuh (+40% BBM) berhasil masuk ke Tas Anda!", 4200);
+    }
+    return 1;
+}
+
+forward OnVehJerrycanEmptyConsumed(charId, playerid, ok, extraArg);
+public OnVehJerrycanEmptyConsumed(charId, playerid, ok, extraArg)
+{
+    #pragma unused charId, extraArg
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 1;
+    if (!ok)
+    {
+        Hud_Notify(playerid, "error", "SPBU", "Gagal menukar Jerigen Kosong.", 3600);
+        return 1;
+    }
+    Inv_JobGrantItem(playerid, INV_ITEM_JERIGEN_BENSIN, 1, "Isi Ulang Jerigen Bensin di SPBU");
+    PlayerPlaySound(playerid, 1085, 0.0, 0.0, 0.0);
+    Hud_Notify(playerid, "success", "SPBU Kota Impian", "Jerigen Kosong berhasil diisi penuh (+40% BBM)!", 4200);
+    return 1;
+}
+
+forward Veh_CanUseJerrycan(playerid);
+public Veh_CanUseJerrycan(playerid)
+{
+    if (!IsPlayerConnected(playerid) || GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
+    new vid = Veh_FindNearestAny(playerid, 4.5);
+    if (vid == INVALID_VEHICLE_ID || !IsValidVehicle(vid)) return 0;
+    new model = GetVehicleModel(vid);
+    if (Veh_IsBicycle(model)) return 0;
+    if (gVehRuntime[vid][vrActive])
+    {
+        if (gVehRuntime[vid][vrEngine]) return 0;
+        if (gVehRuntime[vid][vrFuel] >= 100) return 0;
+    }
+    return 1;
+}
+
+forward Veh_ApplyJerrycan(playerid);
+public Veh_ApplyJerrycan(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    new vid = Veh_FindNearestAny(playerid, 5.2);
+    if (vid == INVALID_VEHICLE_ID || !IsValidVehicle(vid)) return 0;
+    new model = GetVehicleModel(vid);
+    if (Veh_IsBicycle(model)) return 0;
+    if (!gVehRuntime[vid][vrActive])
+    {
+        gVehRuntime[vid][vrActive] = true;
+        Veh_TrackActive(vid);
+        gVehRuntime[vid][vrType] = VEH_TYPE_ADMIN;
+        gVehRuntime[vid][vrModel] = model;
+        gVehRuntime[vid][vrFuel] = 50;
+    }
+    if (gVehRuntime[vid][vrEngine] || gVehRuntime[vid][vrFuel] >= 100) return 0;
+    gVehRuntime[vid][vrFuel] += 40;
+    if (gVehRuntime[vid][vrFuel] > 100) gVehRuntime[vid][vrFuel] = 100;
+    gVehRuntime[vid][vrFuelAccum] = 0;
+    if (gVehRuntime[vid][vrType] == VEH_TYPE_OWNED)
+    {
+        Veh_SaveOwnedRuntime(vid, false);
+    }
+    PlayerPlaySound(playerid, 1085, 0.0, 0.0, 0.0);
+    Hud_SyncPlayer(playerid, true);
+    return 1;
 }
 
 public OnVehFuelPaid(charId, playerid, bool:ok, targetFuel)
@@ -1301,6 +1563,7 @@ public OnVehInsurancePaid(charId, playerid, bool:ok, vehDbId)
         mysql_tquery(gDbHandle, q);
     }
 
+    CefBridge_CloseGarage(playerid);
     CefBridge_CloseVehicle(playerid);
     if (vid != INVALID_VEHICLE_ID)
     {

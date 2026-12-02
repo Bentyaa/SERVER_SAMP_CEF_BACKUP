@@ -50,22 +50,7 @@ stock World_OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         return 1;
     }
 
-    // F / ENTER (on-foot): prioritaskan tombol keypad (1.8m), lalu pintu teleport (2.2m)
-    if ((newkeys & KEY_SECONDARY_ATTACK) && !(oldkeys & KEY_SECONDARY_ATTACK))
-    {
-        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
-        {
-            if (WorldButtons_TryPressNearest(playerid, true))
-            {
-                return 1;
-            }
-            if (WorldDoors_TryInteract(playerid, true))
-            {
-                return 1;
-            }
-        }
-    }
-
+    // Pintu Interior & Keypad kini dimigrasi ke Otot Mata (ox_target) agar bebas bentrok tombol F/ENTER.
     // Klakson / H (driver): prioritaskan gerbang tol (10m), lalu gerbang dinamis (9m)
     if ((newkeys & KEY_CROUCH) && !(oldkeys & KEY_CROUCH))
     {

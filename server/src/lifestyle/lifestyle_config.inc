@@ -190,7 +190,10 @@ enum E_LIFE_PLAYER
     lpCallPeerNumber[16],
     lpCallPeerName[MAX_PLAYER_NAME + 1],
     // Cache senjata di tangan agar attach senjata punggung tidak spam
-    WEAPON:lpLastHeldWeapon
+    WEAPON:lpLastHeldWeapon,
+    // State emote/dansa aktif pemain (untuk Coordinate Dance / Ikut Emote via ox_target)
+    lpActiveEmoteIdx,
+    lpActiveEmoteTick
 };
 
 new gClothShops[LIFE_MAX_CLOTH_SHOPS][E_CLOTH_SHOP];

@@ -29,6 +29,16 @@ enum E_DISCONNECT_MARKER
     dmTimer
 };
 static gDisconnectMarkers[ADMIN_DISCONNECT_MARKER_MAX][E_DISCONNECT_MARKER];
+static gCustomQuitReason[MAX_PLAYERS][64];
+static bool:gHasCustomQuitReason[MAX_PLAYERS];
+
+stock AdminWorld_SetCustomQuitReason(playerid, const reason[])
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    gHasCustomQuitReason[playerid] = true;
+    format(gCustomQuitReason[playerid], 64, "%s", reason);
+    return 1;
+}
 
 // Pool ringan label 3D Toggle Player IDs per-admin (hemat RAM: 24 viewer x 48 label)
 enum E_ADMIN_ID_VIEWER
@@ -95,13 +105,29 @@ public AdminWorld_SpawnDisconnectMarker(playerid, reason)
         OnAdminDisconnectMarkerExpire(slot);
     }
 
-    new reasonText[48];
-    switch (reason)
+    new reasonText[88];
+    if (gHasCustomQuitReason[playerid])
     {
-        case 0: format(reasonText, sizeof(reasonText), "Hilang Jaringan / Crash (Timeout)");
-        case 1: format(reasonText, sizeof(reasonText), "Keluar Kota (/q / Disconnect)");
-        case 2: format(reasonText, sizeof(reasonText), "Dikeluarkan (Kick / Ban)");
-        default: format(reasonText, sizeof(reasonText), "Terputus dari Server");
+        if (gCustomQuitReason[playerid][0] != '\0')
+        {
+            format(reasonText, sizeof(reasonText), "Keluar Kota (/quit: %s)", gCustomQuitReason[playerid]);
+        }
+        else
+        {
+            format(reasonText, sizeof(reasonText), "Keluar Kota (/quit)");
+        }
+        gHasCustomQuitReason[playerid] = false;
+        gCustomQuitReason[playerid][0] = '\0';
+    }
+    else
+    {
+        switch (reason)
+        {
+            case 0: format(reasonText, sizeof(reasonText), "Hilang Jaringan / Crash (Timeout)");
+            case 1: format(reasonText, sizeof(reasonText), "Keluar Kota (/q / Disconnect)");
+            case 2: format(reasonText, sizeof(reasonText), "Dikeluarkan (Kick / Ban)");
+            default: format(reasonText, sizeof(reasonText), "Terputus dari Server");
+        }
     }
 
     new rpName[MAX_PLAYER_NAME + 1], labelText[192], nearMsg[160];

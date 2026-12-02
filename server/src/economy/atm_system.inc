@@ -73,6 +73,20 @@ stock Atm_SpawnBankBranches()
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
 }
 
+stock Atm_GetBankBranchCount()
+{
+    return ECON_BANK_BRANCH_COUNT;
+}
+
+stock bool:Atm_GetBankBranchPos(idx, &Float:x, &Float:y, &Float:z)
+{
+    if (idx < 0 || idx >= ECON_BANK_BRANCH_COUNT) return false;
+    x = gBankBranches[idx][0];
+    y = gBankBranches[idx][1];
+    z = gBankBranches[idx][2];
+    return true;
+}
+
 stock bool:Atm_IsPlayerNearBankBranch(playerid, Float:maxRange = 4.0)
 {
     if (!IsPlayerConnected(playerid) || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)

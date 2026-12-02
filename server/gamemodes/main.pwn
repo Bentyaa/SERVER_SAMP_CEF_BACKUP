@@ -97,6 +97,8 @@ public OnGameModeInit()
     Job_InitAll();
     Faction_InitAll();
     Lifestyle_InitAll();
+    OxTarget_RebuildAreaMarkers();
+    SetTimer("OxTarget_RebuildAreaMarkers", 2500, false);
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
@@ -123,6 +125,7 @@ public OnGameModeExit()
         }
     }
 
+    OxTarget_DestroyAreaMarkers();
     Lifestyle_DestroyAll();
     RpChat_DestroyAll();
     Faction_DestroyAll();
@@ -187,6 +190,8 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseWardrobe(playerid);
     CefBridge_CloseRadial(playerid);
     CefBridge_CloseHud(playerid);
+    ProgressBar_Cancel(playerid, false);
+    OxTarget_OnPlayerDisconnect(playerid);
     Lifestyle_OnPlayerDisconnect(playerid);
     RpChat_OnPlayerDisconnect(playerid);
     Faction_OnPlayerDisconnect(playerid);
@@ -293,6 +298,8 @@ public OnPlayerSpawn(playerid)
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     #pragma unused killerid, reason
+    ProgressBar_Cancel(playerid, false);
+    OxTarget_OnPlayerDeath(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
         // Ambil snapshot posisi & perlengkapan SEBELUM perubahan state/respawn

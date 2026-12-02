@@ -49,6 +49,8 @@
 #define INV_ITEM_CARD_SIM           23
 #define INV_ITEM_CARD_BPJS          24
 #define INV_ITEM_CARD_HUNT          25
+#define INV_ITEM_JERIGEN_KOSONG     26
+#define INV_ITEM_JERIGEN_BENSIN     27
 
 enum E_INV_PLAYER
 {

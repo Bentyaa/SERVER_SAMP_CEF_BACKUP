@@ -12,34 +12,107 @@ if (typeof document !== "undefined") {
   const closeBtn = document.getElementById("btnCloseGarage");
 
   const state = {
+    mode: "garage",
     garageName: "GARASI",
+    claimFee: 0,
     vehicles: []
   };
 
   function render() {
-    if (titleEl) titleEl.textContent = state.garageName || "GARASI";
+    if (titleEl) titleEl.textContent = state.garageName || (state.mode === "insurance" ? "ASURANSI" : "GARASI");
     if (!listEl) return;
     listEl.textContent = "";
 
+    const isInsurance = state.mode === "insurance";
     const q = String(searchEl ? searchEl.value : "").trim().toLowerCase();
-    const filtered = state.vehicles.filter((v) => {
-      const hay = `${v.plate || ""} ${v.label || ""}`.toLowerCase();
-      return !q || hay.includes(q);
-    });
+    const filtered = state.vehicles
+      .filter((v) => {
+        const hay = `${v.plate || ""} ${v.label || ""} ${v.garageLocation || ""}`.toLowerCase();
+        return !q || hay.includes(q);
+      })
+      .sort((a, b) => {
+        if (isInsurance) return (b.canClaim ? 1 : 0) - (a.canClaim ? 1 : 0);
+        const score = (v) => (v.canStore ? 0 : v.canTake ? 1 : 2);
+        return score(a) - score(b);
+      });
 
     if (filtered.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = state.vehicles.length === 0
-        ? "Tidak ada kendaraan di garasi ini."
-        : "Kendaraan tidak ditemukan.";
+      if (isInsurance) {
+        empty.textContent = state.vehicles.length === 0
+          ? "Tidak ada kendaraan di kantor asuransi."
+          : "Kendaraan tidak ditemukan.";
+      } else {
+        empty.textContent = state.vehicles.length === 0
+          ? "Tidak ada kendaraan di garasi ini."
+          : "Kendaraan tidak ditemukan.";
+      }
       listEl.appendChild(empty);
       return;
     }
 
     filtered.forEach((v) => {
+      if (isInsurance) {
+        const canClaim = Boolean(v.canClaim);
+        const card = document.createElement("div");
+        card.className = canClaim ? "vehicle-card insurance-card" : "vehicle-card disabled";
+
+        const info = document.createElement("div");
+        info.className = "veh-info";
+
+        const head = document.createElement("div");
+        head.className = "veh-header";
+        head.textContent = `${v.plate || "-"} - ${v.label || "Kendaraan"}`;
+
+        const fee = Number(v.claimFee ?? state.claimFee ?? 0);
+        const slots = Number(v.insSlots ?? 0);
+        const stats = document.createElement("div");
+        stats.className = "veh-stats";
+        stats.textContent = `Biaya Tebus: $${fee.toLocaleString("id-ID")} · Sisa Slot: ${slots}`;
+
+        info.appendChild(head);
+        info.appendChild(stats);
+        card.appendChild(info);
+
+        if (canClaim) {
+          const actions = document.createElement("div");
+          actions.className = "veh-claim-actions";
+
+          const btnCash = document.createElement("button");
+          btnCash.type = "button";
+          btnCash.className = "veh-badge take claim-btn";
+          btnCash.textContent = "Tunai";
+          btnCash.addEventListener("click", (e) => {
+            e.stopPropagation();
+            cef.emit("garage:claim", Number(v.id), "cash");
+          });
+
+          const btnBank = document.createElement("button");
+          btnBank.type = "button";
+          btnBank.className = "veh-badge claim-bank claim-btn";
+          btnBank.textContent = "Bank";
+          btnBank.addEventListener("click", (e) => {
+            e.stopPropagation();
+            cef.emit("garage:claim", Number(v.id), "bank");
+          });
+
+          actions.append(btnCash, btnBank);
+          card.appendChild(actions);
+        } else {
+          const badge = document.createElement("span");
+          badge.className = "veh-badge other";
+          badge.textContent = "Slot Habis";
+          card.appendChild(badge);
+        }
+
+        listEl.appendChild(card);
+        return;
+      }
+
+      const isOther = Boolean(v.inOtherGarage) || (!v.canStore && !v.canTake);
       const card = document.createElement("div");
-      card.className = "vehicle-card";
+      card.className = isOther ? "vehicle-card disabled" : "vehicle-card";
 
       const info = document.createElement("div");
       info.className = "veh-info";
@@ -55,17 +128,34 @@ if (typeof document !== "undefined") {
       info.appendChild(head);
       info.appendChild(stats);
 
+      if (isOther) {
+        const loc = document.createElement("div");
+        loc.className = "veh-location";
+        loc.textContent = `Tersimpan di: ${v.garageLocation || "Garasi Lain"}`;
+        info.appendChild(loc);
+      }
+
       const badge = document.createElement("span");
-      badge.className = "veh-badge " + (v.canStore ? "store" : "take");
-      badge.textContent = v.canStore ? "Simpan" : "Keluarkan";
+      if (v.canStore) {
+        badge.className = "veh-badge store";
+        badge.textContent = "Simpan";
+      } else if (v.canTake) {
+        badge.className = "veh-badge take";
+        badge.textContent = "Keluarkan";
+      } else {
+        badge.className = "veh-badge other";
+        badge.textContent = "Garasi Lain";
+      }
 
       card.appendChild(info);
       card.appendChild(badge);
 
-      card.addEventListener("click", () => {
-        if (v.canStore) cef.emit("garage:store", Number(v.id));
-        else cef.emit("garage:take", Number(v.id));
-      });
+      if (!isOther) {
+        card.addEventListener("click", () => {
+          if (v.canStore) cef.emit("garage:store", Number(v.id));
+          else if (v.canTake) cef.emit("garage:take", Number(v.id));
+        });
+      }
 
       listEl.appendChild(card);
     });
@@ -81,7 +171,9 @@ if (typeof document !== "undefined") {
     try {
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (parsed && typeof parsed === "object") {
+        state.mode = parsed.mode === "insurance" ? "insurance" : "garage";
         if (parsed.garageName) state.garageName = parsed.garageName;
+        if (typeof parsed.claimFee !== "undefined") state.claimFee = Number(parsed.claimFee) || 0;
         if (Array.isArray(parsed.vehicles)) state.vehicles = parsed.vehicles;
         render();
       }

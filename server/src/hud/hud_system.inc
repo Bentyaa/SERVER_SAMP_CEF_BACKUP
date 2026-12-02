@@ -123,6 +123,103 @@ forward Hud_HideHelpText(playerid);
 forward Hud_ForceHideHelpText(playerid);
 forward Hud_ShowIdCard(playerid, const payloadJson[]);
 forward CefBridge_SyncEscapeCapture(playerid);
+forward OnProgressBarDone(playerid, seq);
+
+static gProgTimer[MAX_PLAYERS] = { -1, ... };
+static gProgSeq[MAX_PLAYERS];
+static gProgCallback[MAX_PLAYERS][48];
+static gProgArg1[MAX_PLAYERS];
+static gProgArg2[MAX_PLAYERS];
+
+stock bool:ProgressBar_IsActive(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return false;
+    return gPlayer[playerid][pProgressActive];
+}
+
+stock ProgressBar_Cancel(playerid, bool:notify = false)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    if (gProgTimer[playerid] != -1)
+    {
+        KillTimer(gProgTimer[playerid]);
+        gProgTimer[playerid] = -1;
+    }
+    gProgSeq[playerid]++;
+    gProgCallback[playerid][0] = '\0';
+    gProgArg1[playerid] = 0;
+    gProgArg2[playerid] = 0;
+    if (gPlayer[playerid][pProgressActive])
+    {
+        Hud_StopProgress(playerid, true);
+        if (notify && IsPlayerConnected(playerid))
+        {
+            Hud_SendToast(playerid, "warning", "Dibatalkan", "Proses dibatalkan.", 2200);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// Helper universal Progress Bar CEF untuk seluruh pekerjaan & kegiatan (Makan/Minum, SPBU, Tambang, Kayu, dll.)
+// Callback signature bila diisi: public OnXxxDone(playerid, arg1, arg2)
+stock bool:ProgressBar_Start(
+    playerid,
+    const label[],
+    durationMs,
+    const callback[] = "",
+    arg1 = 0,
+    arg2 = 0,
+    bool:canCancel = false
+)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
+    {
+        return false;
+    }
+    if (gPlayer[playerid][pProgressActive] || gProgTimer[playerid] != -1)
+    {
+        return false;
+    }
+    if (durationMs < 250) durationMs = 250;
+
+    gProgSeq[playerid]++;
+    new seq = gProgSeq[playerid];
+    format(gProgCallback[playerid], 48, "%s", callback);
+    gProgArg1[playerid] = arg1;
+    gProgArg2[playerid] = arg2;
+
+    if (!Hud_StartProgress(playerid, label, durationMs, canCancel))
+    {
+        // Tetap tandai aktif agar timer callback berjalan konsisten meski HUD belum terbuka
+        gPlayer[playerid][pProgressActive] = true;
+    }
+    gProgTimer[playerid] = SetTimerEx("OnProgressBarDone", durationMs, false, "ii", playerid, seq);
+    return true;
+}
+
+public OnProgressBarDone(playerid, seq)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    if (gProgSeq[playerid] != seq) return 0;
+
+    gProgTimer[playerid] = -1;
+    new cb[48];
+    format(cb, sizeof(cb), "%s", gProgCallback[playerid]);
+    new a1 = gProgArg1[playerid];
+    new a2 = gProgArg2[playerid];
+    gProgCallback[playerid][0] = '\0';
+    gProgArg1[playerid] = 0;
+    gProgArg2[playerid] = 0;
+
+    Hud_StopProgress(playerid, false);
+
+    if (IsPlayerConnected(playerid) && cb[0] != '\0')
+    {
+        CallLocalFunction(cb, "iii", playerid, a1, a2);
+    }
+    return 1;
+}
 
 public Hud_StartProgress(playerid, const label[], durationMs, bool:canCancel)
 {

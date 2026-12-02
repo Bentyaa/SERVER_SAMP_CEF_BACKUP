@@ -20,6 +20,35 @@
     <div class="target-dot-wrapper" id="targetDotWrapper">
       <div class="target-dot" id="targetDot"></div>
     </div>
+
+    <!-- Modal Mini Input Nominal Give Cash (Otot Mata) -->
+    <div class="cash-prompt-modal is-hidden" id="cashPromptModal">
+      <div class="cash-prompt-card">
+        <div class="cash-prompt-title">BERIKAN UANG TUNAI</div>
+        <div class="cash-prompt-meta" id="cashPromptMeta">Penerima: Warga</div>
+        <div class="cash-prompt-presets" id="cashPromptPresets">
+          <button type="button" class="cash-preset-btn" data-amt="50">$50</button>
+          <button type="button" class="cash-preset-btn" data-amt="100">$100</button>
+          <button type="button" class="cash-preset-btn" data-amt="500">$500</button>
+          <button type="button" class="cash-preset-btn" data-amt="1000">$1.000</button>
+        </div>
+        <input
+          type="number"
+          id="cashAmountInput"
+          class="cash-prompt-input"
+          min="1"
+          max="1000000"
+          step="1"
+          placeholder="Masukkan nominal ($)..."
+          autocomplete="off"
+        />
+        <div class="cash-prompt-error is-hidden" id="cashPromptError"></div>
+        <div class="cash-prompt-actions">
+          <button type="button" class="cash-btn cancel" id="btnCashCancel">Batal</button>
+          <button type="button" class="cash-btn confirm" id="btnCashConfirm">Kirim</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="./oxtarget.js"></script>

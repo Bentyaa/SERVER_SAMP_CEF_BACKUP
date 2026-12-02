@@ -12,12 +12,17 @@ const COMMAND_HINTS = [
   { cmd: "/billing", desc: "Buka Tablet Tagihan" },
   { cmd: "/docs", desc: "Buka Dokumen Karakter" },
   { cmd: "/vehmenu", desc: "Panel Kelola Kendaraan" },
-  { cmd: "/garasi", desc: "Buka Garasi Umum" }
+  { cmd: "/garasi", desc: "Buka Garasi Umum" },
+  { cmd: "/quit", desc: "Keluar dari server (/quit [alasan])" }
 ];
 
 if (typeof document !== "undefined") {
   const MAX_MESSAGES = 45;
+  const MAX_HISTORY = 50;
   const messages = [];
+  const inputHistory = [];
+  let historyIndex = -1;
+  let draftInput = "";
   let activeChannel = "all";
   let autoFadeEnabled = true;
   let isFocused = false;
@@ -52,12 +57,19 @@ if (typeof document !== "undefined") {
     wrapper.classList.toggle("passive", !isFocused);
     if (isFocused) {
       justOpenedAt = Date.now();
-      wrapper.classList.remove("faded");
+      wrapper.style.display = "";
+      wrapper.style.visibility = "visible";
+      wrapper.style.opacity = "1";
+      wrapper.classList.remove("passive", "faded");
+      void wrapper.offsetHeight;
       clearTimeout(fadeTimer);
       if (inputEl) {
         inputEl.value = "";
+        historyIndex = -1;
+        draftInput = "";
+        inputEl.focus();
         requestAnimationFrame(() => {
-          inputEl.focus();
+          if (isFocused && inputEl) inputEl.focus();
           setTimeout(() => {
             if (isFocused && inputEl) {
               inputEl.focus();
@@ -167,11 +179,29 @@ if (typeof document !== "undefined") {
     sugBox.classList.add("open");
   }
 
+  function placeCaretAtEnd() {
+    if (!inputEl) return;
+    const len = inputEl.value.length;
+    try {
+      inputEl.setSelectionRange(len, len);
+    } catch (_err) {
+      // fallback jika input tidak mendukung setSelectionRange
+    }
+  }
+
   function submitChat() {
     const val = String(inputEl.value || "").trim();
     inputEl.value = "";
+    historyIndex = -1;
+    draftInput = "";
     sugBox.classList.remove("open");
     if (val) {
+      if (inputHistory.length === 0 || inputHistory[inputHistory.length - 1] !== val) {
+        inputHistory.push(val);
+        if (inputHistory.length > MAX_HISTORY) {
+          inputHistory.splice(0, inputHistory.length - MAX_HISTORY);
+        }
+      }
       emitCef("chat:submit", val);
     }
     emitCef("chat:blur");
@@ -203,15 +233,44 @@ if (typeof document !== "undefined") {
   });
 
   document.getElementById("btnSendMsg").addEventListener("click", submitChat);
-  inputEl.addEventListener("input", updateSuggestions);
+  inputEl.addEventListener("input", () => {
+    historyIndex = -1;
+    updateSuggestions();
+  });
   inputEl.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       submitChat();
     } else if (e.key === "Escape") {
       e.preventDefault();
+      historyIndex = -1;
+      draftInput = "";
       emitCef("chat:blur");
       setFocusMode(false);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (inputHistory.length === 0) return;
+      if (historyIndex === -1) {
+        draftInput = inputEl.value;
+        historyIndex = inputHistory.length - 1;
+      } else if (historyIndex > 0) {
+        historyIndex -= 1;
+      }
+      inputEl.value = inputHistory[historyIndex];
+      placeCaretAtEnd();
+      updateSuggestions();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (historyIndex === -1) return;
+      if (historyIndex < inputHistory.length - 1) {
+        historyIndex += 1;
+        inputEl.value = inputHistory[historyIndex];
+      } else {
+        historyIndex = -1;
+        inputEl.value = draftInput;
+      }
+      placeCaretAtEnd();
+      updateSuggestions();
     }
   });
 
@@ -229,11 +288,13 @@ if (typeof document !== "undefined") {
   });
 
   onCef("cef:escape_menu", (visible) => {
-    if (visible === true || visible === 1 || visible === "1") {
+    if (isFocused && (visible === true || visible === 1 || visible === "1")) {
       emitCef("chat:blur");
       setFocusMode(false);
     }
   });
+
+  window.addEventListener("contextmenu", (e) => e.preventDefault());
 
   emitCef("chat:ui_ready");
 }

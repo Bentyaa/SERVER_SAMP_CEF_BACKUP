@@ -188,11 +188,12 @@ test("REV-03 — Pemisahan Keybind (F1/F2/F3/M/3/L), Kartu Identitas Fisik (010 
   assert.equal(onFoot.some((a) => a.id === "open_faction"), true, "Panel Duty Fraksi wajib tampil untuk anggota faksi");
 });
 
-test("REV-04 — Penambang: menekan ALT di luar gua tambang hening tanpa spam notifikasi", () => {
+test("REV-04 — Penambang: batu tambang bebas pemicu ALT langsung & memakai Otot Mata tanpa spam notifikasi", () => {
   const jobWorker = fs.readFileSync(path.join(REPO_ROOT, "server/src/jobs/job_worker.inc"), "utf8");
   const jobSys = fs.readFileSync(path.join(REPO_ROOT, "server/src/jobs/job_system.inc"), "utf8");
   assert.ok(jobWorker.includes("JobMiner_TryMine(playerid, bool:silentIfOutside = false)"), "JobMiner_TryMine wajib memiliki flag silentIfOutside");
-  assert.ok(jobSys.includes("JobMiner_TryMine(playerid, true)"), "Job_OnKeyStateChange wajib memanggil JobMiner_TryMine(playerid, true)");
+  assert.equal(/KEY_WALK/.test(jobSys), false, "Job_OnKeyStateChange tidak boleh memicu ALT langsung pada batu tambang (pindah ke ox_target)");
+  assert.ok(jobSys.includes("Job_MinerWashHotkey"), "Cuci batu wajib menggunakan tombol E pada area polygon sungai");
 });
 
 test("REV-05 — Ketiga UI HP bebas data dummy (kontak, SMS, riwayat, transaksi, notifikasi)", () => {

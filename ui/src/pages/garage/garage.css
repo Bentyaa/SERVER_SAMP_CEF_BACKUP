@@ -151,6 +151,16 @@ body {
   border-color: rgba(255, 255, 255, 0.18);
 }
 
+.vehicle-card.disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.vehicle-card.disabled:hover {
+  background: var(--bg-panel);
+  border-color: var(--border-subtle);
+}
+
 .veh-info {
   display: flex;
   flex-direction: column;
@@ -166,6 +176,12 @@ body {
 .veh-stats {
   font-size: 11.5px;
   color: var(--text-secondary);
+}
+
+.veh-location {
+  font-size: 11px;
+  color: #f5b942;
+  font-weight: 500;
 }
 
 .veh-badge {
@@ -188,6 +204,37 @@ body {
   background: rgba(201, 59, 59, 0.2);
   border: 1px solid rgba(201, 59, 59, 0.45);
   color: #f08487;
+}
+
+.veh-badge.other {
+  background: rgba(245, 185, 66, 0.14);
+  border: 1px solid rgba(245, 185, 66, 0.36);
+  color: #f5b942;
+}
+
+.veh-badge.claim-bank {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+
+.veh-claim-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.claim-btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.claim-btn:hover {
+  filter: brightness(1.18);
+}
+
+.insurance-card {
+  cursor: default;
 }
 
 .empty-state {

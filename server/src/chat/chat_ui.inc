@@ -13,6 +13,9 @@ forward OnCefChatBlur(playerid, browserid);
 forward ChatUi_Push(playerid, const channel[], const theme[], const sender[], const badge[], const msg[]);
 forward ChatUi_PushRange(playerid, Float:radius, const channel[], const theme[], const sender[], const badge[], const msg[]);
 forward ChatUi_PushAll(const channel[], const theme[], const sender[], const badge[], const msg[]);
+forward OnPlayerQuitKick(playerid);
+
+static bool:gPlayerQuitting[MAX_PLAYERS];
 
 public ChatUi_Push(playerid, const channel[], const theme[], const sender[], const badge[], const msg[])
 {
@@ -67,6 +70,7 @@ public OnCefChatUiReady(playerid, browserid)
 public OnCefChatBlur(playerid, browserid)
 {
     if (browserid != BROWSER_ID_CHAT) return 1;
+    if (!gPlayer[playerid][pChatUiFocused]) return 1;
     CefBridge_FocusChat(playerid, false);
     return 1;
 }
@@ -95,3 +99,88 @@ CMD:chat(playerid, const params[])
     CefBridge_FocusChat(playerid, !gPlayer[playerid][pChatUiFocused]);
     return 1;
 }
+
+static stock ChatUi_SanitizeQuitReason(const src[], dest[], maxLen)
+{
+    new start = 0;
+    while (src[start] == ' ' || src[start] == '\t') start++;
+
+    new out = 0;
+    for (new i = start; src[i] != '\0' && out < maxLen - 1; i++)
+    {
+        new c = src[i];
+        if (c >= 32 && c != 127)
+        {
+            dest[out++] = c;
+        }
+    }
+    while (out > 0 && (dest[out - 1] == ' ' || dest[out - 1] == '\t'))
+    {
+        out--;
+    }
+    dest[out] = '\0';
+}
+
+public OnPlayerQuitKick(playerid)
+{
+    if (playerid >= 0 && playerid < MAX_PLAYERS)
+    {
+        gPlayerQuitting[playerid] = false;
+    }
+    if (IsPlayerConnected(playerid))
+    {
+        Kick(playerid);
+    }
+    return 1;
+}
+
+CMD:quit(playerid, const params[])
+{
+    if (!IsPlayerConnected(playerid)) return 1;
+    if (gPlayerQuitting[playerid]) return 1;
+    gPlayerQuitting[playerid] = true;
+
+    new cleanReason[64];
+    ChatUi_SanitizeQuitReason(params, cleanReason, sizeof(cleanReason));
+
+    new quitName[MAX_PLAYER_NAME + 1];
+    if (gPlayer[playerid][pLoggedIn])
+    {
+        Player_GetRpName(playerid, quitName, sizeof(quitName));
+        Player_Save(playerid);
+    }
+    else
+    {
+        GetPlayerName(playerid, quitName, sizeof(quitName));
+    }
+
+    AdminWorld_SetCustomQuitReason(playerid, cleanReason);
+
+    new areaMsg[160], selfMsg[144];
+    if (cleanReason[0] != '\0')
+    {
+        format(areaMsg, sizeof(areaMsg), "%s (ID:%d) meninggalkan kota. Alasan: %s", quitName, playerid, cleanReason);
+        format(selfMsg, sizeof(selfMsg), "Sampai jumpa lagi! Anda keluar dari server (Alasan: %s).", cleanReason);
+        printf("[QUIT] %s (ID:%d) keluar via /quit — Alasan: %s", quitName, playerid, cleanReason);
+    }
+    else
+    {
+        format(areaMsg, sizeof(areaMsg), "%s (ID:%d) meninggalkan kota.", quitName, playerid);
+        format(selfMsg, sizeof(selfMsg), "Sampai jumpa lagi di Kota Impian Roleplay!");
+        printf("[QUIT] %s (ID:%d) keluar via /quit", quitName, playerid);
+    }
+
+    if (gPlayer[playerid][pLoggedIn] && gPlayer[playerid][pSpawned])
+    {
+        ChatUi_PushRange(playerid, 25.0, "local", "amber", "Kota Impian", "KELUAR", areaMsg);
+    }
+    else
+    {
+        ChatUi_Push(playerid, "all", "amber", "Kota Impian", "KELUAR", selfMsg);
+    }
+    Hud_Notify(playerid, "info", "Keluar Kota", selfMsg, 2200);
+
+    SetTimerEx("OnPlayerQuitKick", 250, false, "i", playerid);
+    return 1;
+}
+alias:quit("q")

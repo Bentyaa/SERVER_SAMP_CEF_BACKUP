@@ -92,8 +92,59 @@ stock Radial_SendState(playerid)
 stock Radial_StopAnim(playerid)
 {
     if (!IsPlayerConnected(playerid) || gPlayer[playerid][pKnockedDown] || gFactionPlayer[playerid][fpCuffed]) return;
+    gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+    gLifePlayer[playerid][lpActiveEmoteTick] = 0;
+    CallLocalFunction("OxTarget_StopCarryPublic", "i", playerid);
     SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
     ClearAnimations(playerid, SYNC_ALL);
+}
+
+stock Radial_GetActiveEmoteIdx(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return -1;
+    new idx = gLifePlayer[playerid][lpActiveEmoteIdx];
+    if (idx < 0 || idx >= LIFE_EMOTE_COUNT) return -1;
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown])
+    {
+        gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+        return -1;
+    }
+
+    if (gEmoteDefs[idx][emSpecial] == 1)
+    {
+        if (GetPlayerSpecialAction(playerid) != SPECIAL_ACTION_HANDSUP)
+        {
+            if (GetTickCount() - gLifePlayer[playerid][lpActiveEmoteTick] > 1500)
+            {
+                gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+                return -1;
+            }
+        }
+        return idx;
+    }
+
+    new animIdx = GetPlayerAnimationIndex(playerid);
+    if (animIdx <= 0)
+    {
+        if (GetTickCount() - gLifePlayer[playerid][lpActiveEmoteTick] > 1500)
+        {
+            gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+            return -1;
+        }
+        return idx;
+    }
+
+    new lib[32], name[32];
+    GetAnimationName(animIdx, lib, sizeof(lib), name, sizeof(name));
+    if (strcmp(lib, gEmoteDefs[idx][emLib], true) != 0)
+    {
+        if (GetTickCount() - gLifePlayer[playerid][lpActiveEmoteTick] > 1500)
+        {
+            gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+            return -1;
+        }
+    }
+    return idx;
 }
 
 stock bool:Radial_PlayEmote(playerid, idx)
@@ -119,6 +170,8 @@ stock bool:Radial_PlayEmote(playerid, idx)
         ApplyAnimation(playerid, gEmoteDefs[idx][emLib], gEmoteDefs[idx][emName], 4.1,
             gEmoteDefs[idx][emLoop], false, false, gEmoteDefs[idx][emFreeze], 0, SYNC_ALL);
     }
+    gLifePlayer[playerid][lpActiveEmoteIdx] = idx;
+    gLifePlayer[playerid][lpActiveEmoteTick] = GetTickCount();
     new msg[96];
     format(msg, sizeof(msg), "Emote aktif: %s (/e %s · ketik /stopanim untuk berhenti).", gEmoteDefs[idx][emLabel], gEmoteDefs[idx][emCmd]);
     Hud_SendToast(playerid, "info", "Emote RP", msg, 3600);
