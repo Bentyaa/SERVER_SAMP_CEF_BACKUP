@@ -37,7 +37,6 @@ enum E_DOKTER_PLAYER
 };
 
 static gDokterState[MAX_PLAYERS][E_DOKTER_PLAYER];
-static STREAMER_TAG_PICKUP:gRsDeskPickup[2];
 static STREAMER_TAG_3D_TEXT_LABEL:gRsDeskLabel[2];
 
 forward OnDokterLokalFeeCharged(charId, playerid, bool:ok, extraArg);
@@ -58,17 +57,16 @@ stock WorldDokter_Init()
         gDokterState[p][dkRpLabel] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     }
 
-    gRsDeskPickup[0] = CreateDynamicPickup(1240, 23, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, 0, 0, -1, 45.0);
+    // NPC Dokter RS fisik (skin 274) sudah terdaftar di ox_target — tanpa pickup visual melayang.
     gRsDeskLabel[0] = CreateDynamic3DTextLabel(
         "{22C55E}[Layanan Dokter RS Baru]\n{FFFFFF}Biaya Rawat: {F59E0B}$150",
-        0xF8FAFCFF, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z + 0.72,
+        0xF8FAFCFF, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z + 1.05,
         10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
 
-    gRsDeskPickup[1] = CreateDynamicPickup(1240, 23, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, WORLD_RS_INT_VW, WORLD_RS_INT_ID, -1, 45.0);
     gRsDeskLabel[1] = CreateDynamic3DTextLabel(
         "{22C55E}[Meja Rawat Interior RS]\n{FFFFFF}Biaya Rawat: {F59E0B}$150",
-        0xF8FAFCFF, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z + 0.72,
+        0xF8FAFCFF, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z + 1.05,
         10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, WORLD_RS_INT_VW, WORLD_RS_INT_ID
     );
 }
@@ -81,9 +79,7 @@ stock WorldDokter_DestroyAll()
     }
     for (new i = 0; i < 2; i++)
     {
-        if (IsValidDynamicPickup(gRsDeskPickup[i])) DestroyDynamicPickup(gRsDeskPickup[i]);
         if (IsValidDynamic3DTextLabel(gRsDeskLabel[i])) DestroyDynamic3DTextLabel(gRsDeskLabel[i]);
-        gRsDeskPickup[i] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
         gRsDeskLabel[i] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     }
 }

@@ -67,10 +67,10 @@ stock Atm_SpawnBankBranches()
         DestroyDynamic3DTextLabel(gPaydayPointLabel);
     }
     gPaydayPointLabel = CreateDynamic3DTextLabel(
-        "{4ADE80}[LOKET PAYDAY]\n{DADFEF}Balai Kota Impian\n{94A3B8}Klaim Gaji & Tunjangan",
+        "{4ADE80}[LOKET PAYDAY]\n{DADFEF}Klaim Gaji & Tunjangan",
         0x4ADE80FF,
-        ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z + 0.85, 16.0,
-        INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
+        ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z + 1.38, 12.0,
+        INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
 }
 
 stock Atm_GetBankBranchCount()
@@ -340,7 +340,8 @@ stock Atm_FindNearestSlot(playerid, Float:maxRange = ECON_ATM_RANGE)
 public bool:Atm_IsPlayerNearAny(playerid)
 {
     if (Atm_IsPlayerNearBankBranch(playerid)) return true;
-    return (Atm_FindNearestSlot(playerid, ECON_ATM_RANGE) != -1);
+    if (Atm_FindNearestSlot(playerid, ECON_ATM_RANGE) != -1) return true;
+    return (CallLocalFunction("OxTarget_IsNearVerifiedAtm", "i", playerid) != 0);
 }
 
 // =========================================================================

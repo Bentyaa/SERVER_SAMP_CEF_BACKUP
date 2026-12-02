@@ -203,6 +203,7 @@ stock CefBridge_Init()
     CEF_RegisterEvent("target:select", "OnTargetSelect", Argument_Integer);
     CEF_RegisterEvent("target:close", "OnTargetClose");
     CEF_RegisterEvent("target:giveCash", "OnTargetGiveCash", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("oxtarget:raycastHit", "OnOxTargetRaycastHit", Argument_String);
 
     // World2D RP Bubble (/me, /do, /oocl — BROWSER_ID_RPBUBBLE_BASE = 5000+)
     CEF_RegisterEvent("rpbubble:ready", "OnCefRpBubbleReady");

@@ -275,11 +275,10 @@ public OnVehRentalsLoaded()
         format(txt, sizeof(txt), "{22C55E}[%s]\n{F8FAFC}Sewa Motor & Sepeda (%d menit)",
             gVehRentals[r][rpName], gVehRentals[r][rpDurationSec] / 60);
         gVehRentals[r][rpLabel] = CreateDynamic3DTextLabel(
-            txt, 0x22C55EFF, gVehRentals[r][rpPosX], gVehRentals[r][rpPosY], gVehRentals[r][rpPosZ] + 0.55,
-            14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gVehRentals[r][rpVirtualWorld], gVehRentals[r][rpInterior]);
-        gVehRentals[r][rpPickup] = CreateDynamicPickup(
-            1239, 23, gVehRentals[r][rpPosX], gVehRentals[r][rpPosY], gVehRentals[r][rpPosZ],
-            gVehRentals[r][rpVirtualWorld], gVehRentals[r][rpInterior], -1, 35.0);
+            txt, 0x22C55EFF, gVehRentals[r][rpPosX], gVehRentals[r][rpPosY], gVehRentals[r][rpPosZ] + 1.05,
+            12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gVehRentals[r][rpVirtualWorld], gVehRentals[r][rpInterior]);
+        // NPC Rental fisik (skin 171) sudah terdaftar di ox_target — tanpa pickup visual melayang.
+        gVehRentals[r][rpPickup] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
         gVehRentals[r][rpIcon] = CreateDynamicMapIcon(
             gVehRentals[r][rpPosX], gVehRentals[r][rpPosY], gVehRentals[r][rpPosZ],
             55, 0, gVehRentals[r][rpVirtualWorld], gVehRentals[r][rpInterior], -1, 320.0, MAPICON_LOCAL);
@@ -313,11 +312,10 @@ public OnInsuranceOfficesLoaded()
         format(txt, sizeof(txt), "{E7C48B}[%s]\n{F8FAFC}Tebus Kendaraan Rusak ($%d)",
             gInsuranceOffices[r][ioName], gInsuranceOffices[r][ioClaimFee]);
         gInsuranceOffices[r][ioLabel] = CreateDynamic3DTextLabel(
-            txt, 0xE7C48BFF, gInsuranceOffices[r][ioPosX], gInsuranceOffices[r][ioPosY], gInsuranceOffices[r][ioPosZ] + 0.45,
-            14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gInsuranceOffices[r][ioVirtualWorld], gInsuranceOffices[r][ioInterior]);
-        gInsuranceOffices[r][ioPickup] = CreateDynamicPickup(
-            1274, 23, gInsuranceOffices[r][ioPosX], gInsuranceOffices[r][ioPosY], gInsuranceOffices[r][ioPosZ],
-            gInsuranceOffices[r][ioVirtualWorld], gInsuranceOffices[r][ioInterior], -1, 35.0);
+            txt, 0xE7C48BFF, gInsuranceOffices[r][ioPosX], gInsuranceOffices[r][ioPosY], gInsuranceOffices[r][ioPosZ] + 1.05,
+            12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gInsuranceOffices[r][ioVirtualWorld], gInsuranceOffices[r][ioInterior]);
+        // NPC Asuransi fisik (skin 187) sudah terdaftar di ox_target — tanpa pickup visual melayang.
+        gInsuranceOffices[r][ioPickup] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
         gInsuranceOffices[r][ioIcon] = CreateDynamicMapIcon(
             gInsuranceOffices[r][ioPosX], gInsuranceOffices[r][ioPosY], gInsuranceOffices[r][ioPosZ],
             52, 0, gInsuranceOffices[r][ioVirtualWorld], gInsuranceOffices[r][ioInterior], -1, 350.0, MAPICON_LOCAL);
@@ -988,6 +986,10 @@ stock VehWorld_FuelAndRentalSecondTick()
 stock bool:VehWorld_StartRefuel(playerid, reqLiters = 0)
 {
     new spbuIdx = VehWorld_FindNearestSpbu(playerid);
+    if (spbuIdx == -1 && CallLocalFunction("OxTarget_IsNearVerifiedSpbu", "i", playerid) != 0)
+    {
+        spbuIdx = -2; // Pompa SPBU terverifikasi via Native 3D Collision Raycast (mapping / bawaan map)
+    }
     if (spbuIdx == -1)
     {
         Hud_Notify(playerid, "warning", "SPBU", "Anda harus berada di area SPBU untuk mengisi bahan bakar.", 3800);
@@ -1033,7 +1035,7 @@ stock bool:VehWorld_StartRefuel(playerid, reqLiters = 0)
 
     new need = 100 - curFuel;
     if (reqLiters > 0 && reqLiters < need) need = reqLiters;
-    new pricePer = gFuelStations[spbuIdx][fsPricePerPct];
+    new pricePer = (spbuIdx >= 0 && spbuIdx < gFuelStationCount) ? gFuelStations[spbuIdx][fsPricePerPct] : VEH_FUEL_PRICE_PER_PCT;
     if (pricePer < 1) pricePer = VEH_FUEL_PRICE_PER_PCT;
     new totalCost = need * pricePer;
 
@@ -1072,7 +1074,16 @@ public OnVehRefuelProgressDone(playerid, spbuIdx, need)
     {
         ClearAnimations(playerid, SYNC_ALL);
     }
-    if (spbuIdx < 0 || spbuIdx >= gFuelStationCount || !gFuelStations[spbuIdx][fsActive])
+    new bool:isNativeSpbu = (spbuIdx == -2);
+    if (isNativeSpbu)
+    {
+        if (CallLocalFunction("OxTarget_IsNearVerifiedSpbu", "i", playerid) == 0)
+        {
+            Hud_Notify(playerid, "warning", "SPBU", "Anda meninggalkan area pompa SPBU; pengisian BBM dibatalkan.", 3400);
+            return 1;
+        }
+    }
+    else if (spbuIdx < 0 || spbuIdx >= gFuelStationCount || !gFuelStations[spbuIdx][fsActive])
     {
         return 1;
     }
@@ -1104,7 +1115,7 @@ public OnVehRefuelProgressDone(playerid, spbuIdx, need)
         return 1;
     }
     if (need > 0 && need < actualNeed) actualNeed = need;
-    new pricePer = gFuelStations[spbuIdx][fsPricePerPct];
+    new pricePer = isNativeSpbu ? VEH_FUEL_PRICE_PER_PCT : gFuelStations[spbuIdx][fsPricePerPct];
     if (pricePer < 1) pricePer = VEH_FUEL_PRICE_PER_PCT;
     new totalCost = actualNeed * pricePer;
 
@@ -1118,9 +1129,13 @@ public OnVehRefuelProgressDone(playerid, spbuIdx, need)
     gVehPlayer[playerid][vpPendFuelTarget] = curFuel + actualNeed;
     gVehPlayer[playerid][vpTxBusy] = true;
 
+    new spbuLabel[49];
+    if (isNativeSpbu) format(spbuLabel, sizeof(spbuLabel), "SPBU Kota");
+    else format(spbuLabel, sizeof(spbuLabel), "%s", gFuelStations[spbuIdx][fsName]);
+
     new note[64];
-    format(note, sizeof(note), "Isi BBM +%d%% di %s", actualNeed, gFuelStations[spbuIdx][fsName]);
-    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_refill", gFuelStations[spbuIdx][fsName], note, "OnVehFuelPaid", curFuel + actualNeed))
+    format(note, sizeof(note), "Isi BBM +%d%% di %s", actualNeed, spbuLabel);
+    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_refill", spbuLabel, note, "OnVehFuelPaid", curFuel + actualNeed))
     {
         gVehPlayer[playerid][vpTxBusy] = false;
         Hud_Notify(playerid, "error", "SPBU", "Gagal memproses pembayaran SPBU. Coba sesaat lagi.", 3800);
@@ -1131,6 +1146,10 @@ public OnVehRefuelProgressDone(playerid, spbuIdx, need)
 stock bool:VehWorld_StartFillJerrycan(playerid)
 {
     new spbuIdx = VehWorld_FindNearestSpbu(playerid);
+    if (spbuIdx == -1 && CallLocalFunction("OxTarget_IsNearVerifiedSpbu", "i", playerid) != 0)
+    {
+        spbuIdx = -2;
+    }
     if (spbuIdx == -1)
     {
         Hud_Notify(playerid, "warning", "SPBU", "Anda harus berada di area SPBU untuk mengisi jerigen.", 3800);
@@ -1189,14 +1208,26 @@ public OnVehJerrycanProgressDone(playerid, spbuIdx, emptySlot)
     {
         ClearAnimations(playerid, SYNC_ALL);
     }
-    if (spbuIdx < 0 || spbuIdx >= gFuelStationCount || !gFuelStations[spbuIdx][fsActive])
+    new bool:isNativeSpbu = (spbuIdx == -2);
+    if (isNativeSpbu)
     {
-        return 1;
+        if (CallLocalFunction("OxTarget_IsNearVerifiedSpbu", "i", playerid) == 0)
+        {
+            Hud_Notify(playerid, "warning", "SPBU", "Anda meninggalkan area SPBU; pengisian jerigen dibatalkan.", 3400);
+            return 1;
+        }
     }
-    if (VehWorld_FindNearestSpbu(playerid) == -1)
+    else
     {
-        Hud_Notify(playerid, "warning", "SPBU", "Anda meninggalkan area SPBU; pengisian jerigen dibatalkan.", 3400);
-        return 1;
+        if (spbuIdx < 0 || spbuIdx >= gFuelStationCount || !gFuelStations[spbuIdx][fsActive])
+        {
+            return 1;
+        }
+        if (VehWorld_FindNearestSpbu(playerid) == -1)
+        {
+            Hud_Notify(playerid, "warning", "SPBU", "Anda meninggalkan area SPBU; pengisian jerigen dibatalkan.", 3400);
+            return 1;
+        }
     }
 
     new curEmptySlot = (emptySlot != -1) ? Inv_FindSlotWithItem(playerid, INV_ITEM_JERIGEN_KOSONG, 1) : -1;
@@ -1209,9 +1240,13 @@ public OnVehJerrycanProgressDone(playerid, spbuIdx, emptySlot)
     }
 
     gVehPlayer[playerid][vpTxBusy] = true;
+    new spbuLabel[49];
+    if (isNativeSpbu) format(spbuLabel, sizeof(spbuLabel), "SPBU Kota");
+    else format(spbuLabel, sizeof(spbuLabel), "%s", gFuelStations[spbuIdx][fsName]);
+
     new note[64];
-    format(note, sizeof(note), (curEmptySlot != -1) ? "Isi Ulang Jerigen di %s" : "Beli & Isi Jerigen di %s", gFuelStations[spbuIdx][fsName]);
-    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_jerrycan", gFuelStations[spbuIdx][fsName], note, "OnVehJerrycanPaid", curEmptySlot))
+    format(note, sizeof(note), (curEmptySlot != -1) ? "Isi Ulang Jerigen di %s" : "Beli & Isi Jerigen di %s", spbuLabel);
+    if (!Econ_Charge(playerid, wallet, totalCost, "fuel_jerrycan", spbuLabel, note, "OnVehJerrycanPaid", curEmptySlot))
     {
         gVehPlayer[playerid][vpTxBusy] = false;
         Hud_Notify(playerid, "error", "SPBU", "Gagal memproses pembayaran Jerigen Bensin.", 3600);
