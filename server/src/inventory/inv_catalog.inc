@@ -146,6 +146,8 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(23, "card_sim",      "Surat Izin Mengemudi (SIM)", "document", 1, 10, "",                 1581, "Kartu SIM resmi SAPD Kota Impian. Gunakan untuk memperlihatkan ke sekitar.", false, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(24, "card_bpjs",     "Kartu Kesehatan (BPJS)",     "document", 1, 10, "",                 1581, "Kartu jaminan kesehatan resmi EMS. Gunakan untuk memperlihatkan ke sekitar.", false, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(25, "card_hunt",     "Kartu Lisensi Berburu",      "document", 1, 10, "",                 1581, "Kartu lisensi berburu resmi Pemerintah. Gunakan untuk memperlihatkan.", false, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(26, "jerigen_kosong","Jerigen Kosong",             "tool",     3, 500, "",                1650, "Jerigen kosong. Isi di mesin pompa SPBU melalui Otot Mata.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(27, "jerigen_bensin","Jerigen Bensin",             "tool",     3, 2500, "",               1650, "Jerigen berisi BBM darurat (+40% BBM ke kendaraan terdekat).", true, true, 0.0, 0.0, 0, 0, 0);
 }
 
 stock Inv_LoadCatalogFromDb()
@@ -216,6 +218,28 @@ public OnInvCatalogLoaded()
 
     printf("[INV][CAT] Katalog item dimuat dari MariaDB (%d item).", loaded);
 
+    // Pastikan item Jerigen Kosong (#26) & Jerigen Bensin (#27) selalu tersedia (idempoten)
+    if (!gItemCatalog[INV_ITEM_JERIGEN_KOSONG][eItemExists])
+    {
+        Inv_RegisterCatalogItem(INV_ITEM_JERIGEN_KOSONG, "jerigen_kosong", "Jerigen Kosong", "tool", 3, 500, "", 1650,
+            "Jerigen kosong. Isi di mesin pompa SPBU melalui Otot Mata.", true, true, 0.0, 0.0, 0, 0, 0);
+        if (Db_IsConnected())
+        {
+            mysql_tquery(gDbHandle,
+                "INSERT IGNORE INTO items (id, code, display_name, category, max_stack, weight_gram, icon_file, world_model, description, droppable, storable, heal_amount, armour_amount, hunger_amount, thirst_amount, stress_relief) VALUES (26,'jerigen_kosong','Jerigen Kosong','tool',3,500,'',1650,'Jerigen kosong. Isi di mesin pompa SPBU melalui Otot Mata.',1,1,0,0,0,0,0)");
+        }
+    }
+    if (!gItemCatalog[INV_ITEM_JERIGEN_BENSIN][eItemExists])
+    {
+        Inv_RegisterCatalogItem(INV_ITEM_JERIGEN_BENSIN, "jerigen_bensin", "Jerigen Bensin", "tool", 3, 2500, "", 1650,
+            "Jerigen berisi BBM darurat (+40% BBM ke kendaraan terdekat).", true, true, 0.0, 0.0, 0, 0, 0);
+        if (Db_IsConnected())
+        {
+            mysql_tquery(gDbHandle,
+                "INSERT IGNORE INTO items (id, code, display_name, category, max_stack, weight_gram, icon_file, world_model, description, droppable, storable, heal_amount, armour_amount, hunger_amount, thirst_amount, stress_relief) VALUES (27,'jerigen_bensin','Jerigen Bensin','tool',3,2500,'',1650,'Jerigen berisi BBM darurat (+40% BBM ke kendaraan terdekat).',1,1,0,0,0,0,0)");
+        }
+    }
+
     // Setelah katalog siap, muat drop aktif, loker stasioner, dan warung dari DB
     CallLocalFunction("Drop_InitFromDb", "");
     CallLocalFunction("Storage_InitFromDb", "");
@@ -246,6 +270,7 @@ stock Inv_SendCatalogToCef(playerid)
             || gItemCatalog[id][eItemThirst] > 0
             || gItemCatalog[id][eItemStressRelief] > 0
             || !strcmp(gItemCatalog[id][eItemCode], "repair_kit", true)
+            || !strcmp(gItemCatalog[id][eItemCode], "jerigen_bensin", true)
             || !strcmp(gItemCatalog[id][eItemCategory], "document", true));
         format(entry, sizeof(entry), "%s%d~%s~%s~%s~%d~%d~%s~%s~%d~%d~%d",
             payload[0] == '\0' ? "" : "|",

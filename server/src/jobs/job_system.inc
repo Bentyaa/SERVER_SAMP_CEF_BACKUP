@@ -87,71 +87,46 @@ stock bool:Job_OnEnterRaceCheckpoint(playerid)
 
 stock bool:Job_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
-    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pKnockedDown])
-    {
-        return false;
-    }
-
-    // Tombol H (KEY_CTRL_BACK) dekat van Kurir Paket untuk angkat/taruh kardus
-    if ((newkeys & KEY_CTRL_BACK) && !(oldkeys & KEY_CTRL_BACK))
-    {
-        if (JobDelivery_ToggleCarryBox(playerid))
-        {
-            return true;
-        }
-    }
-
-    // Tombol ALT (KEY_WALK) on-foot: Disnaker, 8 Pasar, Tambang/Cuci/Lebur, Tebang/Kemas Kayu, Bus, Kurir
-    if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK))
-    {
-        if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return false;
-
-        if (JobWorld_IsNearDisnaker(playerid, 3.5))
-        {
-            JobCef_OpenMode(playerid, JOB_UI_DISNAKER, -1);
-            return true;
-        }
-        new pIdx = JobWorld_FindNearestPasar(playerid, 3.5);
-        if (pIdx != -1)
-        {
-            JobCef_OpenMode(playerid, JOB_UI_PASAR, pIdx);
-            return true;
-        }
-        if (JobDelivery_ToggleCarryBox(playerid))
-        {
-            return true;
-        }
-        if (IsPlayerInRangeOfPoint(playerid, 3.5, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z)
-            && GetPlayerInterior(playerid) == 0 && GetPlayerVirtualWorld(playerid) == 0)
-        {
-            JobDelivery_Start(playerid);
-            return true;
-        }
-        // Cek 3 depot bus Terminal Desa
-        if (GetPlayerInterior(playerid) == 0 && GetPlayerVirtualWorld(playerid) == 0)
-        {
-            for (new r = 0; r < 3; r++)
-            {
-                if (IsPlayerInRangeOfPoint(playerid, 3.5, gBusDepotCoords[r][0], gBusDepotCoords[r][1], gBusDepotCoords[r][2]))
-                {
-                    JobBus_Start(playerid, r + 1);
-                    return true;
-                }
-            }
-        }
-        if (gPlayer[playerid][pJobId] == JOB_MINER)
-        {
-            if (JobMiner_TryMine(playerid, true)) return true;
-            if (JobMiner_TryWash(playerid)) return true;
-            if (JobMiner_TryLebur(playerid)) return true;
-        }
-        else if (gPlayer[playerid][pJobId] == JOB_LUMBERJACK)
-        {
-            if (JobLumber_TryChop(playerid)) return true;
-            if (JobLumber_TryProcess(playerid)) return true;
-        }
-    }
+    #pragma unused playerid, newkeys, oldkeys
+    // Seluruh titik kerja telah dimigrasi penuh:
+    // - Batu Tambang, Lebur, Disnaker, Pasar, Tebang Pohon, Kemas Kayu, Kurir -> Otot Mata (ox_target)
+    // - Cuci Batu (Area Polygon Sungai) & Terminal Bus (3 Depot) -> Tombol E (0x45)
     return false;
+}
+
+forward Job_MinerWashHotkey(playerid);
+public Job_MinerWashHotkey(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pKnockedDown])
+    {
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
+    if (!JobWorld_IsInMinerWashZone(playerid)) return 0;
+
+    JobMiner_TryWash(playerid);
+    return 1;
+}
+
+forward Job_BusDepotHotkey(playerid);
+public Job_BusDepotHotkey(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pKnockedDown])
+    {
+        return 0;
+    }
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 0;
+    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0) return 0;
+
+    for (new r = 0; r < 3; r++)
+    {
+        if (IsPlayerInRangeOfPoint(playerid, 4.0, gBusDepotCoords[r][0], gBusDepotCoords[r][1], gBusDepotCoords[r][2]))
+        {
+            JobBus_Start(playerid, r + 1);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 // =========================================================================

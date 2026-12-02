@@ -29,6 +29,94 @@ enum E_ATM_DATA
 new gAtms[ECON_MAX_ATMS][E_ATM_DATA];
 new gAtmCount = 0;
 
+// Kantor Bank Kota Impian (Hanya di 2 loket teller: Setor Tunai, Tarik Tunai, Transfer)
+#define ECON_BANK_BRANCH_COUNT 2
+static const Float:gBankBranches[ECON_BANK_BRANCH_COUNT][3] = {
+    { 2185.4600, 920.4300, 11.5100 }, // Teller 1 Kantor Bank Kota Impian
+    { 2185.4700, 922.6800, 11.5100 }  // Teller 2 Kantor Bank Kota Impian
+};
+static const gBankBranchNames[ECON_BANK_BRANCH_COUNT][40] = {
+    "Kantor Bank Kota Impian (Teller 1)",
+    "Kantor Bank Kota Impian (Teller 2)"
+};
+static STREAMER_TAG_3D_TEXT_LABEL:gBankBranchLabels[ECON_BANK_BRANCH_COUNT] = { STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID, ... };
+
+// Loket Klaim Payday Terpisah (Balai Kota)
+#define ECON_PAYDAY_POINT_X 1472.3200
+#define ECON_PAYDAY_POINT_Y -1805.0200
+#define ECON_PAYDAY_POINT_Z 13.6728
+static STREAMER_TAG_3D_TEXT_LABEL:gPaydayPointLabel = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+
+stock Atm_SpawnBankBranches()
+{
+    for (new i = 0; i < ECON_BANK_BRANCH_COUNT; i++)
+    {
+        if (IsValidDynamic3DTextLabel(gBankBranchLabels[i]))
+        {
+            DestroyDynamic3DTextLabel(gBankBranchLabels[i]);
+        }
+        new lbl[128];
+        format(lbl, sizeof(lbl), "{E7C48B}[KANTOR BANK]\n{DADFEF}%s\n{94A3B8}Setor Tunai | Tarik | Transfer", gBankBranchNames[i]);
+        gBankBranchLabels[i] = CreateDynamic3DTextLabel(lbl, 0xE7C48BFF,
+            gBankBranches[i][0], gBankBranches[i][1], gBankBranches[i][2] + 0.85, 16.0,
+            INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
+    }
+
+    if (IsValidDynamic3DTextLabel(gPaydayPointLabel))
+    {
+        DestroyDynamic3DTextLabel(gPaydayPointLabel);
+    }
+    gPaydayPointLabel = CreateDynamic3DTextLabel(
+        "{4ADE80}[LOKET PAYDAY]\n{DADFEF}Balai Kota Impian\n{94A3B8}Klaim Gaji & Tunjangan",
+        0x4ADE80FF,
+        ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z + 0.85, 16.0,
+        INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0);
+}
+
+stock Atm_GetBankBranchCount()
+{
+    return ECON_BANK_BRANCH_COUNT;
+}
+
+stock bool:Atm_GetBankBranchPos(idx, &Float:x, &Float:y, &Float:z)
+{
+    if (idx < 0 || idx >= ECON_BANK_BRANCH_COUNT) return false;
+    x = gBankBranches[idx][0];
+    y = gBankBranches[idx][1];
+    z = gBankBranches[idx][2];
+    return true;
+}
+
+stock bool:Atm_IsPlayerNearBankBranch(playerid, Float:maxRange = 4.0)
+{
+    if (!IsPlayerConnected(playerid) || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+    {
+        return false;
+    }
+    for (new i = 0; i < ECON_BANK_BRANCH_COUNT; i++)
+    {
+        if (IsPlayerInRangeOfPoint(playerid, maxRange, gBankBranches[i][0], gBankBranches[i][1], gBankBranches[i][2]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+stock bool:Atm_IsPlayerNearPaydayPoint(playerid, Float:maxRange = 4.0)
+{
+    if (!IsPlayerConnected(playerid) || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+    {
+        return false;
+    }
+    return bool:IsPlayerInRangeOfPoint(playerid, maxRange, ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z);
+}
+
+stock bool:Atm_IsPlayerNearBankOrAtm(playerid)
+{
+    return (Atm_IsPlayerNearBankBranch(playerid, 4.5) || Atm_IsPlayerNearAny(playerid));
+}
+
 static stock Atm_FindFreeSlot()
 {
     for (new i = 0; i < ECON_MAX_ATMS; i++)
@@ -213,7 +301,8 @@ public OnAtmsLoaded()
         loaded++;
     }
 
-    printf("[ATM] Berhasil memuat %d titik ATM dari database.", loaded);
+    Atm_SpawnBankBranches();
+    printf("[ATM] Berhasil memuat %d titik ATM + %d Kantor Bank.", loaded, ECON_BANK_BRANCH_COUNT);
     return 1;
 }
 
@@ -250,6 +339,7 @@ stock Atm_FindNearestSlot(playerid, Float:maxRange = ECON_ATM_RANGE)
 
 public bool:Atm_IsPlayerNearAny(playerid)
 {
+    if (Atm_IsPlayerNearBankBranch(playerid)) return true;
     return (Atm_FindNearestSlot(playerid, ECON_ATM_RANGE) != -1);
 }
 

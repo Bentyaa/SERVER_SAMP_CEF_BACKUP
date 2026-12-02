@@ -510,14 +510,89 @@ function initFactionApp() {
   }
 
   function buildServiceBillCard({ title, hint, presets, defaultDesc, btnLabel }) {
-    const card = buildCard(title, hint);
-    card.appendChild(buildNearbyPicker((n) => `[#${n.pid}] ${n.name} (${n.dist}m)`));
+    const card = buildCard(
+      title,
+      "Masukkan ID Pelanggan (bisa jarak jauh), metode pembayaran, dan batas waktu sebelum saldo otomatis terpotong."
+    );
+
+    const targetIdInput = document.createElement("input");
+    targetIdInput.type = "number";
+    targetIdInput.className = "ki-input";
+    targetIdInput.min = "0";
+    targetIdInput.max = "999";
+    targetIdInput.placeholder = "ID Pelanggan (cth: 1)";
+
+    if (state.nearby.length) {
+      const quickWrap = document.createElement("div");
+      quickWrap.className = "pill-group";
+      for (const n of state.nearby) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "fac-chip";
+        chip.textContent = `[#${n.pid}] ${n.name} (${n.dist}m)`;
+        chip.addEventListener("click", () => {
+          targetIdInput.value = String(n.pid);
+        });
+        quickWrap.appendChild(chip);
+      }
+      card.appendChild(quickWrap);
+    }
+
+    let selectedMethod = "Bank";
+    const methodRow = document.createElement("div");
+    methodRow.className = "bill-method-row";
+    const methodLabel = document.createElement("span");
+    methodLabel.className = "bill-field-label";
+    methodLabel.textContent = "Metode:";
+    methodRow.appendChild(methodLabel);
+
+    const methodBtns = [];
+    for (const m of [
+      { key: "Bank", label: "Bank" },
+      { key: "Cash", label: "Tunai" },
+      { key: "Auto", label: "Otomatis" },
+    ]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `fac-chip${m.key === selectedMethod ? " is-selected" : ""}`;
+      b.textContent = m.label;
+      b.addEventListener("click", () => {
+        selectedMethod = m.key;
+        for (const item of methodBtns) {
+          item.el.classList.toggle("is-selected", item.key === selectedMethod);
+        }
+      });
+      methodBtns.push({ key: m.key, el: b });
+      methodRow.appendChild(b);
+    }
+
+    const dueGrid = document.createElement("div");
+    dueGrid.className = "bill-due-grid";
+    const makeDueField = (lbl, defVal, maxVal) => {
+      const wrap = document.createElement("div");
+      wrap.className = "bill-due-item";
+      const sp = document.createElement("span");
+      sp.className = "bill-field-label";
+      sp.textContent = lbl;
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.className = "ki-input";
+      inp.min = "0";
+      inp.max = String(maxVal);
+      inp.value = String(defVal);
+      wrap.append(sp, inp);
+      return { wrap, inp };
+    };
+    const fDays = makeDueField("Hari", 0, 30);
+    const fHours = makeDueField("Jam", 0, 23);
+    const fMins = makeDueField("Menit", 30, 59);
+    dueGrid.append(fDays.wrap, fHours.wrap, fMins.wrap);
 
     const amountInput = document.createElement("input");
     amountInput.type = "number";
     amountInput.className = "ki-input input-sm";
     amountInput.min = "25";
-    amountInput.max = "15000";
+    amountInput.max = "500000";
     amountInput.value = String(presets[0] || 150);
 
     const descInput = document.createElement("input");
@@ -539,26 +614,33 @@ function initFactionApp() {
       presetRow.appendChild(p);
     }
 
-    const row = document.createElement("div");
-    row.className = "inline-row";
-    row.append(amountInput, descInput);
+    const idAmtRow = document.createElement("div");
+    idAmtRow.className = "inline-row";
+    idAmtRow.append(targetIdInput, amountInput);
 
     const billBtn = document.createElement("button");
     billBtn.type = "button";
     billBtn.className = "ki-btn ki-btn--primary ki-btn--sm";
-    billBtn.textContent = btnLabel;
-    billBtn.disabled = !state.duty || !state.nearby.length;
+    billBtn.textContent = btnLabel || "Kirim Tagihan Billing";
+    billBtn.disabled = !state.duty;
     billBtn.addEventListener("click", () => {
-      const target = getSelectedNearby();
-      if (!target) return showFeedback(false, "Tidak ada pelanggan dalam jarak 8 meter.");
-      const amt = Number.parseInt(amountInput.value, 10);
-      if (!Number.isInteger(amt) || amt < 25 || amt > 15000) {
-        return showFeedback(false, "Nominal tagihan harus antara $25 hingga $15.000.");
+      const pid = Number.parseInt(targetIdInput.value, 10);
+      if (!Number.isInteger(pid) || pid < 0 || pid > 999) {
+        return showFeedback(false, "Masukkan ID Pelanggan yang valid (0-999).");
       }
-      emitAction("service_bill", target.pid, amt, descInput.value.trim() || defaultDesc);
+      const amt = Number.parseInt(amountInput.value, 10);
+      if (!Number.isInteger(amt) || amt < 25 || amt > 500000) {
+        return showFeedback(false, "Nominal tagihan harus antara $25 hingga $500.000.");
+      }
+      const d = Math.max(0, Math.min(30, Number.parseInt(fDays.inp.value, 10) || 0));
+      const h = Math.max(0, Math.min(23, Number.parseInt(fHours.inp.value, 10) || 0));
+      const m = Math.max(0, Math.min(59, Number.parseInt(fMins.inp.value, 10) || 0));
+      const cleanDesc = (descInput.value.trim() || defaultDesc).replace(/\|/g, "-");
+      const payload = `${selectedMethod}|${d}|${h}|${m}|${cleanDesc}`;
+      emitAction("service_bill", pid, amt, payload);
     });
 
-    card.append(presetRow, row, billBtn);
+    card.append(idAmtRow, presetRow, methodRow, dueGrid, descInput, billBtn);
     return card;
   }
 

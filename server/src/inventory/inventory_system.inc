@@ -154,6 +154,88 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
     return true;
 }
 
+static gInvCashGiveTarget[MAX_PLAYERS];
+static gInvCashGiveAmount[MAX_PLAYERS];
+
+forward OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount);
+forward OnInvGiveCashCharged(charId, playerid, ok, targetid);
+
+public OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount)
+{
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen]) return 1;
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        Inv_SendFeedback(playerid, false, "Tidak dapat memberikan uang saat sedang pingsan.");
+        return 1;
+    }
+    if (targetid < 0 || targetid >= MAX_PLAYERS || targetid == playerid || !IsPlayerConnected(targetid)
+        || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] != targetCharId)
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan tidak ditemukan atau sudah keluar.");
+        return 1;
+    }
+    if (GetPlayerInterior(playerid) != GetPlayerInterior(targetid) || GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetid))
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan terlalu jauh.");
+        return 1;
+    }
+    new Float:tx, Float:ty, Float:tz;
+    GetPlayerPos(targetid, tx, ty, tz);
+    if (!IsPlayerInRangeOfPoint(playerid, 4.5, tx, ty, tz))
+    {
+        Inv_SendFeedback(playerid, false, "Pemain tujuan terlalu jauh (maksimal 4,5 meter).");
+        return 1;
+    }
+    if (amount <= 0 || amount > gPlayer[playerid][pCash] || amount > ECON_MAX_TX_AMOUNT)
+    {
+        Inv_SendFeedback(playerid, false, "Nominal uang tunai tidak valid atau melebihi saldo cash Anda.");
+        return 1;
+    }
+
+    new tName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(targetid, tName, sizeof(tName));
+    gInvCashGiveTarget[playerid] = targetid;
+    gInvCashGiveAmount[playerid] = amount;
+
+    if (!Econ_Charge(playerid, ECON_WALLET_CASH, amount, "cash_give", tName, "Beri Uang Tunai", "OnInvGiveCashCharged", targetid))
+    {
+        Inv_SendFeedback(playerid, false, "Transaksi sedang sibuk. Coba sesaat lagi.");
+        return 1;
+    }
+    return 1;
+}
+
+public OnInvGiveCashCharged(charId, playerid, ok, targetid)
+{
+    if (!IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] != charId) return 1;
+    new amount = gInvCashGiveAmount[playerid];
+    gInvCashGiveAmount[playerid] = 0;
+    gInvCashGiveTarget[playerid] = INVALID_PLAYER_ID;
+
+    if (!ok || amount <= 0)
+    {
+        Inv_SendFeedback(playerid, false, "Gagal memberikan uang tunai. Pastikan saldo cukup.");
+        return 1;
+    }
+
+    if (IsPlayerConnected(targetid) && gPlayer[targetid][pLoggedIn])
+    {
+        new sName[MAX_PLAYER_NAME + 1], tName[MAX_PLAYER_NAME + 1], msg[128];
+        Player_GetRpName(playerid, sName, sizeof(sName));
+        Player_GetRpName(targetid, tName, sizeof(tName));
+        Econ_Credit(targetid, ECON_WALLET_CASH, amount, "cash_recv", sName, "Terima Uang Tunai");
+
+        format(msg, sizeof(msg), "Anda memberikan uang tunai $%d kepada %s.", amount, tName);
+        Inv_SendFeedback(playerid, true, msg);
+        if (gPlayer[playerid][pInvOpen]) CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[playerid][pCash]));
+
+        format(msg, sizeof(msg), "Anda menerima uang tunai $%d dari %s.", amount, sName);
+        Hud_SendToast(targetid, "success", "Uang Tunai", msg, 3800);
+        if (gPlayer[targetid][pInvOpen]) CEF_EmitEvent(targetid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[targetid][pCash]));
+    }
+    return 1;
+}
+
 forward OnCefInvUiReady(playerid, browserid);
 public OnCefInvUiReady(playerid, browserid)
 {
@@ -235,6 +317,12 @@ public Inv_UseSlot(playerid, slot, bool:fromHotbar)
         }
         return 0;
     }
+    if (fromHotbar && gPlayer[playerid][pHudOpen])
+    {
+        Inv_SyncHotbarToHud(playerid);
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:hotbarPulse", CEF_INT(slot + 1));
+    }
+
     // Item kartu identitas fisik (#22..#25): TIDAK dikonsumsi! Perlihatkan ke diri sendiri & sekitar 5.5m
     if (itemId >= INV_ITEM_CARD_KTP && itemId <= INV_ITEM_CARD_HUNT)
     {
@@ -242,13 +330,29 @@ public Inv_UseSlot(playerid, slot, bool:fromHotbar)
         return Inv_ShowIdentityCard(playerid, itemId, fromHotbar) ? 1 : 0;
     }
 
-    // Item #8 (`repair_kit` — Kotak Perkakas) untuk perbaikan kendaraan terdekat
+    // Item #8 (`repair_kit` — Kotak Perkakas) & Item #27 (`jerigen_bensin` — Jerigen Bensin)
     new bool:isRepairKit = !strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true);
+    new bool:isJerrycan = (itemId == INV_ITEM_JERIGEN_BENSIN || !strcmp(gItemCatalog[itemId][eItemCode], "jerigen_bensin", true));
+    if (ProgressBar_IsActive(playerid))
+    {
+        if (!fromHotbar) Inv_SendFeedback(playerid, false, "Tunggu aktivitas sebelumnya selesai terlebih dahulu.");
+        else Hud_Notify(playerid, "warning", "Aktivitas", "Tunggu proses sebelumnya selesai.", 2400);
+        return 0;
+    }
     if (isRepairKit)
     {
         if (!Veh_CanUseRepairKit(playerid))
         {
             if (!fromHotbar) Inv_SendFeedback(playerid, false, "Berdirilah dekat kendaraan yang rusak (<= 4m) untuk memakai Kotak Perkakas.");
+            return 0;
+        }
+    }
+    else if (isJerrycan)
+    {
+        if (!CallLocalFunction("Veh_CanUseJerrycan", "i", playerid))
+        {
+            if (!fromHotbar) Inv_SendFeedback(playerid, false, "Berdirilah dekat kendaraan bermesin mati yang membutuhkan BBM (<= 4.5m).");
+            else Hud_Notify(playerid, "warning", "Jerigen Bensin", "Berdirilah dekat kendaraan bermesin mati yang membutuhkan BBM (<= 4.5m).", 3400);
             return 0;
         }
     }
@@ -333,91 +437,73 @@ public OnInvUseTxDone(charId, origPid, seq, enqueueTick)
         gInvPlayer[livePid][invTxBusy] = false;
         if (ok == 1 && itemId > 0 && itemId < INV_MAX_CATALOG && gItemCatalog[itemId][eItemExists])
         {
+            new progLabel[80];
+            new progDur = 2500;
             if (!strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true))
             {
+                format(progLabel, sizeof(progLabel), "Memperbaiki Kendaraan...");
+                progDur = 4500;
                 if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
                 {
-                    ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 3200, SYNC_ALL);
+                    ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, progDur, SYNC_ALL);
                 }
-                Hud_StartProgress(livePid, "Memperbaiki Kendaraan...", 3200, false);
-                Veh_ApplyRepairKit(livePid);
-                Inv_SendFeedback(livePid, true, "Kendaraan terdekat berhasil diperbaiki dengan Kotak Perkakas.");
+            }
+            else if (itemId == INV_ITEM_JERIGEN_BENSIN || !strcmp(gItemCatalog[itemId][eItemCode], "jerigen_bensin", true))
+            {
+                format(progLabel, sizeof(progLabel), "Menuang Jerigen Bensin...");
+                progDur = 4000;
+                if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                {
+                    ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                }
+            }
+            else if (gItemCatalog[itemId][eItemHunger] > 0)
+            {
+                format(progLabel, sizeof(progLabel), "Memakan %s...", gItemCatalog[itemId][eItemName]);
+                progDur = 3200;
+                if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                {
+                    ApplyAnimation(livePid, "FOOD", "EAT_Burger", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                }
+            }
+            else if (gItemCatalog[itemId][eItemThirst] > 0)
+            {
+                format(progLabel, sizeof(progLabel), "Meminum %s...", gItemCatalog[itemId][eItemName]);
+                progDur = 2500;
+                if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                {
+                    ApplyAnimation(livePid, "BAR", "dnk_stndM_loop", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                }
+            }
+            else if (gItemCatalog[itemId][eItemHeal] > 0.0)
+            {
+                format(progLabel, sizeof(progLabel), "Menggunakan %s...", gItemCatalog[itemId][eItemName]);
+                progDur = 3500;
+                if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                {
+                    ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                }
+            }
+            else if (gItemCatalog[itemId][eItemArmour] > 0.0)
+            {
+                format(progLabel, sizeof(progLabel), "Memakai %s...", gItemCatalog[itemId][eItemName]);
+                progDur = 3000;
+                if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
+                {
+                    ApplyAnimation(livePid, "CLOTHES", "CLO_Pose_Torso", 4.1, false, false, false, false, progDur, SYNC_ALL);
+                }
             }
             else
             {
-                new progLabel[80];
-                new progDur = 2000;
-                if (gItemCatalog[itemId][eItemHunger] > 0)
-                {
-                    format(progLabel, sizeof(progLabel), "Memakan %s...", gItemCatalog[itemId][eItemName]);
-                    progDur = 2200;
-                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
-                    {
-                        ApplyAnimation(livePid, "FOOD", "EAT_Burger", 4.1, false, false, false, false, progDur, SYNC_ALL);
-                    }
-                }
-                else if (gItemCatalog[itemId][eItemThirst] > 0)
-                {
-                    format(progLabel, sizeof(progLabel), "Meminum %s...", gItemCatalog[itemId][eItemName]);
-                    progDur = 2000;
-                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
-                    {
-                        ApplyAnimation(livePid, "BAR", "dnk_stndM_loop", 4.1, false, false, false, false, progDur, SYNC_ALL);
-                    }
-                }
-                else if (gItemCatalog[itemId][eItemHeal] > 0.0)
-                {
-                    format(progLabel, sizeof(progLabel), "Menggunakan %s...", gItemCatalog[itemId][eItemName]);
-                    progDur = 2600;
-                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
-                    {
-                        ApplyAnimation(livePid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, progDur, SYNC_ALL);
-                    }
-                }
-                else if (gItemCatalog[itemId][eItemArmour] > 0.0)
-                {
-                    format(progLabel, sizeof(progLabel), "Memakai %s...", gItemCatalog[itemId][eItemName]);
-                    progDur = 2400;
-                    if (GetPlayerState(livePid) == PLAYER_STATE_ONFOOT)
-                    {
-                        ApplyAnimation(livePid, "CLOTHES", "CLO_Pose_Torso", 4.1, false, false, false, false, progDur, SYNC_ALL);
-                    }
-                }
-                else
-                {
-                    format(progLabel, sizeof(progLabel), "Menggunakan %s...", gItemCatalog[itemId][eItemName]);
-                    progDur = 2000;
-                }
+                format(progLabel, sizeof(progLabel), "Menggunakan %s...", gItemCatalog[itemId][eItemName]);
+                progDur = 2500;
+            }
+
+            if (!ProgressBar_Start(livePid, progLabel, progDur, "OnInvConsumeProgressDone", itemId, 0))
+            {
+                // Fallback bila HUD progress tidak tersedia: tetap jalankan efek secara aman
                 Hud_StartProgress(livePid, progLabel, progDur, false);
-
-                if (gItemCatalog[itemId][eItemHeal] > 0.0)
-                {
-                    new Float:hp;
-                    GetPlayerHealth(livePid, hp);
-                    hp += gItemCatalog[itemId][eItemHeal];
-                    if (hp > 100.0) hp = 100.0;
-                    SetPlayerHealth(livePid, hp);
-                }
-                if (gItemCatalog[itemId][eItemArmour] > 0.0)
-                {
-                    new Float:ap;
-                    GetPlayerArmour(livePid, ap);
-                    ap += gItemCatalog[itemId][eItemArmour];
-                    if (ap > 100.0) ap = 100.0;
-                    SetPlayerArmour(livePid, ap);
-                }
-                if (gItemCatalog[itemId][eItemHunger] > 0 || gItemCatalog[itemId][eItemThirst] > 0 || gItemCatalog[itemId][eItemStressRelief] > 0)
-                {
-                    Needs_Adjust(livePid,
-                        gItemCatalog[itemId][eItemHunger],
-                        gItemCatalog[itemId][eItemThirst],
-                        -gItemCatalog[itemId][eItemStressRelief]);
-                }
-                Hud_SyncPlayer(livePid, false);
-
-                new msg[96];
-                format(msg, sizeof(msg), "Anda menggunakan %s.", gItemCatalog[itemId][eItemName]);
-                Inv_SendFeedback(livePid, true, msg);
+                CallLocalFunction("OnInvConsumeProgressDone", "iii", livePid, itemId, 0);
             }
         }
         else
@@ -426,6 +512,122 @@ public OnInvUseTxDone(charId, origPid, seq, enqueueTick)
         }
         Inv_LoadFromDb(livePid);
     }
+    return 1;
+}
+
+forward bool:Inv_JobGrantItem(playerid, itemId, qty, const reason[], const onDoneCb[] = "", extraArg = 0);
+forward OnInvConsumeProgressDone(playerid, itemId, unusedArg);
+public OnInvConsumeProgressDone(playerid, itemId, unusedArg)
+{
+    #pragma unused unusedArg
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown])
+    {
+        return 1;
+    }
+    if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists])
+    {
+        return 1;
+    }
+
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        ClearAnimations(playerid, SYNC_ALL);
+    }
+
+    if (!strcmp(gItemCatalog[itemId][eItemCode], "repair_kit", true))
+    {
+        Veh_ApplyRepairKit(playerid);
+        Inv_SendFeedback(playerid, true, "Kendaraan terdekat berhasil diperbaiki dengan Kotak Perkakas.");
+        return 1;
+    }
+
+    if (itemId == INV_ITEM_JERIGEN_BENSIN || !strcmp(gItemCatalog[itemId][eItemCode], "jerigen_bensin", true))
+    {
+        if (CallLocalFunction("Veh_ApplyJerrycan", "i", playerid))
+        {
+            Inv_JobGrantItem(playerid, INV_ITEM_JERIGEN_KOSONG, 1, "Sisa jerigen kosong setelah isi BBM");
+            Inv_SendFeedback(playerid, true, "Bahan bakar kendaraan bertambah +40% (Jerigen Kosong kembali ke tas).");
+        }
+        else
+        {
+            // Kembalikan jerigen penuh bila kendaraan tiba-tiba menjauh
+            Inv_JobGrantItem(playerid, INV_ITEM_JERIGEN_BENSIN, 1, "Refund jerigen bensin batal");
+            Hud_Notify(playerid, "warning", "Jerigen Bensin", "Kendaraan menjauh; Jerigen Bensin dikembalikan ke tas.", 3400);
+        }
+        return 1;
+    }
+
+    if (gItemCatalog[itemId][eItemHeal] > 0.0)
+    {
+        new Float:hp;
+        GetPlayerHealth(playerid, hp);
+        hp += gItemCatalog[itemId][eItemHeal];
+        if (hp > 100.0) hp = 100.0;
+        SetPlayerHealth(playerid, hp);
+    }
+    if (gItemCatalog[itemId][eItemArmour] > 0.0)
+    {
+        new Float:ap;
+        GetPlayerArmour(playerid, ap);
+        ap += gItemCatalog[itemId][eItemArmour];
+        if (ap > 100.0) ap = 100.0;
+        SetPlayerArmour(playerid, ap);
+    }
+    if (gItemCatalog[itemId][eItemHunger] > 0 || gItemCatalog[itemId][eItemThirst] > 0 || gItemCatalog[itemId][eItemStressRelief] > 0)
+    {
+        Needs_Adjust(playerid,
+            gItemCatalog[itemId][eItemHunger],
+            gItemCatalog[itemId][eItemThirst],
+            -gItemCatalog[itemId][eItemStressRelief]);
+    }
+    Hud_SyncPlayer(playerid, false);
+
+    new msg[96];
+    format(msg, sizeof(msg), "Anda selesai menggunakan %s.", gItemCatalog[itemId][eItemName]);
+    Inv_SendFeedback(playerid, true, msg);
+    return 1;
+}
+
+forward Inv_SyncHotbarToHud(playerid);
+public Inv_SyncHotbarToHud(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen])
+    {
+        return 0;
+    }
+    // Format payload ringan untuk 5 slot hotbar (slot 0..4): "slot~itemId~name~qty~icon~code|..."
+    new payload[768], entry[160];
+    payload[0] = '\0';
+    for (new s = 0; s < 5; s++)
+    {
+        new itemId = gPlayerInv[playerid][s][invItemId];
+        new qty = gPlayerInv[playerid][s][invQty];
+        if (itemId > 0 && itemId < INV_MAX_CATALOG && gItemCatalog[itemId][eItemExists] && qty > 0)
+        {
+            format(entry, sizeof(entry), "%s%d~%d~%s~%d~%s~%s",
+                (s > 0) ? "|" : "",
+                s + 1, itemId, gItemCatalog[itemId][eItemName], qty,
+                gItemCatalog[itemId][eItemIconFile], gItemCatalog[itemId][eItemCode]);
+        }
+        else
+        {
+            format(entry, sizeof(entry), "%s%d~0~~0~~", (s > 0) ? "|" : "", s + 1);
+        }
+        strcat(payload, entry, sizeof(payload));
+    }
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:hotbarData", CEF_STR(payload));
+    return 1;
+}
+
+forward Inv_ToggleHotbarOverlay(playerid);
+public Inv_ToggleHotbarOverlay(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pHudOpen])
+    {
+        return 0;
+    }
+    Inv_SyncHotbarToHud(playerid);
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:hotbarToggle");
     return 1;
 }
 

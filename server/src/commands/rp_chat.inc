@@ -496,10 +496,8 @@ stock RpChat_HandlePlayerText(playerid, const text[])
     }
 
     new rpName[MAX_PLAYER_NAME + 1];
-    new out[144];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
-    format(out, sizeof(out), "%s berkata: %s", rpName, text);
-    RpChat_SendProximity(playerid, 20.0, COLOR_CHAT_IC, out);
+    CallLocalFunction("ChatUi_PushRange", "ifsssss", playerid, 20.0, "local", "default", rpName, "IC", text);
     return 0;
 }
 
@@ -518,11 +516,9 @@ CMD:me(playerid, const params[])
     }
 
     new rpName[MAX_PLAYER_NAME + 1];
-    new out[144];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
-    format(out, sizeof(out), "* %s %s", rpName, params);
-    RpChat_SendProximity(playerid, 20.0, COLOR_RP_ACTION, out);
     RpChat_ShowCharacterBubble(playerid, "me", params);
+    CallLocalFunction("ChatUi_PushRange", "ifsssss", playerid, 20.0, "local", "purple", rpName, "ME", params);
     return 1;
 }
 
@@ -541,11 +537,9 @@ CMD:do(playerid, const params[])
     }
 
     new rpName[MAX_PLAYER_NAME + 1];
-    new out[144];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
-    format(out, sizeof(out), "* %s (( %s ))", params, rpName);
-    RpChat_SendProximity(playerid, 20.0, COLOR_RP_ACTION, out);
     RpChat_ShowCharacterBubble(playerid, "do", params);
+    CallLocalFunction("ChatUi_PushRange", "ifsssss", playerid, 20.0, "local", "blue", rpName, "DO", params);
     return 1;
 }
 
@@ -564,11 +558,9 @@ CMD:b(playerid, const params[])
     }
 
     new rpName[MAX_PLAYER_NAME + 1];
-    new out[144];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
-    format(out, sizeof(out), "(( [OOC] %s (%d): %s ))", rpName, playerid, params);
-    RpChat_SendProximity(playerid, 20.0, COLOR_OOC_LOCAL, out);
     RpChat_ShowCharacterBubble(playerid, "oocl", params);
+    CallLocalFunction("ChatUi_PushRange", "ifsssss", playerid, 20.0, "ooc", "purple", rpName, "OOC LOKAL", params);
     return 1;
 }
 alias:b("oocl")
@@ -601,18 +593,8 @@ CMD:o(playerid, const params[])
     gPlayer[playerid][pLastOocTick] = now;
 
     new rpName[MAX_PLAYER_NAME + 1];
-    new out[144];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
-    format(out, sizeof(out), "(( [Global OOC] %s (%d): %s ))", rpName, playerid, params);
-
-    for (new idx = 0; idx < gConnectedCount; idx++)
-    {
-        new i = gConnectedPlayers[idx];
-        if (IsPlayerConnected(i) && gPlayer[i][pLoggedIn])
-        {
-            SendClientMessage(i, COLOR_OOC_GLOBAL, out);
-        }
-    }
+    CallLocalFunction("ChatUi_PushAll", "sssss", "ooc", "purple", rpName, "GLOBAL OOC", params);
     return 1;
 }
 

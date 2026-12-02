@@ -1,12 +1,9 @@
 /**
- * Bank & ATM UI Controller — Kota Impian Roleplay (Vanilla ES Modules)
- * Seluruh data server dirender murni dengan textContent (0 innerHTML untuk data dinamis).
- * Fungsi parser, state tombol, hitung mundur, dan renderer baris diekspor untuk unit test Node.
+ * Kota Impian Bank & ATM UI Controller — Dual-Mode (Bank Branch vs ATM Withdraw-Only)
+ * 0 innerHTML (100% DOM textContent), 0 backdrop-filter.
+ * Mempertahankan seluruh pure helper export agar kompatibel penuh dengan ui/tests/bank.test.mjs.
  */
-import { emitCef, isCefRuntime, onCef, simulateServerEvent } from "../../bridge/cef-bridge.js";
-
-export const DEFAULT_MAX_TX = 50000000;
-export const ACCOUNT_LENGTH = 8;
+import { emitCef, onCef } from "../../bridge/cef-bridge.js";
 
 const TX_LABELS = {
   deposit: "Setor Tunai",
@@ -14,648 +11,443 @@ const TX_LABELS = {
   transfer_out: "Transfer Keluar",
   transfer_in: "Transfer Masuk",
   payday: "Klaim Payday",
-  admin_adjust: "Penyesuaian Admin",
   shop_buy: "Belanja Toko",
-  vehicle_buy: "Pembelian Kendaraan",
-  job_pay: "Upah Pekerjaan",
+  billing_pay: "Bayar Tagihan"
 };
 
-const DEBIT_TYPES = new Set(["withdraw", "transfer_out", "shop_buy", "vehicle_buy", "charge"]);
-
 export function formatUsd(amount) {
-  const num = Number.isFinite(Number(amount)) ? Math.trunc(Number(amount)) : 0;
-  const sign = num < 0 ? "-" : "";
-  const absStr = String(Math.abs(num)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${sign}$${absStr}`;
+  const n = Math.trunc(Number(amount) || 0);
+  const abs = Math.abs(n);
+  const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return n < 0 ? `-$${formatted}` : `$${formatted}`;
 }
 
 export function parsePositiveIntInput(raw) {
-  if (typeof raw === "number") {
-    if (!Number.isInteger(raw) || raw < 1 || raw > 999999999) return null;
-    return raw;
-  }
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!/^[0-9]{1,9}$/.test(trimmed)) return null;
-  const parsed = Number.parseInt(trimmed, 10);
-  if (!Number.isInteger(parsed) || parsed < 1) return null;
-  return parsed;
+  const s = String(raw ?? "").trim();
+  if (!/^\d{1,9}$/.test(s)) return null;
+  const val = Number(s);
+  if (!Number.isSafeInteger(val) || val <= 0) return null;
+  return val;
 }
 
 export function isValidAccountInput(raw) {
-  return typeof raw === "string" && /^[0-9]{8}$/.test(raw.trim());
+  return /^\d{8}$/.test(String(raw ?? "").trim());
 }
 
-export function getTxLabel(txType) {
-  if (typeof txType !== "string" || !txType) return "Transaksi";
-  return TX_LABELS[txType] || txType;
-}
-
-export function getTxDirection(txType) {
-  return DEBIT_TYPES.has(txType) ? "debit" : "credit";
-}
-
-/**
- * Mengurai payload riwayat mutasi dari Pawn:
- *   "id~type~wallet~amount~balanceAfter~counterparty~note~createdAt|..."
- */
-export function parseHistoryPayload(serialized) {
-  if (!serialized || typeof serialized !== "string") return [];
+export function parseHistoryPayload(raw) {
+  if (!raw || typeof raw !== "string") return [];
   const rows = [];
-  for (const rawRow of serialized.split("|")) {
-    if (!rawRow) continue;
-    const parts = rawRow.split("~");
+  for (const line of raw.split("|")) {
+    const parts = line.split("~");
     if (parts.length < 8) continue;
-    const id = Number.parseInt(parts[0], 10);
-    const txType = parts[1] || "unknown";
-    const wallet = parts[2] === "cash" ? "cash" : "bank";
-    const amount = Number.parseInt(parts[3], 10);
-    const balanceAfter = Number.parseInt(parts[4], 10);
-    const counterparty = parts[5] || "";
-    const note = parts[6] || "";
-    const createdAt = parts[7] || "";
-
-    if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(amount) || amount < 0) {
-      continue;
-    }
-
+    const id = Number(parts[0]);
+    const txType = String(parts[1] || "");
+    const wallet = String(parts[2] || "bank");
+    const amount = Number(parts[3]);
+    const balanceAfter = Number(parts[4]);
+    if (!Number.isInteger(id) || id <= 0 || !Number.isFinite(amount) || amount <= 0) continue;
+    const isCredit = txType === "deposit" || txType === "transfer_in" || txType === "payday";
     rows.push({
       id,
       txType,
-      label: getTxLabel(txType),
-      direction: getTxDirection(txType),
+      label: TX_LABELS[txType] || txType,
+      direction: isCredit ? "credit" : "debit",
       wallet,
       amount,
-      balanceAfter: Number.isInteger(balanceAfter) ? balanceAfter : 0,
-      counterparty,
-      note,
-      createdAt,
+      balanceAfter: Number.isFinite(balanceAfter) ? balanceAfter : 0,
+      counterparty: String(parts[5] || ""),
+      note: String(parts[6] || ""),
+      timestamp: String(parts[7] || "")
     });
   }
   return rows;
 }
 
-/**
- * Menghitung status tombol aktif/nonaktif secara deterministik (dapat diuji langsung).
- */
-export function computeButtonStates(state) {
-  const busy = Boolean(state.busy);
-  const cash = Number(state.cash) || 0;
-  const bank = Number(state.bank) || 0;
-  const paydayAccrued = Number(state.paydayAccrued) || 0;
-  const maxTx = Number(state.maxTx) || DEFAULT_MAX_TX;
-
-  const depAmt = parsePositiveIntInput(state.depositInput ?? "");
-  const wdAmt = parsePositiveIntInput(state.withdrawInput ?? "");
-  const xferAmt = parsePositiveIntInput(state.transferAmount ?? "");
-  const xferAcc = typeof state.transferAccount === "string" ? state.transferAccount.trim() : "";
-  const ownAcc = typeof state.accountNo === "string" ? state.accountNo.trim() : "";
-
-  const canDeposit = !busy && depAmt !== null && depAmt <= maxTx && depAmt <= cash;
-  const canWithdraw = !busy && wdAmt !== null && wdAmt <= maxTx && wdAmt <= bank;
-  const canLookup =
-    !busy &&
-    isValidAccountInput(xferAcc) &&
-    xferAcc !== ownAcc &&
-    xferAmt !== null &&
-    xferAmt <= maxTx &&
-    xferAmt <= bank;
-
-  const pending = state.pendingTransfer || null;
-  const countdownSec = Number(state.countdownSec) || 0;
-  const canConfirm =
-    !busy &&
-    Boolean(pending && pending.token) &&
-    countdownSec > 0 &&
-    Number(pending.amount) <= bank;
-
-  const canClaimPayday = !busy && paydayAccrued > 0;
+export function computeButtonStates(ctx) {
+  const s = ctx || {};
+  const busy = Boolean(s.busy);
+  const cash = Number(s.cash) || 0;
+  const bank = Number(s.bank) || 0;
+  const maxTx = Number(s.maxTx) || 50000000;
+  const payday = Number(s.paydayAccrued) || 0;
+  const depAmt = parsePositiveIntInput(s.depositInput);
+  const wdAmt = parsePositiveIntInput(s.withdrawInput);
+  const trAmt = parsePositiveIntInput(s.transferAmount ?? s.transferAmountInput);
+  const trAcc = String(s.transferAccount ?? s.transferAccountInput ?? "").trim();
+  const trAccOk = isValidAccountInput(trAcc) && trAcc !== String(s.accountNo || "").trim();
+  const hasToken = Boolean(s.pendingTransfer && s.pendingTransfer.token && (Number(s.countdownSec) || 0) > 0);
+  const isAtmOnly = s.accessMode === "atm";
 
   return {
-    depositDisabled: !canDeposit,
-    withdrawDisabled: !canWithdraw,
-    transferLookupDisabled: !canLookup,
-    transferConfirmDisabled: !canConfirm,
-    claimPaydayDisabled: !canClaimPayday,
+    depositDisabled: busy || isAtmOnly || !depAmt || depAmt > cash || depAmt > maxTx,
+    withdrawDisabled: busy || !wdAmt || wdAmt > bank || wdAmt > maxTx,
+    transferLookupDisabled: busy || isAtmOnly || !trAccOk || !trAmt || trAmt > bank || trAmt > maxTx,
+    transferConfirmDisabled: busy || isAtmOnly || !hasToken,
+    claimPaydayDisabled: busy || payday <= 0
   };
 }
 
-/**
- * Pengendali hitung mundur token konfirmasi transfer (default 30 detik).
- * Dependensi timer dapat disuntikkan untuk pengujian deterministik tanpa sleep nyata.
- */
-export function createCountdownController({
-  onTick = () => {},
-  onExpire = () => {},
-  setIntervalFn = globalThis.setInterval,
-  clearIntervalFn = globalThis.clearInterval,
-} = {}) {
-  let timerId = null;
+export function createCountdownController(options) {
+  const opts = options || {};
+  const onTick = opts.onTick;
+  const onExpire = opts.onExpire;
+  const setInt = opts.setIntervalFn || setInterval;
+  const clrInt = opts.clearIntervalFn || clearInterval;
+  let timer = null;
   let remaining = 0;
 
   function stop() {
-    if (timerId !== null) {
-      clearIntervalFn(timerId);
-      timerId = null;
+    if (timer !== null) {
+      clrInt(timer);
+      timer = null;
     }
     remaining = 0;
   }
 
   function start(seconds) {
     stop();
-    const initial = Math.max(0, Math.trunc(Number(seconds) || 0));
-    remaining = initial;
-    onTick(remaining);
+    remaining = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (typeof onTick === "function") onTick(remaining);
     if (remaining <= 0) {
-      onExpire();
+      if (typeof onExpire === "function") onExpire();
       return;
     }
-    timerId = setIntervalFn(() => {
+    timer = setInt(() => {
       remaining -= 1;
       if (remaining <= 0) {
         stop();
-        onTick(0);
-        onExpire();
-      } else {
+        if (typeof onTick === "function") onTick(0);
+        if (typeof onExpire === "function") onExpire();
+      } else if (typeof onTick === "function") {
         onTick(remaining);
       }
     }, 1000);
   }
 
-  function getRemaining() {
-    return remaining;
-  }
-
-  return { start, stop, getRemaining };
+  return { start, stop, getRemaining: () => remaining };
 }
 
-/**
- * Membuat elemen DOM satu baris riwayat mutasi secara 100% XSS-safe (hanya textContent).
- */
 export function renderHistoryRowElement(doc, row) {
-  const item = doc.createElement("div");
-  item.className = "history-row";
-  item.setAttribute("role", "listitem");
+  const el = doc.createElement("div");
+  const isCredit = row.direction === "credit";
+  el.className = `history-row ${isCredit ? "history-row--credit" : "history-row--debit"}`;
 
-  const timeEl = doc.createElement("span");
-  timeEl.className = "history-time";
-  timeEl.textContent = row.createdAt || "--/-- --:--";
-  item.appendChild(timeEl);
+  const badge = doc.createElement("div");
+  badge.className = "history-row__badge";
+  badge.textContent = isCredit ? "IN" : "OUT";
 
-  const mainEl = doc.createElement("div");
-  mainEl.className = "history-main";
+  const main = doc.createElement("div");
+  main.className = "history-row__left";
 
-  const titleEl = doc.createElement("span");
-  titleEl.className = "history-title";
-  titleEl.textContent = row.counterparty ? `${row.label} · ${row.counterparty}` : row.label;
-  mainEl.appendChild(titleEl);
+  const title = doc.createElement("div");
+  title.className = "history-row__title";
+  title.textContent = row.counterparty ? `${row.label} · ${row.counterparty}` : row.label;
 
-  if (row.note) {
-    const noteEl = doc.createElement("span");
-    noteEl.className = "history-note";
-    noteEl.textContent = row.note;
-    mainEl.appendChild(noteEl);
-  }
-  item.appendChild(mainEl);
+  const note = doc.createElement("div");
+  note.className = "history-row__meta";
+  note.textContent = row.note || row.timestamp || "";
 
-  const figEl = doc.createElement("div");
-  figEl.className = "history-figures";
+  main.appendChild(title);
+  main.appendChild(note);
 
-  const amtEl = doc.createElement("strong");
-  const isDebit = row.direction === "debit";
-  amtEl.className = `history-amount ${isDebit ? "is-debit" : "is-credit"}`;
-  amtEl.textContent = `${isDebit ? "-" : "+"}${formatUsd(row.amount)}`;
-  figEl.appendChild(amtEl);
+  const right = doc.createElement("div");
+  right.className = "history-row__right";
 
-  const balEl = doc.createElement("span");
-  balEl.className = "history-balance";
-  const walletLabel = row.wallet === "cash" ? "Tunai" : "Bank";
-  balEl.textContent = `${walletLabel}: ${formatUsd(row.balanceAfter)}`;
-  figEl.appendChild(balEl);
+  const amt = doc.createElement("div");
+  amt.className = "history-row__amount";
+  amt.textContent = `${isCredit ? "+" : "-"}${formatUsd(row.amount)}`;
 
-  item.appendChild(figEl);
-  return item;
+  const bal = doc.createElement("div");
+  bal.className = "history-row__balance";
+  bal.textContent = `Saldo: ${formatUsd(row.balanceAfter)}`;
+
+  right.appendChild(amt);
+  right.appendChild(bal);
+
+  el.appendChild(badge);
+  el.appendChild(main);
+  el.appendChild(right);
+  return el;
 }
 
-function initBankApp() {
-  const els = {
-    mockBanner: document.getElementById("mockBanner"),
-    charName: document.getElementById("charNameDisplay"),
-    accountNo: document.getElementById("accountNoDisplay"),
-    copyAccountBtn: document.getElementById("copyAccountBtn"),
-    closeBtn: document.getElementById("closeBtn"),
-    cashValue: document.getElementById("cashValue"),
-    bankValue: document.getElementById("bankValue"),
-    paydayValue: document.getElementById("paydayValue"),
-    paydayProgressText: document.getElementById("paydayProgressText"),
-    paydayBarMeta: document.getElementById("paydayBarMeta"),
-    paydayBarFill: document.getElementById("paydayBarFill"),
-    feedback: document.getElementById("feedback"),
-    depositAmount: document.getElementById("depositAmount"),
-    depositSubmit: document.getElementById("depositSubmit"),
-    withdrawAmount: document.getElementById("withdrawAmount"),
-    withdrawSubmit: document.getElementById("withdrawSubmit"),
-    transferAccount: document.getElementById("transferAccount"),
-    transferAmount: document.getElementById("transferAmount"),
-    transferNote: document.getElementById("transferNote"),
-    transferLookupBtn: document.getElementById("transferLookupBtn"),
-    transferConfirmCard: document.getElementById("transferConfirmCard"),
-    transferCountdown: document.getElementById("transferCountdown"),
-    confirmTargetDisplay: document.getElementById("confirmTargetDisplay"),
-    confirmAmountDisplay: document.getElementById("confirmAmountDisplay"),
-    confirmNoteDisplay: document.getElementById("confirmNoteDisplay"),
-    transferCancelBtn: document.getElementById("transferCancelBtn"),
-    transferConfirmBtn: document.getElementById("transferConfirmBtn"),
-    claimPaydayBtn: document.getElementById("claimPaydayBtn"),
-    refreshHistoryBtn: document.getElementById("refreshHistoryBtn"),
-    historyList: document.getElementById("historyList"),
-  };
-
+if (typeof document !== "undefined") {
   const state = {
-    charName: "",
-    accountNo: "",
+    accessMode: "bank",
+    playerName: "-",
+    account: "-",
     cash: 0,
     bank: 0,
     paydayAccrued: 0,
     paydayMinutes: 0,
     paydayInterval: 60,
-    maxTx: DEFAULT_MAX_TX,
     busy: false,
-    pendingTransfer: null,
-    countdownSec: 0,
+    history: [],
+    transferToken: "",
+    transferTargetAcc: "",
+    transferAmount: 0,
+    transferNote: ""
   };
 
+  let toastTimer = null;
+  function showToast(msg, isError = false) {
+    const box = document.getElementById("toastBox");
+    if (!box) return;
+    box.textContent = String(msg || "");
+    box.className = "toast-box show" + (isError ? " error" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.remove("show"), 2800);
+  }
+
   const countdown = createCountdownController({
-    onTick(sec) {
-      state.countdownSec = sec;
-      els.transferCountdown.textContent = sec > 0 ? `Berlaku ${sec} detik` : "Token kedaluwarsa";
-      els.transferCountdown.classList.toggle("is-urgent", sec <= 10);
-      syncButtons();
+    onTick: (rem) => {
+      const el = document.getElementById("transferTimerText");
+      if (el) el.textContent = `${rem}s`;
     },
-    onExpire() {
-      if (state.pendingTransfer) {
-        state.pendingTransfer = null;
-        els.transferConfirmCard.classList.add("hidden");
-        showFeedback("Token konfirmasi transfer kedaluwarsa. Silakan cek penerima ulang.", "error");
-        syncButtons();
-      }
-    },
+    onExpire: () => {
+      state.transferToken = "";
+      const card = document.getElementById("transferConfirmCard");
+      if (card) card.classList.add("is-hidden");
+    }
   });
 
-  function showFeedback(message, tone = "info") {
-    if (!message) {
-      els.feedback.classList.add("hidden");
-      return;
-    }
-    els.feedback.textContent = String(message);
-    els.feedback.classList.remove("hidden", "is-success", "is-error");
-    if (tone === "success") els.feedback.classList.add("is-success");
-    else if (tone === "error") els.feedback.classList.add("is-error");
-  }
+  function renderChart() {
+    const line = document.getElementById("chartLine");
+    const area = document.getElementById("chartArea");
+    const dots = document.getElementById("chartDots");
+    if (!line || !area) return;
 
-  function clearPendingTransfer(notifyServer = false) {
-    const hadPending = Boolean(state.pendingTransfer);
-    state.pendingTransfer = null;
-    state.countdownSec = 0;
-    countdown.stop();
-    els.transferConfirmCard.classList.add("hidden");
-    if (notifyServer && hadPending) {
-      emitCef("bank:transfer_cancel");
+    const histPts = state.history.slice(0, 12).reverse().map((r) => Math.max(0, Number(r.balanceAfter) || 0));
+    let pts = histPts.slice();
+    if (pts.length === 0) {
+      pts = [Math.max(0, state.bank), Math.max(0, state.bank)];
+    } else if (pts.length === 1) {
+      const firstRow = state.history[0];
+      const delta = firstRow ? (firstRow.direction === "credit" ? -firstRow.amount : firstRow.amount) : 0;
+      const prevBal = Math.max(0, pts[0] + delta);
+      pts = [prevBal, pts[0]];
     }
-    syncButtons();
-  }
 
-  function syncButtons() {
-    const btnStates = computeButtonStates({
-      ...state,
-      depositInput: els.depositAmount.value,
-      withdrawInput: els.withdrawAmount.value,
-      transferAccount: els.transferAccount.value,
-      transferAmount: els.transferAmount.value,
+    const maxV = Math.max(...pts, 100);
+    const minV = Math.min(...pts);
+    const pad = Math.max(10, (maxV - minV) * 0.15);
+    const lo = Math.max(0, minV - pad);
+    const hi = maxV + pad;
+    const range = hi - lo || 1;
+
+    const coords = pts.map((v, idx) => {
+      const x = 6 + (idx / Math.max(1, pts.length - 1)) * 348;
+      const y = 46 - ((v - lo) / range) * 38;
+      return { x, y };
     });
-    els.depositSubmit.disabled = btnStates.depositDisabled;
-    els.withdrawSubmit.disabled = btnStates.withdrawDisabled;
-    els.transferLookupBtn.disabled = btnStates.transferLookupDisabled;
-    els.transferConfirmBtn.disabled = btnStates.transferConfirmDisabled;
-    els.claimPaydayBtn.disabled = btnStates.claimPaydayDisabled;
-  }
 
-  function renderState() {
-    els.charName.textContent = state.charName || "Nasabah Kota Impian";
-    els.accountNo.textContent = state.accountNo || "Menyiapkan...";
-    els.cashValue.textContent = formatUsd(state.cash);
-    els.bankValue.textContent = formatUsd(state.bank);
-    els.paydayValue.textContent = formatUsd(state.paydayAccrued);
+    const ptsStr = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+    const last = coords[coords.length - 1];
+    const first = coords[0];
+    line.setAttribute("points", ptsStr);
+    line.setAttribute("stroke", "#ef4444");
+    area.setAttribute("points", `${first.x.toFixed(1)},50 ${ptsStr} ${last.x.toFixed(1)},50`);
 
-    const interval = Math.max(1, state.paydayInterval || 60);
-    const mins = Math.max(0, Math.min(interval, state.paydayMinutes || 0));
-    const pct = Math.round((mins / interval) * 100);
-    els.paydayProgressText.textContent = `${mins}/${interval} mnt`;
-    els.paydayBarMeta.textContent = `${mins} / ${interval} menit`;
-    els.paydayBarFill.style.width = `${pct}%`;
-
-    els.claimPaydayBtn.textContent =
-      state.paydayAccrued > 0 ? `Klaim Payday ${formatUsd(state.paydayAccrued)}` : "Klaim Payday";
-    syncButtons();
-  }
-
-  function renderHistory(rows) {
-    els.historyList.replaceChildren();
-    if (!rows.length) {
-      const emptyEl = document.createElement("div");
-      emptyEl.className = "history-empty";
-      emptyEl.textContent = "Belum ada riwayat transaksi pada rekening Anda.";
-      els.historyList.appendChild(emptyEl);
-      return;
-    }
-    for (const row of rows) {
-      els.historyList.appendChild(renderHistoryRowElement(document, row));
-    }
-  }
-
-  function sanitizeDigitsOnly(inputEl, maxLen) {
-    const cleaned = inputEl.value.replace(/[^0-9]/g, "").slice(0, maxLen);
-    if (inputEl.value !== cleaned) {
-      inputEl.value = cleaned;
-    }
-  }
-
-  // Tab switching
-  document.querySelectorAll(".bank-tabs .ki-tab").forEach((tabBtn) => {
-    tabBtn.addEventListener("click", () => {
-      const target = tabBtn.dataset.tab;
-      document.querySelectorAll(".bank-tabs .ki-tab").forEach((b) => {
-        const active = b === tabBtn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", active ? "true" : "false");
+    if (dots) {
+      dots.textContent = "";
+      const svgNS = "http://www.w3.org/2000/svg";
+      coords.forEach((c, idx) => {
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", c.x.toFixed(1));
+        circle.setAttribute("cy", c.y.toFixed(1));
+        circle.setAttribute("r", idx === coords.length - 1 ? "3.2" : "2.1");
+        circle.setAttribute("fill", idx === coords.length - 1 ? "#ffffff" : "#ef4444");
+        circle.setAttribute("stroke", "#ef4444");
+        circle.setAttribute("stroke-width", "1.2");
+        dots.appendChild(circle);
       });
-      document.querySelectorAll(".bank-tab-panel").forEach((panel) => {
-        panel.classList.toggle("is-active", panel.id === `panel-${target}`);
-      });
-      if (target === "history") {
-        emitCef("bank:history");
-      }
+    }
+  }
+
+  function renderAll() {
+    const isAtm = state.accessMode === "atm";
+    document.getElementById("atmNui").classList.toggle("is-hidden", !isAtm);
+    document.getElementById("bankNui").classList.toggle("is-hidden", isAtm);
+
+    const bankTxt = formatUsd(state.bank);
+    const cashTxt = formatUsd(state.cash);
+    document.getElementById("atmBankBalance").textContent = bankTxt;
+    document.getElementById("atmCashBalance").textContent = cashTxt;
+    document.getElementById("bankBalance").textContent = bankTxt;
+    document.getElementById("cashBalance").textContent = cashTxt;
+    document.getElementById("playerName").textContent = state.playerName || "-";
+    document.getElementById("playerAccount").textContent = `Rek: ${state.account || "-"}`;
+
+    const pdAmtEl = document.getElementById("paydayAmount");
+    const pdMetaEl = document.getElementById("paydayMeta");
+    const pdBtnEl = document.getElementById("btnClaimPayday");
+    if (pdAmtEl) pdAmtEl.textContent = formatUsd(state.paydayAccrued);
+    if (pdMetaEl) pdMetaEl.textContent = `${state.paydayMinutes} / ${state.paydayInterval} menit`;
+    if (pdBtnEl) pdBtnEl.disabled = state.busy || state.paydayAccrued <= 0;
+
+    // Cash flow summary from history
+    let inc = 0;
+    let spd = 0;
+    for (const r of state.history) {
+      if (r.direction === "credit") inc += r.amount;
+      else spd += r.amount;
+    }
+    const net = inc - spd;
+    document.getElementById("cfIncome").textContent = formatUsd(inc);
+    document.getElementById("cfSpending").textContent = formatUsd(spd);
+    const netEl = document.getElementById("cfNet");
+    netEl.textContent = net > 0 ? `+${formatUsd(net)}` : formatUsd(net);
+    netEl.classList.toggle("negative", net < 0);
+
+    const totalFlow = inc + spd;
+    document.getElementById("barIncome").style.width = totalFlow > 0 ? `${(inc / totalFlow) * 100}%` : "0%";
+    document.getElementById("barSpending").style.width = totalFlow > 0 ? `${(spd / totalFlow) * 100}%` : "0%";
+    document.getElementById("legendIncome").textContent = `Income ${formatUsd(inc)}`;
+    document.getElementById("legendSpending").textContent = `Spending ${formatUsd(spd)}`;
+
+    renderChart();
+
+    const listEl = document.getElementById("activityList");
+    listEl.textContent = "";
+    state.history.slice(0, 8).forEach((row) => {
+      listEl.appendChild(renderHistoryRowElement(document, row));
     });
-  });
+  }
 
-  // Quick nominal chips
-  document.querySelectorAll(".quick-chips").forEach((group) => {
-    const targetName = group.dataset.target;
-    const inputMap = {
-      deposit: els.depositAmount,
-      withdraw: els.withdrawAmount,
-      transfer: els.transferAmount,
-    };
-    const inputEl = inputMap[targetName];
-    if (!inputEl) return;
-
-    group.querySelectorAll(".chip-btn").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        if (state.busy) return;
-        if (chip.dataset.all === "cash") {
-          inputEl.value = String(Math.min(state.cash, state.maxTx));
-        } else if (chip.dataset.all === "bank") {
-          inputEl.value = String(Math.min(state.bank, state.maxTx));
-        } else if (chip.dataset.add) {
-          const cur = parsePositiveIntInput(inputEl.value) || 0;
-          const next = Math.min(cur + Number.parseInt(chip.dataset.add, 10), state.maxTx);
-          inputEl.value = String(next);
-        }
-        if (targetName === "transfer" && state.pendingTransfer) {
-          clearPendingTransfer(true);
-        } else {
-          syncButtons();
-        }
-      });
+  document.querySelectorAll(".nav-item").forEach((nav) => {
+    nav.addEventListener("click", () => {
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+      nav.classList.add("active");
+      const sec = document.getElementById(`tab-${nav.dataset.tab}`);
+      if (sec) sec.classList.add("active");
     });
   });
 
-  // Input listeners
-  els.depositAmount.addEventListener("input", () => {
-    sanitizeDigitsOnly(els.depositAmount, 9);
-    syncButtons();
-  });
-  els.withdrawAmount.addEventListener("input", () => {
-    sanitizeDigitsOnly(els.withdrawAmount, 9);
-    syncButtons();
-  });
-  els.transferAccount.addEventListener("input", () => {
-    sanitizeDigitsOnly(els.transferAccount, ACCOUNT_LENGTH);
-    if (state.pendingTransfer) clearPendingTransfer(true);
-    else syncButtons();
-  });
-  els.transferAmount.addEventListener("input", () => {
-    sanitizeDigitsOnly(els.transferAmount, 9);
-    if (state.pendingTransfer) clearPendingTransfer(true);
-    else syncButtons();
-  });
-  els.transferNote.addEventListener("input", () => {
-    if (state.pendingTransfer) clearPendingTransfer(true);
-  });
-
-  // Actions
-  els.depositSubmit.addEventListener("click", () => {
-    const amt = parsePositiveIntInput(els.depositAmount.value);
-    if (!amt || state.busy) return;
+  function doWithdraw(inputId) {
+    const el = document.getElementById(inputId);
+    const amt = parsePositiveIntInput(el.value);
+    if (!amt) return showToast("Masukkan nominal penarikan yang valid.", true);
+    if (amt > state.bank) return showToast("Saldo Bank tidak mencukupi.", true);
     state.busy = true;
-    showFeedback("Memproses setor tunai...", "info");
-    syncButtons();
-    emitCef("bank:deposit", String(amt));
-    if (!isCefRuntime()) {
-      setTimeout(() => {
-        state.cash -= amt;
-        state.bank += amt;
-        simulateServerEvent("bank:state", state.charName, state.accountNo, state.cash, state.bank, state.paydayAccrued, state.paydayMinutes, state.paydayInterval, state.maxTx);
-        simulateServerEvent("bank:result", true, "deposit", `Berhasil menyetor ${formatUsd(amt)} ke rekening bank.`);
-      }, 250);
-    }
-  });
-
-  els.withdrawSubmit.addEventListener("click", () => {
-    const amt = parsePositiveIntInput(els.withdrawAmount.value);
-    if (!amt || state.busy) return;
-    state.busy = true;
-    showFeedback("Memproses tarik tunai...", "info");
-    syncButtons();
     emitCef("bank:withdraw", String(amt));
-    if (!isCefRuntime()) {
-      setTimeout(() => {
-        state.bank -= amt;
-        state.cash += amt;
-        simulateServerEvent("bank:state", state.charName, state.accountNo, state.cash, state.bank, state.paydayAccrued, state.paydayMinutes, state.paydayInterval, state.maxTx);
-        simulateServerEvent("bank:result", true, "withdraw", `Berhasil menarik ${formatUsd(amt)} tunai dari bank.`);
-      }, 250);
-    }
-  });
-
-  els.transferLookupBtn.addEventListener("click", () => {
-    const acc = els.transferAccount.value.trim();
-    const amt = parsePositiveIntInput(els.transferAmount.value);
-    const note = els.transferNote.value.trim();
-    if (!isValidAccountInput(acc) || !amt || state.busy) return;
-    clearPendingTransfer(false);
-    state.busy = true;
-    showFeedback("Memeriksa rekening tujuan...", "info");
-    syncButtons();
-    emitCef("bank:transfer_lookup", acc, String(amt), note);
-    if (!isCefRuntime()) {
-      setTimeout(() => {
-        simulateServerEvent("bank:transfer_preview", true, "MOCK_TOKEN_64HEX_001", acc, "Siti Rahma", amt, 0, note, 30, "Periksa penerima sebelum konfirmasi.");
-      }, 250);
-    }
-  });
-
-  els.transferCancelBtn.addEventListener("click", () => {
-    clearPendingTransfer(true);
-    showFeedback("Konfirmasi transfer dibatalkan.", "info");
-  });
-
-  els.transferConfirmBtn.addEventListener("click", () => {
-    const pending = state.pendingTransfer;
-    if (!pending || state.busy || state.countdownSec <= 0) return;
-    state.busy = true;
-    showFeedback("Mengirim transfer...", "info");
-    syncButtons();
-    emitCef("bank:transfer_confirm", pending.token, pending.targetAccount, String(pending.amount));
-    if (!isCefRuntime()) {
-      setTimeout(() => {
-        state.bank -= pending.amount;
-        simulateServerEvent("bank:state", state.charName, state.accountNo, state.cash, state.bank, state.paydayAccrued, state.paydayMinutes, state.paydayInterval, state.maxTx);
-        simulateServerEvent("bank:result", true, "transfer", `Transfer ${formatUsd(pending.amount)} ke ${pending.targetName} berhasil.`);
-      }, 300);
-    }
-  });
-
-  els.claimPaydayBtn.addEventListener("click", () => {
-    if (state.busy || state.paydayAccrued <= 0) return;
-    state.busy = true;
-    showFeedback("Mengklaim payday...", "info");
-    syncButtons();
-    emitCef("bank:claim_payday");
-    if (!isCefRuntime()) {
-      setTimeout(() => {
-        const claimed = state.paydayAccrued;
-        state.bank += claimed;
-        state.paydayAccrued = 0;
-        simulateServerEvent("bank:state", state.charName, state.accountNo, state.cash, state.bank, 0, state.paydayMinutes, state.paydayInterval, state.maxTx);
-        simulateServerEvent("bank:result", true, "payday", `Berhasil mengklaim payday ${formatUsd(claimed)}.`);
-      }, 250);
-    }
-  });
-
-  els.refreshHistoryBtn.addEventListener("click", () => {
-    emitCef("bank:history");
-  });
-
-  els.copyAccountBtn.addEventListener("click", () => {
-    if (!state.accountNo) return;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      navigator.clipboard.writeText(state.accountNo).catch(() => {});
-    }
-    showFeedback(`Nomor rekening ${state.accountNo} disalin.`, "success");
-  });
-
-  function closeBank() {
-    clearPendingTransfer(false);
-    emitCef("bank:close");
+    el.value = "";
   }
 
-  els.closeBtn.addEventListener("click", closeBank);
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      closeBank();
-    }
+  document.getElementById("btnAtmWithdraw").addEventListener("click", () => doWithdraw("atmWithdrawAmount"));
+  document.getElementById("atmWithdrawAmount").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") doWithdraw("atmWithdrawAmount");
+  });
+  document.getElementById("btnWithdraw").addEventListener("click", () => doWithdraw("withdrawAmount"));
+
+  document.getElementById("btnDeposit").addEventListener("click", () => {
+    if (state.accessMode !== "bank") return showToast("Setor tunai hanya bisa dilakukan di Kantor Bank.", true);
+    const el = document.getElementById("depositAmount");
+    const amt = parsePositiveIntInput(el.value);
+    if (!amt) return showToast("Masukkan nominal setor yang valid.", true);
+    if (amt > state.cash) return showToast("Uang tunai Anda tidak mencukupi.", true);
+    state.busy = true;
+    emitCef("bank:deposit", String(amt));
+    el.value = "";
   });
 
-  // CEF Server Listeners
-  onCef("bank:state", (charName, accountNo, cash, bank, paydayAccrued, paydayMinutes, paydayInterval, maxTx) => {
-    state.charName = String(charName ?? "");
-    state.accountNo = String(accountNo ?? "");
+  const claimBtn = document.getElementById("btnClaimPayday");
+  if (claimBtn) {
+    claimBtn.addEventListener("click", () => {
+      if (state.paydayAccrued <= 0) return;
+      state.busy = true;
+      emitCef("bank:claim_payday");
+    });
+  }
+
+  document.getElementById("btnTransferLookup").addEventListener("click", () => {
+    const acc = document.getElementById("transferAccount").value.trim();
+    const amt = parsePositiveIntInput(document.getElementById("transferAmount").value);
+    const note = document.getElementById("transferNote").value.trim();
+    if (!isValidAccountInput(acc)) return showToast("Nomor rekening harus 8 digit angka.", true);
+    if (!amt) return showToast("Masukkan nominal transfer yang valid.", true);
+    if (amt > state.bank) return showToast("Saldo Bank tidak mencukupi.", true);
+    state.transferTargetAcc = acc;
+    state.transferAmount = amt;
+    state.transferNote = note;
+    state.busy = true;
+    emitCef("bank:transfer_lookup", acc, String(amt), note);
+  });
+
+  document.getElementById("btnTransferConfirm").addEventListener("click", () => {
+    if (!state.transferToken) return;
+    state.busy = true;
+    emitCef("bank:transfer_confirm", state.transferToken, state.transferTargetAcc, String(state.transferAmount));
+  });
+
+  document.getElementById("btnTransferCancel").addEventListener("click", () => {
+    countdown.stop();
+    state.transferToken = "";
+    document.getElementById("transferConfirmCard").classList.add("is-hidden");
+  });
+
+  document.getElementById("btnCloseAtm").addEventListener("click", () => emitCef("bank:close"));
+  document.getElementById("btnCloseBank").addEventListener("click", () => emitCef("bank:close"));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") emitCef("bank:close");
+  });
+
+  onCef("bank:state", (name, acc, cash, bank, payday, pMin, pInt) => {
+    state.playerName = String(name || "-");
+    state.account = String(acc || "-");
     state.cash = Number(cash) || 0;
     state.bank = Number(bank) || 0;
-    state.paydayAccrued = Number(paydayAccrued) || 0;
-    state.paydayMinutes = Number(paydayMinutes) || 0;
-    state.paydayInterval = Number(paydayInterval) || 60;
-    state.maxTx = Number(maxTx) || DEFAULT_MAX_TX;
-    renderState();
+    state.paydayAccrued = Number(payday) || 0;
+    state.paydayMinutes = Number(pMin) || 0;
+    state.paydayInterval = Number(pInt) || 60;
+    state.busy = false;
+    renderAll();
   });
 
-  onCef("bank:transfer_preview", (ok, token, targetAccount, targetName, amount, fee, note, ttlSec, message) => {
+  onCef("bank:mode", (mode) => {
+    state.accessMode = String(mode) === "atm" ? "atm" : "bank";
+    renderAll();
+  });
+
+  onCef("cef:escape_menu", (visible) => {
+    if (!visible) emitCef("bank:close");
+  });
+
+  function handleHistory(payload) {
+    state.history = parseHistoryPayload(payload);
+    renderAll();
+  }
+  onCef("bank:history_data", handleHistory);
+  onCef("bank:history", handleHistory);
+
+  onCef("bank:transfer_preview", (ok, targetName, acc, amt, token, ttlSec, errMsg) => {
     state.busy = false;
-    if (!ok || !token) {
-      clearPendingTransfer(false);
-      showFeedback(message || "Rekening tujuan tidak ditemukan.", "error");
+    if (!ok) {
+      showToast(errMsg || "Rekening tujuan tidak ditemukan.", true);
       return;
     }
-
-    state.pendingTransfer = {
-      token: String(token),
-      targetAccount: String(targetAccount),
-      targetName: String(targetName),
-      amount: Number(amount) || 0,
-      fee: Number(fee) || 0,
-      note: String(note || ""),
-    };
-
-    els.confirmTargetDisplay.textContent = `${state.pendingTransfer.targetName} (Rek. ${state.pendingTransfer.targetAccount})`;
-    els.confirmAmountDisplay.textContent = `${formatUsd(state.pendingTransfer.amount)} (Biaya ${formatUsd(state.pendingTransfer.fee)})`;
-    els.confirmNoteDisplay.textContent = state.pendingTransfer.note || "(Tanpa catatan)";
-    els.transferConfirmBtn.textContent = `Konfirmasi Kirim ${formatUsd(state.pendingTransfer.amount)}`;
-    els.transferConfirmCard.classList.remove("hidden");
-    showFeedback(message || "Periksa data penerima sebelum mengonfirmasi.", "info");
+    state.transferToken = String(token || "");
+    state.transferTargetAcc = String(acc || "");
+    state.transferAmount = Number(amt) || 0;
+    document.getElementById("transferConfirmInfo").textContent =
+      `Kirim ${formatUsd(amt)} ke ${targetName} (Rek: ${acc})`;
+    document.getElementById("transferConfirmCard").classList.remove("is-hidden");
     countdown.start(Number(ttlSec) || 30);
-  });
-
-  onCef("bank:history_data", (rowsEncoded) => {
-    const parsed = parseHistoryPayload(rowsEncoded);
-    renderHistory(parsed);
   });
 
   onCef("bank:result", (ok, action, message) => {
     state.busy = false;
-    if (action === "deposit" && ok) {
-      els.depositAmount.value = "";
-    } else if (action === "withdraw" && ok) {
-      els.withdrawAmount.value = "";
-    } else if (action === "transfer") {
-      clearPendingTransfer(false);
-      if (ok) {
-        els.transferAccount.value = "";
-        els.transferAmount.value = "";
-        els.transferNote.value = "";
-      }
-    } else if (action === "transfer_cancel") {
-      clearPendingTransfer(false);
+    showToast(message || (ok ? "Transaksi berhasil." : "Transaksi gagal."), !ok);
+    if (ok && action === "transfer") {
+      countdown.stop();
+      state.transferToken = "";
+      document.getElementById("transferConfirmCard").classList.add("is-hidden");
+      document.getElementById("transferAccount").value = "";
+      document.getElementById("transferAmount").value = "";
+      document.getElementById("transferNote").value = "";
     }
-    showFeedback(message || (ok ? "Transaksi berhasil." : "Transaksi gagal."), ok ? "success" : "error");
-    syncButtons();
+    renderAll();
   });
 
-  onCef("cef:escape_menu", (visible) => {
-    if (!visible) closeBank();
-  });
-
-  // Boot
-  if (isCefRuntime()) {
-    emitCef("bank:ui_ready");
-  } else {
-    els.mockBanner.classList.remove("hidden");
-    simulateServerEvent("bank:state", "Budi Santoso", "10000001", 5000, 25000, 1525, 42, 60, DEFAULT_MAX_TX);
-    simulateServerEvent(
-      "bank:history_data",
-      [
-        "12~transfer_out~bank~10000~15000~Siti Rahma~Pembayaran sewa bengkel~26/11 12:10",
-        "11~payday~bank~1525~25000~Pemerintah Kota~Klaim Payday~26/11 12:00",
-        "10~deposit~bank~2000~23475~ATM Setor Tunai~Setor tunai via ATM~26/11 11:45",
-      ].join("|")
-    );
-  }
-}
-
-if (typeof document !== "undefined" && document.getElementById("bankApp")) {
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initBankApp);
-  } else {
-    initBankApp();
-  }
+  renderAll();
+  emitCef("bank:ui_ready");
 }

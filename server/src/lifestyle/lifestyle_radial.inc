@@ -92,8 +92,59 @@ stock Radial_SendState(playerid)
 stock Radial_StopAnim(playerid)
 {
     if (!IsPlayerConnected(playerid) || gPlayer[playerid][pKnockedDown] || gFactionPlayer[playerid][fpCuffed]) return;
+    gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+    gLifePlayer[playerid][lpActiveEmoteTick] = 0;
+    CallLocalFunction("OxTarget_StopCarryPublic", "i", playerid);
     SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
     ClearAnimations(playerid, SYNC_ALL);
+}
+
+stock Radial_GetActiveEmoteIdx(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return -1;
+    new idx = gLifePlayer[playerid][lpActiveEmoteIdx];
+    if (idx < 0 || idx >= LIFE_EMOTE_COUNT) return -1;
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown])
+    {
+        gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+        return -1;
+    }
+
+    if (gEmoteDefs[idx][emSpecial] == 1)
+    {
+        if (GetPlayerSpecialAction(playerid) != SPECIAL_ACTION_HANDSUP)
+        {
+            if (GetTickCount() - gLifePlayer[playerid][lpActiveEmoteTick] > 1500)
+            {
+                gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+                return -1;
+            }
+        }
+        return idx;
+    }
+
+    new animIdx = GetPlayerAnimationIndex(playerid);
+    if (animIdx <= 0)
+    {
+        if (GetTickCount() - gLifePlayer[playerid][lpActiveEmoteTick] > 1500)
+        {
+            gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+            return -1;
+        }
+        return idx;
+    }
+
+    new lib[32], name[32];
+    GetAnimationName(animIdx, lib, sizeof(lib), name, sizeof(name));
+    if (strcmp(lib, gEmoteDefs[idx][emLib], true) != 0)
+    {
+        if (GetTickCount() - gLifePlayer[playerid][lpActiveEmoteTick] > 1500)
+        {
+            gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
+            return -1;
+        }
+    }
+    return idx;
 }
 
 stock bool:Radial_PlayEmote(playerid, idx)
@@ -119,6 +170,8 @@ stock bool:Radial_PlayEmote(playerid, idx)
         ApplyAnimation(playerid, gEmoteDefs[idx][emLib], gEmoteDefs[idx][emName], 4.1,
             gEmoteDefs[idx][emLoop], false, false, gEmoteDefs[idx][emFreeze], 0, SYNC_ALL);
     }
+    gLifePlayer[playerid][lpActiveEmoteIdx] = idx;
+    gLifePlayer[playerid][lpActiveEmoteTick] = GetTickCount();
     new msg[96];
     format(msg, sizeof(msg), "Emote aktif: %s (/e %s · ketik /stopanim untuk berhenti).", gEmoteDefs[idx][emLabel], gEmoteDefs[idx][emCmd]);
     Hud_SendToast(playerid, "info", "Emote RP", msg, 3600);
@@ -170,63 +223,60 @@ public OnCefRadialClose(playerid, browserid)
     return 1;
 }
 
+forward Docs_OpenUi(playerid);
+forward Billing_OpenUi(playerid);
+forward VehCtrl_OpenUi(playerid);
+
 public OnCefRadialAction(playerid, browserid, const act[])
 {
     if (browserid != BROWSER_ID_RADIAL || !gPlayer[playerid][pLoggedIn]) return 1;
 
-    // Aksi Panel Kelola Kendaraan: tetap terbuka & sinkron status ON/OFF seketika
-    if (!strcmp(act, "veh_engine", true))
-    {
-        Veh_ToggleEngine(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_lights", true))
-    {
-        Veh_ToggleLights(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_seatbelt", true))
-    {
-        pc_cmd_seatbelt(playerid, "");
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "toggle_helmet", true))
-    {
-        Wardrobe_ToggleHelmet(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_lock", true))
-    {
-        Veh_ToggleLockHotkey(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-    if (!strcmp(act, "veh_boot", true))
-    {
-        Veh_ToggleBoot(playerid);
-        Radial_SendState(playerid);
-        return 1;
-    }
-
     CefBridge_CloseRadial(playerid);
 
-    if (!strcmp(act, "open_faction", true)) { FactionCef_Open(playerid); return 1; }
-    if (!strcmp(act, "open_job", true)) { JobCef_OpenMode(playerid, JOB_UI_DISNAKER, -1); return 1; }
-    if (!strcmp(act, "open_hud_settings", true)) { pc_cmd_hudsettings(playerid, ""); return 1; }
-    if (!strcmp(act, "call_911", true))
+    if (!strcmp(act, "open_docs", true))
     {
-        pc_cmd_911(playerid, "Butuh bantuan darurat segera di lokasi saya!");
+        Docs_OpenUi(playerid);
         return 1;
     }
-    if (!strcmp(act, "toggle_weapons", true))
+    if (!strcmp(act, "reload_skin", true))
     {
-        gPlayer[playerid][pHideWeapons] = !gPlayer[playerid][pHideWeapons];
-        Wardrobe_SyncWeaponAttachments(playerid, true);
-        Hud_Notify(playerid, "info", "Visual Senjata", gPlayer[playerid][pHideWeapons] ? "Senjata di badan disembunyikan." : "Senjata di badan ditampilkan.", 3500);
+        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && !gPlayer[playerid][pKnockedDown] && !gFactionPlayer[playerid][fpCuffed])
+        {
+            ClearAnimations(playerid, SYNC_ALL);
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+            SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+            Wardrobe_ApplyPlayerToys(playerid);
+            Wardrobe_SyncWeaponAttachments(playerid, true);
+            Hud_SendToast(playerid, "success", "Reload Skin", "Skin, animasi, dan aksesoris karakter berhasil dimuat ulang.", 3000);
+        }
+        else
+        {
+            Hud_Notify(playerid, "warning", "Reload Skin", "Hanya dapat memuat ulang skin saat berjalan kaki dalam kondisi normal.", 3200);
+        }
+        return 1;
+    }
+    if (!strcmp(act, "open_billing", true))
+    {
+        Billing_OpenUi(playerid);
+        return 1;
+    }
+    if (!strcmp(act, "toggle_blips", true))
+    {
+        gPlayer[playerid][pPropertyBlipsHidden] = !gPlayer[playerid][pPropertyBlipsHidden];
+        Streamer_ToggleItemUpdate(playerid, STREAMER_TYPE_MAP_ICON, !gPlayer[playerid][pPropertyBlipsHidden]);
+        Streamer_Update(playerid);
+        Hud_SendToast(playerid, "info", "Property Blips",
+            gPlayer[playerid][pPropertyBlipsHidden] ? "Ikon properti & lokasi di peta disembunyikan." : "Ikon properti & lokasi di peta ditampilkan kembali.", 3000);
+        return 1;
+    }
+    if (!strcmp(act, "open_vehctrl", true))
+    {
+        VehCtrl_OpenUi(playerid);
+        return 1;
+    }
+    if (!strcmp(act, "open_faction", true))
+    {
+        FactionCef_Open(playerid);
         return 1;
     }
     if (!strcmp(act, "stop_anim", true))

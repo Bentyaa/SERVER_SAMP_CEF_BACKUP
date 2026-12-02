@@ -80,6 +80,7 @@ stock Payday_ProcessMinute(playerid)
     }
 
     gEconPlayer[playerid][epPaydayMinutes]++;
+    CallLocalFunction("Billing_CheckDueForPlayer", "i", playerid);
     if (gEconPlayer[playerid][epPaydayMinutes] >= ECON_PAYDAY_INTERVAL_MIN)
     {
         Payday_Accrue(playerid, false, INVALID_PLAYER_ID);
@@ -207,17 +208,113 @@ public OnEconPaydayClaimDone(playerid, seq)
         new msg[128];
         format(msg, sizeof(msg), "Berhasil mengklaim payday sebesar $%d ke rekening bank.", claimed);
         Bank_SendResult(playerid, true, "payday", msg);
+        Payday_SendResult(playerid, true, msg);
+        Payday_SendState(playerid);
         Hud_SendToast(playerid, "success", "Payday Diklaim", msg, 4500);
         Bank_FetchHistory(playerid);
     }
     else
     {
         Bank_SendResult(playerid, false, "payday", "Tidak ada saldo payday yang dapat diklaim saat ini.");
+        Payday_SendResult(playerid, false, "Tidak ada saldo payday yang dapat diklaim saat ini.");
     }
     return 1;
 }
 
-// Perintah pemain: cek status payday
+forward CefBridge_OpenPayday(playerid);
+forward CefBridge_ClosePayday(playerid);
+forward OnCefPaydayUiReady(playerid, browserid);
+forward OnCefPaydayClaim(playerid, browserid);
+forward OnCefPaydayClose(playerid, browserid);
+
+stock Payday_SendState(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pPaydayUiOpen]) return 0;
+    new rpName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    new est = Payday_ComputeReward(gPlayer[playerid][pBank]);
+    CEF_EmitEvent(playerid, BROWSER_ID_PAYDAY, "payday:state",
+        CEF_STR(rpName),
+        CEF_STR(gEconPlayer[playerid][epBankAccount]),
+        CEF_INT(gPlayer[playerid][pBank]),
+        CEF_INT(gEconPlayer[playerid][epPaydayAccrued]),
+        CEF_INT(gEconPlayer[playerid][epPaydayMinutes]),
+        CEF_INT(ECON_PAYDAY_INTERVAL_MIN),
+        CEF_INT(est)
+    );
+    return 1;
+}
+
+stock Payday_SendResult(playerid, bool:ok, const message[])
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pPaydayUiOpen]) return 0;
+    CEF_EmitEvent(playerid, BROWSER_ID_PAYDAY, "payday:result", CEF_BOOL(ok), CEF_STR(message));
+    return 1;
+}
+
+stock Payday_OpenUi(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0) return 0;
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        Hud_Notify(playerid, "error", "Loket Payday", "Tidak dapat mengakses Loket Payday saat sedang pingsan.", 3800);
+        return 0;
+    }
+    if (!Atm_IsPlayerNearPaydayPoint(playerid, 4.5))
+    {
+        Hud_Notify(playerid, "warning", "Loket Payday", "Datangi Loket Payday di Balai Kota untuk mengklaim gaji.", 4200);
+        return 0;
+    }
+    if (gPlayer[playerid][pPaydayUiOpen])
+    {
+        Payday_SendState(playerid);
+        return 1;
+    }
+    return CefBridge_OpenPayday(playerid);
+}
+
+public OnCefPaydayUiReady(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_PAYDAY || !gPlayer[playerid][pPaydayUiOpen] || !gPlayer[playerid][pLoggedIn]) return 1;
+    if (!Atm_IsPlayerNearPaydayPoint(playerid, 5.0))
+    {
+        CefBridge_ClosePayday(playerid);
+        return 1;
+    }
+    Payday_SendState(playerid);
+    return 1;
+}
+
+public OnCefPaydayClaim(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_PAYDAY || !gPlayer[playerid][pPaydayUiOpen] || !gPlayer[playerid][pLoggedIn]) return 1;
+    if (!Atm_IsPlayerNearPaydayPoint(playerid, 5.0))
+    {
+        Payday_SendResult(playerid, false, "Anda terlalu jauh dari Loket Payday Balai Kota.");
+        CefBridge_ClosePayday(playerid);
+        return 1;
+    }
+    if (!Econ_DbIsConnected())
+    {
+        Payday_SendResult(playerid, false, "Layanan ekonomi sedang tidak tersedia.");
+        return 1;
+    }
+    if (gEconPlayer[playerid][epTxBusy])
+    {
+        Payday_SendResult(playerid, false, "Transaksi sebelumnya masih diproses.");
+        return 1;
+    }
+    return Payday_ClaimFromAtm(playerid);
+}
+
+public OnCefPaydayClose(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_PAYDAY) return 1;
+    CefBridge_ClosePayday(playerid);
+    return 1;
+}
+
+// Perintah pemain: buka Loket Payday (jika di Balai Kota) atau cek status payday
 CMD:payday(playerid, const params[])
 {
     #pragma unused params
@@ -227,10 +324,16 @@ CMD:payday(playerid, const params[])
         return 1;
     }
 
+    if (Atm_IsPlayerNearPaydayPoint(playerid, 4.5))
+    {
+        Payday_OpenUi(playerid);
+        return 1;
+    }
+
     new est = Payday_ComputeReward(gPlayer[playerid][pBank]);
-    new msg[160];
+    new msg[168];
     format(msg, sizeof(msg),
-        "Progres: %d/%d menit | Siap klaim: $%d | Estimasi berikutnya: $%d (klaim via /atm).",
+        "Progres: %d/%d menit | Siap klaim: $%d | Estimasi berikutnya: $%d (klaim di Loket Payday Balai Kota).",
         gEconPlayer[playerid][epPaydayMinutes],
         ECON_PAYDAY_INTERVAL_MIN,
         gEconPlayer[playerid][epPaydayAccrued],

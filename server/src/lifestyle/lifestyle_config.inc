@@ -190,7 +190,10 @@ enum E_LIFE_PLAYER
     lpCallPeerNumber[16],
     lpCallPeerName[MAX_PLAYER_NAME + 1],
     // Cache senjata di tangan agar attach senjata punggung tidak spam
-    WEAPON:lpLastHeldWeapon
+    WEAPON:lpLastHeldWeapon,
+    // State emote/dansa aktif pemain (untuk Coordinate Dance / Ikut Emote via ox_target)
+    lpActiveEmoteIdx,
+    lpActiveEmoteTick
 };
 
 new gClothShops[LIFE_MAX_CLOTH_SHOPS][E_CLOTH_SHOP];
@@ -236,6 +239,13 @@ stock Lifestyle_CloseCompetingModals(playerid, excludeBrowserId = 0)
     if (excludeBrowserId != BROWSER_ID_PHONE && gPlayer[playerid][pPhoneOpen]) CefBridge_ClosePhone(playerid);
     if (excludeBrowserId != BROWSER_ID_WARDROBE && gPlayer[playerid][pWardrobeOpen]) CefBridge_CloseWardrobe(playerid);
     if (excludeBrowserId != BROWSER_ID_RADIAL && gPlayer[playerid][pRadialOpen]) CefBridge_CloseRadial(playerid);
+    if (excludeBrowserId != BROWSER_ID_VEHCTRL && gPlayer[playerid][pVehCtrlOpen]) CefBridge_CloseVehCtrl(playerid);
+    if (excludeBrowserId != BROWSER_ID_GARAGE && gPlayer[playerid][pGarageUiOpen]) CefBridge_CloseGarage(playerid);
+    if (excludeBrowserId != BROWSER_ID_DOCS && gPlayer[playerid][pDocsOpen]) CefBridge_CloseDocs(playerid);
+    if (excludeBrowserId != BROWSER_ID_BILLING && gPlayer[playerid][pBillingOpen]) CefBridge_CloseBilling(playerid);
+    if (excludeBrowserId != BROWSER_ID_PAYDAY && gPlayer[playerid][pPaydayUiOpen]) CefBridge_ClosePayday(playerid);
+    if (excludeBrowserId != BROWSER_ID_OXTARGET && gPlayer[playerid][pOxTargetFocused]) CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    if (gPlayer[playerid][pChatUiFocused]) CefBridge_FocusChat(playerid, false);
 }
 
 forward Lifestyle_OnCharLoaded(playerid);

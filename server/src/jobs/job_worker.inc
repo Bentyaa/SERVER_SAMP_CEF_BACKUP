@@ -224,9 +224,14 @@ stock bool:JobMiner_TryMine(playerid, bool:silentIfOutside = false)
     gJobPlayer[playerid][jpWorkNodeIdx] = nodeIdx;
     ApplyAnimation(playerid, "RIOT", "RIOT_ANGRY_B", 4.1, true, false, false, false, 0, SYNC_ALL);
     SetPlayerAttachedObject(playerid, JOB_ATTACH_SLOT, 19631, 6, 0.028, -0.127, 0.021, 95.8, 94.4, -85.0, 1.0, 1.0, 1.0);
-    gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
-    Hud_StartProgress(playerid, "Menggali Batu Tambang...", JOB_WORK_DURATION_MS, false);
-    Hud_Notify(playerid, "info", "Menambang", "Sedang menggali batuan tambang (3 detik)...", 3000);
+    if (!ProgressBar_Start(playerid, "Menggali Batu Tambang...", JOB_MINE_DURATION_MS, "OnJobWorkProgressDone", gJobPlayer[playerid][jpSessionSeq], 0))
+    {
+        gJobPlayer[playerid][jpWorkAct] = JOB_ACT_NONE;
+        gJobPlayer[playerid][jpWorkNodeIdx] = -1;
+        JobWorker_ClearWorkAnim(playerid);
+        Hud_Notify(playerid, "warning", "Penambang", "Proses lain masih berjalan.", 2600);
+        return true;
+    }
     return true;
 }
 
@@ -238,13 +243,12 @@ stock bool:JobMiner_TryWash(playerid)
         return false;
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown]) return false;
-    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid))
+    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid) || ProgressBar_IsActive(playerid))
     {
         Hud_Notify(playerid, "warning", "Penambang", "Tunggu aktivitas sebelumnya selesai.", 3200);
         return false;
     }
-    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0
-        || !IsPlayerInRangeOfPoint(playerid, 15.0, JOB_MINER_WASH_X, JOB_MINER_WASH_Y, JOB_MINER_WASH_Z))
+    if (!JobWorld_IsInMinerWashZone(playerid))
     {
         return false;
     }
@@ -257,9 +261,13 @@ stock bool:JobMiner_TryWash(playerid)
     gJobPlayer[playerid][jpWorkAct] = JOB_ACT_WASH;
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
-    gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
-    Hud_StartProgress(playerid, "Mencuci Batu di Sungai...", JOB_WORK_DURATION_MS, false);
-    Hud_Notify(playerid, "info", "Mencuci Batu", "Sedang mencuci 2x Batu Kotor di sungai (3 detik)...", 3000);
+    if (!ProgressBar_Start(playerid, "Mencuci Batu di Sungai...", JOB_WASH_DURATION_MS, "OnJobWorkProgressDone", gJobPlayer[playerid][jpSessionSeq], 0))
+    {
+        gJobPlayer[playerid][jpWorkAct] = JOB_ACT_NONE;
+        JobWorker_ClearWorkAnim(playerid);
+        Hud_Notify(playerid, "warning", "Penambang", "Proses lain masih berjalan.", 2600);
+        return true;
+    }
     return true;
 }
 
@@ -271,7 +279,7 @@ stock bool:JobMiner_TryLebur(playerid)
         return false;
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown]) return false;
-    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid))
+    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid) || ProgressBar_IsActive(playerid))
     {
         Hud_Notify(playerid, "warning", "Penambang", "Tunggu aktivitas sebelumnya selesai.", 3200);
         return false;
@@ -298,9 +306,13 @@ stock bool:JobMiner_TryLebur(playerid)
     gJobPlayer[playerid][jpWorkAct] = JOB_ACT_LEBUR;
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
-    gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
-    Hud_StartProgress(playerid, "Melebur Batu di Tungku...", JOB_WORK_DURATION_MS, false);
-    Hud_Notify(playerid, "info", "Peleburan", "Sedang melebur 2x Batu Bersih di tungku (3 detik)...", 3000);
+    if (!ProgressBar_Start(playerid, "Melebur Batu di Tungku...", JOB_LEBUR_DURATION_MS, "OnJobWorkProgressDone", gJobPlayer[playerid][jpSessionSeq], 0))
+    {
+        gJobPlayer[playerid][jpWorkAct] = JOB_ACT_NONE;
+        JobWorker_ClearWorkAnim(playerid);
+        Hud_Notify(playerid, "warning", "Penambang", "Proses lain masih berjalan.", 2600);
+        return true;
+    }
     return true;
 }
 
@@ -315,7 +327,7 @@ stock bool:JobLumber_TryChop(playerid)
         return false;
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown]) return false;
-    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid))
+    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid) || ProgressBar_IsActive(playerid))
     {
         Hud_Notify(playerid, "warning", "Tukang Kayu", "Selesaikan aktivitas atau transaksi Anda terlebih dahulu.", 3200);
         return false;
@@ -350,9 +362,14 @@ stock bool:JobLumber_TryChop(playerid)
     gJobPlayer[playerid][jpWorkNodeIdx] = treeIdx;
     ApplyAnimation(playerid, "CHAINSAW", "CSAW_G", 4.1, true, false, false, false, 0, SYNC_ALL);
     SetPlayerAttachedObject(playerid, JOB_ATTACH_SLOT, 341, 6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
-    gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
-    Hud_StartProgress(playerid, "Menebang Pohon Kayu...", JOB_WORK_DURATION_MS, false);
-    Hud_Notify(playerid, "info", "Menebang Kayu", "Sedang menebang pohon kayu (3 detik)...", 3000);
+    if (!ProgressBar_Start(playerid, "Menebang Pohon Kayu...", JOB_CHOP_DURATION_MS, "OnJobWorkProgressDone", gJobPlayer[playerid][jpSessionSeq], 0))
+    {
+        gJobPlayer[playerid][jpWorkAct] = JOB_ACT_NONE;
+        gJobPlayer[playerid][jpWorkNodeIdx] = -1;
+        JobWorker_ClearWorkAnim(playerid);
+        Hud_Notify(playerid, "warning", "Tukang Kayu", "Proses lain masih berjalan.", 2600);
+        return true;
+    }
     return true;
 }
 
@@ -364,7 +381,7 @@ stock bool:JobLumber_TryProcess(playerid)
         return false;
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || gPlayer[playerid][pKnockedDown]) return false;
-    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid))
+    if (gJobPlayer[playerid][jpWorkAct] != JOB_ACT_NONE || Inv_IsTxBusy(playerid) || ProgressBar_IsActive(playerid))
     {
         Hud_Notify(playerid, "warning", "Tukang Kayu", "Tunggu aktivitas sebelumnya selesai.", 3200);
         return false;
@@ -391,10 +408,21 @@ stock bool:JobLumber_TryProcess(playerid)
     gJobPlayer[playerid][jpWorkAct] = JOB_ACT_KEMAS_KAYU;
     gJobPlayer[playerid][jpWorkNodeIdx] = -1;
     ApplyAnimation(playerid, "BD_FIRE", "wash_up", 4.1, true, false, false, false, 0, SYNC_ALL);
-    gJobPlayer[playerid][jpWorkTimer] = SetTimerEx("OnJobWorkTimerDone", JOB_WORK_DURATION_MS, false, "ii", playerid, gJobPlayer[playerid][jpSessionSeq]);
-    Hud_StartProgress(playerid, "Menggergaji & Mengemas Kayu...", JOB_WORK_DURATION_MS, false);
-    Hud_Notify(playerid, "info", "Mengemas Kayu", "Sedang menggergaji dan mengemas 2x Kayu Mentah (3 detik)...", 3000);
+    if (!ProgressBar_Start(playerid, "Menggergaji & Mengemas Kayu...", JOB_KEMAS_DURATION_MS, "OnJobWorkProgressDone", gJobPlayer[playerid][jpSessionSeq], 0))
+    {
+        gJobPlayer[playerid][jpWorkAct] = JOB_ACT_NONE;
+        JobWorker_ClearWorkAnim(playerid);
+        Hud_Notify(playerid, "warning", "Tukang Kayu", "Proses lain masih berjalan.", 2600);
+        return true;
+    }
     return true;
+}
+
+forward OnJobWorkProgressDone(playerid, seq, unusedArg);
+public OnJobWorkProgressDone(playerid, seq, unusedArg)
+{
+    #pragma unused unusedArg
+    return OnJobWorkTimerDone(playerid, seq);
 }
 
 // Callback penyelesaian animasi kerja Miner & Lumberjack
@@ -807,7 +835,7 @@ stock bool:JobDelivery_Start(playerid)
     gJobPlayer[playerid][jpDelivExitSec] = 0;
     JobDelivery_ShowCurrentCP(playerid);
 
-    Hud_Notify(playerid, "success", "Kurir Paket Dimulai", "Antarkan 5 paket ke rumah bertanda merah! Turun dekat van & tekan ALT/H untuk angkat kardus.", 5500);
+    Hud_Notify(playerid, "success", "Kurir Paket Dimulai", "Antarkan 5 paket ke rumah bertanda merah! Turun dari van & gunakan Otot Mata (tahan ALT) ke van untuk angkat kardus.", 5500);
     return true;
 }
 
@@ -846,12 +874,12 @@ stock bool:JobDelivery_OnEnterCP(playerid)
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
     {
-        Hud_Notify(playerid, "warning", "Kurir Paket", "Turun dari van, ambil kardus dekat van (ALT/H), lalu antarkan ke depan rumah!", 4200);
+        Hud_Notify(playerid, "warning", "Kurir Paket", "Turun dari van, ambil kardus lewat Otot Mata (tahan ALT bidik van), lalu antarkan ke depan rumah!", 4200);
         return true;
     }
     if (!gJobPlayer[playerid][jpDelivCarrying])
     {
-        Hud_Notify(playerid, "warning", "Kurir Paket", "Ambil kardus paket dari van Anda terlebih dahulu (tekan ALT atau H di dekat van)!", 4200);
+        Hud_Notify(playerid, "warning", "Kurir Paket", "Ambil kardus paket dari van Anda terlebih dahulu lewat Otot Mata (tahan ALT bidik van)!", 4200);
         return true;
     }
 

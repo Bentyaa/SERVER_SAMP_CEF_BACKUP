@@ -131,42 +131,34 @@ stock bool:Veh_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         }
     }
 
-    // On-foot: tombol ALT (KEY_WALK) untuk interaksi Showroom / Garasi / Rental / Asuransi / SPBU
-    if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK))
-    {
-        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
-        {
-            if (VehWorld_IsNearShowroom(playerid, 3.8))
-            {
-                VehCef_OpenMode(playerid, VEH_UI_SHOWROOM, -1);
-                return true;
-            }
-            new gIdx = VehWorld_FindNearestGarage(playerid, 3.8);
-            if (gIdx != -1)
-            {
-                VehCef_OpenMode(playerid, VEH_UI_GARAGE, gIdx);
-                return true;
-            }
-            new rIdx = VehWorld_FindNearestRental(playerid, 3.5);
-            if (rIdx != -1)
-            {
-                VehCef_OpenMode(playerid, VEH_UI_RENTAL, rIdx);
-                return true;
-            }
-            new iIdx = VehWorld_FindNearestInsurance(playerid, 3.5);
-            if (iIdx != -1)
-            {
-                VehCef_OpenMode(playerid, VEH_UI_INSURANCE, iIdx);
-                return true;
-            }
-            if (VehWorld_FindNearestSpbu(playerid) != -1)
-            {
-                VehWorld_StartRefuel(playerid, 0);
-                return true;
-            }
-        }
-    }
+    // Showroom, Rental, Asuransi & SPBU kini 100% memakai Otot Mata (ox_target);
+    // Garasi Umum memakai tombol E (0x45) / H (saat mengemudi) / /garasi.
     return false;
+}
+
+forward Veh_GarageHotkey(playerid);
+public Veh_GarageHotkey(playerid)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pKnockedDown])
+    {
+        return 0;
+    }
+    new gIdx = VehWorld_FindNearestGarage(playerid, 5.5);
+    if (gIdx == -1)
+    {
+        return 0; // Hening jika tidak berada di titik Garasi Umum
+    }
+    if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+    {
+        VehWorld_StoreInGarage(playerid, gIdx, 0, false);
+        return 1;
+    }
+    if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+    {
+        VehCef_OpenMode(playerid, VEH_UI_GARAGE, gIdx);
+        return 1;
+    }
+    return 0;
 }
 
 // =========================================================================

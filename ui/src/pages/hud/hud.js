@@ -686,8 +686,9 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
             if (DOM.gta6ServerName) DOM.gta6ServerName.textContent = String(name).toUpperCase();
         }
         if (typeof id !== 'undefined' && id !== null) {
-            DOM.serverId.textContent = id;
-            if (DOM.gta6ServerId) DOM.gta6ServerId.textContent = id;
+            const idNum = String(id).replace(/^ID:\s*/i, '').trim();
+            DOM.serverId.textContent = `ID: ${idNum}`;
+            if (DOM.gta6ServerId) DOM.gta6ServerId.textContent = idNum;
         }
         if (typeof cash !== 'undefined' && cash !== null) {
             const fmtCash = formatCurrency(cash);
@@ -1085,10 +1086,18 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         }
     }
 
+    let helpTextHideGuardUntil = 0;
     function showHelpText(show, key, text) {
         if (!DOM.gfTextUi) return;
-        if (!show || !text) {
+        const isShow = (show === true || show === 1 || show === '1' || show === 'true');
+        if (!isShow || !text) {
+            helpTextHideGuardUntil = Date.now() + 300;
             DOM.gfTextUi.classList.remove('show');
+            if (DOM.gfTextUiKey) DOM.gfTextUiKey.textContent = '';
+            if (DOM.gfTextUiText) DOM.gfTextUiText.textContent = '';
+            return;
+        }
+        if (Date.now() < helpTextHideGuardUntil) {
             return;
         }
         const safeKey = String(key || '').trim();
@@ -1224,6 +1233,238 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 
     onCef('hud:helpText', function (show, key, text) {
         showHelpText(show, key, text);
+    });
+
+    // ==========================================
+    // Hotbar Slot 1-5 Overlay (Toggle TAB + Auto-Hide 3 detik + Ikon PNG — 0 innerHTML)
+    // ==========================================
+    const HOTBAR_AUTO_HIDE_MS = 3000;
+    const HOTBAR_ICON_MAP = Object.freeze({
+        water: '../inventory/images/water.png',
+        burger: '../inventory/images/burger.png',
+        medikit: '../inventory/images/medikit.png',
+        armour: '../inventory/images/armour.png',
+        sprunk: '../inventory/images/sprunk.png',
+        burger_chicken: '../inventory/images/burger_chicken.png',
+        bandage: '../inventory/images/bandage.png',
+        advancedkit: '../inventory/images/advancedkit.png',
+        money: '../inventory/images/money.png',
+        black_money: '../inventory/images/black_money.png',
+        card_id: '../inventory/images/card_id.png',
+        driver_license: '../inventory/images/driver_license.png',
+        healt_license: '../inventory/images/healt_license.png',
+        hunting_license: '../inventory/images/hunting_license.png',
+        weed: '../inventory/images/weed.png',
+        meth: '../inventory/images/meth.png',
+        cocaine: '../inventory/images/cocaine.png',
+        scrapmetal: '../inventory/images/scrapmetal.png',
+        garbage: '../inventory/images/garbage.png',
+        paperbag: '../inventory/images/paperbag.png',
+        weapon_wrench: '../inventory/images/WEAPON_WRENCH.png',
+        phone: '../inventory/images/phone.png',
+        radio: '../inventory/images/radio.png',
+        lockpick: '../inventory/images/lockpick.png',
+        carkey: '../inventory/images/carkey.png',
+        crushed_stone: '../inventory/images/crushed_stone.png',
+        furnace_stone: '../inventory/images/furnace_stone.png',
+        iron_ingot: '../inventory/images/iron_ingot.png',
+        gold_ingot: '../inventory/images/gold_ingot.png',
+        wood_log: '../inventory/images/wood_log.png',
+        wood_plank: '../inventory/images/wood_plank.png',
+        uranium_ore: '../inventory/images/uranium_ore.png',
+        uranium: '../inventory/images/uranium.png',
+        venison: '../inventory/images/venison.png',
+        deer_pelt: '../inventory/images/deer_pelt.png'
+    });
+
+    const HOTBAR_CODE_ICON_FALLBACK = Object.freeze({
+        water_bottle: 'water',
+        fried_rice: 'burger',
+        medkit: 'medikit',
+        kevlar_vest: 'armour',
+        sprunk_can: 'sprunk',
+        chicken_burger: 'burger_chicken',
+        bandage: 'bandage',
+        repair_kit: 'advancedkit',
+        batu_kotor: 'crushed_stone',
+        batu_bersih: 'furnace_stone',
+        bijih_besi: 'iron_ingot',
+        bijih_emas: 'gold_ingot',
+        kayu_log: 'wood_log',
+        kayu_kemas: 'wood_plank',
+        kanabis_mentah: 'weed',
+        kanabis_olah: 'paperbag',
+        uranium_mentah: 'uranium_ore',
+        uranium_olah: 'uranium',
+        daging_rusa: 'venison',
+        kulit_rusa: 'deer_pelt',
+        komponen_bengkel: 'scrapmetal',
+        card_ktp: 'card_id',
+        card_sim: 'driver_license',
+        card_bpjs: 'healt_license',
+        card_hunt: 'hunting_license',
+        jerigen_kosong: 'advancedkit',
+        jerigen_bensin: 'advancedkit'
+    });
+
+    function resolveHotbarIconSrc(iconFile, itemCode) {
+        const rawIcon = String(iconFile || '').trim().toLowerCase();
+        if (rawIcon && !/[\\/:]|\.\./.test(rawIcon)) {
+            const stem = rawIcon.endsWith('.png') ? rawIcon.slice(0, -4) : rawIcon;
+            if (Object.prototype.hasOwnProperty.call(HOTBAR_ICON_MAP, stem)) {
+                return HOTBAR_ICON_MAP[stem];
+            }
+        }
+        const rawCode = String(itemCode || '').trim().toLowerCase();
+        if (rawCode && Object.prototype.hasOwnProperty.call(HOTBAR_CODE_ICON_FALLBACK, rawCode)) {
+            const fbKey = HOTBAR_CODE_ICON_FALLBACK[rawCode];
+            if (Object.prototype.hasOwnProperty.call(HOTBAR_ICON_MAP, fbKey)) {
+                return HOTBAR_ICON_MAP[fbKey];
+            }
+        }
+        return '';
+    }
+
+    let hotbarVisible = false;
+    let hotbarHideTimer = null;
+    let hotbarActiveSlot = 0;
+    let hotbarSlots = [
+        { slot: 1, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
+        { slot: 2, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
+        { slot: 3, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
+        { slot: 4, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
+        { slot: 5, itemId: 0, name: '', qty: 0, iconFile: '', code: '' }
+    ];
+
+    function clearHotbarTimer() {
+        if (hotbarHideTimer !== null) {
+            clearTimeout(hotbarHideTimer);
+            hotbarHideTimer = null;
+        }
+    }
+
+    function hideHotbarNow() {
+        clearHotbarTimer();
+        hotbarVisible = false;
+        hotbarActiveSlot = 0;
+        renderHotbar();
+    }
+
+    function showHotbarAutoHide(activeSlot = 0) {
+        clearHotbarTimer();
+        hotbarVisible = true;
+        hotbarActiveSlot = activeSlot;
+        renderHotbar();
+        hotbarHideTimer = setTimeout(() => {
+            hotbarHideTimer = null;
+            hotbarVisible = false;
+            hotbarActiveSlot = 0;
+            renderHotbar();
+        }, HOTBAR_AUTO_HIDE_MS);
+    }
+
+    function createHotbarFallbackGlyph(name) {
+        const initials = String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('') || 'IT';
+        const glyph = document.createElement('div');
+        glyph.className = 'ki-hotbar-glyph';
+        glyph.textContent = initials;
+        return glyph;
+    }
+
+    function renderHotbar() {
+        const barEl = document.getElementById('ki-hotbar');
+        if (!barEl) return;
+        barEl.textContent = '';
+        for (const s of hotbarSlots) {
+            const card = document.createElement('div');
+            let cls = s.itemId > 0 ? 'ki-hotbar-slot has-item' : 'ki-hotbar-slot';
+            if (hotbarActiveSlot === s.slot) cls += ' is-active';
+            card.className = cls;
+
+            const keyBadge = document.createElement('span');
+            keyBadge.className = 'ki-hotbar-key';
+            keyBadge.textContent = String(s.slot);
+            card.appendChild(keyBadge);
+
+            if (s.itemId > 0 && s.name) {
+                const iconWrap = document.createElement('div');
+                iconWrap.className = 'ki-hotbar-icon-wrap';
+
+                const iconSrc = resolveHotbarIconSrc(s.iconFile, s.code);
+                if (iconSrc) {
+                    const img = document.createElement('img');
+                    img.className = 'ki-hotbar-img';
+                    img.src = iconSrc;
+                    img.alt = s.name;
+                    img.draggable = false;
+                    img.addEventListener('error', () => {
+                        iconWrap.textContent = '';
+                        iconWrap.appendChild(createHotbarFallbackGlyph(s.name));
+                    });
+                    iconWrap.appendChild(img);
+                } else {
+                    iconWrap.appendChild(createHotbarFallbackGlyph(s.name));
+                }
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'ki-hotbar-name';
+                nameEl.textContent = s.name;
+
+                const qtyEl = document.createElement('span');
+                qtyEl.className = 'ki-hotbar-qty';
+                qtyEl.textContent = `x${s.qty}`;
+
+                card.append(iconWrap, nameEl, qtyEl);
+            } else {
+                const emptyEl = document.createElement('div');
+                emptyEl.className = 'ki-hotbar-empty';
+                emptyEl.textContent = 'Kosong';
+                card.appendChild(emptyEl);
+            }
+
+            barEl.appendChild(card);
+        }
+        barEl.classList.toggle('show', hotbarVisible);
+    }
+
+    function updateHotbarData(rawPayload) {
+        const text = String(rawPayload || '');
+        const parsed = [];
+        const parts = text ? text.split('|') : [];
+        for (let i = 0; i < 5; i++) {
+            const seg = parts[i] ? parts[i].split('~') : [];
+            const slotNum = parseInt(seg[0], 10) || (i + 1);
+            const itemId = parseInt(seg[1], 10) || 0;
+            const name = seg[2] ? String(seg[2]) : '';
+            const qty = parseInt(seg[3], 10) || 0;
+            const iconFile = seg[4] ? String(seg[4]) : '';
+            const code = seg[5] ? String(seg[5]) : '';
+            parsed.push({ slot: slotNum, itemId, name, qty, iconFile, code });
+        }
+        hotbarSlots = parsed;
+        renderHotbar();
+    }
+
+    onCef('hud:hotbarData', function (rawPayload) {
+        updateHotbarData(rawPayload);
+    });
+
+    onCef('hud:hotbarToggle', function () {
+        if (hotbarVisible) {
+            hideHotbarNow();
+        } else {
+            showHotbarAutoHide(0);
+        }
+    });
+
+    onCef('hud:hotbarPulse', function (slotNum) {
+        const num = parseInt(slotNum, 10) || 0;
+        showHotbarAutoHide(num);
+    });
+
+    onCef('hud:hotbarHide', function () {
+        if (!hotbarVisible && hotbarHideTimer === null) return;
+        hideHotbarNow();
     });
 
     onCef('hud:idCard', function (rawJson) {

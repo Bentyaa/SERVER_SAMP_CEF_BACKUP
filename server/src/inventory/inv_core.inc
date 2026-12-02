@@ -164,6 +164,7 @@ stock Inv_SyncToCef(playerid)
         CEF_INT(curWeight),
         CEF_INT(INV_MAX_WEIGHT_GRAM)
     );
+    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[playerid][pCash]));
     return 1;
 }
 
@@ -226,6 +227,7 @@ public OnInvLoaded(playerid, seq)
         CallLocalFunction("Job_SendUiState", "i", playerid);
     }
     CallLocalFunction("Inv_SyncIdentityCards", "i", playerid);
+    CallLocalFunction("Inv_SyncHotbarToHud", "i", playerid);
     return 1;
 }
 

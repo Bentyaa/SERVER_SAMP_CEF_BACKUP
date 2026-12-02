@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garasi Kota — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="./garage.css" />
+</head>
+<body>
+  <div class="garage-wrapper" id="garageNui">
+    <div class="garage-header-row">
+      <div class="garage-title-box" id="garageTitle">GARASI</div>
+      <button type="button" class="btn-close-garage" id="btnCloseGarage" title="Tutup (ESC)">×</button>
+    </div>
+
+    <div class="search-box">
+      <input type="text" class="search-input" id="garageSearch" placeholder="Cari plat atau nama kendaraan..." autocomplete="off" />
+    </div>
+
+    <div class="vehicle-list" id="vehicleList">
+      <div class="empty-state">Tidak ada kendaraan di garasi.</div>
+    </div>
+  </div>
+  <script type="module" src="./garage.js"></script>
+</body>
+</html>

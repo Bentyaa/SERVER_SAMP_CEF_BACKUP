@@ -14,6 +14,9 @@
 forward CefBridge_OpenBank(playerid);
 forward CefBridge_CloseBank(playerid);
 
+// Mode akses perbankan: 1 = ATM (Hanya Tarik Tunai), 2 = Kantor Bank (Lengkap: Setor, Tarik, Transfer, Payday)
+static gBankAccessMode[MAX_PLAYERS];
+
 public Bank_Open(playerid)
 {
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
@@ -22,17 +25,30 @@ public Bank_Open(playerid)
     }
     if (gPlayer[playerid][pKnockedDown])
     {
-        Hud_Notify(playerid, "error", "ATM", "Tidak dapat menggunakan ATM saat sedang pingsan.", 4000);
+        Hud_Notify(playerid, "error", "Perbankan", "Tidak dapat menggunakan layanan bank/ATM saat sedang pingsan.", 4000);
         return 0;
     }
     if (!Econ_DbIsConnected())
     {
-        Hud_Notify(playerid, "error", "ATM", "Layanan perbankan sedang tidak tersedia (database offline).", 4000);
+        Hud_Notify(playerid, "error", "Perbankan", "Layanan perbankan sedang tidak tersedia (database offline).", 4000);
         return 0;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+
+    if (Atm_IsPlayerNearBankBranch(playerid, 4.5))
     {
-        Hud_Notify(playerid, "warning", "ATM", "Anda harus berada di dekat mesin ATM (maksimal 2.5 meter).", 4000);
+        gBankAccessMode[playerid] = 2;
+    }
+    else if (Atm_IsPlayerNearAny(playerid))
+    {
+        gBankAccessMode[playerid] = 1;
+    }
+    else if (Atm_IsPlayerNearPaydayPoint(playerid, 4.0))
+    {
+        return Payday_OpenUi(playerid);
+    }
+    else
+    {
+        Hud_Notify(playerid, "warning", "Perbankan", "Anda harus berada di dekat mesin ATM atau Kantor Bank Kota Impian.", 4000);
         return 0;
     }
 
@@ -80,6 +96,8 @@ public Bank_SendState(playerid)
         CEF_INT(ECON_PAYDAY_INTERVAL_MIN),
         CEF_INT(ECON_MAX_TX_AMOUNT)
     );
+    CEF_EmitEvent(playerid, BROWSER_ID_BANK, "bank:mode",
+        CEF_STR((gBankAccessMode[playerid] == 2) ? "bank" : "atm"));
     return 1;
 }
 
@@ -107,10 +125,10 @@ static stock bool:Bank_ValidateAtmGate(playerid, browserid, const action[], bool
         Bank_Close(playerid);
         return false;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+    if (!Atm_IsPlayerNearBankOrAtm(playerid))
     {
-        Bank_SendResult(playerid, false, action, "Anda terlalu jauh dari mesin ATM.");
-        Hud_Notify(playerid, "warning", "ATM", "Sesi ditutup karena Anda menjauh dari mesin ATM.", 4000);
+        Bank_SendResult(playerid, false, action, "Anda terlalu jauh dari mesin ATM atau Kantor Bank.");
+        Hud_Notify(playerid, "warning", "Perbankan", "Sesi ditutup karena Anda menjauh dari mesin ATM / Kantor Bank.", 4000);
         Bank_Close(playerid);
         return false;
     }
@@ -146,7 +164,7 @@ public OnCefBankUiReady(playerid, browserid)
     {
         return 1;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+    if (!Atm_IsPlayerNearBankOrAtm(playerid))
     {
         Bank_Close(playerid);
         return 1;
@@ -233,7 +251,7 @@ public OnCefBankHistory(playerid, browserid)
     {
         return 1;
     }
-    if (!Atm_IsPlayerNearAny(playerid))
+    if (!Atm_IsPlayerNearBankOrAtm(playerid))
     {
         Bank_Close(playerid);
         return 1;
@@ -256,6 +274,11 @@ public OnCefBankDeposit(playerid, browserid, const amountStr[])
 {
     if (!Bank_ValidateAtmGate(playerid, browserid, "deposit", true))
     {
+        return 1;
+    }
+    if (gBankAccessMode[playerid] != 2)
+    {
+        Bank_SendResult(playerid, false, "deposit", "Setor tunai hanya dapat dilakukan di Kantor Bank Kota Impian (ATM hanya untuk penarikan tunai).");
         return 1;
     }
 
@@ -535,7 +558,7 @@ public OnEconTransferLookupDone(playerid, seq, amount, const cleanNote[])
     }
     gEconPlayer[playerid][epTxBusy] = false;
 
-    if (!gPlayer[playerid][pBankOpen] || !Atm_IsPlayerNearAny(playerid))
+    if (!gPlayer[playerid][pBankOpen] || !Atm_IsPlayerNearBankOrAtm(playerid))
     {
         Bank_Close(playerid);
         return 1;
@@ -783,11 +806,12 @@ public OnCefBankTransferCancel(playerid, browserid)
 forward OnCefBankClaimPayday(playerid, browserid);
 public OnCefBankClaimPayday(playerid, browserid)
 {
-    if (!Bank_ValidateAtmGate(playerid, browserid, "payday", true))
+    if (!Bank_ValidateAtmGate(playerid, browserid, "payday", false))
     {
         return 1;
     }
-    return Payday_ClaimFromAtm(playerid);
+    Bank_SendResult(playerid, false, "payday", "Klaim Payday hanya dapat dilakukan di Loket Payday Balai Kota (/payday).");
+    return 1;
 }
 
 forward OnCefBankClose(playerid, browserid);

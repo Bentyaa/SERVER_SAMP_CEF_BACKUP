@@ -45,6 +45,10 @@
 #include "jobs/job_system.inc"
 #include "factions/faction_system.inc"
 #include "lifestyle/lifestyle_system.inc"
+#include "vehicles/veh_ctrl.inc"
+#include "economy/billing_system.inc"
+#include "chat/chat_ui.inc"
+#include "lifestyle/oxtarget_system.inc"
 #include "hud/hud_helptext.inc"
 
 new gHudTimer = -1;
@@ -93,6 +97,8 @@ public OnGameModeInit()
     Job_InitAll();
     Faction_InitAll();
     Lifestyle_InitAll();
+    OxTarget_RebuildAreaMarkers();
+    SetTimer("OxTarget_RebuildAreaMarkers", 2500, false);
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
     gNeedsTimer = SetTimer("OnNeedsTick", NEEDS_TICK_INTERVAL_MS, true);
@@ -119,6 +125,7 @@ public OnGameModeExit()
         }
     }
 
+    OxTarget_DestroyAreaMarkers();
     Lifestyle_DestroyAll();
     RpChat_DestroyAll();
     Faction_DestroyAll();
@@ -183,6 +190,8 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseWardrobe(playerid);
     CefBridge_CloseRadial(playerid);
     CefBridge_CloseHud(playerid);
+    ProgressBar_Cancel(playerid, false);
+    OxTarget_OnPlayerDisconnect(playerid);
     Lifestyle_OnPlayerDisconnect(playerid);
     RpChat_OnPlayerDisconnect(playerid);
     Faction_OnPlayerDisconnect(playerid);
@@ -289,6 +298,8 @@ public OnPlayerSpawn(playerid)
 public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     #pragma unused killerid, reason
+    ProgressBar_Cancel(playerid, false);
+    OxTarget_OnPlayerDeath(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
         // Ambil snapshot posisi & perlengkapan SEBELUM perubahan state/respawn
@@ -375,6 +386,7 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    if (OxTarget_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
     if (!Veh_OnKeyStateChange(playerid, newkeys, oldkeys))
     {
         if (!Job_OnKeyStateChange(playerid, newkeys, oldkeys))

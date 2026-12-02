@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loket Payday — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="./payday.css" />
+</head>
+<body>
+  <main class="pd-overlay">
+    <section class="pd-card">
+      <header class="pd-header">
+        <div>
+          <span class="pd-kicker">BALAI KOTA IMPIAN</span>
+          <h1 class="pd-title">LOKET KLAIM PAYDAY</h1>
+        </div>
+        <button id="btnClosePayday" type="button" class="pd-close" title="Tutup (ESC)">✕</button>
+      </header>
+
+      <div class="pd-hero">
+        <div class="pd-hero-label">TOTAL GAJI &amp; TUNJANGAN SIAP KLAIM</div>
+        <div id="pdAccrued" class="pd-hero-value">$0</div>
+        <div class="pd-account-row">
+          <span id="pdPlayerName">-</span>
+          <span id="pdAccountNo">Rek: -</span>
+        </div>
+      </div>
+
+      <div class="pd-progress-card">
+        <div class="pd-progress-head">
+          <span>Akumulasi Waktu Kerja</span>
+          <strong id="pdMinutesText">0 / 60 menit</strong>
+        </div>
+        <div class="pd-progress-track">
+          <div id="pdProgressFill" class="pd-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="pd-stats-grid">
+        <div class="pd-stat">
+          <span class="pd-stat-label">SALDO BANK SAAT INI</span>
+          <strong id="pdBankBalance" class="pd-stat-val">$0</strong>
+        </div>
+        <div class="pd-stat">
+          <span class="pd-stat-label">ESTIMASI PAYDAY BERIKUTNYA</span>
+          <strong id="pdEstimate" class="pd-stat-val accent">$0</strong>
+        </div>
+      </div>
+
+      <div id="pdFeedback" class="pd-feedback is-hidden" role="status"></div>
+
+      <footer class="pd-actions">
+        <button id="btnClaimNow" type="button" class="pd-btn-primary">Klaim Payday ke Rekening Bank</button>
+        <button id="btnCancelPayday" type="button" class="pd-btn-ghost">Tutup (ESC)</button>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="./payday.js"></script>
+</body>
+</html>
