@@ -21,7 +21,7 @@
 #define INV_MAX_STORAGES            128
 #define INV_STORAGE_MAX_SLOTS       30
 #define INV_MAX_SHOPS               64
-#define INV_MAX_SHOP_ITEMS          256
+#define INV_MAX_SHOP_ITEMS          512
 #define INV_SHOP_MAX_QTY_PER_BUY    ECON_SHOP_MAX_QTY
 
 #define INV_MOVE_COOLDOWN_MS        300

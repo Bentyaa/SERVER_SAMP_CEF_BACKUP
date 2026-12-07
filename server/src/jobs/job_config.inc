@@ -42,7 +42,7 @@
 #define JOB_DELIVERY_RETURN_SEC     90
 
 #define JOB_MAX_PASAR_POINTS        16
-#define JOB_MAX_PASAR_PRICES        32
+#define JOB_MAX_PASAR_PRICES        128
 #define JOB_MINER_STONE_COUNT       23
 #define JOB_MINER_LEBUR_COUNT       3
 #define JOB_LUMBER_TREE_COUNT       12

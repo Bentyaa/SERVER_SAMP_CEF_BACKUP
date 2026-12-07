@@ -112,6 +112,18 @@ stock static bool:Char_IsAllowedStarterSkin(gender, skin)
     return false;
 }
 
+stock Char_SetOnlineStatus(charId, bool:online)
+{
+    if (charId <= 0 || !Db_IsConnected())
+    {
+        return 0;
+    }
+    new q[128];
+    mysql_format(gDbHandle, q, sizeof(q), "UPDATE characters SET is_online=%d WHERE id=%d", online ? 1 : 0, charId);
+    mysql_tquery(gDbHandle, q);
+    return 1;
+}
+
 stock Char_SendResult(playerid, bool:ok, const message[])
 {
     if (gPlayer[playerid][pCharSelectOpen])
@@ -380,6 +392,7 @@ public OnCharSelectedLoaded(playerid)
 
     SetPlayerName(playerid, gPlayer[playerid][pCharName]);
     gPlayer[playerid][pLoggedIn] = true;
+    Char_SetOnlineStatus(gPlayer[playerid][pCharId], true);
 
     CefBridge_CloseCharSelect(playerid);
     Inv_LoadFromDb(playerid);
@@ -617,6 +630,7 @@ CMD:gantikarakter(playerid, const params[])
     Admin_StopSpectatorsOf(playerid, "[SPECTATE] Target beralih ke pemilihan karakter; spectate dihentikan otomatis.");
 
     Player_Save(playerid);
+    Char_SetOnlineStatus(gPlayer[playerid][pCharId], false);
     Bank_Close(playerid);
     Shop_Close(playerid);
     Storage_CloseForPlayer(playerid);

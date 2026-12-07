@@ -356,6 +356,10 @@ public Shop_SendState(playerid)
             gItemCatalog[itemId][eItemIconFile],
             gItemCatalog[itemId][eItemDesc]
         );
+        if (strlen(itemsPayload) + strlen(entry) + 4 >= sizeof(itemsPayload))
+        {
+            break;
+        }
         strcat(itemsPayload, entry, sizeof(itemsPayload));
     }
 

@@ -95425,7 +95425,7 @@ BuildingRemove(playerid)
 	RemoveBuildingForPlayer(playerid, 834, -490.968, -39.367, 61.632, 0.250);
 	RemoveBuildingForPlayer(playerid, 847, -482.585, -45.359, 60.601, 0.250);
 
-	/* Warung San Fiero 
+	/* Warung San Fiero */
 
 	/* Trashmaster sidejob */
 	RemoveBuildingForPlayer(playerid, 3402, 1019.380, -300.242, 72.984, 0.250);
@@ -95704,7 +95704,7 @@ BuildingRemove(playerid)
 	RemoveBuildingForPlayer(playerid, 4917, 1145.949, -2037.000, 65.515, 0.250);
 	RemoveBuildingForPlayer(playerid, 691, 1260.079, -1995.780, 55.460, 0.250);
 	RemoveBuildingForPlayer(playerid, 1280, 1142.199, -2034.050, 68.375, 0.250);
-	RemoveBuildingForPlayer(playerid, 1280, 1159.439, -2039.800, 68.375, 0.250);
+	RemoveBuildingForPlayer(playerid, 1280, 1159.439, -2039.800, 68.375, 0.250);*/
 
 	// Terminal San Fiero
 	RemoveBuildingForPlayer(playerid, 8839, 2162.479, 1403.439, 14.656, 0.250);
@@ -95741,7 +95741,7 @@ BuildingRemove(playerid)
 	RemoveBuildingForPlayer(playerid, 1447, -2201.850, -2240.340, 30.828, 0.250);
 	RemoveBuildingForPlayer(playerid, 1447, -2204.919, -2244.659, 30.828, 0.250);
 	RemoveBuildingForPlayer(playerid, 1447, -2207.909, -2248.870, 30.828, 0.250);
-	RemoveBuildingForPlayer(playerid, 1447, -2211.050, -2252.979, 30.828, 0.250);
+	RemoveBuildingForPlayer(playerid, 1447, -2211.050, -2252.979, 30.828, 0.250);*/
 
 	// PillBox Hospital
 	// RemoveBuildingForPlayer(playerid, 618, 1177.729, -1315.660, 13.296, 0.250);

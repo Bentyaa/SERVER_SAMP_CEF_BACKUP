@@ -304,8 +304,11 @@ stock AdminPanel_SendItemCatalog(playerid)
         return 0;
     }
 
-    static json[3072];
+    // Kirim katalog item bertahap <= 2200 byte/chunk agar aman batas 4096 byte omp-cef v1.4.1
+    // untuk 101..255 item (tetap kompatibel dengan handler admin:item_catalog_chunk di adminpanel.js).
+    static json[2400];
     new entry[192], escName[96], escCat[48];
+    new bool:isFirst = true;
     new added = 0;
     format(json, sizeof(json), "{\"items\":[");
 
@@ -325,15 +328,23 @@ stock AdminPanel_SendItemCatalog(playerid)
             added > 0 ? "," : "",
             id, escName, escCat, maxAllow, gItemCatalog[id][eItemWeightGram]
         );
-        if (strlen(json) + strlen(entry) + 8 >= sizeof(json))
+        if (added > 0 && (added >= 24 || (strlen(json) + strlen(entry) + 8) >= sizeof(json)))
         {
-            break;
+            strcat(json, "]}", sizeof(json));
+            CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:item_catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(false), CEF_STR(json));
+            isFirst = false;
+            added = 0;
+            format(json, sizeof(json), "{\"items\":[");
+            format(entry, sizeof(entry),
+                "{\"id\":%d,\"name\":\"%s\",\"category\":\"%s\",\"maxStack\":%d,\"weightGram\":%d}",
+                id, escName, escCat, maxAllow, gItemCatalog[id][eItemWeightGram]
+            );
         }
         strcat(json, entry, sizeof(json));
         added++;
     }
     strcat(json, "]}", sizeof(json));
-    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:item_catalog", CEF_STR(json));
+    CEF_EmitEvent(playerid, BROWSER_ID_ADMIN, "admin:item_catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(true), CEF_STR(json));
     return 1;
 }
 

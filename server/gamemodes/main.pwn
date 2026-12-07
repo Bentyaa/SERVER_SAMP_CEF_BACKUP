@@ -87,6 +87,10 @@ public OnGameModeInit()
     AdminWorld_Init();
     gAdminServerStartTick = GetTickCount();
     Db_Init();
+    if (Db_IsConnected())
+    {
+        mysql_tquery(gDbHandle, "UPDATE characters SET is_online=0 WHERE is_online<>0");
+    }
     Econ_DbInit();
     Econ_RunShopGrantBuilderTests();
     CefBridge_Init();
@@ -123,7 +127,12 @@ public OnGameModeExit()
         if (IsPlayerConnected(i) && gPlayer[i][pLoggedIn])
         {
             Player_Save(i);
+            Char_SetOnlineStatus(gPlayer[i][pCharId], false);
         }
+    }
+    if (Db_IsConnected())
+    {
+        mysql_tquery(gDbHandle, "UPDATE characters SET is_online=0 WHERE is_online<>0");
     }
 
     OxTarget_DestroyAreaMarkers();
@@ -173,6 +182,7 @@ public OnPlayerDisconnect(playerid, reason)
     if (gPlayer[playerid][pLoggedIn])
     {
         Player_Save(playerid);
+        Char_SetOnlineStatus(gPlayer[playerid][pCharId], false);
     }
     Needs_ClearKnockPos(playerid);
     CefBridge_CloseLoading(playerid);

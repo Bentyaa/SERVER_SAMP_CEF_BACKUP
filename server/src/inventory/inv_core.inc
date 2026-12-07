@@ -137,7 +137,7 @@ stock Inv_SyncToCef(playerid)
         return 0;
     }
 
-    static payload[1536];
+    static payload[2048];
     new entry[96];
     payload[0] = '\0';
 
@@ -151,6 +151,10 @@ stock Inv_SyncToCef(playerid)
                 payload[0] == '\0' ? "" : "|",
                 s, itemId, gItemCatalog[itemId][eItemName], qty
             );
+            if (strlen(payload) + strlen(entry) + 4 >= sizeof(payload))
+            {
+                break;
+            }
             strcat(payload, entry, sizeof(payload));
         }
     }
