@@ -782,7 +782,7 @@ static stock JobDelivery_ShowCurrentCP(playerid)
     new step = gJobPlayer[playerid][jpDelivStep];
     if (step < 0 || step >= JOB_DELIVERY_STOPS) return;
     new hIdx = gDelivRouteIdx[playerid][step];
-    SetPlayerCheckpoint(playerid, gDeliveryHouses[hIdx][0], gDeliveryHouses[hIdx][1], gDeliveryHouses[hIdx][2], 2.4);
+    Minimap_SetJobCheckpoint(playerid, gDeliveryHouses[hIdx][0], gDeliveryHouses[hIdx][1], gDeliveryHouses[hIdx][2], 2.4);
 }
 
 stock bool:JobDelivery_Start(playerid)

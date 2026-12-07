@@ -50,6 +50,7 @@
 #include "chat/chat_ui.inc"
 #include "lifestyle/oxtarget_system.inc"
 #include "hud/hud_helptext.inc"
+#include "hud/pause_system.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -189,6 +190,7 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_ClosePhone(playerid);
     CefBridge_CloseWardrobe(playerid);
     CefBridge_CloseRadial(playerid);
+    CefBridge_ClosePause(playerid);
     CefBridge_CloseHud(playerid);
     ProgressBar_Cancel(playerid, false);
     OxTarget_OnPlayerDisconnect(playerid);
@@ -369,6 +371,7 @@ public OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bod
 public OnPlayerUpdate(playerid)
 {
     RpChat_OnPlayerUpdate(playerid);
+    Pause_OnPlayerUpdate(playerid);
     if (gAdminState[playerid][pAdminNoClip])
     {
         AdminNoClip_OnPlayerUpdate(playerid);
@@ -412,6 +415,11 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
 public OnPlayerEnterCheckpoint(playerid)
 {
     Job_OnEnterCheckpoint(playerid);
+    if (gPlayer[playerid][pWpActive] && gPlayer[playerid][pWpHasPhysicalCp] && !gPlayer[playerid][pJobCpActive])
+    {
+        Minimap_ClearManualWaypoint(playerid);
+        Hud_Notify(playerid, "success", "GPS Peta Kota", "Anda telah tiba di tujuan GPS.", 3000);
+    }
     return 1;
 }
 
@@ -445,6 +453,7 @@ public OnHudTick()
             {
                 Hud_SyncPlayer(i, false);
                 HudHelp_CheckPlayer(i);
+                Pause_OnHudTick(i);
             }
         }
     }

@@ -55,6 +55,11 @@ enum E_PLAYER_DATA
     bool:pChatUiFocused,
     bool:pOxTargetOpen,
     bool:pOxTargetFocused,
+    bool:pPauseMenuOpen,
+    bool:pNativePauseArmed,
+    pNativePauseTick,
+    pLastPlayerUpdateTick,
+    pLastModalCloseTick,
     bool:pPropertyBlipsHidden,
     pPhoneNumber[16],
     pPhoneUiStyle,
@@ -118,8 +123,20 @@ enum E_PLAYER_DATA
     bool:pLastHudLocked,
     pLastHelpKey[16],
     pLastHelpText[96],
+    pLastHudMetaHash[96],
     bool:pHelpTextVisible,
-    bool:pProgressActive
+    bool:pProgressActive,
+    pMapStyle[16],
+    bool:pJobCpActive,
+    Float:pJobCpX,
+    Float:pJobCpY,
+    Float:pJobCpZ,
+    pJobCpKind,
+    bool:pWpActive,
+    Float:pWpX,
+    Float:pWpY,
+    Float:pWpZ,
+    bool:pWpHasPhysicalCp
 };
 
 new gPlayer[MAX_PLAYERS][E_PLAYER_DATA];
@@ -234,8 +251,20 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pLastHudLocked] = false;
     gPlayer[playerid][pLastHelpKey][0] = '\0';
     gPlayer[playerid][pLastHelpText][0] = '\0';
+    gPlayer[playerid][pLastHudMetaHash][0] = '\0';
     gPlayer[playerid][pHelpTextVisible] = false;
     gPlayer[playerid][pProgressActive] = false;
+    format(gPlayer[playerid][pMapStyle], 16, "postal");
+    gPlayer[playerid][pJobCpActive] = false;
+    gPlayer[playerid][pJobCpX] = 0.0;
+    gPlayer[playerid][pJobCpY] = 0.0;
+    gPlayer[playerid][pJobCpZ] = 0.0;
+    gPlayer[playerid][pJobCpKind] = 0;
+    gPlayer[playerid][pWpActive] = false;
+    gPlayer[playerid][pWpX] = 0.0;
+    gPlayer[playerid][pWpY] = 0.0;
+    gPlayer[playerid][pWpZ] = 0.0;
+    gPlayer[playerid][pWpHasPhysicalCp] = false;
     Econ_ResetPlayer(playerid);
     Admin_OnCharacterReset(playerid);
 }
@@ -269,6 +298,11 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pPhoneOpen] = false;
     gPlayer[playerid][pWardrobeOpen] = false;
     gPlayer[playerid][pRadialOpen] = false;
+    gPlayer[playerid][pPauseMenuOpen] = false;
+    gPlayer[playerid][pNativePauseArmed] = false;
+    gPlayer[playerid][pNativePauseTick] = 0;
+    gPlayer[playerid][pLastPlayerUpdateTick] = 0;
+    gPlayer[playerid][pLastModalCloseTick] = 0;
 
     Player_ResetCharacterState(playerid);
     Admin_ResetPlayer(playerid);

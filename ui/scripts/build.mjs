@@ -18,6 +18,9 @@ export const PAGE_ASSET_EXTS = new Set([
   ".woff2",
   ".ttf",
   ".otf",
+  ".mp3",
+  ".ogg",
+  ".wav",
 ]);
 export const ALL_REF_EXTS = new Set([...CODE_EXTS, ...PAGE_ASSET_EXTS]);
 export const BRAND_CEF_EXTS = new Set([".png", ".jpg", ".jpeg", ".svg"]);
@@ -187,7 +190,7 @@ function scanFileReferences(rel, rawText) {
       if (resolved) required.push(resolved);
     }
     const strAssetRegex =
-      /["']((?:\.\.?\/|[\w-]+\/)*[\w.-]+\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf)(?:[?#][^"']*)?)["']/gi;
+      /["']((?:\.\.?\/|[\w-]+\/)*[\w.-]+\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf|mp3|ogg|wav)(?:[?#][^"']*)?)["']/gi;
     while ((m = strAssetRegex.exec(cleanText)) !== null) {
       const resolved = normalizeRelativeRef(rel, m[1], true);
       if (resolved) required.push(resolved);
@@ -207,7 +210,7 @@ export function detectDynamicAssetRefs(rel, rawText) {
 
   const cleanText = stripCommentsPreserveLines(rawText, ".js");
   const assetHintRegex =
-    /(?:\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf)\b|(?:^|[/"'`(\s])(?:images|img|assets|fonts)\/)/i;
+    /(?:\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf|mp3|ogg|wav)\b|(?:^|[/"'`(\s])(?:images|img|assets|fonts)\/)/i;
 
   const lineAt = (idx) => cleanText.slice(0, idx).split("\n").length;
 
@@ -228,7 +231,7 @@ export function detectDynamicAssetRefs(rel, rawText) {
 
   // 2. Penggabungan string (+) dengan folder/ekstensi aset
   const concatLeftRegex =
-    /["']([^"'\n]*(?:(?:images|img|assets|fonts)\/|\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf)))["']\s*\+/gi;
+    /["']([^"'\n]*(?:(?:images|img|assets|fonts)\/|\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf|mp3|ogg|wav)))["']\s*\+/gi;
   while ((m = concatLeftRegex.exec(cleanText)) !== null) {
     warnings.push({
       file: rel,
@@ -239,7 +242,7 @@ export function detectDynamicAssetRefs(rel, rawText) {
   }
 
   const concatRightRegex =
-    /\+\s*["']([^"'\n]*\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf))["']/gi;
+    /\+\s*["']([^"'\n]*\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|ttf|otf|mp3|ogg|wav))["']/gi;
   while ((m = concatRightRegex.exec(cleanText)) !== null) {
     warnings.push({
       file: rel,

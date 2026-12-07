@@ -533,9 +533,9 @@ stock Job_SetGpsTarget(playerid, targetCode)
         return 0;
     }
 
-    SetPlayerCheckpoint(playerid, x, y, z, 4.5);
+    Minimap_SetJobCheckpoint(playerid, x, y, z, 4.5);
     new msg[128];
-    format(msg, sizeof(msg), "Penanda GPS diarahkan ke %s. Ikuti ikon merah pada radar.", label);
+    format(msg, sizeof(msg), "Penanda GPS diarahkan ke %s. Ikuti rute kuning pada minimap.", label);
     Job_SendUiFeedback(playerid, true, msg);
     Hud_Notify(playerid, "info", "GPS Pekerjaan", msg, 4500);
     return 1;

@@ -3,10 +3,10 @@
 > **Dokumen Handoff Induk (Single Source of Truth)**  
 > Dibaca otomatis di awal setiap sesi / pergantian akun Antigravity, dan **wajib diperbarui** setiap selesai tugas yang mengubah kode, build, atau konfigurasi (lihat `.agent/rules/context-sync.md` & `AGENTS.md`).
 
-**Terakhir Diperbarui:** 2026-12-03  
-**Branch Aktif Server:** `main` (`feat-oxtarget-native-raycast` telah di-merge ke `main`)  
-**Branch Aktif Client Overlay:** `main` (`f34e6e0`)  
-**Branch Aktif Custom `omp-cef`:** `feat/kota-impian-custom` (`bb599aa`, lokal)
+**Terakhir Diperbarui:** 2026-12-07  
+**Branch Aktif Server:** `main` (`feat-tuff-ui-pack` terverifikasi in-game & telah di-merge ke `main`)  
+**Branch Aktif Client Overlay:** `main` (`6c1e6e6`)  
+**Branch Aktif Custom `omp-cef`:** `feat/kota-impian-custom` (`e6b1695`, lokal)
 
 ---
 
@@ -35,12 +35,12 @@
 ## 2. Daftar Fitur & Sistem yang Sudah Jadi
 
 ### UI CEF, HUD, Chat & Utilitas
+- **Loading Screen (Tuff Pack — `BROWSER_ID_LOADING = 1000`):** Desain `[tuff-loading].pack` berbranding Kota Impian Roleplay (100% aset lokal + lagu `astaga_bercanda.mp3` via `AUDIO_MODE_UI`, durasi mengikuti lagu penuh lewat event `ended` -> `loadingscreen:finished` dengan fallback aman 7 menit + tombol **Masuk Sekarang / Skip**, progress bar sinkron `currentTime/duration`, tab Berita/Acara/Galeri+Lightbox/Tombol, info pemain online & ping, tombol Sembunyikan UI, audio berhenti bersih sebelum transisi ke Login).
+- **Pause Menu & 3 Mod Peta San Andreas + Mode Fullscreen GTA V (Tuff Pack — `BROWSER_ID_PAUSE = 1023`):** Override `ESC` (`CEF_ESCAPE_MENU_CUSTOM`) + `/pause`, data karakter/server real-time, **3 mod peta baru** (`Postal Dark`, `Satelit HD`, `GTA V Atlas`, 1536×1536 rasio 1:1 `[-3000..+3000]`), pratinjau peta yang langsung membuka **Mode Peta Penuh (Fullscreen Interactive Map)** bergaya GTA V saat diklik (drag/pan bebas, scroll zoom 1x–4.5x, **1x klik ikon/Legend = buka Info Card lokasi `#mapInfoCard` tanpa memasang GPS**, **2x klik ikon/Legend/titik peta = pasang GPS & rute ungu**, klik kanan / *Hapus GPS* hanya menghapus GPS biasa ungu tanpa menyentuh rute kerja kuning, `ESC` kembali ke Pause Menu tanpa menutup Pause Menu), **17 jenis ikon blip SVG vektor khas GTA V (bebas ikon ATM)** + **58 lokasi ter-audit 1:1 dengan koordinat server** (skala adaptif GTA V & `subCluster` `< 2.0x`) + **Legend terkategori** (6 kategori, terurut jarak terdekat), **Dual-Channel Rute GPS Native GTA:SA (`CThePaths::DoPathSearch` `0x4515D0` di `client.dll`)** yang dapat tampil **bersamaan secara independen**: kanal kuning (`#f0c850`, pin & badge `Rute Kerja`) untuk Pekerjaan/Misi (Bus, Kurir, Disnaker, Faksi) + kanal ungu (`#a855f7`, pin & badge `GPS`) untuk Waypoint manual pemain, Pengaturan (pintas `/hudsettings` + mode sementara **Native GTA Settings**), dan konfirmasi **Keluar Kota** (`/quit` + *3D Disconnect Marker*).
+- **HUD Dual-Model (`Full Tuff HUD` + `GTA VI Style` Utuh) & CEF Minimap FiveM 60 FPS:** HUD Default lama & `/hudsettings` lama diganti 100% dengan `[tuff-hud].pack` (Editor Mode drag + grid + snap + wheel scale, 3 gaya Player Info + edit item, Kompas + Lokasi + Nearest Postal, Cinematics bar, 4 Speedometer Tuff + `Aeonik-Bold.otf` + chip kendaraan + peringatan suara, 6 gaya Status Icons + ambang batas + 10 color picker), sementara **HUD Style GTA VI (`#gta6-hud-root`) 100% utuh**. **CEF Minimap FiveM (`#tuff-minimap-wrap`)** menggantikan radar native GTA:SA (`CHud::DrawRadar` `0x58A330` dikunci mati saat HUD aktif), memakai ulang 3 peta HD `1536×1536` (sinkron 2-arah dengan Pause Menu), interpolasi `requestAnimationFrame` *frame-rate-independent* 60 FPS (`dt` exponential lerp) dari stream lokal `client.dll` (`hud:minimapTick` ~40ms, 0 beban server), *auto-zoom* jalan kaki vs ngebut, bentuk Kotak/Bulat + `Always`/`Only In Car`/`Never` + Editor Mode (terkunci rapi di slot kiri-bawah pada GTA VI HUD), **17 jenis ikon blip SVG GTA V berfilter jarak (bebas ikon ATM)**, penanda Utara (`N`), serta **Dual-Channel Rute GPS Native GTA:SA (`CThePaths::DoPathSearch` -> `gps:nativeRoute`)** — layer kuning (`#facc15`, pin/panah/jarak `Kerja`) + layer ungu (`#a855f7`, pin/panah/jarak `GPS`) tampil bersamaan tanpa saling menimpa, trimming 60 FPS di belakang kendaraan, auto-clear waypoint biasa saat tiba `<= 20m`, & proteksi anti-timpa checkpoint fisik SA-MP pekerjaan.
 - **Chatlog CEF (`T`):** Input chat kustom dengan riwayat perintah/pesan (`ArrowUp`/`ArrowDown`), mematikan chat input bawaan SA-MP secara permanen (`CEF_ToggleChatInput(false)`).
-- **Pause Menu & Map Interaktif:** Override `ESC` (`CEF_ESCAPE_MENU_CUSTOM`) dengan peta kota interaktif.
-- **HUD & ID Player:** HUD 3-zona alert (`Hud_Notify`/`Hud_SendToast`/`Hud_SendBanner`), indikator needs/stress, serta tampilan ID player di HUD & di atas kepala (jarak 30 m) saat menahan `Left ALT`.
-- **Hotbar `TAB`:** Slot cepat `1`–`5` lengkap dengan ikon item, toggle instan tombol `TAB`, dan auto-hide 3 detik.
-- **Progress Bar CEF Universal:** Dipakai lintas sistem (pengisian BBM SPBU, aksi kerja, dsb.).
-- **Command `/quit` + 3D Disconnect Marker:** Keluar aman disertai penanda 3D lokasi & alasan disconnect.
+- **Alert 3-Zona, ID Player & Hotbar `TAB`:** Alert GF-UI (`Hud_Notify`/`Hud_SendToast`/`Hud_SendBanner`), Help Text kiri, Kartu Identitas fisik, tampilan ID player di HUD & overhead `Left ALT` (30 m), serta Hotbar `TAB` slot `1`–`5` auto-hide 3 detik.
+- **Progress Bar CEF Universal & `/quit`:** Dipakai lintas sistem + perintah `/quit` disertai *3D Disconnect Marker*.
 
 ### Gameplay, Ekonomi, Kendaraan & Interaksi
 - **Garasi Umum & UI Asuransi NPC:** Antarmuka klaim asuransi bergaya Garasi lengkap dengan NPC Asuransi fisik (skin `187`).
@@ -52,17 +52,18 @@
 - **Native 3D Collision Raycast:** Menggunakan `CWorld::ProcessLineOfSight` (`0x56BA00`) langsung di `client.dll` (jarak maks 7.0 m, throttle 80 ms, proteksi dinding belakang 3rd-person).
 - **Model Registry (`OxTarget_AddModel`):** Resolusi objek fisik & NPC berdasarkan `modelId` (ATM, pompa SPBU, Brankas `2332`, Kanabis `19473`, Uranium `3632`, Keypad `2886`, NPC Payday `9`, Rental `171`, Asuransi `187`, Dokter RS `274`, pohon, batu, dll.).
 - **Hitbox Kendaraan Per-Bagian:** Deteksi presisi Pintu FL/FR/RL/RR, Kap Mesin (`bonnet`), dan Bagasi (`boot`) berdasarkan titik tabrak raycast 3D.
-- **Pembersihan Visual & Eliminasi Tebakan Radius:** Pickup/ring melayang pada entitas fisik & NPC (Dokter RS, Rental, Asuransi, dll.) dihapus; seluruh target area/tebakan radius lama untuk entitas fisik dihapus dan digantikan raycast 3D murni (zona ring marker hanya tersisa untuk titik non-fisik/pintu interior tanpa objek 3D).
+- **Pembersihan Visual, Loker Fisik & Eliminasi Tebakan Radius:** Seluruh pickup/ring melayang pada entitas fisik & NPC serta **seluruh marker kerucut/cincin merah `19605`/`19606` (`OxTarget_AddRingMarker`)** telah dihapus total; seluruh titik **Loker Bersama** kini memiliki objek fisik lemari logam (`model 19918` menapak lantai `z - 0.98`, terdaftar di `OxTarget_AddModel`) dan direlokasi rapi ke dinding bangunan (`Loker Bersama Balai Kota` di lobi dalam `1471.15, -1798.50, 13.6628` & `Loker Bersama Unity Station` di dinding kanopi `1754.20, -1899.60, 13.5665`, bebas `#0`).
 
 ---
 
 ## 3. Catatan Teknis Kritis & Anti-Regresi (WAJIB DIINGAT AGEN)
 
 ### Custom `omp-cef` (`D:\omp-cef-custom`)
-1. **Thread & Hook Safety `CWorld::ProcessLineOfSight` (`0x56BA00`):**
-   - **WAJIB** dipanggil **hanya** di *main game loop* SA-MP melalui `NetGameHook::OnProcessGameStuffTick` -> `browser_->TickOxTargetRaycast()` (`src/client/core/runtime.cpp`).
+1. **Thread & Hook Safety `CWorld::ProcessLineOfSight` (`0x56BA00`), `MinimapStream`, & `NativeGps` (`CPathFind::DoPathSearch` `0x4515D0`):**
+   - **WAJIB** dipanggil **hanya** di *main game loop* SA-MP melalui `NetGameHook::OnProcessGameStuffTick` -> `browser_->TickOxTargetRaycast()`, `browser_->TickMinimapStream()`, dan `browser_->TickNativeGps()` (`src/client/core/runtime.cpp`).
    - **DILARANG** memanggilnya dari `IDirect3DDevice9::Present()` (rawan crash saat loading/streaming/render thread).
-   - Harus tetap dibungkus pure-POD SEH (`SampleNativeRaycastSEH` di `oxtarget_raycast.cpp`) dengan restorasi `CWorld::pIgnoreEntity` (`0xB7CD68`) dan `bIncludeDeadPeds` (`0xB7CD71`) di blok `__except`.
+   - Harus tetap dibungkus pure-POD SEH (`SampleNativeRaycastSEH` di `oxtarget_raycast.cpp`, `SampleMinimapSEH` di `minimap_stream.cpp`, dan `ComputeNativePathSEH` / `ReadPlayerPosSEH` di `native_gps.cpp`) dengan restorasi `CWorld::pIgnoreEntity` (`0xB7CD68`) dan `bIncludeDeadPeds` (`0xB7CD71`) di blok `__except`.
+   - Penonaktifan radar bawaan GTA:SA dikunci melalui `HudManager::SetRadarLockedHidden` (`CHud::DrawRadar` `0x58A330` -> `0xC3`) saat browser HUD aktif dan dilepas bersih saat disconnect/`ResetSession()` tanpa menyentuh Pause Menu native GTA. **Jangan** pasang `V_HUD_by_DK22Pac.asi` di folder game agar tidak bentrok dengan patch radar ini.
 2. **Larangan Input Polling & Intercept ALT di `runtime.cpp`:**
    - **JANGAN** tambahkan polling `GetAsyncKeyState(VK_LMENU)` dan **JANGAN** memblokir `WM_SYSKEYDOWN` / `WM_SYSCOMMAND` di `runtime.cpp` — terbukti menyebabkan **freeze input GTA:SA**.
    - Aktivasi `OxTargetRaycast` harus tetap 100% digerakkan oleh sinyal server (`target:visible` / `oxtarget:setActive`).
@@ -91,7 +92,7 @@
 - Konfigurasi aktif di `D:\omp-cef-custom\build`: Visual Studio 17 2022, platform `Win32`, vcpkg triplet `x86-windows-static`, `BUILD_CLIENT=ON`.
 ```powershell
 # Build Release Win32/x86
-cmake --build "D:\omp-cef-custom\build" --config Release --target client
+cmake --build "D:\omp-cef-custom\build" --config Release --target Client
 
 # Deploy ke folder Client GTA SA-MP
 Copy-Item "D:\omp-cef-custom\build\src\client\core\Release\client.dll" "D:\gta\GTA SAMP ORI\cef\client.dll" -Force
@@ -100,7 +101,7 @@ Copy-Item "D:\omp-cef-custom\build\src\client\core\Release\client.dll" "D:\gta\G
 Get-FileHash "D:\gta\GTA SAMP ORI\cef\client.dll" -Algorithm SHA256
 ```
 - **Hash Biner Terverifikasi Saat Ini:**
-  - `cef/client.dll` (`3,009,024` bytes, build `2026-12-03 03:55:03`): `BC47D87C77F04DD5C4C5753A573847CF43955495BE9A9ED88011CA25A51A9449`
+  - `cef/client.dll` (`3,037,696` bytes, build `2026-12-07 21:15:11`): `EEBEEC4D3180AC63D2691763C2E31B638D9BDA469E82D171E9684677D9B7F7E5`
   - `cef/renderer.exe` (`804,864` bytes, build `2026-12-02 05:19:11`): `A23769438413951C11B693FE07BA166F8B1FF6C14B5F11386609556A5DA2F778`
 
 ### B. Compile Server Pawn (`main.amx` — Wajib 0 Error, 0 Warning)
@@ -112,8 +113,8 @@ powershell -ExecutionPolicy Bypass -File "D:\SERVER_SAMP_CEF\server\scripts\buil
 ### C. Build UI & Automated Test (`ui/`)
 ```powershell
 Set-Location "D:\SERVER_SAMP_CEF\ui"
-npm run build   # Bangun bundle ke ui/dist & server/scriptfiles/cef/rp_ui
-npm test        # Wajib 100% pass (baseline saat ini: 73/73 pass)
+npm run build   # Bangun bundle ke ui/dist & server/scriptfiles/cef/rp_ui (dukungan aset audio .mp3/.ogg/.wav)
+npm test        # Wajib 100% pass (baseline saat ini: 83/83 pass)
 ```
 
 ---
@@ -121,25 +122,28 @@ npm test        # Wajib 100% pass (baseline saat ini: 73/73 pass)
 ## 5. Status Terakhir & Changelog Ringkas
 
 ### Status Repositori Terkini (Sinkron & Bersih)
-- **`D:\SERVER_SAMP_CEF` (`Bent009/server-samp-cef`, branch `main`):**
-  - Branch `feat-oxtarget-native-raycast` telah di-commit, di-push ke `origin`, dan di-merge ke `main`.
-  - File kunci pada merge `feat-oxtarget-native-raycast`:
-    - `server/src/cef/cef_bridge.inc` — registrasi event `oxtarget:raycastHit` (`Argument_String`).
-    - `server/src/lifestyle/oxtarget_system.inc` — migrasi penuh ke Native 3D Collision Raycast + Model Registry (`OxTarget_AddModel`), penghapusan target area/tebakan radius fisik.
-    - `server/src/economy/atm_system.inc` — dukungan ATM terverifikasi raycast (`OxTarget_IsNearVerifiedAtm`) & pembersihan label Payday.
-    - `server/src/vehicles/veh_world_points.inc` — dukungan pompa SPBU terverifikasi raycast (`OxTarget_IsNearVerifiedSpbu`), hapus pickup melayang NPC Rental & Asuransi.
-    - `server/src/world/world_dokter.inc` — hapus pickup melayang meja/NPC Dokter RS (interaksi via `ox_target` skin `274`).
-    - Sistem handoff otomatis: `PROJECT_CONTEXT.md`, `.agent/rules/context-sync.md`, `AGENTS.md`.
-- **`D:\gta\GTA SAMP ORI` (`Bent009/gta-clean-cef`, branch `main` — `f34e6e0`):**
-  - `cef/client.dll` (`3,009,024` bytes, SHA-256 `BC47D87C...`) telah di-commit & di-push ke `origin/main` (working tree clean).
-- **`D:\omp-cef-custom` (branch lokal `feat/kota-impian-custom` — `bb599aa`):**
-  - Seluruh 17 file source C++ custom (`oxtarget_raycast.{cpp,hpp}`, `runtime.cpp`, `manager.*`, `app.cpp`, `wndproc.*`, `cursor_hook.*`, `scoreboard.cpp`, `renderer/main.cpp`, dll.) telah di-commit pada branch lokal (working tree clean).
+- **`D:\SERVER_SAMP_CEF` (`Bent009/server-samp-cef`, branch aktif `main`):**
+  - Branch `feat-tuff-ui-pack` telah **terverifikasi mulus in-game**, di-commit, di-push ke `origin`, dan di-merge ke `main`.
+  - Ringkasan file kunci pada merge `feat-tuff-ui-pack`:
+    - `ui/src/pages/loading/{index.html,css/style.css,loading.js,assets/astaga_bercanda.mp3}` — Loading Screen Tuff berdurasi penuh mengikuti lagu `Astaga Bercanda.mp3` (`ended` -> `loadingscreen:finished`) + progress bar sinkron + tombol **Masuk Sekarang / Skip**.
+    - `ui/src/shared/{map-data.js,road-graph-data.js,gps-router.js}` — Registri bersama **17 jenis ikon blip SVG GTA V (bebas ikon ATM, sistem fisik ATM Pawn utuh) + 58 lokasi outdoor ter-audit 1:1 dengan koordinat server** (`subCluster` anti-tumpuk) + **Parser & Trimmer Native GTA:SA GPS** dengan fallback JS A\*.
+    - `ui/src/pages/pause/{index.html,pause.css,pause.js,maps/{map_postal,map_satelit,map_atlas}.jpg}` — Pause Menu Tuff + **3 mod peta HD** + **Mode Fullscreen Interactive Map ala GTA V** (1x klik = Info Card `#mapInfoCard`, 2x klik = Waypoint ungu, **Dual-Channel simultan**: rute kerja kuning `#mapJobRouteLine` independen terhadap GPS ungu `#mapRouteLine`, klik kanan / *Hapus GPS* hanya menghapus kanal ungu, skala blip adaptif, `ESC` kembali ke Pause Menu) + Legend terkategori & jarak + Settings + `/quit`.
+    - `ui/src/pages/hud/{index.html,css/style.css,hud.js,fonts/Aeonik-Bold.otf,assets/{chime.ogg,lowfuel.mp3}}` — Full `[tuff-hud].pack` HUD + `/hudsettings` + **CEF Minimap FiveM 60 FPS (`#tuff-minimap-wrap`)** (interpolasi `dt` exponential lerp, 3 peta HD sinkron, 17 blip GTA V tanpa ATM, **Dual-Channel rute GPS native simultan** kuning pekerjaan + ungu waypoint dengan trimming 60 FPS, auto-zoom, Kotak/Bulat, Editor Mode, **GTA VI Style `#gta6-hud-root` 100% utuh**).
+    - `server/src/inventory/storage_system.inc`, `server/src/lifestyle/oxtarget_system.inc`, `server/sql/{003b_inventory_storage_shop.sql,013_fix_locker_positions.sql}` — perapian posisi loker fisik (`model 19918` grounded + `OxTarget_AddModel(19918)`, relokasi Balai Kota & Unity Station, bebas `[LOKER #0]`) + penghapusan total marker kerucut `19605`/`19606`.
+    - `server/src/hud/{hud_system.inc,pause_system.inc}`, `server/src/jobs/{job_worker.inc,job_disnaker_pasar.inc}`, `server/src/factions/faction_cef.inc`, `server/src/cef/cef_bridge.inc`, `server/src/player/player_data.inc`, `server/src/chat/chat_ui.inc`, `server/src/core/config.inc`, `server/src/lifestyle/lifestyle_config.inc`, `server/gamemodes/main.pwn` — integrasi Pawn (radar native OFF saat HUD aktif, slot Dual-Channel independen `pJobCp*` & `pWp*`, anti-timpa checkpoint fisik SA-MP pekerjaan, event terpisah `hud:minimapJobCp`/`hud:minimapWaypoint` & `pause:jobCp`/`pause:waypoint`, auto-clear waypoint `<= 20m`, `map:setStyle`, `loadingscreen:finished`, `BROWSER_ID_PAUSE = 1023`).
+    - `ui/scripts/build.mjs`, `ui/package.json`, `ui/tests/tuff_ui_pack.test.mjs` — dukungan kemasan `.mp3`/`.ogg`/`.wav` + 10 test suite (`TUFF-01`..`TUFF-10`).
+  - Verifikasi: `main.amx` **0 error, 0 warning** (`-O1`), `npm run build` **283 file, 0 path hilang**, `npm test` **83/83 pass**, **terverifikasi in-game**.
+- **`D:\omp-cef-custom` (branch lokal `feat/kota-impian-custom` — `e6b1695`):**
+  - 11 file source C++ (`minimap_stream.{hpp,cpp}`, `native_gps.{hpp,cpp}`, `hud_manager.{hpp,cpp}`, `manager.{hpp,cpp}`, `client.cpp`, `runtime.cpp`, `app.cpp`) telah di-commit (working tree clean): radar native lock-hide (`CHud::DrawRadar` `0x58A330`), `MinimapStream` (`hud:minimapTick` ~40ms), & Dual-Channel Native GPS (`CPathFind::DoPathSearch` `0x4515D0`, kanal `Job` & `Waypoint`).
+- **`D:\gta\GTA SAMP ORI` (`Bent009/gta-clean-cef`, branch `main` — `6c1e6e6`):**
+  - `cef/client.dll` (`3,037,696` bytes, SHA-256 `EEBEEC4D3180AC63D2691763C2E31B638D9BDA469E82D171E9684677D9B7F7E5`) telah di-commit & di-push ke `origin/main` (working tree clean).
 
 ### Changelog Ringkas
-- **2026-12-03:** Implementasi Native 3D Collision Raycast `ox_target` (`CWorld::ProcessLineOfSight` + `OxTarget_AddModel`) pada `client.dll` & server Pawn, pembersihan pickup/ring objek fisik & NPC, pembuatan sistem handoff otomatis (`PROJECT_CONTEXT.md`, `.agent/rules/context-sync.md`, `AGENTS.md`), commit lokal `omp-cef-custom` (`bb599aa`), push `cef/client.dll` ke `gta-clean-cef` (`f34e6e0`), serta push & merge `feat-oxtarget-native-raycast` ke `main` di `server-samp-cef`.
-- **2026-12-02:** Merge PR #2 (`feat-fivem-ui-pack`, `927f975` -> `75b6889`): upgrade `ox_target`, hitbox kendaraan per-bagian, aksi sesama player + fix gendong `X`, cuci batu polygon `E`, UI Asuransi bergaya Garasi + NPC, SPBU + Jerrycan + Progress Bar universal, Hotbar `TAB` auto-hide 3 detik, ID player HUD & overhead `ALT`, chatlog history, `/quit`; push custom `omp-cef` (`cc03653`) ke `Bent009/gta-clean-cef`.
+- **2026-12-07:** Selesai uji in-game, commit, push, dan merge **`feat-tuff-ui-pack`** ke `main` (`server-samp-cef`), commit lokal `omp-cef-custom` (`e6b1695`), serta deploy & push `cef/client.dll` (SHA-256 `EEBEEC4D...`) ke `gta-clean-cef` (`6c1e6e6`): Tuff Loading Screen (`Astaga Bercanda.mp3` durasi penuh + Skip), Full Tuff HUD + `/hudsettings` + GTA VI HUD utuh, Pause Menu + 3 Mod Peta HD + Fullscreen Interactive Map (17 blip SVG GTA V tanpa ATM, 58 lokasi ter-audit, 1x klik Info Card, 2x klik Waypoint, Legend terkategori), CEF Minimap FiveM 60 FPS sinkron + radar native lock-hide (`CHud::DrawRadar`), perapian loker fisik (`model 19918` + `013_fix_locker_positions.sql`) & hapus total marker kerucut `19605`/`19606`, serta Dual-Channel Native GPS (`CPathFind::DoPathSearch` `0x4515D0`) independen rute pekerjaan kuning + waypoint manual ungu (`main.amx` 0 err/warn, `npm test` 83/83 pass).
+- **2026-12-03:** Implementasi Native 3D Collision Raycast `ox_target` (`CWorld::ProcessLineOfSight` + `OxTarget_AddModel`) pada `client.dll` & server Pawn, pembersihan pickup/ring objek fisik & NPC, sistem handoff `PROJECT_CONTEXT.md`, commit lokal `omp-cef-custom` (`bb599aa`), push `cef/client.dll` ke `gta-clean-cef` (`f34e6e0`), serta merge `feat-oxtarget-native-raycast` (`0c4dd4d` -> `e2cf944`) ke `main`.
+- **2026-12-02:** Merge PR #2 (`feat-fivem-ui-pack`, `927f975` -> `75b6889`): upgrade `ox_target`, hitbox kendaraan per-bagian, aksi sesama player + fix gendong `X`, cuci batu polygon `E`, UI Asuransi + NPC, SPBU + Jerrycan, Hotbar `TAB`, ID player HUD & overhead `ALT`, chatlog history, `/quit`; push custom `omp-cef` (`cc03653`) ke `Bent009/gta-clean-cef`.
 
 ### Next Steps / Pending Tasks
 1. Pastikan file arsip GitHub Releases (`D:\gta\GTA SAMP ORI\_releases\cef-libcef.zip` & `modloader-skinns.zip`) sudah terunggah di Releases `Bent009/gta-clean-cef` bila dibutuhkan auto-updater launcher.
-2. Sinkronkan manifest auto-updater Launcher Tauri v2 dengan SHA-256 `cef/client.dll` terbaru (`BC47D87C77F04DD5C4C5753A573847CF43955495BE9A9ED88011CA25A51A9449`) dan siapkan build release installer (`bundle.active`).
-3. Lanjutkan pengembangan fitur gameplay tahap berikutnya sesuai roadmap (buat branch fitur baru dari `main`).
+2. Sinkronkan manifest auto-updater Launcher Tauri v2 dengan SHA-256 `cef/client.dll` terbaru (`EEBEEC4D3180AC63D2691763C2E31B638D9BDA469E82D171E9684677D9B7F7E5`) dan siapkan build release installer (`bundle.active`).
+3. Jalankan migrasi SQL `server/sql/013_fix_locker_positions.sql` pada DB produksi (jika belum dieksekusi di server produksi), lalu lanjutkan pengembangan fitur gameplay tahap berikutnya pada branch fitur baru dari `main`.
