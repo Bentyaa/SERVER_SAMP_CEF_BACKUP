@@ -36,6 +36,7 @@
 #define CEF_URL_CHAT                "http://cef/rp_ui/pages/chat/index.html"
 #define CEF_URL_OXTARGET            "http://cef/rp_ui/pages/oxtarget/index.html"
 #define CEF_URL_RPBUBBLE            "http://cef/rp_ui/pages/rpbubble/index.html"
+#define CEF_URL_PAUSE               "http://cef/rp_ui/pages/pause/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -60,9 +61,11 @@
 #define BROWSER_ID_PAYDAY           1020
 #define BROWSER_ID_CHAT             1021
 #define BROWSER_ID_OXTARGET         1022
+#define BROWSER_ID_PAUSE            1023
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
 #define LOADING_SCREEN_DURATION_MS  3500
+#define LOADING_SCREEN_FALLBACK_MS  420000 // Batas aman 7 menit jika audio/klien gagal mengirim loadingscreen:finished
 #define DEFAULT_PLAYER_MAX_CHARS    1
 #define MAX_CHARS_PER_ACCOUNT       3
 #define NEEDS_TICK_INTERVAL_MS      60000

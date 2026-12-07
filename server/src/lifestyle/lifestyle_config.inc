@@ -245,6 +245,7 @@ stock Lifestyle_CloseCompetingModals(playerid, excludeBrowserId = 0)
     if (excludeBrowserId != BROWSER_ID_BILLING && gPlayer[playerid][pBillingOpen]) CefBridge_CloseBilling(playerid);
     if (excludeBrowserId != BROWSER_ID_PAYDAY && gPlayer[playerid][pPaydayUiOpen]) CefBridge_ClosePayday(playerid);
     if (excludeBrowserId != BROWSER_ID_OXTARGET && gPlayer[playerid][pOxTargetFocused]) CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    if (excludeBrowserId != BROWSER_ID_PAUSE && gPlayer[playerid][pPauseMenuOpen]) CefBridge_ClosePause(playerid);
     if (gPlayer[playerid][pChatUiFocused]) CefBridge_FocusChat(playerid, false);
 }
 

@@ -1,64 +1,118 @@
 /**
- * ASYRAFI HUD - SAMP/open.mp CEF Integration Script
- * Kredit asli: ASYRAFI STUDIOS (asyrafi-dev) — ASYRAFI HUD
- * Diadaptasi ke bridge omp-cef (ui/src/bridge/cef-bridge.js) dengan izin pemilik.
+ * HUD Kota Impian Roleplay — Full Tuff HUD (Default) + GTA VI HUD Style (Utuh) + GF-UI Overlays
+ * 100% Vanilla ES Module, 0 innerHTML, 0 backdrop-filter, 0 animasi infinite, bridge omp-cef.
  */
 import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
+import {
+    BLIP_TYPES,
+    CITY_LANDMARKS,
+    MAP_STYLE_STORAGE_KEY,
+    createBlipSvgElement,
+    formatDistanceMeters
+} from '../../shared/map-data.js';
+import {
+    computeGpsRoute,
+    parseNativeRoutePayload,
+    trimRouteFromPlayer,
+    updateRouteProgress
+} from '../../shared/gps-router.js';
 
 (function () {
     'use strict';
 
-    // ==========================================
-    // 1. CEF Runtime Detection (via cef-bridge.js)
-    // ==========================================
     const isCefAvailable = isCefRuntime();
+    const STORAGE_KEY = 'ki_tuff_hud_settings_v3';
+    const LEGACY_KEY = 'sync_hud_settings';
+    const MAP_STYLE_KEY = MAP_STYLE_STORAGE_KEY;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
 
-    // ==========================================
-    // 2. Default Settings State
-    // ==========================================
+    const TUFF_AUDIO_CHIME = './assets/chime.ogg';
+    const TUFF_AUDIO_LOWFUEL = './assets/lowfuel.mp3';
+
+    const MINIMAP_WORLD_SIZE = 6000;
+    const MINIMAP_HALF_WORLD = 3000;
+    const MINIMAP_IMG_PX = 1536;
+    const MINIMAP_PX_PER_UNIT = MINIMAP_IMG_PX / MINIMAP_WORLD_SIZE;
+
+    const MINIMAP_TEXTURES = Object.freeze({
+        postal: '../pause/maps/map_postal.jpg',
+        satelit: '../pause/maps/map_satelit.jpg',
+        atlas: '../pause/maps/map_atlas.jpg'
+    });
+
     const DEFAULT_SETTINGS = {
         hudStyle: 'classic',
-        position: 'bottom-center',
-        theme: 'clean',
-        shape: 'square',
-        statusSize: 44,
-        speedoStyle: 'minimal',
-        statusStyle: 'shadow',
-        logoAnim: 'none',
-        border: true,
-        background: true,
-        kmh: true,
-        hideFuelFull: false,
-        hideEngineFull: false,
-        toggles: {
-            minimap: true,
-            hunger: true,
-            thirst: true,
-            oxygen: false, // Default hidden unless underwater
-            vehicle: true,
-            statusbar: true,
-            servername: true,
-            playerid: true,
+        mapMode: 'ALWAYS',
+        mapShape: 'square',
+        mapStyle: 'postal',
+        compassMode: 'ALWAYS',
+        postalMode: 'ALWAYS',
+        cinematic: false,
+        speedoStyle: 1,
+        speedUnit: 'kmh',
+        hideSpeedo: false,
+        seatbeltAlert: true,
+        lowFuelAlert: true,
+        showPlayerInfo: true,
+        pinfoStyle: 1,
+        pinfo: {
+            logo: true,
+            id: true,
+            time: true,
+            date: true,
+            bank: true,
             cash: true,
-            bank: true
+            job: true
+        },
+        hideStatus: false,
+        statusStyle: 1,
+        thresholds: {
+            health: 100,
+            armor: 100,
+            hunger: 100,
+            thirst: 100,
+            stress: 1,
+            stamina: 99,
+            oxygen: 99
         },
         colors: {
-            health: '#ffffff',
-            armor: '#ffffff',
-            hunger: '#ffffff',
-            thirst: '#ffffff',
-            stamina: '#ffffff',
-            oxygen: '#ffffff',
-            speed: '#ffffff',
-            fuel: '#ffffff',
-            engine: '#ffffff'
+            health: '#ff635c',
+            armor: '#f0f7fa',
+            hunger: '#ffd373',
+            thirst: '#00d0ff',
+            stress: '#b672ff',
+            stamina: '#c4ff48',
+            oxygen: '#00ffa6',
+            speed: '#c4ff48',
+            fuel: '#ffd373',
+            engine: '#00ffa6'
+        },
+        layout: {
+            playerInfo: { dx: 0, dy: 0, scale: 1 },
+            compass: { dx: 0, dy: 0, scale: 1 },
+            status: { dx: 0, dy: 0, scale: 1 },
+            vehicle: { dx: 0, dy: 0, scale: 1 },
+            minimap: { dx: 0, dy: 0, scale: 1 }
         }
     };
 
-    let settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    function cloneDefaults() {
+        return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    }
 
-    // Vehicle State
-    let vehicleState = {
+    let settings = cloneDefaults();
+
+    const statusState = {
+        health: 100,
+        armor: 0,
+        hunger: 100,
+        thirst: 100,
+        stamina: 100,
+        oxygen: 100,
+        stress: 0
+    };
+
+    const vehicleState = {
         show: false,
         speed: 0,
         fuel: 100,
@@ -69,536 +123,1148 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         locked: false
     };
 
-    // Geometries for SVG rings according to selected Icon Shape
-    const SHAPE_GEOMETRIES = {
-        square: {
-            bg: '<path class="ring-bg" d="M 20 4 L 32 4 A 4 4 0 0 1 36 8 L 36 32 A 4 4 0 0 1 32 36 L 8 36 A 4 4 0 0 1 4 32 L 4 8 A 4 4 0 0 1 8 4 Z"/>',
-            fill: (id) => `<path class="ring-fill" id="${id}" d="M 20 4 L 32 4 A 4 4 0 0 1 36 8 L 36 32 A 4 4 0 0 1 32 36 L 8 36 A 4 4 0 0 1 4 32 L 4 8 A 4 4 0 0 1 8 4 Z"/>`
-        },
-        rounded: {
-            bg: '<path class="ring-bg" d="M 20 4 L 26 4 A 10 10 0 0 1 36 14 L 36 26 A 10 10 0 0 1 26 36 L 14 36 A 10 10 0 0 1 4 26 L 4 14 A 10 10 0 0 1 14 4 Z"/>',
-            fill: (id) => `<path class="ring-fill" id="${id}" d="M 20 4 L 26 4 A 10 10 0 0 1 36 14 L 36 26 A 10 10 0 0 1 26 36 L 14 36 A 10 10 0 0 1 4 26 L 4 14 A 10 10 0 0 1 14 4 Z"/>`
-        },
-        circle: {
-            bg: '<circle class="ring-bg" cx="20" cy="20" r="16"/>',
-            fill: (id) => `<circle class="ring-fill" id="${id}" cx="20" cy="20" r="16"/>`
-        },
-        diamond: {
-            bg: '<path class="ring-bg" d="M 20 4 L 36 20 L 20 36 L 4 20 Z" stroke-linejoin="round"/>',
-            fill: (id) => `<path class="ring-fill" id="${id}" d="M 20 4 L 36 20 L 20 36 L 4 20 Z" stroke-linejoin="round"/>`
-        },
-        hexagon: {
-            bg: '<path class="ring-bg" d="M 20 4 L 30 4 L 38 20 L 30 36 L 10 36 L 2 20 L 10 4 Z" stroke-linejoin="round"/>',
-            fill: (id) => `<path class="ring-fill" id="${id}" d="M 20 4 L 30 4 L 38 20 L 30 36 L 10 36 L 2 20 L 10 4 Z" stroke-linejoin="round"/>`
-        }
-    };
-
-    let statusState = {
-        health: 85,
-        armor: 60,
-        hunger: 90,
-        thirst: 75,
-        stamina: 100,
-        oxygen: 100,
-        stress: 0
-    };
-
-    function updateElementShapes(shape) {
-        const shapeKey = SHAPE_GEOMETRIES[shape] ? shape : 'square';
-        const geom = SHAPE_GEOMETRIES[shapeKey];
-        const statusKeys = ['health', 'armor', 'hunger', 'thirst', 'stress', 'stamina', 'oxygen'];
-
-        statusKeys.forEach(key => {
-            const container = DOM.elements[key];
-            if (!container) return;
-            const svgRing = container.querySelector('.ring');
-            if (!svgRing) return;
-            const ringId = `${key}-ring`;
-            svgRing.innerHTML = geom.bg + geom.fill(ringId);
-            DOM.elements[`${key}Ring`] = document.getElementById(ringId);
-            if (DOM.elements[`${key}Ring`] && settings.colors[key]) {
-                DOM.elements[`${key}Ring`].style.stroke = settings.colors[key];
-            }
-        });
-
-        // Re-apply current status progress values to update strokeDasharray & strokeDashoffset
-        updateStatus(
-            statusState.health,
-            statusState.armor,
-            statusState.hunger,
-            statusState.thirst,
-            statusState.stamina,
-            statusState.oxygen,
-            statusState.stress
-        );
-    }
-
-    // Preset Color Palettes for Color Themes
-    const THEME_PALETTES = {
-        clean: {
-            health: '#ffffff',
-            armor: '#ffffff',
-            hunger: '#ffffff',
-            thirst: '#ffffff',
-            stamina: '#ffffff',
-            oxygen: '#ffffff',
-            speed: '#ffffff',
-            fuel: '#ffffff',
-            engine: '#ffffff'
-        },
-        darkness: {
-            health: '#ef4444',
-            armor: '#64748b',
-            hunger: '#f59e0b',
-            thirst: '#0284c7',
-            stamina: '#10b981',
-            oxygen: '#475569',
-            speed: '#94a3b8',
-            fuel: '#f59e0b',
-            engine: '#ef4444'
-        },
-        neon: {
-            health: '#ff2a6d',
-            armor: '#05d9e8',
-            hunger: '#ffb400',
-            thirst: '#00f5d4',
-            stamina: '#7b2cbf',
-            oxygen: '#00f5ff',
-            speed: '#05d9e8',
-            fuel: '#ffb400',
-            engine: '#ff2a6d'
-        },
-        ocean: {
-            health: '#00b4d8',
-            armor: '#0077b6',
-            hunger: '#90e0ef',
-            thirst: '#48cae4',
-            stamina: '#5390d9',
-            oxygen: '#ade8f4',
-            speed: '#90e0ef',
-            fuel: '#00b4d8',
-            engine: '#0077b6'
-        },
-        sunset: {
-            health: '#ff6b6b',
-            armor: '#ff9ff3',
-            hunger: '#feca57',
-            thirst: '#ff9f43',
-            stamina: '#ff6b81',
-            oxygen: '#54a0ff',
-            speed: '#feca57',
-            fuel: '#ff9f43',
-            engine: '#ee5253'
-        },
-        forest: {
-            health: '#2ecc71',
-            armor: '#27ae60',
-            hunger: '#f1c40f',
-            thirst: '#1abc9c',
-            stamina: '#a8e6cf',
-            oxygen: '#3498db',
-            speed: '#2ecc71',
-            fuel: '#f1c40f',
-            engine: '#e74c3c'
-        },
-        blood: {
-            health: '#e74c3c',
-            armor: '#c0392b',
-            hunger: '#d35400',
-            thirst: '#e67e22',
-            stamina: '#ff7675',
-            oxygen: '#95a5a6',
-            speed: '#ff7675',
-            fuel: '#d35400',
-            engine: '#962d2d'
-        },
-        royal: {
-            health: '#9b59b6',
-            armor: '#8e44ad',
-            hunger: '#f39c12',
-            thirst: '#3498db',
-            stamina: '#d4a5ff',
-            oxygen: '#a29bfe',
-            speed: '#d4a5ff',
-            fuel: '#f39c12',
-            engine: '#e74c3c'
-        }
-    };
-
-    function applyTheme(themeName) {
-        if (!THEME_PALETTES[themeName]) return;
-        settings.theme = themeName;
-        settings.colors = Object.assign({}, settings.colors, THEME_PALETTES[themeName]);
-        applySettings();
-    }
+    let editorActive = false;
+    let editorGridOn = true;
+    let editorSnapOn = true;
+    let lastMinimapSent = null;
+    let lastSeatbeltChimeAt = 0;
+    let lastLowFuelChimeAt = 0;
 
     // ==========================================
-    // 3. DOM Cache
+    // DOM Cache
     // ==========================================
+    const $ = (id) => document.getElementById(id);
+
     const DOM = {
-        hudContainer: document.getElementById('hud-container'),
-        topRightContainer: document.getElementById('top-right-container'),
-        watermark: document.getElementById('watermark'),
-        serverLogo: document.getElementById('server-logo'),
-        serverNameRow: document.getElementById('server-info-row'),
-        serverName: document.getElementById('server-name'),
-        serverIdItem: document.getElementById('player-id-item'),
-        serverId: document.getElementById('server-id'),
-        moneyRow: document.getElementById('money-row'),
-        cashItem: document.getElementById('cash-item'),
-        cashValue: document.getElementById('cash-value'),
-        bankItem: document.getElementById('bank-item'),
-        bankValue: document.getElementById('bank-value'),
-        discordBtn: document.getElementById('discord-btn'),
-        discordText: document.getElementById('discord-text'),
-        bannerStack: document.getElementById('hud-banner-stack'),
-        toastStack: document.getElementById('hud-toast-stack'),
-        statusRow: document.getElementById('status-row'),
-        elements: {
-            health: document.getElementById('health-element'),
-            healthRing: document.getElementById('health-ring'),
-            armor: document.getElementById('armor-element'),
-            armorRing: document.getElementById('armor-ring'),
-            hunger: document.getElementById('hunger-element'),
-            hungerRing: document.getElementById('hunger-ring'),
-            thirst: document.getElementById('thirst-element'),
-            thirstRing: document.getElementById('thirst-ring'),
-            stress: document.getElementById('stress-element'),
-            stressRing: document.getElementById('stress-ring'),
-            stamina: document.getElementById('stamina-element'),
-            staminaRing: document.getElementById('stamina-ring'),
-            oxygen: document.getElementById('oxygen-element'),
-            oxygenRing: document.getElementById('oxygen-ring')
+        hudContainer: $('hud-container'),
+        tuffRoot: $('tuff-hud-root'),
+        cinematicTop: $('tuff-cinematic-top'),
+        cinematicBottom: $('tuff-cinematic-bottom'),
+        editorGrid: $('tuff-editor-grid'),
+        editorBar: $('tuff-editor-bar'),
+        btnEditorGrid: $('btnEditorGrid'),
+        btnEditorSnap: $('btnEditorSnap'),
+        btnEditorReset: $('btnEditorReset'),
+        btnEditorExit: $('btnEditorExit'),
+
+        // Tuff Player Info
+        playerInfo: $('tuff-player-info'),
+        pinfoLogo: $('tuff-pinfo-logo'),
+        pinfoId: $('tuff-pinfo-id'),
+        pinfoTime: $('tuff-pinfo-time'),
+        pinfoDate: $('tuff-pinfo-date'),
+        pinfoBank: $('tuff-pinfo-bank'),
+        pinfoCash: $('tuff-pinfo-cash'),
+        pinfoJob: $('tuff-pinfo-job'),
+        serverLogo: $('server-logo'),
+        serverName: $('server-name'),
+        serverId: $('server-id'),
+        clockValue: $('tuff-clock-value'),
+        dateValue: $('tuff-date-value'),
+        bankValue: $('bank-value'),
+        cashValue: $('cash-value'),
+        jobValue: $('tuff-job-value'),
+
+        // Tuff Compass
+        compass: $('tuff-compass'),
+        compassDir: $('tuff-compass-dir'),
+        compassZone: $('tuff-compass-zone'),
+        compassStreet: $('tuff-compass-street'),
+        postalChip: $('tuff-postal-chip'),
+        postalVal: $('tuff-postal-val'),
+
+        // Tuff Status Group
+        statusGroup: $('tuff-status-group'),
+        stats: {
+            health: { el: $('tuff-stat-health'), ring: $('tuff-ring-health'), vfill: $('tuff-vfill-health'), bar: $('tuff-bar-health') },
+            armor: { el: $('tuff-stat-armor'), ring: $('tuff-ring-armor'), vfill: $('tuff-vfill-armor'), bar: $('tuff-bar-armor') },
+            hunger: { el: $('tuff-stat-hunger'), ring: $('tuff-ring-hunger'), vfill: $('tuff-vfill-hunger'), bar: $('tuff-bar-hunger') },
+            thirst: { el: $('tuff-stat-thirst'), ring: $('tuff-ring-thirst'), vfill: $('tuff-vfill-thirst'), bar: $('tuff-bar-thirst') },
+            stress: { el: $('tuff-stat-stress'), ring: $('tuff-ring-stress'), vfill: $('tuff-vfill-stress'), bar: $('tuff-bar-stress') },
+            stamina: { el: $('tuff-stat-stamina'), ring: $('tuff-ring-stamina'), vfill: $('tuff-vfill-stamina'), bar: $('tuff-bar-stamina') },
+            oxygen: { el: $('tuff-stat-oxygen'), ring: $('tuff-ring-oxygen'), vfill: $('tuff-vfill-oxygen'), bar: $('tuff-bar-oxygen') }
         },
-        vehicleBox: document.getElementById('vehicle-box'),
-        vehicleMinimal: document.querySelector('.speedo-minimal'),
-        vehicleCircle: document.querySelector('.speedo-circle'),
-        vehicleDigital: document.querySelector('.speedo-digital'),
-        fuelStat: document.getElementById('fuel-stat'),
-        fuelBar: document.getElementById('fuel-bar'),
-        engineStat: document.getElementById('engine-stat'),
-        engineBar: document.getElementById('engine-bar'),
-        speedValue: document.getElementById('speed-value'),
-        speedUnit: document.getElementById('speed-unit'),
-        seatbelt: document.getElementById('seatbelt'),
-        speedGauge: document.getElementById('speed-gauge'),
-        speedValueCircle: document.getElementById('speed-value-circle'),
-        speedUnitCircle: document.getElementById('speed-unit-circle'),
-        fuelGauge: document.getElementById('fuel-gauge'),
-        engineGauge: document.getElementById('engine-gauge'),
-        speedValueDigital: document.getElementById('speed-value-digital'),
-        speedUnitDigital: document.getElementById('speed-unit-digital'),
-        fuelDigital: document.getElementById('fuel-digital'),
-        engineDigital: document.getElementById('engine-digital'),
-        indEngine: document.getElementById('veh-ind-engine'),
-        indEngineText: document.getElementById('veh-ind-engine-text'),
-        indLights: document.getElementById('veh-ind-lights'),
-        indLightsText: document.getElementById('veh-ind-lights-text'),
-        indLock: document.getElementById('veh-ind-lock'),
-        indLockIcon: document.getElementById('veh-ind-lock-icon'),
-        indLockText: document.getElementById('veh-ind-lock-text'),
-        indSeatbelt: document.getElementById('veh-ind-seatbelt'),
-        indSeatbeltText: document.getElementById('veh-ind-seatbelt-text'),
 
-        // GF-UI Left Help Text & Progress Bar
-        gfTextUi: document.getElementById('gf-textui'),
-        gfTextUiKey: document.getElementById('gf-textui-key'),
-        gfTextUiText: document.getElementById('gf-textui-text'),
-        gfProgress: document.getElementById('gf-progress'),
-        gfProgressLabel: document.getElementById('gf-progress-label'),
-        gfProgressPercent: document.getElementById('gf-progress-percent'),
-        gfProgressFill: document.getElementById('gf-progress-fill'),
-        gfProgressCancel: document.getElementById('gf-progress-cancel'),
+        // Tuff Vehicle Group (4 Speedometers + Chips)
+        vehicleGroup: $('tuff-vehicle-group'),
+        speedo1: $('tuff-speedo-1'),
+        speedo2: $('tuff-speedo-2'),
+        speedo3: $('tuff-speedo-3'),
+        speedo4: $('tuff-speedo-4'),
+        speedArc: $('tuff-speed-arc'),
+        fuelArc: $('tuff-fuel-arc'),
+        gearVal: $('tuff-gear-val'),
+        speedVal: $('speed-value'),
+        speedUnit: $('speed-unit'),
+        fuelPct: $('tuff-fuel-pct'),
+        enginePct: $('tuff-engine-pct'),
+        s2Speed: $('tuff-s2-speed'),
+        s2Unit: $('tuff-s2-unit'),
+        s2Gear: $('tuff-s2-gear'),
+        s2Rpm: $('tuff-s2-rpm'),
+        s2Fuel: $('tuff-s2-fuel'),
+        s2Eng: $('tuff-s2-eng'),
+        s2FuelTxt: $('tuff-s2-fuel-txt'),
+        s2EngTxt: $('tuff-s2-eng-txt'),
+        s3Arc: $('tuff-s3-arc'),
+        s3Speed: $('tuff-s3-speed'),
+        s3Unit: $('tuff-s3-unit'),
+        s3Gear: $('tuff-s3-gear'),
+        s3FuelRing: $('tuff-s3-fuel-ring'),
+        s3EngRing: $('tuff-s3-eng-ring'),
+        s4Speed: $('tuff-s4-speed'),
+        s4Unit: $('tuff-s4-unit'),
+        s4Gear: $('tuff-s4-gear'),
+        s4Fuel: $('tuff-s4-fuel'),
+        s4Eng: $('tuff-s4-eng'),
+        indEngine: $('veh-ind-engine'),
+        indEngineText: $('veh-ind-engine-text'),
+        indLights: $('veh-ind-lights'),
+        indLightsText: $('veh-ind-lights-text'),
+        indLock: $('veh-ind-lock'),
+        indLockText: $('veh-ind-lock-text'),
+        indSeatbelt: $('veh-ind-seatbelt'),
+        indSeatbeltText: $('veh-ind-seatbelt-text'),
 
-        // GTA VI HUD Style Elements
-        gta6Root: document.getElementById('gta6-hud-root'),
-        gta6ServerName: document.getElementById('g6-server-name'),
-        gta6ServerId: document.getElementById('g6-server-id'),
-        gta6MoneyBank: document.getElementById('g6-money-bank'),
-        gta6MoneyCash: document.getElementById('g6-money-cash'),
-        gta6Bank: document.getElementById('g6-bank'),
-        gta6Cash: document.getElementById('g6-cash'),
-        gta6RowHealth: document.getElementById('g6-row-health'),
-        gta6FillHealth: document.getElementById('g6-fill-health'),
-        gta6RowArmor: document.getElementById('g6-row-armor'),
-        gta6FillArmor: document.getElementById('g6-fill-armor'),
-        gta6RowHunger: document.getElementById('g6-row-hunger'),
-        gta6FillHunger: document.getElementById('g6-fill-hunger'),
-        gta6RowThirst: document.getElementById('g6-row-thirst'),
-        gta6FillThirst: document.getElementById('g6-fill-thirst'),
-        gta6RowStress: document.getElementById('g6-row-stress'),
-        gta6FillStress: document.getElementById('g6-fill-stress'),
-        gta6Vehicle: document.getElementById('g6-vehicle'),
-        gta6Speed: document.getElementById('g6-speed'),
-        gta6SpeedUnit: document.getElementById('g6-speed-unit'),
-        gta6ChipEngine: document.getElementById('g6-chip-engine'),
-        gta6RingEngine: document.getElementById('g6-ring-engine'),
-        gta6ChipFuel: document.getElementById('g6-chip-fuel'),
-        gta6RingFuel: document.getElementById('g6-ring-fuel'),
-        gta6ChipBelt: document.getElementById('g6-chip-belt'),
-        gta6IndEngine: document.getElementById('g6-ind-engine'),
-        gta6IndLights: document.getElementById('g6-ind-lights'),
-        gta6IndLock: document.getElementById('g6-ind-lock'),
+        // CEF Minimap
+        minimapWrap: $('tuff-minimap-wrap'),
+        mmFrame: $('mm-frame'),
+        mmViewport: $('mm-viewport'),
+        mmWorld: $('mm-world'),
+        mmImage: $('mm-image'),
+        mmRouteSvg: $('mm-route-svg'),
+        mmJobRouteOutline: $('mm-job-route-outline'),
+        mmJobRouteLine: $('mm-job-route-line'),
+        mmRouteOutline: $('mm-route-outline'),
+        mmRouteLine: $('mm-route-line'),
+        mmLandmarks: $('mm-landmarks'),
+        mmJobCheckpoint: $('mm-job-checkpoint'),
+        mmCheckpoint: $('mm-checkpoint'),
+        mmPlayerArrow: $('mm-player-arrow'),
+        mmNorthBadge: $('mm-north-badge'),
+        mmJobEdgeArrow: $('mm-job-edge-arrow'),
+        mmEdgeArrow: $('mm-edge-arrow'),
+        mmJobDist: $('mm-job-dist'),
+        mmTargetDist: $('mm-target-dist'),
 
-        // Settings Menu Elements
-        settingsMenu: document.getElementById('settings-menu'),
-        closeBtn: document.getElementById('close-btn'),
-        saveBtn: document.getElementById('save-btn'),
-        resetBtn: document.getElementById('reset-btn'),
-        statusSizeSlider: document.getElementById('status-size-slider'),
-        statusSizeValueText: document.getElementById('status-size-value'),
-        toggles: {
-            minimap: document.getElementById('toggle-minimap'),
-            hunger: document.getElementById('toggle-hunger'),
-            thirst: document.getElementById('toggle-thirst'),
-            oxygen: document.getElementById('toggle-oxygen'),
-            vehicle: document.getElementById('toggle-vehicle'),
-            statusbar: document.getElementById('toggle-statusbar'),
-            servername: document.getElementById('toggle-servername'),
-            playerid: document.getElementById('toggle-playerid'),
-            cash: document.getElementById('toggle-cash'),
-            bank: document.getElementById('toggle-bank'),
-            border: document.getElementById('toggle-border'),
-            background: document.getElementById('toggle-background'),
-            hideFuel: document.getElementById('toggle-hide-fuel'),
-            hideEngine: document.getElementById('toggle-hide-engine'),
-            kmh: document.getElementById('toggle-kmh')
-        },
-        colors: {
-            health: document.getElementById('color-health'),
-            armor: document.getElementById('color-armor'),
-            hunger: document.getElementById('color-hunger'),
-            thirst: document.getElementById('color-thirst'),
-            stamina: document.getElementById('color-stamina'),
-            oxygen: document.getElementById('color-oxygen'),
-            speed: document.getElementById('color-speed'),
-            fuel: document.getElementById('color-fuel'),
-            engine: document.getElementById('color-engine')
-        }
+        // GF-UI Shared Overlays
+        bannerStack: $('hud-banner-stack'),
+        toastStack: $('hud-toast-stack'),
+        gfTextUi: $('gf-textui'),
+        gfTextUiKey: $('gf-textui-key'),
+        gfTextUiText: $('gf-textui-text'),
+        gfProgress: $('gf-progress'),
+        gfProgressLabel: $('gf-progress-label'),
+        gfProgressPercent: $('gf-progress-percent'),
+        gfProgressFill: $('gf-progress-fill'),
+        gfProgressCancel: $('gf-progress-cancel'),
+
+        // GTA VI HUD Elements (100% Utuh)
+        gta6Root: $('gta6-hud-root'),
+        gta6ServerName: $('g6-server-name'),
+        gta6ServerId: $('g6-server-id'),
+        gta6MoneyBank: $('g6-money-bank'),
+        gta6MoneyCash: $('g6-money-cash'),
+        gta6Bank: $('g6-bank'),
+        gta6Cash: $('g6-cash'),
+        gta6RowHealth: $('g6-row-health'),
+        gta6FillHealth: $('g6-fill-health'),
+        gta6RowArmor: $('g6-row-armor'),
+        gta6FillArmor: $('g6-fill-armor'),
+        gta6RowHunger: $('g6-row-hunger'),
+        gta6FillHunger: $('g6-fill-hunger'),
+        gta6RowThirst: $('g6-row-thirst'),
+        gta6FillThirst: $('g6-fill-thirst'),
+        gta6RowStress: $('g6-row-stress'),
+        gta6FillStress: $('g6-fill-stress'),
+        gta6Vehicle: $('g6-vehicle'),
+        gta6Speed: $('g6-speed'),
+        gta6SpeedUnit: $('g6-speed-unit'),
+        gta6ChipEngine: $('g6-chip-engine'),
+        gta6RingEngine: $('g6-ring-engine'),
+        gta6ChipFuel: $('g6-chip-fuel'),
+        gta6RingFuel: $('g6-ring-fuel'),
+        gta6ChipBelt: $('g6-chip-belt'),
+        gta6IndEngine: $('g6-ind-engine'),
+        gta6IndLights: $('g6-ind-lights'),
+        gta6IndLock: $('g6-ind-lock'),
+
+        // Settings Modal
+        settingsMenu: $('settings-menu'),
+        closeBtn: $('close-btn'),
+        saveBtn: $('save-btn'),
+        resetBtn: $('reset-btn'),
+        btnOpenEditor: $('btnOpenEditor'),
+        btnResetLayout: $('btnResetLayout'),
+        btnResetPinfo: $('btnResetPinfo'),
+        btnResetThresholds: $('btnResetThresholds'),
+        btnResetColors: $('btnResetColors'),
+        toggleCinematic: $('toggle-cinematic'),
+        toggleHideSpeedo: $('toggle-hide-speedo'),
+        toggleSeatbeltAlert: $('toggle-seatbelt-alert'),
+        toggleLowFuelAlert: $('toggle-lowfuel-alert'),
+        toggleShowPinfo: $('toggle-show-pinfo'),
+        toggleHideStatus: $('toggle-hide-status')
     };
 
     // ==========================================
-    // 4. Utility & Helper Functions
+    // Helpers
     // ==========================================
     function formatCurrency(amount) {
         const number = parseInt(amount, 10) || 0;
         return '$' + number.toLocaleString('en-US');
     }
 
-    function setRingProgress(ringElement, percentage) {
-        if (!ringElement) return;
-        const pct = Math.max(0, Math.min(100, percentage));
-        let totalLength = 128;
+    function clampPct(v) {
+        return Math.max(0, Math.min(100, Number(v) || 0));
+    }
+
+    function playTuffCue(src, volume = 0.14) {
         try {
-            if (ringElement.getTotalLength && ringElement.getTotalLength() > 0) {
-                totalLength = ringElement.getTotalLength();
+            const a = new Audio(src);
+            a.volume = volume;
+            const p = a.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {
+            // Abaikan bila perangkat audio tidak siap
+        }
+    }
+
+    function buildRpmSegments() {
+        if (!DOM.s2Rpm) return;
+        DOM.s2Rpm.textContent = '';
+        for (let i = 0; i < 14; i++) {
+            const seg = document.createElement('span');
+            seg.className = i >= 11 ? 'tuff-rpm-seg is-red' : 'tuff-rpm-seg';
+            DOM.s2Rpm.appendChild(seg);
+        }
+    }
+
+    // Ganti bentuk SVG ring status secara aman tanpa innerHTML
+    function rebuildStatusRingGeometry(styleNum) {
+        const statKeys = Object.keys(DOM.stats);
+        for (const key of statKeys) {
+            const item = DOM.stats[key];
+            if (!item || !item.el) continue;
+            const svg = item.el.querySelector('.tuff-stat-ring');
+            if (!svg) continue;
+            svg.textContent = '';
+
+            let bgEl;
+            let fgEl;
+            if (styleNum === 4) {
+                bgEl = document.createElementNS(SVG_NS, 'circle');
+                fgEl = document.createElementNS(SVG_NS, 'circle');
+                for (const el of [bgEl, fgEl]) {
+                    el.setAttribute('cx', '22');
+                    el.setAttribute('cy', '22');
+                    el.setAttribute('r', '19');
+                    el.setAttribute('transform', 'rotate(-90 22 22)');
+                }
+            } else if (styleNum === 2) {
+                const pts = '22,3 33,3 42,22 33,41 11,41 2,22 11,3';
+                bgEl = document.createElementNS(SVG_NS, 'polygon');
+                fgEl = document.createElementNS(SVG_NS, 'polygon');
+                bgEl.setAttribute('points', pts);
+                fgEl.setAttribute('points', pts);
+            } else if (styleNum === 5) {
+                const pts = '22,3 41,22 22,41 3,22';
+                bgEl = document.createElementNS(SVG_NS, 'polygon');
+                fgEl = document.createElementNS(SVG_NS, 'polygon');
+                bgEl.setAttribute('points', pts);
+                fgEl.setAttribute('points', pts);
+            } else {
+                bgEl = document.createElementNS(SVG_NS, 'rect');
+                fgEl = document.createElementNS(SVG_NS, 'rect');
+                for (const el of [bgEl, fgEl]) {
+                    el.setAttribute('x', '3');
+                    el.setAttribute('y', '3');
+                    el.setAttribute('width', '38');
+                    el.setAttribute('height', '38');
+                    el.setAttribute('rx', '10');
+                }
+            }
+
+            bgEl.setAttribute('class', 'tuff-ring-bg');
+            fgEl.setAttribute('class', 'tuff-ring-fg');
+            fgEl.setAttribute('id', `tuff-ring-${key}`);
+            svg.append(bgEl, fgEl);
+            item.ring = fgEl;
+        }
+    }
+
+    function setRingStroke(ringEl, pct) {
+        if (!ringEl) return;
+        let len = 140;
+        try {
+            if (typeof ringEl.getTotalLength === 'function') {
+                const measured = ringEl.getTotalLength();
+                if (measured > 0) len = measured;
             }
         } catch {
-            totalLength = 128;
+            len = 140;
         }
-
-        ringElement.style.strokeDasharray = totalLength;
-        const offset = totalLength * (1 - pct / 100);
-        ringElement.style.strokeDashoffset = offset;
+        ringEl.style.strokeDasharray = `${len.toFixed(2)}`;
+        ringEl.style.strokeDashoffset = `${(len * (1 - clampPct(pct) / 100)).toFixed(2)}`;
     }
 
-    function setGaugeProgress(gaugeElement, percentage, maxDash = 326.73) {
-        if (!gaugeElement) return;
-        const pct = Math.max(0, Math.min(100, percentage));
-        const offset = maxDash * (1 - pct / 100);
-        gaugeElement.style.strokeDashoffset = offset;
-    }
-
-    // Load & Save LocalStorage
-    function loadSettingsFromStorage() {
+    // ==========================================
+    // LocalStorage Load / Save (Pertahankan hudStyle dari versi lama)
+    // ==========================================
+    function loadSettings() {
         try {
-            const stored = localStorage.getItem('sync_hud_settings');
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                settings = Object.assign({}, DEFAULT_SETTINGS, parsed);
-                settings.toggles = Object.assign({}, DEFAULT_SETTINGS.toggles, parsed.toggles || {});
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                settings = Object.assign(cloneDefaults(), parsed);
+                settings.pinfo = Object.assign({}, DEFAULT_SETTINGS.pinfo, parsed.pinfo || {});
+                settings.thresholds = Object.assign({}, DEFAULT_SETTINGS.thresholds, parsed.thresholds || {});
                 settings.colors = Object.assign({}, DEFAULT_SETTINGS.colors, parsed.colors || {});
+                settings.layout = {
+                    playerInfo: Object.assign({}, DEFAULT_SETTINGS.layout.playerInfo, parsed.layout?.playerInfo || {}),
+                    compass: Object.assign({}, DEFAULT_SETTINGS.layout.compass, parsed.layout?.compass || {}),
+                    status: Object.assign({}, DEFAULT_SETTINGS.layout.status, parsed.layout?.status || {}),
+                    vehicle: Object.assign({}, DEFAULT_SETTINGS.layout.vehicle, parsed.layout?.vehicle || {}),
+                    minimap: Object.assign({}, DEFAULT_SETTINGS.layout.minimap, parsed.layout?.minimap || {})
+                };
+                const sharedMapStyle = localStorage.getItem(MAP_STYLE_KEY);
+                if (sharedMapStyle && Object.prototype.hasOwnProperty.call(MINIMAP_TEXTURES, sharedMapStyle)) {
+                    settings.mapStyle = sharedMapStyle;
+                }
+                return;
             }
-        } catch (e) {
-            console.error('Failed to load HUD settings from localStorage:', e);
+            const legacy = localStorage.getItem(LEGACY_KEY);
+            if (legacy) {
+                const parsedOld = JSON.parse(legacy);
+                if (parsedOld && parsedOld.hudStyle === 'gta6') {
+                    settings.hudStyle = 'gta6';
+                }
+            }
+            const sharedMapStyle = localStorage.getItem(MAP_STYLE_KEY);
+            if (sharedMapStyle && Object.prototype.hasOwnProperty.call(MINIMAP_TEXTURES, sharedMapStyle)) {
+                settings.mapStyle = sharedMapStyle;
+            }
+        } catch {
+            settings = cloneDefaults();
         }
     }
 
-    function saveSettingsToStorage() {
+    function saveSettings() {
         try {
-            localStorage.setItem('sync_hud_settings', JSON.stringify(settings));
-        } catch (e) {
-            console.error('Failed to save HUD settings to localStorage:', e);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            if (settings.mapStyle && Object.prototype.hasOwnProperty.call(MINIMAP_TEXTURES, settings.mapStyle)) {
+                localStorage.setItem(MAP_STYLE_KEY, settings.mapStyle);
+            }
+        } catch {
+            // Abaikan bila quota penuh
         }
     }
 
     // ==========================================
-    // 5. UI Updating & Apply Settings
+    // Layout & Visibility Engine
     // ==========================================
+    function shouldShowByMode(mode) {
+        if (editorActive) return true;
+        if (mode === 'NEVER') return false;
+        if (mode === 'CAR') return vehicleState.show;
+        if (mode === 'FOOT') return !vehicleState.show;
+        return true;
+    }
+
+    // ==========================================
+    // CEF Minimap Engine (FiveM / GTA V Style — 60 FPS dt-lerp + Ikon Blip SVG + A* GPS Route)
+    // ==========================================
+    const minimapState = {
+        targetX: 1480.42,
+        targetY: -1803.13,
+        targetCamDeg: 0,
+        targetEntDeg: 0,
+        targetZoom: 1.85,
+        inVehicle: false,
+        speedKmh: 0,
+        curX: 1480.42,
+        curY: -1803.13,
+        curCamDeg: 0,
+        curEntDeg: 0,
+        curZoom: 1.85,
+        // Kanal 1 (Kuning — Pekerjaan / Misi: Bus, Kurir, Disnaker, Faksi)
+        jobCpActive: false,
+        jobCpX: 0,
+        jobCpY: 0,
+        jobCpKind: 0,
+        nativeJobRoute: null,
+        activeJobRoute: null,
+        lastJobRouteUpdateMs: 0,
+        lastJobRouteX: 0,
+        lastJobRouteY: 0,
+        // Kanal 2 (Ungu — Waypoint Manual pemain)
+        wpActive: false,
+        wpX: 0,
+        wpY: 0,
+        nativeWpRoute: null,
+        activeWpRoute: null,
+        lastWpRouteUpdateMs: 0,
+        lastWpRouteX: 0,
+        lastWpRouteY: 0,
+        lastRafMs: 0,
+        rafId: null,
+        landmarkItems: []
+    };
+
+    function sanitizeMapStyle(style) {
+        const key = String(style || '').trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(MINIMAP_TEXTURES, key) ? key : 'postal';
+    }
+
+    function worldToMinimapPx(wx, wy) {
+        const clampedX = Math.max(-MINIMAP_HALF_WORLD, Math.min(MINIMAP_HALF_WORLD, Number(wx) || 0));
+        const clampedY = Math.max(-MINIMAP_HALF_WORLD, Math.min(MINIMAP_HALF_WORLD, Number(wy) || 0));
+        return {
+            px: (clampedX + MINIMAP_HALF_WORLD) * MINIMAP_PX_PER_UNIT,
+            py: (MINIMAP_HALF_WORLD - clampedY) * MINIMAP_PX_PER_UNIT
+        };
+    }
+
+    function shortestAngleLerp(current, target, factor) {
+        let diff = ((target - current + 540) % 360) - 180;
+        if (Math.abs(diff) < 0.05) return ((target % 360) + 360) % 360;
+        const next = current + diff * factor;
+        return ((next % 360) + 360) % 360;
+    }
+
+    function computeMinimapTargetZoom(inVeh, speedKmh) {
+        if (!inVeh) return 1.85;
+        const s = Math.max(0, Math.min(180, Number(speedKmh) || 0));
+        // Auto-zoom khas GTA V: 1.44 saat melaju pelan -> 0.86 saat ngebut di tol
+        return 1.44 - (s / 180) * 0.58;
+    }
+
+    function buildMinimapLandmarks() {
+        if (!DOM.mmLandmarks) return;
+        DOM.mmLandmarks.textContent = '';
+        minimapState.landmarkItems = [];
+        for (const lm of CITY_LANDMARKS) {
+            const meta = BLIP_TYPES[lm.type] || BLIP_TYPES.gov;
+            const pt = worldToMinimapPx(lm.x, lm.y);
+            const blip = document.createElement('span');
+            blip.className = lm.major ? 'tuff-mm-blip' : 'tuff-mm-blip is-minor';
+            blip.style.setProperty('--blip-bg', meta.bg);
+            blip.style.left = `${pt.px.toFixed(2)}px`;
+            blip.style.top = `${pt.py.toFixed(2)}px`;
+            blip.style.zIndex = lm.major ? '6' : '4';
+            blip.title = lm.name;
+            blip.appendChild(createBlipSvgElement(document, lm.type, lm.major ? 10 : 8));
+            DOM.mmLandmarks.appendChild(blip);
+            const effectiveRange = lm.subCluster ? Math.min(meta.minimapRange || 460, 180) : (meta.minimapRange || 800);
+            minimapState.landmarkItems.push({
+                el: blip,
+                x: lm.x,
+                y: lm.y,
+                maxRangeSq: effectiveRange * effectiveRange
+            });
+        }
+    }
+
+    function isMatchingNativeChannelRoute(routeObj, destX, destY) {
+        if (!routeObj || routeObj.status !== 'ok' || !Array.isArray(routeObj.points) || routeObj.points.length < 2) {
+            return false;
+        }
+        return Math.hypot(routeObj.destX - destX, routeObj.destY - destY) <= 25;
+    }
+
+    function updateSingleMinimapChannelRoute(channel, forceFull = false) {
+        const isJob = channel === 'job';
+        const active = isJob ? minimapState.jobCpActive : minimapState.wpActive;
+        const destX = isJob ? minimapState.jobCpX : minimapState.wpX;
+        const destY = isJob ? minimapState.jobCpY : minimapState.wpY;
+        const outlineEl = isJob ? DOM.mmJobRouteOutline : DOM.mmRouteOutline;
+        const lineEl = isJob ? DOM.mmJobRouteLine : DOM.mmRouteLine;
+
+        if (!active) {
+            if (isJob) minimapState.activeJobRoute = null;
+            else minimapState.activeWpRoute = null;
+            if (outlineEl) outlineEl.setAttribute('points', '');
+            if (lineEl) lineEl.setAttribute('points', '');
+            return false;
+        }
+
+        const now = performance.now();
+        const lastX = isJob ? minimapState.lastJobRouteX : minimapState.lastWpRouteX;
+        const lastY = isJob ? minimapState.lastJobRouteY : minimapState.lastWpRouteY;
+        const lastMs = isJob ? minimapState.lastJobRouteUpdateMs : minimapState.lastWpRouteUpdateMs;
+        const prevRoute = isJob ? minimapState.activeJobRoute : minimapState.activeWpRoute;
+        const nativeRoute = isJob ? minimapState.nativeJobRoute : minimapState.nativeWpRoute;
+
+        const movedSq =
+            (minimapState.curX - lastX) * (minimapState.curX - lastX) +
+            (minimapState.curY - lastY) * (minimapState.curY - lastY);
+
+        let nextRoute = prevRoute;
+        if (forceFull || !prevRoute || now - lastMs >= 90 || movedSq >= 9) {
+            if (isMatchingNativeChannelRoute(nativeRoute, destX, destY)) {
+                nextRoute = trimRouteFromPlayer(nativeRoute, minimapState.curX, minimapState.curY) || nativeRoute;
+            } else {
+                nextRoute = forceFull || !prevRoute
+                    ? computeGpsRoute(minimapState.curX, minimapState.curY, destX, destY)
+                    : updateRouteProgress(prevRoute, minimapState.curX, minimapState.curY, destX, destY);
+            }
+            if (isJob) {
+                minimapState.activeJobRoute = nextRoute;
+                minimapState.lastJobRouteUpdateMs = now;
+                minimapState.lastJobRouteX = minimapState.curX;
+                minimapState.lastJobRouteY = minimapState.curY;
+            } else {
+                minimapState.activeWpRoute = nextRoute;
+                minimapState.lastWpRouteUpdateMs = now;
+                minimapState.lastWpRouteX = minimapState.curX;
+                minimapState.lastWpRouteY = minimapState.curY;
+            }
+        }
+
+        const pts = nextRoute ? nextRoute.points : [];
+        if (outlineEl && lineEl) {
+            if (pts.length >= 2) {
+                const svgPts = pts.map((pt) => {
+                    const p = worldToMinimapPx(pt.x, pt.y);
+                    return `${p.px.toFixed(1)},${p.py.toFixed(1)}`;
+                }).join(' ');
+                outlineEl.setAttribute('points', svgPts);
+                lineEl.setAttribute('points', svgPts);
+                return true;
+            }
+            outlineEl.setAttribute('points', '');
+            lineEl.setAttribute('points', '');
+        }
+        return false;
+    }
+
+    function refreshMinimapRoute(forceFull = false) {
+        const hasJobPts = updateSingleMinimapChannelRoute('job', forceFull);
+        const hasWpPts = updateSingleMinimapChannelRoute('waypoint', forceFull);
+        if (DOM.mmRouteSvg) {
+            DOM.mmRouteSvg.classList.toggle('hidden', !(hasJobPts || hasWpPts));
+        }
+    }
+
+    function clampPointToMinimapRim(vx, vy, halfW, halfH, isCircle) {
+        if (isCircle) {
+            const radius = Math.max(12, Math.min(halfW, halfH));
+            const len = Math.hypot(vx, vy);
+            if (len < 0.001) return { x: 0, y: -radius, outside: false };
+            const outside = len > radius;
+            const scale = outside ? (radius / len) : 1;
+            return { x: vx * scale, y: vy * scale, outside };
+        }
+        const outside = Math.abs(vx) > halfW || Math.abs(vy) > halfH;
+        if (!outside) return { x: vx, y: vy, outside: false };
+        const scaleX = Math.abs(vx) > 0.001 ? halfW / Math.abs(vx) : Infinity;
+        const scaleY = Math.abs(vy) > 0.001 ? halfH / Math.abs(vy) : Infinity;
+        const scale = Math.min(scaleX, scaleY);
+        return { x: vx * scale, y: vy * scale, outside: true };
+    }
+
+    function renderMinimapFrame() {
+        if (!DOM.mmWorld || !DOM.minimapWrap || DOM.minimapWrap.classList.contains('hidden')) {
+            return;
+        }
+
+        const p = worldToMinimapPx(minimapState.curX, minimapState.curY);
+        const camDeg = minimapState.curCamDeg;
+        const zoom = minimapState.curZoom;
+        const invScale = 1 / Math.max(0.55, zoom);
+
+        // Rotate world around dead-center player coordinate (right-to-left CSS transform)
+        DOM.mmWorld.style.transform =
+            `scale(${zoom.toFixed(4)}) rotate(${(-camDeg).toFixed(2)}deg) translate3d(${(-p.px).toFixed(2)}px, ${(-p.py).toFixed(2)}px, 0)`;
+
+        // Jaga ketebalan garis rute GPS tetap konstan dan tajam di semua level zoom (mengikuti V_HUD fGPSLineSize_OnRadar = 5.0)
+        const outlineStroke = `${(7.8 * invScale).toFixed(2)}px`;
+        const lineStroke = `${(4.8 * invScale).toFixed(2)}px`;
+        if (minimapState.jobCpActive && DOM.mmJobRouteOutline && DOM.mmJobRouteLine) {
+            DOM.mmJobRouteOutline.style.strokeWidth = outlineStroke;
+            DOM.mmJobRouteLine.style.strokeWidth = lineStroke;
+        }
+        if (minimapState.wpActive && DOM.mmRouteOutline && DOM.mmRouteLine) {
+            DOM.mmRouteOutline.style.strokeWidth = outlineStroke;
+            DOM.mmRouteLine.style.strokeWidth = lineStroke;
+        }
+
+        // Filter jarak blip agar minimap tidak penuh sesak + counter-rotate agar ikon tetap tegak
+        const poiTransform = `translate(-50%, -50%) rotate(${camDeg.toFixed(2)}deg) scale(${invScale.toFixed(3)})`;
+        const cx = minimapState.curX;
+        const cy = minimapState.curY;
+        for (let i = 0; i < minimapState.landmarkItems.length; i++) {
+            const item = minimapState.landmarkItems[i];
+            const dx = item.x - cx;
+            const dy = item.y - cy;
+            const visible = (dx * dx + dy * dy) <= item.maxRangeSq;
+            item.el.classList.toggle('hidden', !visible);
+            if (visible) {
+                item.el.style.transform = poiTransform;
+            }
+        }
+
+        // Player arrow points relative to camera heading
+        if (DOM.mmPlayerArrow) {
+            const relDeg = ((minimapState.curEntDeg - camDeg) % 360 + 360) % 360;
+            DOM.mmPlayerArrow.style.transform = `translate(-50%, -50%) rotate(${relDeg.toFixed(1)}deg)`;
+        }
+
+        const rect = DOM.mmViewport ? DOM.mmViewport.getBoundingClientRect() : null;
+        const halfW = rect && rect.width > 16 ? (rect.width / 2) : 116;
+        const halfH = rect && rect.height > 16 ? (rect.height / 2) : 80;
+        const isCircle = settings.hudStyle !== 'gta6' && settings.mapShape === 'circle';
+
+        // North badge sliding around minimap rim
+        if (DOM.mmNorthBadge) {
+            const camRad = (camDeg * Math.PI) / 180;
+            const nUx = Math.sin(-camRad);
+            const nUy = -Math.cos(-camRad);
+            const rimN = clampPointToMinimapRim(nUx * 999, nUy * 999, halfW - 1, halfH - 1, isCircle);
+            DOM.mmNorthBadge.style.transform = `translate(${rimN.x.toFixed(1)}px, ${rimN.y.toFixed(1)}px)`;
+        }
+
+        // Render 2 kanal rute independen sekaligus: Pekerjaan (Kuning) & Waypoint Manual (Ungu)
+        const anyRouteActive = minimapState.jobCpActive || minimapState.wpActive;
+        if (anyRouteActive) {
+            refreshMinimapRoute(false);
+        } else if (DOM.mmRouteSvg) {
+            DOM.mmRouteSvg.classList.add('hidden');
+        }
+
+        const renderChannelMarkers = (active, destX, destY, routeObj, cpEl, edgeEl, distEl, prefixLabel) => {
+            if (!active) {
+                if (cpEl) cpEl.classList.add('hidden');
+                if (edgeEl) edgeEl.classList.add('hidden');
+                if (distEl) distEl.classList.add('hidden');
+                return;
+            }
+            const cpPx = worldToMinimapPx(destX, destY);
+            if (cpEl) {
+                cpEl.classList.remove('hidden');
+                cpEl.style.left = `${cpPx.px.toFixed(2)}px`;
+                cpEl.style.top = `${cpPx.py.toFixed(2)}px`;
+                cpEl.style.transform = poiTransform;
+            }
+
+            const dwx = destX - minimapState.curX;
+            const dwy = destY - minimapState.curY;
+            const distM = routeObj && Number.isFinite(routeObj.distanceMeters)
+                ? routeObj.distanceMeters
+                : Math.hypot(dwx, dwy);
+
+            if (distEl) {
+                distEl.classList.remove('hidden');
+                distEl.textContent = prefixLabel ? `${prefixLabel} ${formatDistanceMeters(distM)}` : formatDistanceMeters(distM);
+            }
+
+            if (edgeEl) {
+                const dx0 = dwx * MINIMAP_PX_PER_UNIT;
+                const dy0 = -dwy * MINIMAP_PX_PER_UNIT;
+                const rad = (-camDeg * Math.PI) / 180;
+                const c = Math.cos(rad);
+                const s = Math.sin(rad);
+                const sx = (dx0 * c - dy0 * s) * zoom;
+                const sy = (dx0 * s + dy0 * c) * zoom;
+                const edge = clampPointToMinimapRim(sx, sy, halfW - 10, halfH - 10, isCircle);
+                if (edge.outside) {
+                    const arrowDeg = (Math.atan2(sx, -sy) * 180) / Math.PI;
+                    edgeEl.classList.remove('hidden');
+                    edgeEl.style.transform =
+                        `translate(${edge.x.toFixed(1)}px, ${edge.y.toFixed(1)}px) rotate(${arrowDeg.toFixed(1)}deg)`;
+                } else {
+                    edgeEl.classList.add('hidden');
+                }
+            }
+        };
+
+        const bothActive = minimapState.jobCpActive && minimapState.wpActive;
+        renderChannelMarkers(
+            minimapState.jobCpActive,
+            minimapState.jobCpX,
+            minimapState.jobCpY,
+            minimapState.activeJobRoute,
+            DOM.mmJobCheckpoint,
+            DOM.mmJobEdgeArrow,
+            DOM.mmJobDist,
+            bothActive ? 'Kerja' : ''
+        );
+        renderChannelMarkers(
+            minimapState.wpActive,
+            minimapState.wpX,
+            minimapState.wpY,
+            minimapState.activeWpRoute,
+            DOM.mmCheckpoint,
+            DOM.mmEdgeArrow,
+            DOM.mmTargetDist,
+            bothActive ? 'GPS' : ''
+        );
+    }
+
+    function stepMinimapAnimation(ts) {
+        minimapState.rafId = null;
+        const now = typeof ts === 'number' ? ts : performance.now();
+        const dt = minimapState.lastRafMs > 0 ? Math.min(0.05, Math.max(0.004, (now - minimapState.lastRafMs) / 1000)) : 0.016;
+        minimapState.lastRafMs = now;
+
+        // Exponential frame-rate-independent 60 FPS smoothing
+        const posFactor = 1 - Math.exp(-14.0 * dt);
+        const angFactor = 1 - Math.exp(-15.0 * dt);
+        const zoomFactor = 1 - Math.exp(-5.5 * dt);
+
+        const dx = minimapState.targetX - minimapState.curX;
+        const dy = minimapState.targetY - minimapState.curY;
+        // Snap langsung bila teleport > 120m
+        if (dx * dx + dy * dy > 14400) {
+            minimapState.curX = minimapState.targetX;
+            minimapState.curY = minimapState.targetY;
+            minimapState.curCamDeg = minimapState.targetCamDeg;
+            minimapState.curEntDeg = minimapState.targetEntDeg;
+            minimapState.curZoom = minimapState.targetZoom;
+            if (minimapState.jobCpActive || minimapState.wpActive) refreshMinimapRoute(true);
+        } else {
+            minimapState.curX += dx * posFactor;
+            minimapState.curY += dy * posFactor;
+            minimapState.curCamDeg = shortestAngleLerp(minimapState.curCamDeg, minimapState.targetCamDeg, angFactor);
+            minimapState.curEntDeg = shortestAngleLerp(minimapState.curEntDeg, minimapState.targetEntDeg, angFactor);
+            minimapState.curZoom += (minimapState.targetZoom - minimapState.curZoom) * zoomFactor;
+        }
+
+        renderMinimapFrame();
+
+        const settled =
+            Math.abs(minimapState.targetX - minimapState.curX) < 0.03 &&
+            Math.abs(minimapState.targetY - minimapState.curY) < 0.03 &&
+            Math.abs(((minimapState.targetCamDeg - minimapState.curCamDeg + 540) % 360) - 180) < 0.08 &&
+            Math.abs(((minimapState.targetEntDeg - minimapState.curEntDeg + 540) % 360) - 180) < 0.12 &&
+            Math.abs(minimapState.targetZoom - minimapState.curZoom) < 0.002;
+
+        if (!settled) {
+            minimapState.rafId = requestAnimationFrame(stepMinimapAnimation);
+        } else {
+            minimapState.lastRafMs = 0;
+        }
+    }
+
+    function scheduleMinimapRender() {
+        if (minimapState.rafId === null) {
+            minimapState.rafId = requestAnimationFrame(stepMinimapAnimation);
+        }
+    }
+
+    function handleMinimapTick(rawPayload) {
+        if (typeof rawPayload !== 'string' || !rawPayload) return;
+        const parts = rawPayload.split('|');
+        if (parts.length < 5) return;
+        const x = parseFloat(parts[0]);
+        const y = parseFloat(parts[1]);
+        const camDeg = parseFloat(parts[2]);
+        const entDeg = parseFloat(parts[3]);
+        const inVeh = parts[4] === '1' || parts[4] === 'true';
+        const speedKmh = parts.length >= 6 ? parseFloat(parts[5]) : 0;
+
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        minimapState.targetX = x;
+        minimapState.targetY = y;
+        if (Number.isFinite(camDeg)) minimapState.targetCamDeg = ((camDeg % 360) + 360) % 360;
+        if (Number.isFinite(entDeg)) minimapState.targetEntDeg = ((entDeg % 360) + 360) % 360;
+        minimapState.inVehicle = inVeh;
+        minimapState.speedKmh = Number.isFinite(speedKmh) ? speedKmh : 0;
+        minimapState.targetZoom = computeMinimapTargetZoom(inVeh, minimapState.speedKmh);
+
+        if (settings.mapMode === 'CAR') {
+            applyMinimapVisibility();
+        }
+        scheduleMinimapRender();
+    }
+
+    function handleMinimapJobCp(rawPayload) {
+        if (typeof rawPayload !== 'string') return;
+        const parts = rawPayload.split('|');
+        const active = parts[0] === '1' || parts[0] === 'true';
+        const x = parts.length >= 2 ? parseFloat(parts[1]) : 0;
+        const y = parts.length >= 3 ? parseFloat(parts[2]) : 0;
+        const kind = parts.length >= 4 ? parseInt(parts[3], 10) : 3;
+        const z = parts.length >= 5 ? parseFloat(parts[4]) : NaN;
+
+        const nextActive = active && Number.isFinite(x) && Number.isFinite(y);
+        const nextX = Number.isFinite(x) ? x : 0;
+        const nextY = Number.isFinite(y) ? y : 0;
+        const nextKind = Number.isFinite(kind) ? kind : 3;
+
+        if (!nextActive || (minimapState.nativeJobRoute && Math.hypot(minimapState.nativeJobRoute.destX - nextX, minimapState.nativeJobRoute.destY - nextY) > 25)) {
+            minimapState.nativeJobRoute = null;
+        }
+
+        minimapState.jobCpActive = nextActive;
+        minimapState.jobCpX = nextX;
+        minimapState.jobCpY = nextY;
+        minimapState.jobCpKind = nextKind;
+
+        if (isCefAvailable) {
+            if (nextActive) {
+                const mode = nextKind === 2 ? 'race' : 'job';
+                if (Number.isFinite(z)) emitCef('gps:setTarget', nextX, nextY, z, mode);
+                else emitCef('gps:setTarget', nextX, nextY, mode);
+            } else {
+                emitCef('gps:clearTarget', 'job');
+            }
+        }
+
+        refreshMinimapRoute(true);
+        renderMinimapFrame();
+    }
+
+    function handleMinimapWaypoint(rawPayload) {
+        if (typeof rawPayload !== 'string') return;
+        const parts = rawPayload.split('|');
+        const active = parts[0] === '1' || parts[0] === 'true';
+        const x = parts.length >= 2 ? parseFloat(parts[1]) : 0;
+        const y = parts.length >= 3 ? parseFloat(parts[2]) : 0;
+        const z = parts.length >= 5 ? parseFloat(parts[4]) : NaN;
+
+        const nextActive = active && Number.isFinite(x) && Number.isFinite(y);
+        const nextX = Number.isFinite(x) ? x : 0;
+        const nextY = Number.isFinite(y) ? y : 0;
+
+        if (!nextActive || (minimapState.nativeWpRoute && Math.hypot(minimapState.nativeWpRoute.destX - nextX, minimapState.nativeWpRoute.destY - nextY) > 25)) {
+            minimapState.nativeWpRoute = null;
+        }
+
+        minimapState.wpActive = nextActive;
+        minimapState.wpX = nextX;
+        minimapState.wpY = nextY;
+
+        if (isCefAvailable) {
+            if (nextActive) {
+                if (Number.isFinite(z)) emitCef('gps:setTarget', nextX, nextY, z, 'waypoint');
+                else emitCef('gps:setTarget', nextX, nextY, 'waypoint');
+            } else {
+                emitCef('gps:clearTarget', 'waypoint');
+            }
+        }
+
+        refreshMinimapRoute(true);
+        renderMinimapFrame();
+    }
+
+    // Legacy backwards-compat router
+    function handleMinimapCheckpoint(rawPayload) {
+        if (typeof rawPayload !== 'string') return;
+        const parts = rawPayload.split('|');
+        const kind = parts.length >= 4 ? parseInt(parts[3], 10) : 1;
+        if (kind === 2 || kind === 3) {
+            handleMinimapJobCp(rawPayload);
+        } else {
+            handleMinimapWaypoint(rawPayload);
+        }
+    }
+
+    function handleNativeGpsRoute(rawPayload) {
+        const parsed = parseNativeRoutePayload(rawPayload);
+        if (!parsed) return;
+
+        if (parsed.status === 'clear') {
+            if (parsed.channel === 'job' || parsed.channel === 'all') {
+                minimapState.nativeJobRoute = null;
+                if (parsed.channel === 'job') minimapState.jobCpActive = false;
+            }
+            if (parsed.channel === 'waypoint' || parsed.channel === 'all') {
+                minimapState.nativeWpRoute = null;
+                if (parsed.channel === 'waypoint') minimapState.wpActive = false;
+            }
+            refreshMinimapRoute(true);
+            renderMinimapFrame();
+            return;
+        }
+
+        if (parsed.status === 'fallback') {
+            if (parsed.channel === 'job') minimapState.nativeJobRoute = null;
+            else minimapState.nativeWpRoute = null;
+            refreshMinimapRoute(true);
+            renderMinimapFrame();
+            return;
+        }
+
+        if (parsed.status === 'ok') {
+            if (parsed.channel === 'job') {
+                minimapState.nativeJobRoute = parsed;
+                if (minimapState.jobCpActive && isMatchingNativeChannelRoute(parsed, minimapState.jobCpX, minimapState.jobCpY)) {
+                    refreshMinimapRoute(true);
+                    renderMinimapFrame();
+                }
+            } else {
+                minimapState.nativeWpRoute = parsed;
+                if (minimapState.wpActive && isMatchingNativeChannelRoute(parsed, minimapState.wpX, minimapState.wpY)) {
+                    refreshMinimapRoute(true);
+                    renderMinimapFrame();
+                }
+            }
+        }
+    }
+
+    function applyMinimapStyle(styleKey, broadcastServer = false) {
+        const clean = sanitizeMapStyle(styleKey);
+        settings.mapStyle = clean;
+        if (DOM.minimapWrap) DOM.minimapWrap.setAttribute('data-map-style', clean);
+        if (DOM.mmImage) {
+            const nextSrc = MINIMAP_TEXTURES[clean];
+            if (DOM.mmImage.getAttribute('src') !== nextSrc) {
+                DOM.mmImage.setAttribute('src', nextSrc);
+            }
+        }
+        try {
+            localStorage.setItem(MAP_STYLE_KEY, clean);
+        } catch {
+            // Abaikan
+        }
+        if (broadcastServer && isCefAvailable) {
+            emitCef('map:setStyle', clean);
+        }
+    }
+
+    function applyMinimapVisibility() {
+        if (!DOM.minimapWrap) return;
+        const inCar = vehicleState.show || minimapState.inVehicle;
+        let showMap = true;
+        if (!editorActive) {
+            if (settings.mapMode === 'NEVER') showMap = false;
+            else if (settings.mapMode === 'CAR') showMap = inCar;
+        }
+        DOM.minimapWrap.classList.toggle('hidden', !showMap);
+        if (showMap) {
+            renderMinimapFrame();
+        }
+    }
+
+    function syncMinimapWithServer() {
+        applyMinimapVisibility();
+        // Radar bawaan GTA:SA selalu disembunyikan — CEF Minimap mengambil alih penuh
+        if (!isCefAvailable) return;
+        if (lastMinimapSent !== false) {
+            lastMinimapSent = false;
+            emitCef('hud:minimap', false);
+        }
+    }
+
+    function applyGroupTransforms() {
+        const map = [
+            ['playerInfo', DOM.playerInfo, false],
+            ['compass', DOM.compass, true],
+            ['status', DOM.statusGroup, true],
+            ['vehicle', DOM.vehicleGroup, false],
+            ['minimap', DOM.minimapWrap, false]
+        ];
+        for (const [key, el, centeredX] of map) {
+            if (!el) continue;
+            const l = settings.layout[key] || { dx: 0, dy: 0, scale: 1 };
+            const dx = Math.round(Number(l.dx) || 0);
+            const dy = Math.round(Number(l.dy) || 0);
+            const sc = Math.max(0.75, Math.min(1.45, Number(l.scale) || 1));
+            el.style.transform = centeredX
+                ? `translate(calc(-50% + ${dx}px), ${dy}px) scale(${sc.toFixed(2)})`
+                : `translate(${dx}px, ${dy}px) scale(${sc.toFixed(2)})`;
+        }
+    }
+
     function applySettings() {
-        // 0. HUD Model Style (classic = default | gta6 = GTA VI Style)
         const isGta6 = settings.hudStyle === 'gta6';
         document.body.classList.toggle('hud-style-gta6', isGta6);
-        if (DOM.gta6Root) {
-            DOM.gta6Root.hidden = !isGta6;
+        if (DOM.gta6Root) DOM.gta6Root.hidden = !isGta6;
+
+        // Cinematic Bars
+        if (DOM.cinematicTop) DOM.cinematicTop.classList.toggle('hidden', !settings.cinematic);
+        if (DOM.cinematicBottom) DOM.cinematicBottom.classList.toggle('hidden', !settings.cinematic);
+
+        // Player Info
+        if (DOM.playerInfo) {
+            DOM.playerInfo.classList.toggle('hidden', !settings.showPlayerInfo && !editorActive);
+            DOM.playerInfo.setAttribute('data-pinfo-style', String(settings.pinfoStyle || 1));
         }
-        document.querySelectorAll('.hud-model-btn').forEach(btn => {
+        if (DOM.pinfoLogo) DOM.pinfoLogo.classList.toggle('hidden', !settings.pinfo.logo);
+        if (DOM.pinfoId) DOM.pinfoId.classList.toggle('hidden', !settings.pinfo.id);
+        if (DOM.pinfoTime) DOM.pinfoTime.classList.toggle('hidden', !settings.pinfo.time);
+        if (DOM.pinfoDate) DOM.pinfoDate.classList.toggle('hidden', !settings.pinfo.date);
+        if (DOM.pinfoBank) DOM.pinfoBank.classList.toggle('hidden', !settings.pinfo.bank);
+        if (DOM.pinfoCash) DOM.pinfoCash.classList.toggle('hidden', !settings.pinfo.cash);
+        if (DOM.pinfoJob) DOM.pinfoJob.classList.toggle('hidden', !settings.pinfo.job);
+
+        // GTA VI Cash/Bank sync
+        if (DOM.gta6MoneyCash) DOM.gta6MoneyCash.hidden = !settings.pinfo.cash;
+        if (DOM.gta6MoneyBank) DOM.gta6MoneyBank.hidden = !settings.pinfo.bank;
+
+        // Compass & Postal
+        if (DOM.compass) {
+            DOM.compass.classList.toggle('hidden', !shouldShowByMode(settings.compassMode));
+        }
+        if (DOM.postalChip) {
+            DOM.postalChip.classList.toggle('hidden', !shouldShowByMode(settings.postalMode));
+        }
+
+        // Status Style & Colors
+        const stStyle = Math.max(1, Math.min(6, parseInt(settings.statusStyle, 10) || 1));
+        if (DOM.statusGroup) {
+            DOM.statusGroup.classList.toggle('hidden', settings.hideStatus && !editorActive);
+            DOM.statusGroup.setAttribute('data-status-style', String(stStyle));
+        }
+        rebuildStatusRingGeometry(stStyle);
+
+        for (const key of Object.keys(DOM.stats)) {
+            const col = settings.colors[key];
+            const el = DOM.stats[key]?.el;
+            if (el && col) {
+                el.style.setProperty('--st-color', col);
+            }
+        }
+
+        // Speedometer Style (1..4) & Colors
+        const spStyle = Math.max(1, Math.min(4, parseInt(settings.speedoStyle, 10) || 1));
+        if (DOM.vehicleGroup) DOM.vehicleGroup.setAttribute('data-speedo-style', String(spStyle));
+        if (DOM.speedo1) DOM.speedo1.classList.toggle('hidden', spStyle !== 1);
+        if (DOM.speedo2) DOM.speedo2.classList.toggle('hidden', spStyle !== 2);
+        if (DOM.speedo3) DOM.speedo3.classList.toggle('hidden', spStyle !== 3);
+        if (DOM.speedo4) DOM.speedo4.classList.toggle('hidden', spStyle !== 4);
+
+        if (DOM.speedArc) DOM.speedArc.style.stroke = settings.colors.speed;
+        if (DOM.fuelArc) DOM.fuelArc.style.stroke = settings.colors.fuel;
+        if (DOM.s3Arc) DOM.s3Arc.style.stroke = settings.colors.speed;
+        if (DOM.s3FuelRing) DOM.s3FuelRing.style.stroke = settings.colors.fuel;
+        if (DOM.s3EngRing) DOM.s3EngRing.style.stroke = settings.colors.engine;
+        if (DOM.s2Fuel) DOM.s2Fuel.style.background = settings.colors.fuel;
+        if (DOM.s2Eng) DOM.s2Eng.style.background = settings.colors.engine;
+        if (DOM.s4Fuel) DOM.s4Fuel.style.background = settings.colors.fuel;
+        if (DOM.s4Eng) DOM.s4Eng.style.background = settings.colors.engine;
+
+        // CEF Minimap Shape & Theme
+        if (DOM.minimapWrap) {
+            const shape = settings.mapShape === 'circle' ? 'circle' : 'square';
+            DOM.minimapWrap.setAttribute('data-map-shape', shape);
+        }
+        applyMinimapStyle(settings.mapStyle, false);
+
+        applyGroupTransforms();
+        syncSettingsControlsUI();
+        updateStatusUI();
+        updateVehicleUI();
+        syncMinimapWithServer();
+        renderMinimapFrame();
+    }
+
+    function syncSettingsControlsUI() {
+        const isGta6 = settings.hudStyle === 'gta6';
+        document.querySelectorAll('.hud-model-btn').forEach((btn) => {
             btn.classList.toggle('active', btn.getAttribute('data-hud-style') === (isGta6 ? 'gta6' : 'classic'));
         });
 
-        // 1. Position
-        DOM.statusRow.className = `bottom-center ${settings.position}`;
-        DOM.vehicleBox.className = `bottom-center ${settings.position} ${vehicleState.show ? '' : 'hidden'}`;
-        DOM.vehicleBox.setAttribute('data-speedo', settings.speedoStyle);
-
-        // Update active position buttons
-        document.querySelectorAll('.position-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-pos') === settings.position);
+        // Segmented groups
+        document.querySelectorAll('.tuff-seg-group').forEach((grp) => {
+            const key = grp.getAttribute('data-seg');
+            const curVal = String(settings[key] ?? '');
+            grp.querySelectorAll('.tuff-seg-btn').forEach((btn) => {
+                btn.classList.toggle('is-active', btn.getAttribute('data-val') === curVal);
+            });
         });
 
-        // 2. Theme
-        if (DOM.hudContainer) {
-            DOM.hudContainer.setAttribute('data-theme', settings.theme);
-        }
-        document.querySelectorAll('.theme-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-theme') === settings.theme);
+        // Speedometer & Status pickers
+        document.querySelectorAll('[data-speedo-pick]').forEach((btn) => {
+            btn.classList.toggle('is-active', Number(btn.getAttribute('data-speedo-pick')) === Number(settings.speedoStyle));
+        });
+        document.querySelectorAll('[data-status-pick]').forEach((btn) => {
+            btn.classList.toggle('is-active', Number(btn.getAttribute('data-status-pick')) === Number(settings.statusStyle));
         });
 
-        // 3. Shape
-        updateElementShapes(settings.shape);
-        Object.keys(DOM.elements).forEach(key => {
-            if (key.endsWith('Ring')) return;
-            const el = DOM.elements[key];
-            if (el) {
-                el.setAttribute('data-shape', settings.shape);
-                el.classList.toggle('no-border', !settings.border);
-                el.classList.toggle('no-bg', !settings.background);
-            }
-        });
-        document.querySelectorAll('.shape-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-shape') === settings.shape);
-        });
+        // Toggles
+        if (DOM.toggleCinematic) DOM.toggleCinematic.checked = Boolean(settings.cinematic);
+        if (DOM.toggleHideSpeedo) DOM.toggleHideSpeedo.checked = Boolean(settings.hideSpeedo);
+        if (DOM.toggleSeatbeltAlert) DOM.toggleSeatbeltAlert.checked = Boolean(settings.seatbeltAlert);
+        if (DOM.toggleLowFuelAlert) DOM.toggleLowFuelAlert.checked = Boolean(settings.lowFuelAlert);
+        if (DOM.toggleShowPinfo) DOM.toggleShowPinfo.checked = Boolean(settings.showPlayerInfo);
+        if (DOM.toggleHideStatus) DOM.toggleHideStatus.checked = Boolean(settings.hideStatus);
 
-        // 4. Player Status Row Size
-        const statusSize = parseInt(settings.statusSize, 10) || 44;
-        DOM.statusRow.style.gap = `${Math.max(4, Math.round(statusSize * 0.18))}px`;
-        Object.keys(DOM.elements).forEach(key => {
-            if (key.endsWith('Ring')) return;
-            const el = DOM.elements[key];
-            if (el) {
-                el.style.width = `${statusSize}px`;
-                el.style.height = `${statusSize}px`;
-            }
-        });
-        if (DOM.statusSizeSlider) DOM.statusSizeSlider.value = statusSize;
-        if (DOM.statusSizeValueText) DOM.statusSizeValueText.textContent = `${statusSize}px`;
-
-        // 5. Speedometer Style
-        DOM.vehicleMinimal.classList.toggle('hidden', settings.speedoStyle !== 'minimal');
-        DOM.vehicleCircle.classList.toggle('hidden', settings.speedoStyle !== 'circle');
-        DOM.vehicleDigital.classList.toggle('hidden', settings.speedoStyle !== 'digital');
-        document.querySelectorAll('.speedo-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-speedo') === settings.speedoStyle);
+        // Specific Player Info checkboxes
+        document.querySelectorAll('[data-pinfo-key]').forEach((inp) => {
+            const k = inp.getAttribute('data-pinfo-key');
+            if (k && k in settings.pinfo) inp.checked = Boolean(settings.pinfo[k]);
         });
 
-        // 6. Status Bar Style
-        DOM.topRightContainer.className = `style-${settings.statusStyle} anim-${settings.logoAnim}`;
-        if (!settings.toggles.statusbar) {
-            DOM.topRightContainer.classList.add('hidden');
-        }
-        document.querySelectorAll('.style-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-style') === settings.statusStyle);
-        });
-
-        // 7. Logo Animation
-        DOM.watermark.className = `anim-${settings.logoAnim}`;
-        document.querySelectorAll('.anim-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-anim') === settings.logoAnim);
-        });
-
-        // 8. Toggles
-        DOM.serverNameRow.classList.toggle('hidden', !settings.toggles.servername);
-        DOM.serverIdItem.classList.toggle('hidden', !settings.toggles.playerid);
-        DOM.cashItem.classList.toggle('hidden', !settings.toggles.cash);
-        DOM.bankItem.classList.toggle('hidden', !settings.toggles.bank);
-        DOM.elements.hunger.classList.toggle('disabled', !settings.toggles.hunger);
-        DOM.elements.thirst.classList.toggle('disabled', !settings.toggles.thirst);
-        DOM.elements.oxygen.classList.toggle('disabled', !settings.toggles.oxygen);
-
-        // Update checkbox UI state
-        Object.keys(DOM.toggles).forEach(key => {
-            const toggleEl = DOM.toggles[key];
-            if (toggleEl) {
-                if (key in settings.toggles) {
-                    toggleEl.checked = settings.toggles[key];
-                } else if (key === 'border') {
-                    toggleEl.checked = settings.border;
-                } else if (key === 'background') {
-                    toggleEl.checked = settings.background;
-                } else if (key === 'hideFuel') {
-                    toggleEl.checked = settings.hideFuelFull;
-                } else if (key === 'hideEngine') {
-                    toggleEl.checked = settings.hideEngineFull;
-                } else if (key === 'kmh') {
-                    toggleEl.checked = settings.kmh;
-                }
+        // Threshold sliders
+        document.querySelectorAll('[data-th-key]').forEach((inp) => {
+            const k = inp.getAttribute('data-th-key');
+            if (k && k in settings.thresholds) {
+                inp.value = String(settings.thresholds[k]);
+                const lbl = document.querySelector(`[data-th-val="${k}"]`);
+                if (lbl) lbl.textContent = `${settings.thresholds[k]}%`;
             }
         });
 
-        // 9. Custom Colors
-        Object.keys(DOM.colors).forEach(key => {
-            const colorEl = DOM.colors[key];
-            if (colorEl && settings.colors[key]) {
-                colorEl.value = settings.colors[key];
-            }
+        // Color inputs
+        document.querySelectorAll('[data-color-key]').forEach((inp) => {
+            const k = inp.getAttribute('data-color-key');
+            if (k && settings.colors[k]) inp.value = settings.colors[k];
         });
-
-        // Apply ring fill stroke colors
-        if (DOM.elements.healthRing) DOM.elements.healthRing.style.stroke = settings.colors.health;
-        if (DOM.elements.armorRing) DOM.elements.armorRing.style.stroke = settings.colors.armor;
-        if (DOM.elements.hungerRing) DOM.elements.hungerRing.style.stroke = settings.colors.hunger;
-        if (DOM.elements.thirstRing) DOM.elements.thirstRing.style.stroke = settings.colors.thirst;
-        if (DOM.elements.stressRing) DOM.elements.stressRing.style.stroke = settings.colors.stress || '#f43f5e';
-        if (DOM.elements.staminaRing) DOM.elements.staminaRing.style.stroke = settings.colors.stamina;
-        if (DOM.elements.oxygenRing) DOM.elements.oxygenRing.style.stroke = settings.colors.oxygen;
-
-        // Apply speedo colors
-        const speedColor = settings.colors.speed;
-        if (DOM.speedValue) DOM.speedValue.style.color = speedColor;
-        if (DOM.speedGauge) DOM.speedGauge.style.stroke = speedColor;
-        if (DOM.speedValueCircle) DOM.speedValueCircle.style.color = speedColor;
-        if (DOM.speedValueDigital) DOM.speedValueDigital.style.color = speedColor;
-
-        const fuelColor = settings.colors.fuel;
-        if (DOM.fuelBar) DOM.fuelBar.style.background = fuelColor;
-        if (DOM.fuelGauge) DOM.fuelGauge.style.stroke = fuelColor;
-        if (DOM.fuelDigital) DOM.fuelDigital.style.background = fuelColor;
-
-        const engineColor = settings.colors.engine;
-        if (DOM.engineBar) DOM.engineBar.style.background = engineColor;
-        if (DOM.engineGauge) DOM.engineGauge.style.stroke = engineColor;
-        if (DOM.engineDigital) DOM.engineDigital.style.background = engineColor;
-
-        // Refresh vehicle & status HUD view (Classic + GTA VI)
-        updateStatus(
-            statusState.health,
-            statusState.armor,
-            statusState.hunger,
-            statusState.thirst,
-            statusState.stamina,
-            statusState.oxygen,
-            statusState.stress
-        );
-        if (DOM.gta6MoneyCash) DOM.gta6MoneyCash.hidden = !settings.toggles.cash;
-        if (DOM.gta6MoneyBank) DOM.gta6MoneyBank.hidden = !settings.toggles.bank;
-        updateVehicleUI();
     }
 
     // ==========================================
-    // 6. Event Handlers & Core Methods
+    // Status, Info, Meta & Vehicle Updaters
     // ==========================================
+    function updateStatusUI() {
+        const vals = statusState;
+        const th = settings.thresholds;
 
-    // Update Player Status (Health, Armor, Hunger, Thirst, Stamina, Oxygen, Stress)
+        const visibilityRules = {
+            health: editorActive || vals.health <= th.health,
+            armor: editorActive || (vals.armor > 0 && vals.armor <= th.armor),
+            hunger: editorActive || vals.hunger <= th.hunger,
+            thirst: editorActive || vals.thirst <= th.thirst,
+            stress: editorActive || (vals.stress > 0 && vals.stress >= th.stress),
+            stamina: editorActive || vals.stamina <= th.stamina,
+            oxygen: editorActive || vals.oxygen <= th.oxygen
+        };
+
+        for (const key of Object.keys(DOM.stats)) {
+            const item = DOM.stats[key];
+            if (!item || !item.el) continue;
+            const pct = clampPct(vals[key]);
+            item.el.classList.toggle('hidden', !visibilityRules[key]);
+            if (key === 'stress') {
+                item.el.classList.toggle('is-low', pct >= 70);
+            } else {
+                item.el.classList.toggle('is-low', pct > 0 && pct <= 20);
+            }
+            if (key === 'health') {
+                item.el.classList.toggle('is-dead', pct <= 0);
+            }
+            setRingStroke(item.ring, pct);
+            if (item.vfill) item.vfill.style.height = `${pct}%`;
+            if (item.bar) item.bar.style.width = `${pct}%`;
+        }
+
+        // Sync GTA VI HUD Status Bars (100% Utuh)
+        if (DOM.gta6FillHealth) {
+            DOM.gta6FillHealth.style.width = `${clampPct(vals.health)}%`;
+            DOM.gta6RowHealth.classList.toggle('low', vals.health <= 25);
+        }
+        if (DOM.gta6RowArmor && DOM.gta6FillArmor) {
+            DOM.gta6RowArmor.hidden = vals.armor <= 0;
+            DOM.gta6FillArmor.style.width = `${clampPct(vals.armor)}%`;
+        }
+        if (DOM.gta6RowHunger && DOM.gta6FillHunger) {
+            DOM.gta6RowHunger.hidden = false;
+            DOM.gta6FillHunger.style.width = `${clampPct(vals.hunger)}%`;
+            DOM.gta6RowHunger.classList.toggle('low', vals.hunger <= 25);
+        }
+        if (DOM.gta6RowThirst && DOM.gta6FillThirst) {
+            DOM.gta6RowThirst.hidden = false;
+            DOM.gta6FillThirst.style.width = `${clampPct(vals.thirst)}%`;
+            DOM.gta6RowThirst.classList.toggle('low', vals.thirst <= 25);
+        }
+        if (DOM.gta6RowStress && DOM.gta6FillStress) {
+            DOM.gta6RowStress.hidden = vals.stress <= 0;
+            DOM.gta6FillStress.style.width = `${clampPct(vals.stress)}%`;
+            DOM.gta6RowStress.classList.toggle('low', vals.stress >= 70);
+        }
+    }
+
     function updateStatus(health, armor, hunger, thirst, stamina, oxygen, stress) {
         if (typeof health !== 'undefined' && health !== null) statusState.health = parseInt(health, 10) || 0;
         if (typeof armor !== 'undefined' && armor !== null) statusState.armor = parseInt(armor, 10) || 0;
@@ -607,151 +1273,100 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (typeof stamina !== 'undefined' && stamina !== null) statusState.stamina = parseInt(stamina, 10);
         if (typeof oxygen !== 'undefined' && oxygen !== null) statusState.oxygen = parseInt(oxygen, 10);
         if (typeof stress !== 'undefined' && stress !== null) statusState.stress = parseInt(stress, 10) || 0;
-
-        health = statusState.health;
-        armor = statusState.armor;
-        hunger = statusState.hunger;
-        thirst = statusState.thirst;
-        stamina = statusState.stamina;
-        oxygen = statusState.oxygen;
-        stress = statusState.stress;
-
-        // Health
-        setRingProgress(DOM.elements.healthRing, health);
-        DOM.elements.health.classList.toggle('low', health > 0 && health <= 20);
-        DOM.elements.health.classList.toggle('dead', health <= 0);
-
-        // Armor
-        setRingProgress(DOM.elements.armorRing, armor);
-        DOM.elements.armor.classList.toggle('hidden', armor <= 0);
-
-        // Hunger
-        setRingProgress(DOM.elements.hungerRing, hunger);
-        DOM.elements.hunger.classList.toggle('low', hunger <= 20);
-
-        // Thirst
-        setRingProgress(DOM.elements.thirstRing, thirst);
-        DOM.elements.thirst.classList.toggle('low', thirst <= 20);
-
-        // Stress (tampil saat stres > 0, berkedip merah saat >= 70)
-        if (DOM.elements.stressRing) {
-            setRingProgress(DOM.elements.stressRing, stress);
-            DOM.elements.stress.classList.toggle('hidden', stress <= 0);
-            DOM.elements.stress.classList.toggle('low', stress >= 70);
-        }
-
-        // Stamina
-        if (DOM.elements.staminaRing) {
-            setRingProgress(DOM.elements.staminaRing, stamina);
-            DOM.elements.stamina.classList.toggle('hidden', stamina >= 100);
-        }
-
-        // Oxygen
-        if (DOM.elements.oxygenRing) {
-            setRingProgress(DOM.elements.oxygenRing, oxygen);
-            DOM.elements.oxygen.classList.toggle('hidden', oxygen >= 100 || !settings.toggles.oxygen);
-        }
-
-        // Sync GTA VI HUD Status Bars
-        const clampPct = (v) => Math.max(0, Math.min(100, Number(v) || 0));
-        if (DOM.gta6FillHealth) {
-            DOM.gta6FillHealth.style.width = `${clampPct(health)}%`;
-            DOM.gta6RowHealth.classList.toggle('low', health <= 25);
-        }
-        if (DOM.gta6RowArmor && DOM.gta6FillArmor) {
-            DOM.gta6RowArmor.hidden = armor <= 0;
-            DOM.gta6FillArmor.style.width = `${clampPct(armor)}%`;
-        }
-        if (DOM.gta6RowHunger && DOM.gta6FillHunger) {
-            DOM.gta6RowHunger.hidden = !settings.toggles.hunger;
-            DOM.gta6FillHunger.style.width = `${clampPct(hunger)}%`;
-            DOM.gta6RowHunger.classList.toggle('low', hunger <= 25);
-        }
-        if (DOM.gta6RowThirst && DOM.gta6FillThirst) {
-            DOM.gta6RowThirst.hidden = !settings.toggles.thirst;
-            DOM.gta6FillThirst.style.width = `${clampPct(thirst)}%`;
-            DOM.gta6RowThirst.classList.toggle('low', thirst <= 25);
-        }
-        if (DOM.gta6RowStress && DOM.gta6FillStress) {
-            DOM.gta6RowStress.hidden = stress <= 0;
-            DOM.gta6FillStress.style.width = `${clampPct(stress)}%`;
-            DOM.gta6RowStress.classList.toggle('low', stress >= 70);
-        }
+        updateStatusUI();
     }
 
-    // Update Server & Player Information
-    function updateInfo(name, id, cash, bank, discord) {
+    function updateInfo(name, id, cash, bank) {
         if (typeof name !== 'undefined' && name !== null) {
-            DOM.serverName.textContent = name;
+            if (DOM.serverName) DOM.serverName.textContent = String(name);
             if (DOM.gta6ServerName) DOM.gta6ServerName.textContent = String(name).toUpperCase();
         }
         if (typeof id !== 'undefined' && id !== null) {
             const idNum = String(id).replace(/^ID:\s*/i, '').trim();
-            DOM.serverId.textContent = `ID: ${idNum}`;
+            if (DOM.serverId) DOM.serverId.textContent = `ID ${idNum}`;
             if (DOM.gta6ServerId) DOM.gta6ServerId.textContent = idNum;
         }
         if (typeof cash !== 'undefined' && cash !== null) {
             const fmtCash = formatCurrency(cash);
-            DOM.cashValue.textContent = fmtCash;
+            if (DOM.cashValue) DOM.cashValue.textContent = fmtCash;
             if (DOM.gta6Cash) DOM.gta6Cash.textContent = fmtCash;
         }
         if (typeof bank !== 'undefined' && bank !== null) {
             const fmtBank = formatCurrency(bank);
-            DOM.bankValue.textContent = fmtBank;
+            if (DOM.bankValue) DOM.bankValue.textContent = fmtBank;
             if (DOM.gta6Bank) DOM.gta6Bank.textContent = fmtBank;
-        }
-        if (typeof discord !== 'undefined' && discord !== null) {
-            if (discord.trim() === '') {
-                DOM.discordBtn.classList.add('hidden');
-            } else {
-                DOM.discordBtn.classList.remove('hidden');
-                DOM.discordText.textContent = discord;
-                DOM.discordBtn.href = discord.startsWith('http') ? discord : `https://${discord}`;
-            }
         }
     }
 
-    // Update Vehicle HUD
-    function updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked) {
-        vehicleState.show = Boolean(show);
-        vehicleState.speed = parseInt(speed, 10) || 0;
-        vehicleState.fuel = parseInt(fuel, 10) || 0;
-        vehicleState.engine = parseInt(engine, 10) || 0;
-        vehicleState.seatbelt = Boolean(seatbelt);
-        if (typeof engineOn !== 'undefined') vehicleState.engineOn = Boolean(engineOn);
-        if (typeof lightsOn !== 'undefined') vehicleState.lightsOn = Boolean(lightsOn);
-        if (typeof locked !== 'undefined') vehicleState.locked = Boolean(locked);
+    function updateMeta(jobText, headingText, zoneText, streetText, postalText) {
+        if (DOM.jobValue && typeof jobText === 'string' && jobText.trim() !== '') {
+            DOM.jobValue.textContent = jobText.trim();
+        }
+        if (DOM.compassDir && typeof headingText === 'string' && headingText.trim() !== '') {
+            DOM.compassDir.textContent = headingText.trim();
+        }
+        if (DOM.compassZone && typeof zoneText === 'string' && zoneText.trim() !== '') {
+            DOM.compassZone.textContent = zoneText.trim();
+        }
+        if (DOM.compassStreet && typeof streetText === 'string') {
+            const clean = streetText.trim();
+            DOM.compassStreet.textContent = clean;
+            DOM.compassStreet.classList.toggle('hidden', clean === '');
+        }
+        if (DOM.postalVal && typeof postalText === 'string' && postalText.trim() !== '') {
+            DOM.postalVal.textContent = postalText.trim();
+        }
+    }
 
-        updateVehicleUI();
+    function updateLocalClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mo = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = String(now.getFullYear());
+        if (DOM.clockValue) DOM.clockValue.textContent = `${hh}:${mm}`;
+        if (DOM.dateValue) DOM.dateValue.textContent = `${dd}/${mo}/${yyyy}`;
     }
 
     function updateVehicleUI() {
-        const showVeh = Boolean(settings.toggles.vehicle && vehicleState.show);
-        if (DOM.gta6Vehicle) {
-            DOM.gta6Vehicle.hidden = !showVeh;
-        }
-        if (!showVeh) {
-            DOM.vehicleBox.classList.add('hidden');
-            return;
-        }
+        const showGta6Veh = Boolean(!settings.hideSpeedo && vehicleState.show);
+        const showTuffVeh = Boolean(editorActive || (!settings.hideSpeedo && vehicleState.show));
 
-        DOM.vehicleBox.classList.remove('hidden');
+        if (DOM.gta6Vehicle) DOM.gta6Vehicle.hidden = !showGta6Veh;
+        if (DOM.vehicleGroup) DOM.vehicleGroup.classList.toggle('hidden', !showTuffVeh);
 
-        // Speed conversion
-        const unit = settings.kmh ? 'KM/H' : 'MPH';
-        const displaySpeed = settings.kmh ? vehicleState.speed : Math.round(vehicleState.speed * 0.621371);
+        // Update compass/postal/minimap when vehicle state changes
+        if (DOM.compass) DOM.compass.classList.toggle('hidden', !shouldShowByMode(settings.compassMode));
+        if (DOM.postalChip) DOM.postalChip.classList.toggle('hidden', !shouldShowByMode(settings.postalMode));
+        syncMinimapWithServer();
 
-        // Sync GTA VI Vehicle HUD
+        if (!showTuffVeh && !showGta6Veh) return;
+
+        const isKmh = settings.speedUnit !== 'mph';
+        const unit = isKmh ? 'KMH' : 'MPH';
+        const rawSpeed = editorActive && !vehicleState.show ? 88 : vehicleState.speed;
+        const displaySpeed = isKmh ? rawSpeed : Math.round(rawSpeed * 0.621371);
+        const fuelPct = clampPct(vehicleState.fuel);
+        const engPct = clampPct(vehicleState.engine);
+
+        let gear = 'N';
+        if (!vehicleState.engineOn && displaySpeed === 0 && !editorActive) gear = 'P';
+        else if (rawSpeed >= 150) gear = '5';
+        else if (rawSpeed >= 105) gear = '4';
+        else if (rawSpeed >= 65) gear = '3';
+        else if (rawSpeed >= 30) gear = '2';
+        else if (rawSpeed > 2) gear = '1';
+
+        // Sync GTA VI Vehicle HUD (100% Utuh)
         if (DOM.gta6Speed) DOM.gta6Speed.textContent = String(displaySpeed);
-        if (DOM.gta6SpeedUnit) DOM.gta6SpeedUnit.textContent = settings.kmh ? 'KMH' : 'MPH';
+        if (DOM.gta6SpeedUnit) DOM.gta6SpeedUnit.textContent = unit;
         if (DOM.gta6RingEngine && DOM.gta6ChipEngine) {
-            const engPct = Math.max(0, Math.min(100, vehicleState.engine));
             DOM.gta6RingEngine.style.strokeDashoffset = (62.83 * (1 - engPct / 100)).toFixed(2);
             DOM.gta6ChipEngine.classList.toggle('warn', engPct <= 70 && engPct > 40);
             DOM.gta6ChipEngine.classList.toggle('low', engPct <= 40);
         }
         if (DOM.gta6RingFuel && DOM.gta6ChipFuel) {
-            const fuelPct = Math.max(0, Math.min(100, vehicleState.fuel));
             DOM.gta6RingFuel.style.strokeDashoffset = (62.83 * (1 - fuelPct / 100)).toFixed(2);
             DOM.gta6ChipFuel.classList.toggle('low', fuelPct <= 20);
         }
@@ -772,28 +1387,59 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
             DOM.gta6IndLock.textContent = vehicleState.locked ? 'KUNCI' : 'BUKA';
         }
 
-        // 1. Minimal Style Update
-        if (DOM.speedValue) DOM.speedValue.textContent = displaySpeed;
+        const maxDial = isKmh ? 240 : 150;
+        const speedRatio = Math.max(0, Math.min(1, displaySpeed / maxDial));
+
+        // Style 1: Tuff Arc Dial
+        if (DOM.speedVal) DOM.speedVal.textContent = String(displaySpeed);
         if (DOM.speedUnit) DOM.speedUnit.textContent = unit;
-
-        const hideFuel = settings.hideFuelFull && vehicleState.fuel >= 100;
-        DOM.fuelStat.classList.toggle('hidden', hideFuel);
-        if (DOM.fuelBar) DOM.fuelBar.style.width = `${vehicleState.fuel}%`;
-
-        const hideEngine = settings.hideEngineFull && vehicleState.engine >= 100;
-        DOM.engineStat.classList.toggle('hidden', hideEngine);
-        if (DOM.engineBar) DOM.engineBar.style.width = `${vehicleState.engine}%`;
-
-        if (DOM.seatbelt) {
-            DOM.seatbelt.classList.toggle('hidden', vehicleState.seatbelt);
-            DOM.seatbelt.classList.toggle('on', vehicleState.seatbelt);
+        if (DOM.gearVal) DOM.gearVal.textContent = gear;
+        if (DOM.fuelPct) DOM.fuelPct.textContent = `${fuelPct}%`;
+        if (DOM.enginePct) DOM.enginePct.textContent = `${engPct}%`;
+        if (DOM.speedArc) {
+            DOM.speedArc.style.strokeDashoffset = (348.72 * (1 - speedRatio)).toFixed(2);
+            DOM.speedArc.classList.toggle('is-redline', speedRatio >= 0.82);
+        }
+        if (DOM.fuelArc) {
+            DOM.fuelArc.style.strokeDashoffset = (87.96 * (1 - fuelPct / 100)).toFixed(2);
+            DOM.fuelArc.classList.toggle('is-low', fuelPct <= 20);
         }
 
-        // 4. Indikator Status Live (Mesin / Lampu / Kunci / Sabuk — tampil di semua gaya speedo)
+        // Style 2: Tuff RPM Segmented Bar
+        if (DOM.s2Speed) DOM.s2Speed.textContent = String(displaySpeed).padStart(3, '0');
+        if (DOM.s2Unit) DOM.s2Unit.textContent = unit;
+        if (DOM.s2Gear) DOM.s2Gear.textContent = gear;
+        if (DOM.s2Fuel) DOM.s2Fuel.style.width = `${fuelPct}%`;
+        if (DOM.s2Eng) DOM.s2Eng.style.width = `${engPct}%`;
+        if (DOM.s2FuelTxt) DOM.s2FuelTxt.textContent = `${fuelPct}%`;
+        if (DOM.s2EngTxt) DOM.s2EngTxt.textContent = `${engPct}%`;
+        if (DOM.s2Rpm) {
+            const litCount = Math.round(speedRatio * 14);
+            Array.from(DOM.s2Rpm.children).forEach((seg, idx) => {
+                seg.classList.toggle('is-lit', idx < litCount);
+            });
+        }
+
+        // Style 3: Tuff Ticked Circle
+        if (DOM.s3Speed) DOM.s3Speed.textContent = String(displaySpeed);
+        if (DOM.s3Unit) DOM.s3Unit.textContent = unit;
+        if (DOM.s3Gear) DOM.s3Gear.textContent = gear;
+        if (DOM.s3Arc) DOM.s3Arc.style.strokeDashoffset = (364.42 * (1 - speedRatio)).toFixed(2);
+        if (DOM.s3FuelRing) DOM.s3FuelRing.style.strokeDashoffset = (100.53 * (1 - fuelPct / 100)).toFixed(2);
+        if (DOM.s3EngRing) DOM.s3EngRing.style.strokeDashoffset = (100.53 * (1 - engPct / 100)).toFixed(2);
+
+        // Style 4: Tuff Minimal Digital
+        if (DOM.s4Speed) DOM.s4Speed.textContent = String(displaySpeed).padStart(3, '0');
+        if (DOM.s4Unit) DOM.s4Unit.textContent = unit;
+        if (DOM.s4Gear) DOM.s4Gear.textContent = gear;
+        if (DOM.s4Fuel) DOM.s4Fuel.style.width = `${fuelPct}%`;
+        if (DOM.s4Eng) DOM.s4Eng.style.width = `${engPct}%`;
+
+        // Vehicle Status Chips
         if (DOM.indEngine) {
             DOM.indEngine.classList.toggle('is-on', vehicleState.engineOn);
             DOM.indEngine.classList.toggle('is-off', !vehicleState.engineOn);
-            if (DOM.indEngineText) DOM.indEngineText.textContent = vehicleState.engineOn ? 'MESIN ON' : 'MESIN OFF';
+            if (DOM.indEngineText) DOM.indEngineText.textContent = vehicleState.engineOn ? `MESIN ${engPct}%` : 'MESIN OFF';
         }
         if (DOM.indLights) {
             DOM.indLights.classList.toggle('is-lights-on', vehicleState.lightsOn);
@@ -803,9 +1449,6 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (DOM.indLock) {
             DOM.indLock.classList.toggle('is-locked', vehicleState.locked);
             DOM.indLock.classList.toggle('is-unlocked', !vehicleState.locked);
-            if (DOM.indLockIcon) {
-                DOM.indLockIcon.className = vehicleState.locked ? 'fas fa-lock' : 'fas fa-unlock';
-            }
             if (DOM.indLockText) DOM.indLockText.textContent = vehicleState.locked ? 'KUNCI' : 'BUKA';
         }
         if (DOM.indSeatbelt) {
@@ -814,35 +1457,42 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
             if (DOM.indSeatbeltText) DOM.indSeatbeltText.textContent = vehicleState.seatbelt ? 'SABUK' : 'LEPAS';
         }
 
-        // 2. Circle Style Update
-        if (DOM.speedValueCircle) DOM.speedValueCircle.textContent = displaySpeed;
-        if (DOM.speedUnitCircle) DOM.speedUnitCircle.textContent = unit;
-
-        // Max speed for circle gauge full circle = 240
-        const speedPct = Math.min(100, (displaySpeed / 240) * 100);
-        setGaugeProgress(DOM.speedGauge, speedPct, 326.73);
-        setGaugeProgress(DOM.fuelGauge, vehicleState.fuel, 100.53);
-        setGaugeProgress(DOM.engineGauge, vehicleState.engine, 100.53);
-
-        // 3. Digital Style Update
-        if (DOM.speedValueDigital) DOM.speedValueDigital.textContent = String(displaySpeed).padStart(3, '0');
-        if (DOM.speedUnitDigital) DOM.speedUnitDigital.textContent = unit;
-        if (DOM.fuelDigital) DOM.fuelDigital.style.width = `${vehicleState.fuel}%`;
-        if (DOM.engineDigital) DOM.engineDigital.style.width = `${vehicleState.engine}%`;
+        // Peringatan suara ringan anti-spam (hanya saat berkendara nyata)
+        const nowTs = Date.now();
+        if (vehicleState.show && vehicleState.engineOn) {
+            if (settings.lowFuelAlert && fuelPct <= 15 && nowTs - lastLowFuelChimeAt > 15000) {
+                lastLowFuelChimeAt = nowTs;
+                playTuffCue(TUFF_AUDIO_LOWFUEL, 0.14);
+            }
+            if (settings.seatbeltAlert && !vehicleState.seatbelt && vehicleState.speed >= 35 && nowTs - lastSeatbeltChimeAt > 12000) {
+                lastSeatbeltChimeAt = nowTs;
+                playTuffCue(TUFF_AUDIO_CHIME, 0.12);
+            }
+        }
     }
 
-    // Suara chime ringan Web Audio API (khusus Pengumuman Server withSound=true; Admin DM hening)
+    function updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked) {
+        vehicleState.show = Boolean(show);
+        vehicleState.speed = parseInt(speed, 10) || 0;
+        vehicleState.fuel = parseInt(fuel, 10) || 0;
+        vehicleState.engine = parseInt(engine, 10) || 0;
+        vehicleState.seatbelt = Boolean(seatbelt);
+        if (typeof engineOn !== 'undefined') vehicleState.engineOn = Boolean(engineOn);
+        if (typeof lightsOn !== 'undefined') vehicleState.lightsOn = Boolean(lightsOn);
+        if (typeof locked !== 'undefined') vehicleState.locked = Boolean(locked);
+        updateVehicleUI();
+    }
+
+    // ==========================================
+    // GF-UI Alerts, Progress Bar, Left Help Text, ID Card & Hotbar
+    // ==========================================
     let sharedAudioCtx = null;
     function playAnnouncementChime() {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            if (!sharedAudioCtx) {
-                sharedAudioCtx = new AudioCtx();
-            }
-            if (sharedAudioCtx.state === 'suspended') {
-                sharedAudioCtx.resume().catch(() => {});
-            }
+            if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+            if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
             const now = sharedAudioCtx.currentTime;
             const notes = [
                 { freq: 783.99, start: 0.0, dur: 0.16, peak: 0.16 },
@@ -862,12 +1512,10 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
                 osc.stop(now + n.start + n.dur + 0.02);
             }
         } catch {
-            // Abaikan bila perangkat tidak memiliki audio output
+            // Abaikan
         }
     }
 
-    // Helper SVG ikon GF-UI (100% createElementNS — 0 innerHTML)
-    const SVG_NS = 'http://www.w3.org/2000/svg';
     const GF_ICONS = {
         success: 'M20 6L9 17l-5-5',
         error: 'M18 6L6 18M6 6l12 12',
@@ -897,35 +1545,26 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         return badge;
     }
 
-    // Banner Atas-Tengah (POSISI TETAP Top-Center, Gaya GF-UI — 100% textContent)
     const ALLOWED_BANNER_TONES = new Set(['gold', 'warning', 'danger', 'dm', 'info', 'success']);
     function showBanner(tone, title, message, durationMs, withSound) {
         if (!DOM.bannerStack) return;
         const safeTone = ALLOWED_BANNER_TONES.has(tone) ? tone : 'gold';
         const duration = Math.max(2500, Math.min(12000, parseInt(durationMs, 10) || 7500));
-
-        while (DOM.bannerStack.children.length >= 2) {
-            DOM.bannerStack.removeChild(DOM.bannerStack.firstElementChild);
-        }
+        while (DOM.bannerStack.children.length >= 2) DOM.bannerStack.removeChild(DOM.bannerStack.firstElementChild);
 
         const bannerEl = document.createElement('div');
         bannerEl.className = `hud-banner hud-banner--${safeTone}`;
-
         bannerEl.appendChild(createGfIconBadge(safeTone));
 
         const textWrap = document.createElement('div');
         textWrap.className = 'gf-toast-text';
-
         const titleEl = document.createElement('div');
         titleEl.className = 'hud-banner__title';
         titleEl.textContent = String(title || 'PENGUMUMAN');
-        textWrap.appendChild(titleEl);
-
         const msgEl = document.createElement('div');
         msgEl.className = 'hud-banner__message';
         msgEl.textContent = String(message || '');
-        textWrap.appendChild(msgEl);
-
+        textWrap.append(titleEl, msgEl);
         bannerEl.appendChild(textWrap);
 
         const barEl = document.createElement('div');
@@ -934,53 +1573,37 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         bannerEl.appendChild(barEl);
 
         DOM.bannerStack.appendChild(bannerEl);
-        requestAnimationFrame(() => {
-            bannerEl.classList.add('is-visible');
-        });
-
-        if (Boolean(withSound)) {
-            playAnnouncementChime();
-        }
+        requestAnimationFrame(() => bannerEl.classList.add('is-visible'));
+        if (Boolean(withSound)) playAnnouncementChime();
 
         setTimeout(() => {
             bannerEl.classList.remove('is-visible');
             setTimeout(() => {
-                if (bannerEl.parentNode === DOM.bannerStack) {
-                    DOM.bannerStack.removeChild(bannerEl);
-                }
+                if (bannerEl.parentNode === DOM.bannerStack) DOM.bannerStack.removeChild(bannerEl);
             }, 240);
         }, duration);
     }
 
-    // Toast Tengah-Kanan (POSISI TETAP Center-Right, Gaya GF-UI, 0 backdrop-filter, 100% textContent)
     const ALLOWED_TOAST_TONES = new Set(['success', 'gold', 'warning', 'error', 'danger', 'info']);
     function showToast(tone, title, message, durationMs) {
         if (!DOM.toastStack) return;
         const safeTone = ALLOWED_TOAST_TONES.has(tone) ? tone : 'info';
         const duration = Math.max(1500, Math.min(10000, parseInt(durationMs, 10) || 4200));
-
-        while (DOM.toastStack.children.length >= 4) {
-            DOM.toastStack.removeChild(DOM.toastStack.firstElementChild);
-        }
+        while (DOM.toastStack.children.length >= 4) DOM.toastStack.removeChild(DOM.toastStack.firstElementChild);
 
         const toastEl = document.createElement('div');
         toastEl.className = `hud-toast hud-toast--${safeTone}`;
-
         toastEl.appendChild(createGfIconBadge(safeTone));
 
         const textWrap = document.createElement('div');
         textWrap.className = 'gf-toast-text';
-
         const titleEl = document.createElement('div');
         titleEl.className = 'hud-toast__title';
         titleEl.textContent = String(title || 'Notifikasi');
-        textWrap.appendChild(titleEl);
-
         const msgEl = document.createElement('div');
         msgEl.className = 'hud-toast__message';
         msgEl.textContent = String(message || '');
-        textWrap.appendChild(msgEl);
-
+        textWrap.append(titleEl, msgEl);
         toastEl.appendChild(textWrap);
 
         const barEl = document.createElement('div');
@@ -989,54 +1612,40 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         toastEl.appendChild(barEl);
 
         DOM.toastStack.appendChild(toastEl);
-        requestAnimationFrame(() => {
-            toastEl.classList.add('is-visible');
-        });
+        requestAnimationFrame(() => toastEl.classList.add('is-visible'));
 
         setTimeout(() => {
             toastEl.classList.remove('is-visible');
             setTimeout(() => {
-                if (toastEl.parentNode === DOM.toastStack) {
-                    DOM.toastStack.removeChild(toastEl);
-                }
+                if (toastEl.parentNode === DOM.toastStack) DOM.toastStack.removeChild(toastEl);
             }, 220);
         }, duration);
     }
 
-    // ==========================================
-    // GF-UI Progress Bar (Aktivitas pergerakan)
-    // ==========================================
     let progressRaf = 0;
     let progressHideTimer = 0;
-
     function startProgress(label, durationMs, canCancel) {
         if (!DOM.gfProgress) return;
         cancelAnimationFrame(progressRaf);
         clearTimeout(progressHideTimer);
-
         const duration = Math.max(250, Math.min(60000, parseInt(durationMs, 10) || 3000));
         DOM.gfProgress.classList.remove('cancelled');
         DOM.gfProgressLabel.textContent = String(label || 'Memproses...');
         DOM.gfProgressPercent.textContent = '0%';
         DOM.gfProgressFill.style.width = '0%';
-        if (DOM.gfProgressCancel) {
-            DOM.gfProgressCancel.hidden = !Boolean(canCancel);
-        }
+        if (DOM.gfProgressCancel) DOM.gfProgressCancel.hidden = !Boolean(canCancel);
         DOM.gfProgress.classList.add('show');
 
         const startedAt = performance.now();
         const step = (now) => {
             const p = Math.min(1, (now - startedAt) / duration);
-            const pct = Math.round(p * 100);
             DOM.gfProgressFill.style.width = `${(p * 100).toFixed(2)}%`;
-            DOM.gfProgressPercent.textContent = `${pct}%`;
+            DOM.gfProgressPercent.textContent = `${Math.round(p * 100)}%`;
             if (p < 1) {
                 progressRaf = requestAnimationFrame(step);
             } else {
                 progressRaf = 0;
-                progressHideTimer = setTimeout(() => {
-                    DOM.gfProgress.classList.remove('show');
-                }, 180);
+                progressHideTimer = setTimeout(() => DOM.gfProgress.classList.remove('show'), 180);
             }
         };
         progressRaf = requestAnimationFrame(step);
@@ -1050,21 +1659,14 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         if (cancelled) {
             DOM.gfProgress.classList.add('cancelled');
             DOM.gfProgressLabel.textContent = 'Dibatalkan';
-            progressHideTimer = setTimeout(() => {
-                DOM.gfProgress.classList.remove('show', 'cancelled');
-            }, 420);
+            progressHideTimer = setTimeout(() => DOM.gfProgress.classList.remove('show', 'cancelled'), 420);
         } else {
             DOM.gfProgressFill.style.width = '100%';
             DOM.gfProgressPercent.textContent = '100%';
-            progressHideTimer = setTimeout(() => {
-                DOM.gfProgress.classList.remove('show');
-            }, 150);
+            progressHideTimer = setTimeout(() => DOM.gfProgress.classList.remove('show'), 150);
         }
     }
 
-    // ==========================================
-    // GF-UI Left Help Text (Petunjuk tombol kiri layar — 0 innerHTML)
-    // ==========================================
     function renderInlineKeys(container, rawText) {
         container.textContent = '';
         const text = String(rawText || '');
@@ -1072,18 +1674,14 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         let lastIndex = 0;
         let match;
         while ((match = regex.exec(text)) !== null) {
-            if (match.index > lastIndex) {
-                container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
-            }
+            if (match.index > lastIndex) container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
             const kbd = document.createElement('kbd');
             kbd.className = 'inline';
             kbd.textContent = match[1];
             container.appendChild(kbd);
             lastIndex = regex.lastIndex;
         }
-        if (lastIndex < text.length) {
-            container.appendChild(document.createTextNode(text.slice(lastIndex)));
-        }
+        if (lastIndex < text.length) container.appendChild(document.createTextNode(text.slice(lastIndex)));
     }
 
     let helpTextHideGuardUntil = 0;
@@ -1097,9 +1695,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
             if (DOM.gfTextUiText) DOM.gfTextUiText.textContent = '';
             return;
         }
-        if (Date.now() < helpTextHideGuardUntil) {
-            return;
-        }
+        if (Date.now() < helpTextHideGuardUntil) return;
         const safeKey = String(key || '').trim();
         DOM.gfTextUiKey.textContent = safeKey;
         DOM.gfTextUi.classList.toggle('no-key', !safeKey);
@@ -1107,38 +1703,22 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         DOM.gfTextUi.classList.add('show');
     }
 
-    // ==========================================
-    // Kartu Identitas Fisik Overlay (KTP / SIM / BPJS / Lisensi — 0 innerHTML)
-    // ==========================================
     let idCardTimer = null;
     function showIdCard(rawJson) {
-        const cardEl = document.getElementById('ki-idcard');
+        const cardEl = $('ki-idcard');
         if (!cardEl) return;
         let d = null;
         try {
             d = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
-        } catch (_e) {
+        } catch {
             return;
         }
         if (!d || typeof d !== 'object') return;
-
-        const kind = ['ktp', 'sim', 'bpjs', 'hunt'].includes(String(d.kind || '').toLowerCase())
-            ? String(d.kind).toLowerCase()
-            : 'ktp';
+        const kind = ['ktp', 'sim', 'bpjs', 'hunt'].includes(String(d.kind || '').toLowerCase()) ? String(d.kind).toLowerCase() : 'ktp';
         cardEl.setAttribute('data-kind', kind);
-
         const holder = String(d.holder || 'Warga Kota Impian');
-        const initials = holder
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map(w => w.charAt(0).toUpperCase())
-            .join('') || 'KI';
-
-        const setTxt = (id, val) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = String(val || '-');
-        };
+        const initials = holder.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'KI';
+        const setTxt = (id, val) => { const el = $(id); if (el) el.textContent = String(val || '-'); };
         setTxt('ki-idcard-issuer', d.issuer || 'PEMERINTAH KOTA IMPIAN');
         setTxt('ki-idcard-title', d.title || 'KARTU IDENTITAS');
         setTxt('ki-idcard-badge', d.badgeNo || 'KI-000001');
@@ -1149,95 +1729,12 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         setTxt('ki-idcard-phone', d.phone || '-');
         setTxt('ki-idcard-faction', d.faction || 'Warga Sipil');
         setTxt('ki-idcard-status', d.status || 'RESMI · AKTIF');
-
         cardEl.classList.add('show');
         clearTimeout(idCardTimer);
-        idCardTimer = setTimeout(() => {
-            cardEl.classList.remove('show');
-        }, 7500);
+        idCardTimer = setTimeout(() => cardEl.classList.remove('show'), 7500);
     }
 
-    // Toggle Overall HUD Visibility
-    function toggleHud(visible) {
-        if (visible) {
-            DOM.hudContainer.style.opacity = '1';
-            DOM.hudContainer.style.pointerEvents = 'none';
-        } else {
-            DOM.hudContainer.style.opacity = '0';
-        }
-    }
-
-    // Toggle Settings Menu
-    function toggleSettings(visible) {
-        const isVisible = typeof visible === 'boolean' ? visible : !DOM.settingsMenu.classList.contains('visible');
-        if (isVisible) {
-            DOM.settingsMenu.classList.add('visible');
-            DOM.hudContainer.style.pointerEvents = 'auto';
-        } else {
-            DOM.settingsMenu.classList.remove('visible');
-            DOM.hudContainer.style.pointerEvents = 'none';
-            emitCef('hud:closeSettings');
-        }
-    }
-
-    // ==========================================
-    // 7. Attach SAMP CEF Listeners (via cef-bridge.js)
-    // ==========================================
-    onCef('hud:update', function (health, armor, hunger, thirst, stamina, oxygen, stress) {
-        updateStatus(health, armor, hunger, thirst, stamina, oxygen, stress);
-    });
-
-    onCef('hud:updateInfo', function (name, id, cash, bank, discord) {
-        updateInfo(name, id, cash, bank, discord);
-    });
-
-    onCef('hud:updateVehicle', function (show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked) {
-        updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked);
-    });
-
-    onCef('hud:toggle', function (visible) {
-        toggleHud(visible);
-    });
-
-    onCef('hud:toggleSettings', function (visible) {
-        toggleSettings(visible);
-    });
-
-    onCef('hud:setLogo', function (url) {
-        if (DOM.serverLogo && url) {
-            DOM.serverLogo.src = url;
-        }
-    });
-
-    onCef('hud:toast', function (tone, title, message, durationMs) {
-        showToast(tone, title, message, durationMs);
-    });
-
-    onCef('hud:banner', function (tone, title, message, durationMs, withSound) {
-        showBanner(tone, title, message, durationMs, withSound);
-    });
-
-    onCef('hud:setStyle', function (style) {
-        settings.hudStyle = style === 'gta6' ? 'gta6' : 'classic';
-        saveSettingsToStorage();
-        applySettings();
-    });
-
-    onCef('hud:progressStart', function (label, durationMs, canCancel) {
-        startProgress(label, durationMs, canCancel);
-    });
-
-    onCef('hud:progressEnd', function (cancelled) {
-        endProgress(cancelled);
-    });
-
-    onCef('hud:helpText', function (show, key, text) {
-        showHelpText(show, key, text);
-    });
-
-    // ==========================================
-    // Hotbar Slot 1-5 Overlay (Toggle TAB + Auto-Hide 3 detik + Ikon PNG — 0 innerHTML)
-    // ==========================================
+    // Hotbar Slot 1-5 Overlay (TAB Toggle — 0 innerHTML)
     const HOTBAR_AUTO_HIDE_MS = 3000;
     const HOTBAR_ICON_MAP = Object.freeze({
         water: '../inventory/images/water.png',
@@ -1311,16 +1808,12 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         const rawIcon = String(iconFile || '').trim().toLowerCase();
         if (rawIcon && !/[\\/:]|\.\./.test(rawIcon)) {
             const stem = rawIcon.endsWith('.png') ? rawIcon.slice(0, -4) : rawIcon;
-            if (Object.prototype.hasOwnProperty.call(HOTBAR_ICON_MAP, stem)) {
-                return HOTBAR_ICON_MAP[stem];
-            }
+            if (Object.prototype.hasOwnProperty.call(HOTBAR_ICON_MAP, stem)) return HOTBAR_ICON_MAP[stem];
         }
         const rawCode = String(itemCode || '').trim().toLowerCase();
         if (rawCode && Object.prototype.hasOwnProperty.call(HOTBAR_CODE_ICON_FALLBACK, rawCode)) {
             const fbKey = HOTBAR_CODE_ICON_FALLBACK[rawCode];
-            if (Object.prototype.hasOwnProperty.call(HOTBAR_ICON_MAP, fbKey)) {
-                return HOTBAR_ICON_MAP[fbKey];
-            }
+            if (Object.prototype.hasOwnProperty.call(HOTBAR_ICON_MAP, fbKey)) return HOTBAR_ICON_MAP[fbKey];
         }
         return '';
     }
@@ -1328,13 +1821,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
     let hotbarVisible = false;
     let hotbarHideTimer = null;
     let hotbarActiveSlot = 0;
-    let hotbarSlots = [
-        { slot: 1, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
-        { slot: 2, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
-        { slot: 3, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
-        { slot: 4, itemId: 0, name: '', qty: 0, iconFile: '', code: '' },
-        { slot: 5, itemId: 0, name: '', qty: 0, iconFile: '', code: '' }
-    ];
+    let hotbarSlots = [1, 2, 3, 4, 5].map((slot) => ({ slot, itemId: 0, name: '', qty: 0, iconFile: '', code: '' }));
 
     function clearHotbarTimer() {
         if (hotbarHideTimer !== null) {
@@ -1364,7 +1851,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
     }
 
     function createHotbarFallbackGlyph(name) {
-        const initials = String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('') || 'IT';
+        const initials = String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'IT';
         const glyph = document.createElement('div');
         glyph.className = 'ki-hotbar-glyph';
         glyph.textContent = initials;
@@ -1372,7 +1859,7 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
     }
 
     function renderHotbar() {
-        const barEl = document.getElementById('ki-hotbar');
+        const barEl = $('ki-hotbar');
         if (!barEl) return;
         barEl.textContent = '';
         for (const s of hotbarSlots) {
@@ -1389,7 +1876,6 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
             if (s.itemId > 0 && s.name) {
                 const iconWrap = document.createElement('div');
                 iconWrap.className = 'ki-hotbar-icon-wrap';
-
                 const iconSrc = resolveHotbarIconSrc(s.iconFile, s.code);
                 if (iconSrc) {
                     const img = document.createElement('img');
@@ -1405,15 +1891,12 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
                 } else {
                     iconWrap.appendChild(createHotbarFallbackGlyph(s.name));
                 }
-
                 const nameEl = document.createElement('div');
                 nameEl.className = 'ki-hotbar-name';
                 nameEl.textContent = s.name;
-
                 const qtyEl = document.createElement('span');
                 qtyEl.className = 'ki-hotbar-qty';
                 qtyEl.textContent = `x${s.qty}`;
-
                 card.append(iconWrap, nameEl, qtyEl);
             } else {
                 const emptyEl = document.createElement('div');
@@ -1421,7 +1904,6 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
                 emptyEl.textContent = 'Kosong';
                 card.appendChild(emptyEl);
             }
-
             barEl.appendChild(card);
         }
         barEl.classList.toggle('show', hotbarVisible);
@@ -1429,197 +1911,316 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 
     function updateHotbarData(rawPayload) {
         const text = String(rawPayload || '');
-        const parsed = [];
         const parts = text ? text.split('|') : [];
+        const parsed = [];
         for (let i = 0; i < 5; i++) {
             const seg = parts[i] ? parts[i].split('~') : [];
-            const slotNum = parseInt(seg[0], 10) || (i + 1);
-            const itemId = parseInt(seg[1], 10) || 0;
-            const name = seg[2] ? String(seg[2]) : '';
-            const qty = parseInt(seg[3], 10) || 0;
-            const iconFile = seg[4] ? String(seg[4]) : '';
-            const code = seg[5] ? String(seg[5]) : '';
-            parsed.push({ slot: slotNum, itemId, name, qty, iconFile, code });
+            parsed.push({
+                slot: parseInt(seg[0], 10) || (i + 1),
+                itemId: parseInt(seg[1], 10) || 0,
+                name: seg[2] ? String(seg[2]) : '',
+                qty: parseInt(seg[3], 10) || 0,
+                iconFile: seg[4] ? String(seg[4]) : '',
+                code: seg[5] ? String(seg[5]) : ''
+            });
         }
         hotbarSlots = parsed;
         renderHotbar();
     }
 
-    onCef('hud:hotbarData', function (rawPayload) {
-        updateHotbarData(rawPayload);
-    });
+    // ==========================================
+    // Settings Modal & Editor Mode Controllers
+    // ==========================================
+    function toggleHud(visible) {
+        if (!DOM.hudContainer) return;
+        DOM.hudContainer.style.opacity = visible ? '1' : '0';
+        if (visible && !editorActive && !DOM.settingsMenu.classList.contains('visible')) {
+            DOM.hudContainer.style.pointerEvents = 'none';
+        }
+    }
 
-    onCef('hud:hotbarToggle', function () {
-        if (hotbarVisible) {
-            hideHotbarNow();
+    function setEditorMode(active) {
+        editorActive = Boolean(active);
+        document.body.classList.toggle('tuff-editor-active', editorActive);
+        if (DOM.editorBar) DOM.editorBar.classList.toggle('hidden', !editorActive);
+        if (DOM.editorGrid) DOM.editorGrid.classList.toggle('hidden', !editorActive || !editorGridOn);
+
+        if (editorActive) {
+            if (settings.hudStyle === 'gta6') {
+                // Editor mode hanya untuk Tuff HUD; pastikan preview Tuff HUD tampil sementara
+                document.body.classList.remove('hud-style-gta6');
+                if (DOM.gta6Root) DOM.gta6Root.hidden = true;
+            }
+            if (DOM.settingsMenu) DOM.settingsMenu.classList.remove('visible');
+            if (DOM.hudContainer) DOM.hudContainer.style.pointerEvents = 'auto';
         } else {
-            showHotbarAutoHide(0);
+            saveSettings();
+            if (DOM.settingsMenu) DOM.settingsMenu.classList.add('visible');
         }
-    });
+        applySettings();
+    }
 
-    onCef('hud:hotbarPulse', function (slotNum) {
-        const num = parseInt(slotNum, 10) || 0;
-        showHotbarAutoHide(num);
-    });
-
-    onCef('hud:hotbarHide', function () {
-        if (!hotbarVisible && hotbarHideTimer === null) return;
-        hideHotbarNow();
-    });
-
-    onCef('hud:idCard', function (rawJson) {
-        showIdCard(rawJson);
-    });
-
-    // ESC handling when the server uses CEF_ESCAPE_MENU_CUSTOM.
-    onCef('cef:escape_menu', function (visible) {
-        if (DOM.settingsMenu.classList.contains('visible') && !visible) {
-            toggleSettings(false);
+    function toggleSettings(visible) {
+        const isVisible = typeof visible === 'boolean' ? visible : !DOM.settingsMenu.classList.contains('visible');
+        if (editorActive && !isVisible) {
+            editorActive = false;
+            document.body.classList.remove('tuff-editor-active');
+            if (DOM.editorBar) DOM.editorBar.classList.add('hidden');
+            if (DOM.editorGrid) DOM.editorGrid.classList.add('hidden');
         }
-    });
+        if (isVisible) {
+            DOM.settingsMenu.classList.add('visible');
+            DOM.hudContainer.style.pointerEvents = 'auto';
+            syncSettingsControlsUI();
+        } else {
+            DOM.settingsMenu.classList.remove('visible');
+            DOM.hudContainer.style.pointerEvents = 'none';
+            emitCef('hud:closeSettings');
+        }
+        applySettings();
+    }
 
-    // ==========================================
-    // 8. Interactive Settings Menu Setup
-    // ==========================================
+    function setupEditorDragAndResize() {
+        let dragKey = null;
+        let startX = 0;
+        let startY = 0;
+        let origDx = 0;
+        let origDy = 0;
+
+        document.querySelectorAll('.tuff-drag-group').forEach((el) => {
+            const key = el.getAttribute('data-tuff-group');
+            if (!key) return;
+
+            el.addEventListener('mousedown', (ev) => {
+                if (!editorActive || ev.button !== 0) return;
+                ev.preventDefault();
+                dragKey = key;
+                startX = ev.clientX;
+                startY = ev.clientY;
+                origDx = settings.layout[key]?.dx || 0;
+                origDy = settings.layout[key]?.dy || 0;
+            });
+
+            el.addEventListener('wheel', (ev) => {
+                if (!editorActive) return;
+                ev.preventDefault();
+                const delta = ev.deltaY < 0 ? 0.05 : -0.05;
+                const cur = settings.layout[key]?.scale || 1;
+                settings.layout[key].scale = Math.max(0.75, Math.min(1.45, Math.round((cur + delta) * 100) / 100));
+                applyGroupTransforms();
+            }, { passive: false });
+        });
+
+        window.addEventListener('mousemove', (ev) => {
+            if (!editorActive || !dragKey) return;
+            let nextDx = origDx + (ev.clientX - startX);
+            let nextDy = origDy + (ev.clientY - startY);
+            if (editorSnapOn) {
+                nextDx = Math.round(nextDx / 16) * 16;
+                nextDy = Math.round(nextDy / 16) * 16;
+            }
+            settings.layout[dragKey].dx = nextDx;
+            settings.layout[dragKey].dy = nextDy;
+            applyGroupTransforms();
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (dragKey) {
+                dragKey = null;
+                saveSettings();
+            }
+        });
+
+        if (DOM.btnEditorGrid) {
+            DOM.btnEditorGrid.addEventListener('click', () => {
+                editorGridOn = !editorGridOn;
+                DOM.btnEditorGrid.classList.toggle('is-active', editorGridOn);
+                if (DOM.editorGrid) DOM.editorGrid.classList.toggle('hidden', !editorActive || !editorGridOn);
+            });
+        }
+        if (DOM.btnEditorSnap) {
+            DOM.btnEditorSnap.addEventListener('click', () => {
+                editorSnapOn = !editorSnapOn;
+                DOM.btnEditorSnap.classList.toggle('is-active', editorSnapOn);
+            });
+        }
+        if (DOM.btnEditorReset) {
+            DOM.btnEditorReset.addEventListener('click', () => {
+                settings.layout = cloneDefaults().layout;
+                saveSettings();
+                applyGroupTransforms();
+            });
+        }
+        if (DOM.btnEditorExit) {
+            DOM.btnEditorExit.addEventListener('click', () => setEditorMode(false));
+        }
+    }
+
     function setupSettingsEvents() {
-        // Tab switching
-        document.querySelectorAll('.nav-tab').forEach(tab => {
-            tab.addEventListener('click', function () {
-                const targetTab = this.getAttribute('data-tab');
-                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-                this.classList.add('active');
-                const activeContent = document.getElementById(`tab-${targetTab}`);
-                if (activeContent) activeContent.classList.add('active');
+        // 3 Tuff Settings Tabs
+        document.querySelectorAll('.tuff-set-tab').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const target = tab.getAttribute('data-tab');
+                document.querySelectorAll('.tuff-set-tab').forEach((t) => {
+                    const act = t === tab;
+                    t.classList.toggle('is-active', act);
+                    t.setAttribute('aria-selected', act ? 'true' : 'false');
+                });
+                document.querySelectorAll('.tuff-set-pane').forEach((p) => {
+                    p.classList.toggle('is-active', p.id === `tab-${target}`);
+                });
             });
         });
 
-        // HUD Model Style buttons (Classic Default vs GTA VI)
-        document.querySelectorAll('.hud-model-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                const chosen = this.getAttribute('data-hud-style') === 'gta6' ? 'gta6' : 'classic';
+        // HUD Model Style Switcher (Tuff HUD 'classic' vs GTA VI 'gta6')
+        document.querySelectorAll('.hud-model-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const chosen = btn.getAttribute('data-hud-style') === 'gta6' ? 'gta6' : 'classic';
                 settings.hudStyle = chosen;
-                saveSettingsToStorage();
+                saveSettings();
                 applySettings();
                 emitCef('hud:setStyle', chosen);
             });
         });
 
-        // Position grid buttons
-        document.querySelectorAll('.position-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                settings.position = this.getAttribute('data-pos');
-                applySettings();
-            });
-        });
-
-        // Theme grid buttons
-        document.querySelectorAll('.theme-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                const themeName = this.getAttribute('data-theme');
-                applyTheme(themeName);
-            });
-        });
-
-        // Shape grid buttons
-        document.querySelectorAll('.shape-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                settings.shape = this.getAttribute('data-shape');
-                applySettings();
-            });
-        });
-
-        // Status size slider
-        if (DOM.statusSizeSlider) {
-            DOM.statusSizeSlider.addEventListener('input', function () {
-                settings.statusSize = parseInt(this.value, 10);
-                applySettings();
+        // Editor Mode buttons
+        if (DOM.btnOpenEditor) DOM.btnOpenEditor.addEventListener('click', () => setEditorMode(true));
+        if (DOM.btnResetLayout) {
+            DOM.btnResetLayout.addEventListener('click', () => {
+                settings.layout = cloneDefaults().layout;
+                saveSettings();
+                applyGroupTransforms();
             });
         }
 
-        // Speedometer style buttons
-        document.querySelectorAll('.speedo-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                settings.speedoStyle = this.getAttribute('data-speedo');
-                applySettings();
-            });
-        });
-
-        // Status style buttons
-        document.querySelectorAll('.style-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                settings.statusStyle = this.getAttribute('data-style');
-                applySettings();
-            });
-        });
-
-        // Logo animation buttons
-        document.querySelectorAll('.anim-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                settings.logoAnim = this.getAttribute('data-anim');
-                applySettings();
-            });
-        });
-
-        // Checkboxes / Toggles
-        if (DOM.toggles.minimap) DOM.toggles.minimap.addEventListener('change', e => { settings.toggles.minimap = e.target.checked; applySettings(); emitCef('hud:minimap', e.target.checked); });
-        if (DOM.toggles.hunger) DOM.toggles.hunger.addEventListener('change', e => { settings.toggles.hunger = e.target.checked; applySettings(); });
-        if (DOM.toggles.thirst) DOM.toggles.thirst.addEventListener('change', e => { settings.toggles.thirst = e.target.checked; applySettings(); });
-        if (DOM.toggles.oxygen) DOM.toggles.oxygen.addEventListener('change', e => { settings.toggles.oxygen = e.target.checked; applySettings(); });
-        if (DOM.toggles.vehicle) DOM.toggles.vehicle.addEventListener('change', e => { settings.toggles.vehicle = e.target.checked; applySettings(); });
-        if (DOM.toggles.statusbar) DOM.toggles.statusbar.addEventListener('change', e => { settings.toggles.statusbar = e.target.checked; applySettings(); });
-        if (DOM.toggles.servername) DOM.toggles.servername.addEventListener('change', e => { settings.toggles.servername = e.target.checked; applySettings(); });
-        if (DOM.toggles.playerid) DOM.toggles.playerid.addEventListener('change', e => { settings.toggles.playerid = e.target.checked; applySettings(); });
-        if (DOM.toggles.cash) DOM.toggles.cash.addEventListener('change', e => { settings.toggles.cash = e.target.checked; applySettings(); });
-        if (DOM.toggles.bank) DOM.toggles.bank.addEventListener('change', e => { settings.toggles.bank = e.target.checked; applySettings(); });
-        if (DOM.toggles.border) DOM.toggles.border.addEventListener('change', e => { settings.border = e.target.checked; applySettings(); });
-        if (DOM.toggles.background) DOM.toggles.background.addEventListener('change', e => { settings.background = e.target.checked; applySettings(); });
-        if (DOM.toggles.hideFuel) DOM.toggles.hideFuel.addEventListener('change', e => { settings.hideFuelFull = e.target.checked; applySettings(); });
-        if (DOM.toggles.hideEngine) DOM.toggles.hideEngine.addEventListener('change', e => { settings.hideEngineFull = e.target.checked; applySettings(); });
-        if (DOM.toggles.kmh) DOM.toggles.kmh.addEventListener('change', e => { settings.kmh = e.target.checked; applySettings(); });
-
-        // Custom colors inputs
-        Object.keys(DOM.colors).forEach(key => {
-            const colorEl = DOM.colors[key];
-            if (colorEl) {
-                colorEl.addEventListener('input', function () {
-                    settings.colors[key] = this.value;
+        // Segmented controls (mapMode, mapShape, mapStyle, compassMode, postalMode, speedUnit, pinfoStyle)
+        document.querySelectorAll('.tuff-seg-group').forEach((grp) => {
+            const key = grp.getAttribute('data-seg');
+            grp.querySelectorAll('.tuff-seg-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const rawVal = btn.getAttribute('data-val');
+                    if (key === 'mapStyle') {
+                        applyMinimapStyle(rawVal, true);
+                        saveSettings();
+                        syncSettingsControlsUI();
+                        return;
+                    }
+                    settings[key] = key === 'pinfoStyle' ? parseInt(rawVal, 10) || 1 : rawVal;
+                    saveSettings();
                     applySettings();
                 });
-            }
+            });
         });
 
-        // Close button
-        if (DOM.closeBtn) {
-            DOM.closeBtn.addEventListener('click', function () {
-                toggleSettings(false);
+        // Speedometer Style Picker (1..4)
+        document.querySelectorAll('[data-speedo-pick]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                settings.speedoStyle = parseInt(btn.getAttribute('data-speedo-pick'), 10) || 1;
+                saveSettings();
+                applySettings();
+            });
+        });
+
+        // Status Icons Style Picker (1..6)
+        document.querySelectorAll('[data-status-pick]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                settings.statusStyle = parseInt(btn.getAttribute('data-status-pick'), 10) || 1;
+                saveSettings();
+                applySettings();
+            });
+        });
+
+        // Switches
+        if (DOM.toggleCinematic) DOM.toggleCinematic.addEventListener('change', (e) => { settings.cinematic = e.target.checked; saveSettings(); applySettings(); });
+        if (DOM.toggleHideSpeedo) DOM.toggleHideSpeedo.addEventListener('change', (e) => { settings.hideSpeedo = e.target.checked; saveSettings(); applySettings(); });
+        if (DOM.toggleSeatbeltAlert) DOM.toggleSeatbeltAlert.addEventListener('change', (e) => { settings.seatbeltAlert = e.target.checked; saveSettings(); });
+        if (DOM.toggleLowFuelAlert) DOM.toggleLowFuelAlert.addEventListener('change', (e) => { settings.lowFuelAlert = e.target.checked; saveSettings(); });
+        if (DOM.toggleShowPinfo) DOM.toggleShowPinfo.addEventListener('change', (e) => { settings.showPlayerInfo = e.target.checked; saveSettings(); applySettings(); });
+        if (DOM.toggleHideStatus) DOM.toggleHideStatus.addEventListener('change', (e) => { settings.hideStatus = e.target.checked; saveSettings(); applySettings(); });
+
+        // Edit Player Info Checkboxes
+        document.querySelectorAll('[data-pinfo-key]').forEach((inp) => {
+            inp.addEventListener('change', () => {
+                const k = inp.getAttribute('data-pinfo-key');
+                if (k && k in settings.pinfo) {
+                    settings.pinfo[k] = inp.checked;
+                    saveSettings();
+                    applySettings();
+                }
+            });
+        });
+        if (DOM.btnResetPinfo) {
+            DOM.btnResetPinfo.addEventListener('click', () => {
+                settings.pinfo = cloneDefaults().pinfo;
+                saveSettings();
+                applySettings();
             });
         }
 
-        // Save button
+        // Visibility Threshold Sliders
+        document.querySelectorAll('[data-th-key]').forEach((inp) => {
+            inp.addEventListener('input', () => {
+                const k = inp.getAttribute('data-th-key');
+                const v = Math.max(0, Math.min(100, parseInt(inp.value, 10) || 0));
+                if (k && k in settings.thresholds) {
+                    settings.thresholds[k] = v;
+                    const lbl = document.querySelector(`[data-th-val="${k}"]`);
+                    if (lbl) lbl.textContent = `${v}%`;
+                    saveSettings();
+                    updateStatusUI();
+                }
+            });
+        });
+        if (DOM.btnResetThresholds) {
+            DOM.btnResetThresholds.addEventListener('click', () => {
+                settings.thresholds = cloneDefaults().thresholds;
+                saveSettings();
+                applySettings();
+            });
+        }
+
+        // Custom Colors
+        document.querySelectorAll('[data-color-key]').forEach((inp) => {
+            inp.addEventListener('input', () => {
+                const k = inp.getAttribute('data-color-key');
+                if (k && k in settings.colors) {
+                    settings.colors[k] = inp.value;
+                    saveSettings();
+                    applySettings();
+                }
+            });
+        });
+        if (DOM.btnResetColors) {
+            DOM.btnResetColors.addEventListener('click', () => {
+                settings.colors = cloneDefaults().colors;
+                saveSettings();
+                applySettings();
+            });
+        }
+
+        // Close / Save / Reset
+        if (DOM.closeBtn) DOM.closeBtn.addEventListener('click', () => toggleSettings(false));
         if (DOM.saveBtn) {
-            DOM.saveBtn.addEventListener('click', function () {
-                saveSettingsToStorage();
-                emitCef('hud:saveSettings', JSON.stringify(settings));
+            DOM.saveBtn.addEventListener('click', () => {
+                saveSettings();
+                emitCef('hud:saveSettings', JSON.stringify({ hudStyle: settings.hudStyle }));
                 toggleSettings(false);
             });
         }
-
-        // Reset button
         if (DOM.resetBtn) {
-            DOM.resetBtn.addEventListener('click', function () {
-                settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-                saveSettingsToStorage();
+            DOM.resetBtn.addEventListener('click', () => {
+                settings = cloneDefaults();
+                saveSettings();
                 applySettings();
                 emitCef('hud:resetSettings');
             });
         }
 
-        // ESC Key listener to close settings menu
-        window.addEventListener('keydown', function (e) {
+        window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' || e.keyCode === 27) {
-                if (DOM.settingsMenu.classList.contains('visible')) {
+                if (editorActive) {
+                    setEditorMode(false);
+                } else if (DOM.settingsMenu.classList.contains('visible')) {
                     toggleSettings(false);
                 }
             }
@@ -1627,38 +2228,103 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
     }
 
     // ==========================================
-    // 9. Startup & Development Polyfill Data
+    // CEF Listeners (100% Kompatibel dengan Server Pawn)
+    // ==========================================
+    onCef('hud:update', (h, a, hu, th, st, ox, sr) => updateStatus(h, a, hu, th, st, ox, sr));
+    onCef('hud:updateInfo', (name, id, cash, bank) => updateInfo(name, id, cash, bank));
+    onCef('hud:updateMeta', (job, dir, zone, street, postal) => updateMeta(job, dir, zone, street, postal));
+    onCef('hud:updateVehicle', (show, sp, fuel, eng, belt, engOn, lights, locked) => updateVehicle(show, sp, fuel, eng, belt, engOn, lights, locked));
+    onCef('hud:toggle', (visible) => toggleHud(visible));
+    onCef('hud:toggleSettings', (visible) => toggleSettings(visible));
+    onCef('hud:setLogo', (url) => { if (DOM.serverLogo && url) DOM.serverLogo.src = url; });
+    onCef('hud:toast', (tone, title, msg, dur) => showToast(tone, title, msg, dur));
+    onCef('hud:banner', (tone, title, msg, dur, snd) => showBanner(tone, title, msg, dur, snd));
+    onCef('hud:setStyle', (style) => {
+        settings.hudStyle = style === 'gta6' ? 'gta6' : 'classic';
+        saveSettings();
+        applySettings();
+    });
+    onCef('hud:progressStart', (label, dur, canCancel) => startProgress(label, dur, canCancel));
+    onCef('hud:progressEnd', (cancelled) => endProgress(cancelled));
+    onCef('hud:helpText', (show, key, text) => showHelpText(show, key, text));
+    onCef('hud:idCard', (rawJson) => showIdCard(rawJson));
+    onCef('hud:hotbarData', (rawPayload) => updateHotbarData(rawPayload));
+    onCef('hud:hotbarToggle', () => { if (hotbarVisible) hideHotbarNow(); else showHotbarAutoHide(0); });
+    onCef('hud:hotbarPulse', (slotNum) => showHotbarAutoHide(parseInt(slotNum, 10) || 0));
+    onCef('hud:hotbarHide', () => { if (hotbarVisible || hotbarHideTimer !== null) hideHotbarNow(); });
+    onCef('hud:minimapTick', (rawPayload) => handleMinimapTick(rawPayload));
+    onCef('hud:minimapJobCp', (rawPayload) => handleMinimapJobCp(rawPayload));
+    onCef('hud:minimapWaypoint', (rawPayload) => handleMinimapWaypoint(rawPayload));
+    onCef('hud:minimapCheckpoint', (rawPayload) => handleMinimapCheckpoint(rawPayload));
+    onCef('gps:nativeRoute', (rawPayload) => handleNativeGpsRoute(rawPayload));
+    onCef('map:style', (style) => {
+        applyMinimapStyle(style, false);
+        saveSettings();
+        syncSettingsControlsUI();
+    });
+
+    window.addEventListener('storage', (ev) => {
+        if (ev && ev.key === MAP_STYLE_KEY && ev.newValue) {
+            applyMinimapStyle(ev.newValue, false);
+            syncSettingsControlsUI();
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        renderMinimapFrame();
+    });
+
+    // ESC Handling (tutup Editor -> tutup Settings -> atau buka Pause Menu)
+    onCef('cef:escape_menu', () => {
+        if (editorActive) {
+            setEditorMode(false);
+            return;
+        }
+        if (DOM.settingsMenu.classList.contains('visible')) {
+            toggleSettings(false);
+            return;
+        }
+        if (isCefAvailable) {
+            emitCef('pause:esc_pressed');
+        }
+    });
+
+    // ==========================================
+    // Init
     // ==========================================
     function init() {
-        loadSettingsFromStorage();
-        applySettings();
+        buildRpmSegments();
+        buildMinimapLandmarks();
+        loadSettings();
         setupSettingsEvents();
+        setupEditorDragAndResize();
+        applySettings();
 
-        // Initial default state setup
-        updateStatus(85, 60, 90, 75, 100, 100);
-        updateInfo('Kota Impian Roleplay', '0', 5000, 25000, '');
+        updateLocalClock();
+        setInterval(updateLocalClock, 15000);
+        updateStatus(92, 50, 88, 76, 100, 100, 0);
+        updateInfo('Kota Impian Roleplay', '0', 5000, 25000);
+        updateMeta('Warga Sipil', 'N', 'Los Santos', 'Bandara Internasional LS', '10175');
 
-        // Development / Standalone Browser Mock Data Loop
         if (!isCefAvailable) {
-            console.log('[ASYRAFI HUD] Running in Standalone Mock Mode.');
-            let mockSpeed = 45;
-            let mockSpeedDir = 1;
-
+            let mockSpeed = 40;
+            let mockDir = 1;
+            let mockAngle = 0;
+            handleMinimapCheckpoint('1|1554.95|-1675.66|1');
             setInterval(() => {
-                mockSpeed += mockSpeedDir * 2;
-                if (mockSpeed >= 160) mockSpeedDir = -1;
-                if (mockSpeed <= 10) mockSpeedDir = 1;
-
-                updateVehicle(true, mockSpeed, 85, 95, true);
-            }, 500);
-        }
-
-        // Notify the server that all listeners are registered
-        if (isCefAvailable) {
+                mockSpeed += mockDir * 3;
+                if (mockSpeed >= 185) mockDir = -1;
+                if (mockSpeed <= 8) mockDir = 1;
+                mockAngle = (mockAngle + 6) % 360;
+                const rad = (mockAngle * Math.PI) / 180;
+                const mx = 1481.03 + Math.sin(rad) * 180;
+                const my = -1772.31 + Math.cos(rad) * 180;
+                const heading = (mockAngle + 90) % 360;
+                updateVehicle(true, mockSpeed, 78, 94, true, true, true, false);
+                handleMinimapTick(`${mx.toFixed(2)}|${my.toFixed(2)}|${heading.toFixed(1)}|${heading.toFixed(1)}|1|${mockSpeed}`);
+            }, 450);
+        } else {
             emitCef('hud:pageReady');
-            emitCef('hud:minimap', settings.toggles.minimap);
-
-            // Auto-recreate World2D RP bubble saat jendela klien kembali aktif/focus (Alt-Tab / 2 klien 1 PC)
             let lastBubbleResync = 0;
             const triggerBubbleResync = () => {
                 const now = Date.now();
@@ -1673,11 +2339,9 @@ import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
         }
     }
 
-    // Initialize when DOM is ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {
         init();
     }
-
 })();

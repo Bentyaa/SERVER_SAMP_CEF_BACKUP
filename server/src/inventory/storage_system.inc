@@ -9,6 +9,8 @@
 //       storages -> characters -> character_inventory -> storage_items (bebas deadlock).
 //   - 0 %s, 0 ON DUPLICATE KEY UPDATE, buffer query static, multi-viewer broadcast.
 
+#define STORAGE_LOCKER_OBJECT_MODEL 19918
+
 enum E_STORAGE_POINT
 {
     bool:stActive,
@@ -20,8 +22,10 @@ enum E_STORAGE_POINT
     Float:stPosX,
     Float:stPosY,
     Float:stPosZ,
+    Float:stRotZ,
     stInterior,
     stVirtualWorld,
+    STREAMER_TAG_OBJECT:stObjId,
     Text3D:stLabelId
 };
 
@@ -47,12 +51,18 @@ stock Storage_DestroyAll()
 {
     for (new i = 0; i < INV_MAX_STORAGES; i++)
     {
+        if (gStorages[i][stActive] && IsValidDynamicObject(gStorages[i][stObjId]))
+        {
+            DestroyDynamicObject(gStorages[i][stObjId]);
+        }
         if (gStorages[i][stActive] && gStorages[i][stLabelId] != Text3D:INVALID_STREAMER_ID && gStorages[i][stLabelId] != Text3D:0)
         {
             DestroyDynamic3DTextLabel(gStorages[i][stLabelId]);
         }
         gStorages[i][stActive] = false;
         gStorages[i][stDbId] = 0;
+        gStorages[i][stRotZ] = 0.0;
+        gStorages[i][stObjId] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
         gStorages[i][stLabelId] = Text3D:0;
     }
 }
@@ -117,7 +127,7 @@ stock Storage_FindNearestIndex(playerid, Float:maxRange = INV_INTERACT_RANGE)
     return bestIdx;
 }
 
-stock Storage_SpawnPoint(dbId, ownerId, const label[], maxSlots, maxWeight, Float:x, Float:y, Float:z, interior, vw)
+stock Storage_SpawnPoint(dbId, ownerId, const label[], maxSlots, maxWeight, Float:x, Float:y, Float:z, interior, vw, Float:rotZ = 0.0)
 {
     new idx = Storage_FindIndexByDbId(dbId);
     if (idx == -1)
@@ -128,13 +138,18 @@ stock Storage_SpawnPoint(dbId, ownerId, const label[], maxSlots, maxWeight, Floa
     {
         return 0;
     }
+    if (gStorages[idx][stActive] && IsValidDynamicObject(gStorages[idx][stObjId]))
+    {
+        DestroyDynamicObject(gStorages[idx][stObjId]);
+    }
     if (gStorages[idx][stActive] && gStorages[idx][stLabelId] != Text3D:INVALID_STREAMER_ID && gStorages[idx][stLabelId] != Text3D:0)
     {
         DestroyDynamic3DTextLabel(gStorages[idx][stLabelId]);
     }
 
+    new displayId = (dbId > 0) ? dbId : (idx + 1);
     gStorages[idx][stActive] = true;
-    gStorages[idx][stDbId] = dbId;
+    gStorages[idx][stDbId] = displayId;
     gStorages[idx][stOwnerId] = ownerId;
     Inv_SanitizeText(label, gStorages[idx][stLabel], 49);
     gStorages[idx][stMaxSlots] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : (maxSlots < 1 ? 20 : maxSlots);
@@ -142,12 +157,21 @@ stock Storage_SpawnPoint(dbId, ownerId, const label[], maxSlots, maxWeight, Floa
     gStorages[idx][stPosX] = x;
     gStorages[idx][stPosY] = y;
     gStorages[idx][stPosZ] = z;
+    gStorages[idx][stRotZ] = rotZ;
     gStorages[idx][stInterior] = interior;
     gStorages[idx][stVirtualWorld] = vw;
 
+    // Objek fisik lemari loker logam (model 19918) menapak rapi di lantai (z - 0.98)
+    gStorages[idx][stObjId] = CreateDynamicObject(
+        STORAGE_LOCKER_OBJECT_MODEL,
+        x, y, z - 0.98,
+        0.0, 0.0, rotZ,
+        vw, interior, -1, 60.0, 60.0
+    );
+
     new text[144];
-    format(text, sizeof(text), "{E7C48B}[LOKER #%d]\n{FFFFFF}%s", dbId, gStorages[idx][stLabel]);
-    gStorages[idx][stLabelId] = CreateDynamic3DTextLabel(text, 0xE7C48BFF, x, y, z + 0.35, 10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, vw, interior);
+    format(text, sizeof(text), "{E7C48B}[LOKER #%d]\n{FFFFFF}%s", displayId, gStorages[idx][stLabel]);
+    gStorages[idx][stLabelId] = CreateDynamic3DTextLabel(text, 0xE7C48BFF, x, y, z + 0.58, 10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, vw, interior);
     return 1;
 }
 
@@ -190,7 +214,49 @@ public OnStoragesLoaded()
         cache_get_value_name_int(r, "interior", interior);
         cache_get_value_name_int(r, "virtual_world", vw);
 
-        if (Storage_SpawnPoint(dbId, ownerId, label, maxSlots, maxWeight, x, y, z, interior, vw))
+        new Float:rotZ = 0.0;
+        new bool:needsRelocate = false;
+
+        // Relokasi otomatis titik loker lama yang melayang / berada di area terbuka ke dinding bangunan yang rapi
+        if (interior == 0 && vw == 0 && floatabs(x - 1484.2) < 4.0 && floatabs(y - (-1744.5)) < 4.0)
+        {
+            // Loker Pershing Square: pindahkan dari plaza terbuka ke dinding kiri dalam Lobi Balai Kota
+            x = 1471.1500;
+            y = -1798.5000;
+            z = 13.6628;
+            rotZ = 90.0;
+            format(label, sizeof(label), "Loker Bersama Balai Kota");
+            needsRelocate = true;
+        }
+        else if (interior == 0 && vw == 0 && floatabs(x - 1718.5) < 4.0 && floatabs(y - (-1910.2)) < 4.0)
+        {
+            // Loker Unity Station: pindahkan dari area terbuka ke pinggir dinding kanopi Stasiun Unity
+            x = 1754.2000;
+            y = -1899.6000;
+            z = 13.5665;
+            rotZ = 270.0;
+            format(label, sizeof(label), "Loker Bersama Unity Station");
+            needsRelocate = true;
+        }
+        else if (interior == 0 && vw == 0 && floatabs(x - 1471.15) < 1.5 && floatabs(y - (-1798.50)) < 1.5)
+        {
+            rotZ = 90.0;
+        }
+        else if (interior == 0 && vw == 0 && floatabs(x - 1754.20) < 1.5 && floatabs(y - (-1899.60)) < 1.5)
+        {
+            rotZ = 270.0;
+        }
+
+        if (needsRelocate && dbId > 0 && Db_IsConnected())
+        {
+            new uq[256];
+            mysql_format(gDbHandle, uq, sizeof(uq),
+                "UPDATE storages SET label='%e', pos_x=%f, pos_y=%f, pos_z=%f WHERE id=%d AND owner_type='shared_locker'",
+                label, x, y, z, dbId);
+            mysql_tquery(gDbHandle, uq);
+        }
+
+        if (Storage_SpawnPoint(dbId, ownerId, label, maxSlots, maxWeight, x, y, z, interior, vw, rotZ))
         {
             count++;
         }
@@ -1121,12 +1187,18 @@ CMD:delstorage(playerid, const params[])
     mysql_format(gDbHandle, q, sizeof(q), "DELETE FROM storages WHERE id=%d AND owner_type='shared_locker'", storageId);
     mysql_tquery(gDbHandle, q);
 
+    if (IsValidDynamicObject(gStorages[idx][stObjId]))
+    {
+        DestroyDynamicObject(gStorages[idx][stObjId]);
+    }
     if (gStorages[idx][stLabelId] != Text3D:INVALID_STREAMER_ID && gStorages[idx][stLabelId] != Text3D:0)
     {
         DestroyDynamic3DTextLabel(gStorages[idx][stLabelId]);
     }
     gStorages[idx][stActive] = false;
     gStorages[idx][stDbId] = 0;
+    gStorages[idx][stObjId] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+    gStorages[idx][stLabelId] = Text3D:0;
 
     new summary[128], msg[128];
     format(summary, sizeof(summary), "Menghapus loker bersama #%d", storageId);

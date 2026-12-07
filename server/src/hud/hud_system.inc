@@ -260,7 +260,8 @@ public Hud_ShowHelpText(playerid, const key[], const text[])
     if (gPlayer[playerid][pShopOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pInvOpen]
         || gPlayer[playerid][pOxTargetFocused] || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pFactionUiOpen]
         || gPlayer[playerid][pPhoneOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen]
-        || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen])
+        || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen]
+        || gPlayer[playerid][pPauseMenuOpen])
     {
         Hud_ForceHideHelpText(playerid);
         return 0;
@@ -387,6 +388,104 @@ public Hud_SendBanner(playerid, const tone[], const title[], const message[], du
     return 0;
 }
 
+stock Hud_EmitMapStyle(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    if (gPlayer[playerid][pMapStyle][0] == '\0')
+    {
+        format(gPlayer[playerid][pMapStyle], 16, "postal");
+    }
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "map:style", CEF_STR(gPlayer[playerid][pMapStyle]));
+    }
+    if (gPlayer[playerid][pPauseMenuOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_PAUSE, "map:style", CEF_STR(gPlayer[playerid][pMapStyle]));
+    }
+    return 1;
+}
+
+stock Hud_EmitMinimapJobCp(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    new payload[80];
+    if (gPlayer[playerid][pJobCpActive])
+    {
+        format(payload, sizeof(payload), "1|%.2f|%.2f|%d|%.2f",
+            gPlayer[playerid][pJobCpX], gPlayer[playerid][pJobCpY], gPlayer[playerid][pJobCpKind], gPlayer[playerid][pJobCpZ]);
+    }
+    else
+    {
+        format(payload, sizeof(payload), "0|0.00|0.00|0|0.00");
+    }
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:minimapJobCp", CEF_STR(payload));
+    }
+    if (gPlayer[playerid][pPauseMenuOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_PAUSE, "pause:jobCp", CEF_STR(payload));
+    }
+    return 1;
+}
+
+stock Hud_EmitMinimapWaypoint(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    new payload[80];
+    if (gPlayer[playerid][pWpActive])
+    {
+        format(payload, sizeof(payload), "1|%.2f|%.2f|1|%.2f",
+            gPlayer[playerid][pWpX], gPlayer[playerid][pWpY], gPlayer[playerid][pWpZ]);
+    }
+    else
+    {
+        format(payload, sizeof(payload), "0|0.00|0.00|0|0.00");
+    }
+    if (gPlayer[playerid][pHudOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:minimapWaypoint", CEF_STR(payload));
+    }
+    if (gPlayer[playerid][pPauseMenuOpen])
+    {
+        CEF_EmitEvent(playerid, BROWSER_ID_PAUSE, "pause:waypoint", CEF_STR(payload));
+    }
+    return 1;
+}
+
+stock Hud_EmitMinimapCheckpoint(playerid)
+{
+    if (!IsPlayerConnected(playerid)) return 0;
+    // Dual-channel sync: kirim kedua kanal independen (Job kuning & Waypoint ungu)
+    Hud_EmitMinimapJobCp(playerid);
+    Hud_EmitMinimapWaypoint(playerid);
+    return 1;
+}
+
+forward OnCefMapSetStyle(playerid, browserid, const style[]);
+public OnCefMapSetStyle(playerid, browserid, const style[])
+{
+    if ((browserid != BROWSER_ID_HUD && browserid != BROWSER_ID_PAUSE) || !gPlayer[playerid][pLoggedIn])
+    {
+        return 1;
+    }
+    if (!strcmp(style, "satelit", true))
+    {
+        format(gPlayer[playerid][pMapStyle], 16, "satelit");
+    }
+    else if (!strcmp(style, "atlas", true))
+    {
+        format(gPlayer[playerid][pMapStyle], 16, "atlas");
+    }
+    else
+    {
+        format(gPlayer[playerid][pMapStyle], 16, "postal");
+    }
+    Hud_EmitMapStyle(playerid);
+    return 1;
+}
+
 forward OnCefHudPageReady(playerid, browserid);
 public OnCefHudPageReady(playerid, browserid)
 {
@@ -396,6 +495,9 @@ public OnCefHudPageReady(playerid, browserid)
     }
     Hud_SendStyle(playerid);
     Hud_SyncPlayer(playerid, true);
+    Hud_EmitMapStyle(playerid);
+    Hud_EmitMinimapCheckpoint(playerid);
+    CallLocalFunction("Pause_SyncHudMetaPublic", "ii", playerid, 1);
     return 1;
 }
 
@@ -425,18 +527,20 @@ public OnCefHudSetStyle(playerid, browserid, const style[])
         mysql_tquery(gDbHandle, q);
     }
     Hud_Notify(playerid, "success", "Model HUD",
-        !strcmp(cleanStyle, "gta6", true) ? "Model HUD diganti ke GTA VI Style." : "Model HUD dikembalikan ke Kota Impian Klasik (Default).", 3600);
+        !strcmp(cleanStyle, "gta6", true) ? "Model HUD diganti ke GTA VI Style." : "Model HUD diganti ke Tuff HUD (Default).", 3600);
     return 1;
 }
 
 forward OnCefHudMinimap(playerid, browserid, bool:enabled);
 public OnCefHudMinimap(playerid, browserid, bool:enabled)
 {
+    #pragma unused enabled
     if (browserid != BROWSER_ID_HUD)
     {
         return 1;
     }
-    CEF_ToggleHudComponent(playerid, HUD_COMPONENT_RADAR, enabled);
+    // Radar bawaan GTA:SA selalu disembunyikan — visibilitas minimap kini dikendalikan penuh oleh CEF Minimap
+    CEF_ToggleHudComponent(playerid, HUD_COMPONENT_RADAR, false);
     return 1;
 }
 
@@ -483,7 +587,7 @@ public OnCefHudResetSettings(playerid, browserid)
             gPlayer[playerid][pCharId]);
         mysql_tquery(gDbHandle, q);
     }
-    Hud_Notify(playerid, "info", "Pengaturan HUD", "Pengaturan HUD dikembalikan ke bawaan (Klasik).", 3800);
+    Hud_Notify(playerid, "info", "Pengaturan HUD", "Pengaturan HUD dikembalikan ke bawaan (Tuff Default).", 3800);
     return 1;
 }
 
@@ -514,3 +618,157 @@ CMD:hudsettings(playerid, const params[])
     CefBridge_SyncEscapeCapture(playerid);
     return 1;
 }
+
+// ============================================================================
+// Sinkronisasi Dual-Channel GPS & Checkpoint -> CEF Minimap (ALS Hooks)
+// Kanal 1 (Job/Misi — Kuning): pJobCpActive / pJobCpKind (2=Race/Bus, 3=Job CP)
+// Kanal 2 (Waypoint Manual — Ungu): pWpActive (anti-timpa CP fisik pekerjaan)
+// ============================================================================
+stock bool:Minimap_SetManualWaypoint(playerid, Float:centreX, Float:centreY, Float:centreZ, Float:radius = 5.0)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return false;
+    }
+
+    gPlayer[playerid][pWpActive] = true;
+    gPlayer[playerid][pWpX] = centreX;
+    gPlayer[playerid][pWpY] = centreY;
+    gPlayer[playerid][pWpZ] = centreZ;
+
+    // Anti-timpa: JANGAN panggil SetPlayerCheckpoint bila pekerjaan/misi sedang aktif
+    // agar checkpoint merah fisik Bus/Kurir di dunia game tetap utuh 100%.
+    if (!gPlayer[playerid][pJobCpActive])
+    {
+        SetPlayerCheckpoint(playerid, centreX, centreY, centreZ, radius);
+        gPlayer[playerid][pWpHasPhysicalCp] = true;
+    }
+    else
+    {
+        gPlayer[playerid][pWpHasPhysicalCp] = false;
+    }
+
+    Hud_EmitMinimapWaypoint(playerid);
+    return true;
+}
+
+stock bool:Minimap_ClearManualWaypoint(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return false;
+    }
+
+    new bool:hadPhysical = gPlayer[playerid][pWpHasPhysicalCp];
+    gPlayer[playerid][pWpActive] = false;
+    gPlayer[playerid][pWpHasPhysicalCp] = false;
+
+    // Anti-timpa: hanya matikan CP fisik jika benar-benar milik waypoint & bukan milik job aktif
+    if (hadPhysical && !gPlayer[playerid][pJobCpActive])
+    {
+        DisablePlayerCheckpoint(playerid);
+    }
+
+    Hud_EmitMinimapWaypoint(playerid);
+    return true;
+}
+
+stock bool:Minimap_SetPlayerCheckpoint(playerid, Float:centreX, Float:centreY, Float:centreZ, Float:radius)
+{
+    return Minimap_SetManualWaypoint(playerid, centreX, centreY, centreZ, radius);
+}
+
+stock bool:Minimap_SetJobCheckpoint(playerid, Float:centreX, Float:centreY, Float:centreZ, Float:radius)
+{
+    new bool:ret = SetPlayerCheckpoint(playerid, centreX, centreY, centreZ, radius);
+    if (playerid >= 0 && playerid < MAX_PLAYERS && IsPlayerConnected(playerid))
+    {
+        gPlayer[playerid][pJobCpActive] = true;
+        gPlayer[playerid][pJobCpX] = centreX;
+        gPlayer[playerid][pJobCpY] = centreY;
+        gPlayer[playerid][pJobCpZ] = centreZ;
+        gPlayer[playerid][pJobCpKind] = 3;
+        gPlayer[playerid][pWpHasPhysicalCp] = false;
+        Hud_EmitMinimapJobCp(playerid);
+    }
+    return ret;
+}
+
+stock bool:Minimap_DisablePlayerCheckpoint(playerid)
+{
+    new bool:ret = DisablePlayerCheckpoint(playerid);
+    if (playerid >= 0 && playerid < MAX_PLAYERS && IsPlayerConnected(playerid))
+    {
+        if (gPlayer[playerid][pJobCpActive] && gPlayer[playerid][pJobCpKind] == 3)
+        {
+            gPlayer[playerid][pJobCpActive] = false;
+            gPlayer[playerid][pJobCpKind] = 0;
+            Hud_EmitMinimapJobCp(playerid);
+        }
+        else if (gPlayer[playerid][pWpActive] && gPlayer[playerid][pWpHasPhysicalCp])
+        {
+            gPlayer[playerid][pWpActive] = false;
+            gPlayer[playerid][pWpHasPhysicalCp] = false;
+            Hud_EmitMinimapWaypoint(playerid);
+        }
+    }
+    return ret;
+}
+
+stock bool:Minimap_SetPlayerRaceCP(playerid, CP_TYPE:type, Float:centreX, Float:centreY, Float:centreZ, Float:nextX, Float:nextY, Float:nextZ, Float:radius)
+{
+    new bool:ret = SetPlayerRaceCheckpoint(playerid, type, centreX, centreY, centreZ, nextX, nextY, nextZ, radius);
+    if (playerid >= 0 && playerid < MAX_PLAYERS && IsPlayerConnected(playerid))
+    {
+        gPlayer[playerid][pJobCpActive] = true;
+        gPlayer[playerid][pJobCpX] = centreX;
+        gPlayer[playerid][pJobCpY] = centreY;
+        gPlayer[playerid][pJobCpZ] = centreZ;
+        gPlayer[playerid][pJobCpKind] = 2;
+        Hud_EmitMinimapJobCp(playerid);
+    }
+    return ret;
+}
+
+stock bool:Minimap_DisablePlayerRaceCP(playerid)
+{
+    new bool:ret = DisablePlayerRaceCheckpoint(playerid);
+    if (playerid >= 0 && playerid < MAX_PLAYERS && IsPlayerConnected(playerid))
+    {
+        if (gPlayer[playerid][pJobCpActive] && gPlayer[playerid][pJobCpKind] == 2)
+        {
+            gPlayer[playerid][pJobCpActive] = false;
+            gPlayer[playerid][pJobCpKind] = 0;
+            Hud_EmitMinimapJobCp(playerid);
+        }
+    }
+    return ret;
+}
+
+#if defined _ALS_SetPlayerCheckpoint
+    #undef SetPlayerCheckpoint
+#else
+    #define _ALS_SetPlayerCheckpoint
+#endif
+#define SetPlayerCheckpoint Minimap_SetPlayerCheckpoint
+
+#if defined _ALS_DisablePlayerCheckpoint
+    #undef DisablePlayerCheckpoint
+#else
+    #define _ALS_DisablePlayerCheckpoint
+#endif
+#define DisablePlayerCheckpoint Minimap_DisablePlayerCheckpoint
+
+#if defined _ALS_SetPlayerRaceCheckpoint
+    #undef SetPlayerRaceCheckpoint
+#else
+    #define _ALS_SetPlayerRaceCheckpoint
+#endif
+#define SetPlayerRaceCheckpoint Minimap_SetPlayerRaceCP
+
+#if defined _ALS_DisablePlayerRaceCP
+    #undef DisablePlayerRaceCheckpoint
+#else
+    #define _ALS_DisablePlayerRaceCP
+#endif
+#define DisablePlayerRaceCheckpoint Minimap_DisablePlayerRaceCP

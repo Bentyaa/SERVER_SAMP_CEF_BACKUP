@@ -134,7 +134,8 @@ public OnPlayerQuitKick(playerid)
     return 1;
 }
 
-CMD:quit(playerid, const params[])
+forward ChatUi_ExecuteQuit(playerid, const params[]);
+public ChatUi_ExecuteQuit(playerid, const params[])
 {
     if (!IsPlayerConnected(playerid)) return 1;
     if (gPlayerQuitting[playerid]) return 1;
@@ -182,5 +183,10 @@ CMD:quit(playerid, const params[])
 
     SetTimerEx("OnPlayerQuitKick", 250, false, "i", playerid);
     return 1;
+}
+
+CMD:quit(playerid, const params[])
+{
+    return ChatUi_ExecuteQuit(playerid, params);
 }
 alias:quit("q")

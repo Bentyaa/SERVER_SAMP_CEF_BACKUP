@@ -15,12 +15,9 @@
 
 #define OXTARGET_MAX_PLAYER_OPTS    12
 #define OXTARGET_SCAN_INTERVAL_MS   80
-#define OXTARGET_MAX_RING_MARKERS   260
 #define OXTARGET_MAX_WORLD_ACTORS   24
 #define OXTARGET_MAX_HEAD_IDS       32
 #define OXTARGET_HEAD_ID_RANGE      30.0
-#define OXTARGET_RING_MODEL_BLUE    19605 // EnExMarker4-2 (ring bercahaya kecil tanpa kolisi — titik layanan)
-#define OXTARGET_RING_MODEL_GREEN   19606 // EnExMarker4-3 (ring bercahaya kecil tanpa kolisi — pekerjaan & pasar gelap)
 
 // Parameter jarak validasi Native 3D Collision Raycast (entitas fisik 100% murni dari CWorld::ProcessLineOfSight)
 #define OXTARGET_RAY_PLAYER_DIST    3.8
@@ -179,8 +176,6 @@ static bool:gOxModelsRegistered = false;
 static gNativeRay[MAX_PLAYERS][E_OXNATIVE_RAY_STATE];
 static gOxVerifiedAtm[MAX_PLAYERS][E_OXVERIFIED_ANCHOR];
 static gOxVerifiedSpbu[MAX_PLAYERS][E_OXVERIFIED_ANCHOR];
-static STREAMER_TAG_OBJECT:gOxRingMarkers[OXTARGET_MAX_RING_MARKERS] = { STREAMER_TAG_OBJECT:INVALID_STREAMER_ID, ... };
-static gOxRingMarkerCount = 0;
 static STREAMER_TAG_ACTOR:gOxWorldActors[OXTARGET_MAX_WORLD_ACTORS] = { STREAMER_TAG_ACTOR:INVALID_STREAMER_ID, ... };
 static gOxWorldActorCount = 0;
 
@@ -216,18 +211,6 @@ forward OxTarget_RebuildAreaMarkers();
 forward OxTarget_IsNearVerifiedAtm(playerid);
 forward OxTarget_IsNearVerifiedSpbu(playerid);
 
-static stock OxTarget_AddRingMarker(Float:x, Float:y, Float:z, vw, interior, modelId = OXTARGET_RING_MODEL_BLUE)
-{
-    if (gOxRingMarkerCount >= OXTARGET_MAX_RING_MARKERS) return 0;
-    gOxRingMarkers[gOxRingMarkerCount] = CreateDynamicObject(
-        modelId, x, y, z - 0.85,
-        0.0, 0.0, 0.0,
-        vw, interior, -1, 35.0, 35.0
-    );
-    gOxRingMarkerCount++;
-    return 1;
-}
-
 static stock OxTarget_AddWorldActor(skin, Float:x, Float:y, Float:z, Float:a, vw, interior)
 {
     if (gOxWorldActorCount >= OXTARGET_MAX_WORLD_ACTORS) return 0;
@@ -240,16 +223,6 @@ static stock OxTarget_AddWorldActor(skin, Float:x, Float:y, Float:z, Float:a, vw
 
 stock OxTarget_DestroyAreaMarkers()
 {
-    for (new i = 0; i < gOxRingMarkerCount; i++)
-    {
-        if (IsValidDynamicObject(gOxRingMarkers[i]))
-        {
-            DestroyDynamicObject(gOxRingMarkers[i]);
-        }
-        gOxRingMarkers[i] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
-    }
-    gOxRingMarkerCount = 0;
-
     for (new i = 0; i < gOxWorldActorCount; i++)
     {
         if (IsValidDynamicActor(gOxWorldActors[i]))
@@ -376,7 +349,9 @@ stock OxTarget_RegisterDefaultModels()
         "POHON KAYU", "lumber_chop", "Tebang Pohon Kayu", "wrench",
         4.5, OXMODEL_KIND_OBJECT, 21);
 
-    // 5. Objek Kriminal & Keypad Pintu
+    // 5. Objek Kriminal, Loker Penyimpanan & Keypad Pintu
+    OxTarget_AddModel(19918, "LOKER PENYIMPANAN", "loker_open", "Buka Loker Penyimpanan", "bag",
+        3.5, OXMODEL_KIND_OBJECT, 13);
     OxTarget_AddModel(2332, "BRANKAS PERAMPOKAN", "crime_rob", "Bobol Brankas Toko", "lock",
         3.6, OXMODEL_KIND_OBJECT, 23);
     OxTarget_AddModel(19473, "TANAMAN KANABIS", "crime_ladang", "Panen Daun Kanabis", "wrench",
@@ -472,105 +447,11 @@ public OxTarget_RebuildAreaMarkers()
     OxTarget_RegisterDefaultModels();
     OxTarget_DestroyAreaMarkers();
 
-    // 1. Kantor Bank (Teller 1 & 2 — zona non-fisik di depan loket)
-    new bCount = Atm_GetBankBranchCount();
-    for (new i = 0; i < bCount; i++)
-    {
-        new Float:bx, Float:by, Float:bz;
-        if (Atm_GetBankBranchPos(i, bx, by, bz))
-        {
-            OxTarget_AddRingMarker(bx, by, bz, 0, 0, OXTARGET_RING_MODEL_BLUE);
-        }
-    }
+    // Seluruh marker kerucut/cincin merah 19605/19606 telah dihapus total agar visual kota
+    // (Loker Pershing Square, City Hall, Bank, Showroom, Toko, Disnaker, Pasar, dll.) tampil bersih.
+    // Interaksi zona tetap berjalan via raycast koordinat & 3D Text Label + GF-UI Help Text.
 
-    // Catatan: Loket Payday Balai Kota memakai NPC fisik PAYCHECK (skin 9 di world_actors)
-    // yang terdaftar di Model Registry ox_target — tanpa ring marker visual.
-
-    // 2. Showroom Kendaraan (zona non-fisik)
-    OxTarget_AddRingMarker(VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 0, 0, OXTARGET_RING_MODEL_BLUE);
-
-    // 4. Garasi Umum
-    for (new i = 0; i < gPublicGarageCount; i++)
-    {
-        if (!gPublicGarages[i][pgActive]) continue;
-        OxTarget_AddRingMarker(
-            gPublicGarages[i][pgPosX], gPublicGarages[i][pgPosY], gPublicGarages[i][pgPosZ],
-            gPublicGarages[i][pgVirtualWorld], gPublicGarages[i][pgInterior], OXTARGET_RING_MODEL_BLUE
-        );
-    }
-
-    // 5. Toko / Warung
-    for (new i = 0; i < INV_MAX_SHOPS; i++)
-    {
-        if (!gShops[i][shActive]) continue;
-        OxTarget_AddRingMarker(
-            gShops[i][shPosX], gShops[i][shPosY], gShops[i][shPosZ],
-            gShops[i][shVirtualWorld], gShops[i][shInterior], OXTARGET_RING_MODEL_BLUE
-        );
-    }
-
-    // 6. Panel Duty & Brankas Faksi
-    for (new fid = 1; fid <= FACTION_MAX_ID; fid++)
-    {
-        if (!gFactions[fid][fdActive]) continue;
-        OxTarget_AddRingMarker(
-            gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ],
-            0, 0, OXTARGET_RING_MODEL_BLUE
-        );
-        OxTarget_AddRingMarker(
-            gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ],
-            0, 0, OXTARGET_RING_MODEL_BLUE
-        );
-    }
-
-    // 7. Kantor Disnaker
-    OxTarget_AddRingMarker(JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 0, 0, OXTARGET_RING_MODEL_GREEN);
-
-    // 8. Kerja Tambang — Tungku Peleburan (zona non-fisik).
-    //    Batu Tambang (model 3930 di Interior 10) sudah memakai objek fisik + Model Registry ox_target (tanpa ring marker),
-    //    dan Cuci Batu memakai Area Polygon + tombol E.
-    for (new i = 0; i < JOB_MINER_LEBUR_COUNT; i++)
-    {
-        OxTarget_AddRingMarker(
-            gMinerLeburCoords[i][0], gMinerLeburCoords[i][1], gMinerLeburCoords[i][2],
-            0, 0, OXTARGET_RING_MODEL_GREEN
-        );
-    }
-
-    // 9. Loker Penyimpanan Pribadi / Umum (Ring Biru)
-    for (new i = 0; i < INV_MAX_STORAGES; i++)
-    {
-        if (!gStorages[i][stActive]) continue;
-        OxTarget_AddRingMarker(
-            gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ],
-            gStorages[i][stVirtualWorld], gStorages[i][stInterior], OXTARGET_RING_MODEL_BLUE
-        );
-    }
-
-    // 10. 8 Kios Pasar Kota (Ring Biru)
-    for (new i = 0; i < gPasarPointCount; i++)
-    {
-        if (!gPasarPoints[i][ppActive]) continue;
-        OxTarget_AddRingMarker(
-            gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY], gPasarPoints[i][ppPosZ],
-            gPasarPoints[i][ppVirtualWorld], gPasarPoints[i][ppInterior], OXTARGET_RING_MODEL_BLUE
-        );
-    }
-
-    // 11. Pengolahan / Kemas Kayu (Ring Hijau)
-    for (new i = 0; i < JOB_LUMBER_PROC_COUNT; i++)
-    {
-        OxTarget_AddRingMarker(
-            gLumberProcCoords[i][0], gLumberProcCoords[i][1], gLumberProcCoords[i][2],
-            0, 0, OXTARGET_RING_MODEL_GREEN
-        );
-    }
-
-    // 12. Toko Komponen Bengkel (Ring Biru) & Pasar Gelap (Ring Hijau)
-    OxTarget_AddRingMarker(FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z, 0, 0, OXTARGET_RING_MODEL_BLUE);
-    OxTarget_AddRingMarker(CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z, 0, 0, OXTARGET_RING_MODEL_GREEN);
-
-    // 13. NPC Fisik untuk Bidikan Otot Mata (NPC Rental, NPC Asuransi, & NPC Dokter RS Luar/Dalam)
+    // NPC Fisik untuk Bidikan Otot Mata (NPC Rental, NPC Asuransi, & NPC Dokter RS Luar/Dalam)
     for (new i = 0; i < gVehRentalCount; i++)
     {
         if (!gVehRentals[i][rpActive]) continue;
@@ -594,7 +475,7 @@ public OxTarget_RebuildAreaMarkers()
     OxTarget_AddWorldActor(274, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, 230.0, 0, 0);
     OxTarget_AddWorldActor(274, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, 180.0, WORLD_RS_INT_VW, WORLD_RS_INT_ID);
 
-    printf("[OXTARGET] Terpasang %d ring marker & %d NPC layanan untuk bidikan Otot Mata.", gOxRingMarkerCount, gOxWorldActorCount);
+    printf("[OXTARGET] Terpasang %d NPC layanan untuk bidikan Otot Mata (0 marker kerucut merah).", gOxWorldActorCount);
     return 1;
 }
 
@@ -1429,6 +1310,21 @@ static stock bool:OxTarget_MatchNativeHit(
                     }
                     if (bestIdx == -1) return false;
                     outType = TARGET_TYPE_ZONE; outId = 21; outSubPart = bestIdx;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                case 13: // Loker Penyimpanan Fisik (19918)
+                {
+                    new bestIdx = -1;
+                    new Float:bestD = 3.2;
+                    for (new i = 0; i < INV_MAX_STORAGES; i++)
+                    {
+                        if (!gStorages[i][stActive] || gStorages[i][stInterior] != pInt || gStorages[i][stVirtualWorld] != pVw) continue;
+                        new Float:d = OxTarget_Dist3D(gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ], ex, ey, ez);
+                        if (d < bestD) { bestD = d; bestIdx = i; }
+                    }
+                    if (bestIdx == -1) return false;
+                    outType = TARGET_TYPE_ZONE; outId = 13; outSubPart = bestIdx;
                     outHitX = hx; outHitY = hy; outHitZ = hz;
                     return true;
                 }

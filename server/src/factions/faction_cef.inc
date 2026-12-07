@@ -496,7 +496,7 @@ public OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, n
         }
         new Float:kx, Float:ky, Float:kz;
         GetPlayerPos(targetParam, kx, ky, kz);
-        SetPlayerCheckpoint(playerid, kx, ky, kz, 4.5);
+        Minimap_SetJobCheckpoint(playerid, kx, ky, kz, 4.5);
         new tName[MAX_PLAYER_NAME + 1], msg[128];
         Player_GetRpName(targetParam, tName, sizeof(tName));
         format(msg, sizeof(msg), "GPS diarahkan ke lokasi pasien pingsan: %s.", tName);
@@ -525,7 +525,7 @@ public OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, n
                 else
                 {
                     gDispatchCalls[i][fcClaimedByPid] = playerid;
-                    SetPlayerCheckpoint(playerid, gDispatchCalls[i][fcPosX], gDispatchCalls[i][fcPosY], gDispatchCalls[i][fcPosZ], 5.0);
+                    Minimap_SetJobCheckpoint(playerid, gDispatchCalls[i][fcPosX], gDispatchCalls[i][fcPosY], gDispatchCalls[i][fcPosZ], 5.0);
                     Faction_SendUiFeedback(playerid, true, "GPS diarahkan ke TKP panggilan 911!");
                     Hud_Notify(playerid, "info", "Dispatch 911", "Penanda merah TKP 911 aktif di radar Anda.", 4200);
                 }
@@ -595,7 +595,7 @@ public OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, n
                 new callerPid = isTrans ? gTransOrders[i][fcCallerPid] : gGojekOrders[i][fcCallerPid];
                 if (isTrans) gTransOrders[i][fcClaimedByPid] = playerid;
                 else gGojekOrders[i][fcClaimedByPid] = playerid;
-                SetPlayerCheckpoint(playerid, ox, oy, oz, 5.0);
+                Minimap_SetJobCheckpoint(playerid, ox, oy, oz, 5.0);
                 if (callerPid >= 0 && callerPid < MAX_PLAYERS && IsPlayerConnected(callerPid))
                 {
                     new dName[MAX_PLAYER_NAME + 1], nMsg[128];
@@ -715,7 +715,7 @@ public OnCefFactionGps(playerid, browserid, targetCode)
         case 8: { x = CRIME_BLACKMARKET_X;        y = CRIME_BLACKMARKET_Y;        z = CRIME_BLACKMARKET_Z;        format(label, sizeof(label), "Pengepul Pasar Gelap"); }
         default: return 1;
     }
-    SetPlayerCheckpoint(playerid, x, y, z, 4.5);
+    Minimap_SetJobCheckpoint(playerid, x, y, z, 4.5);
     new msg[112];
     format(msg, sizeof(msg), "GPS diarahkan ke %s. Ikuti penanda merah di radar.", label);
     Faction_SendUiFeedback(playerid, true, msg);

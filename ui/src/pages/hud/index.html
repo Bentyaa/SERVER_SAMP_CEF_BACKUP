@@ -1,6 +1,6 @@
 <!--
-  Custom HUD — Kota Impian Roleplay (Tema 3D Glass Ringan: 0 blur, 0 animasi terus-menerus)
-  Kredit base desain & integrasi: ASYRAFI STUDIOS (asyrafi-dev) — digunakan dengan izin pemilik.
+  HUD Kota Impian Roleplay — Full Tuff HUD (Default) + GTA VI HUD Style (Utuh) + GF-UI Overlays
+  0 backdrop-filter, 0 animasi infinite, 100% lokal & terhubung ke bridge omp-cef.
 -->
 <!DOCTYPE html>
 <html lang="id">
@@ -10,47 +10,320 @@
     <title>HUD — Kota Impian Roleplay</title>
     <link href="../../shared/theme.css" rel="stylesheet">
     <link href="../../shared/components.css" rel="stylesheet">
-    <link href="./css/fontawesome.min.css" rel="stylesheet">
     <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
     <!-- HUD Container -->
     <div id="hud-container">
-        <!-- Top Right Watermark & Status -->
-        <div id="top-right-container">
-            <!-- Watermark Logo -->
-            <div id="watermark">
-                <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" id="server-logo" class="server-logo">
+        <!-- Cinematic Letterbox Bars (Tuff General -> Enable Cinematics) -->
+        <div id="tuff-cinematic-top" class="tuff-cinematic tuff-cinematic--top hidden" aria-hidden="true"></div>
+        <div id="tuff-cinematic-bottom" class="tuff-cinematic tuff-cinematic--bottom hidden" aria-hidden="true"></div>
+
+        <!-- Tuff Editor Mode Grid Overlay -->
+        <div id="tuff-editor-grid" class="tuff-editor-grid hidden" aria-hidden="true"></div>
+
+        <!-- ================================================================
+             FULL TUFF HUD LAYER (Default 'classic' — tersembunyi saat GTA VI)
+             ================================================================ -->
+        <div id="tuff-hud-root" class="tuff-hud-root">
+            <!-- 1. Tuff Player Info (Kanan-Atas — 3 Style + Edit Specific Items + Draggable) -->
+            <div id="tuff-player-info" class="tuff-drag-group tuff-player-info" data-tuff-group="playerInfo" data-pinfo-style="1">
+                <div class="tuff-pinfo-logo-row" id="tuff-pinfo-logo">
+                    <span class="tuff-server-name" id="server-name">KOTA IMPIAN RP</span>
+                    <div class="tuff-logo-circle">
+                        <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" id="server-logo" class="tuff-logo-img">
+                    </div>
+                </div>
+
+                <div class="tuff-pinfo-list">
+                    <div class="tuff-pinfo-item" id="tuff-pinfo-id">
+                        <span id="server-id">ID 0</span>
+                        <span class="tuff-pinfo-ic">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm-9 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-5 7c0-1.66 2.67-2.5 4-2.5s4 .84 4 2.5v1H6v-1Zm12-1h-4v-1.5h4V15Zm0-3h-4v-1.5h4V12Z"/></svg>
+                        </span>
+                    </div>
+
+                    <div class="tuff-pinfo-item" id="tuff-pinfo-time">
+                        <span id="tuff-clock-value">00:00</span>
+                        <span class="tuff-pinfo-ic">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 11h-4v-2h2V7h2v6Z"/></svg>
+                        </span>
+                    </div>
+
+                    <div class="tuff-pinfo-item" id="tuff-pinfo-date">
+                        <span id="tuff-date-value">01/01/2026</span>
+                        <span class="tuff-pinfo-ic">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V10h14v10Z"/></svg>
+                        </span>
+                    </div>
+
+                    <div class="tuff-pinfo-item tuff-pinfo-item--bank" id="tuff-pinfo-bank">
+                        <span id="bank-value">$0</span>
+                        <span class="tuff-pinfo-ic">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 3 7v2h18V7l-9-5Zm-7 9v7h3v-7H5Zm5.5 0v7h3v-7h-3ZM16 11v7h3v-7h-3ZM2 20v2h20v-2H2Z"/></svg>
+                        </span>
+                    </div>
+
+                    <div class="tuff-pinfo-item tuff-pinfo-item--cash" id="tuff-pinfo-cash">
+                        <span id="cash-value">$0</span>
+                        <span class="tuff-pinfo-ic">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm.75 15.92V19h-1.5v-1.08c-1.44-.2-2.61-1.02-2.85-2.38h1.58c.19.72.84 1.15 1.85 1.15 1.14 0 1.79-.52 1.79-1.26 0-.77-.52-1.15-2.06-1.52-1.91-.46-3.01-1.15-3.01-2.67 0-1.31 1.03-2.29 2.7-2.55V7.5h1.5v1.17c1.27.22 2.22.97 2.45 2.22h-1.57c-.18-.65-.73-1.02-1.58-1.02-.99 0-1.63.48-1.63 1.18 0 .68.54 1.05 2.02 1.41 1.98.48 3.05 1.16 3.05 2.75 0 1.4-1.08 2.41-2.74 2.71z"/></svg>
+                        </span>
+                    </div>
+
+                    <div class="tuff-pinfo-item" id="tuff-pinfo-job">
+                        <span id="tuff-job-value">Warga Sipil</span>
+                        <span class="tuff-pinfo-ic">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4h4a2 2 0 0 1 2 2v1h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4V6a2 2 0 0 1 2-2Zm0 3h4V6h-4v1Z"/></svg>
+                        </span>
+                    </div>
+                </div>
             </div>
 
-            <!-- Server Info Row -->
-            <div class="info-row" id="server-info-row">
-                <div class="info-item" id="server-name-item">
-                    <span class="server-name" id="server-name">KOTA IMPIAN RP</span>
+            <!-- 2. Tuff Compass, Location & Nearest Postal (Atas-Tengah — Draggable) -->
+            <div id="tuff-compass" class="tuff-drag-group tuff-compass" data-tuff-group="compass">
+                <span class="tuff-compass-chip tuff-compass-chip--dir" id="tuff-compass-dir">N</span>
+                <span class="tuff-compass-chip tuff-compass-chip--zone" id="tuff-compass-zone">Los Santos</span>
+                <span class="tuff-compass-chip tuff-compass-chip--street" id="tuff-compass-street">Bandara Internasional LS</span>
+                <span class="tuff-compass-chip tuff-compass-chip--postal" id="tuff-postal-chip">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
+                    <strong id="tuff-postal-val">10175</strong>
+                </span>
+            </div>
+
+            <!-- 3. Tuff Status Icons (Bawah-Tengah — 6 Style + Ambang Batas Dinamis + Draggable) -->
+            <div id="tuff-status-group" class="tuff-drag-group tuff-status-group" data-tuff-group="status" data-status-style="1">
+                <div class="tuff-stat" id="tuff-stat-health" data-stat="health">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-health"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-health" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-health"></div></div>
                 </div>
-                <div class="info-item" id="player-id-item">
-                    <i class="fas fa-id-badge"></i>
-                    <span id="server-id">ID: 0</span>
+
+                <div class="tuff-stat" id="tuff-stat-armor" data-stat="armor">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-armor"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-armor" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-armor"></div></div>
+                </div>
+
+                <div class="tuff-stat" id="tuff-stat-hunger" data-stat="hunger">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-hunger"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-hunger" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-hunger"></div></div>
+                </div>
+
+                <div class="tuff-stat" id="tuff-stat-thirst" data-stat="thirst">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-thirst"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-thirst" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-thirst"></div></div>
+                </div>
+
+                <div class="tuff-stat hidden" id="tuff-stat-stress" data-stat="stress">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-stress"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-stress" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 2.53 1.35 4.74 3.37 5.97L9 18h6l.63-3.03A6.99 6.99 0 0 0 19 9a7 7 0 0 0-7-7zm-2 18h4v2h-4v-2z"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-stress"></div></div>
+                </div>
+
+                <div class="tuff-stat hidden" id="tuff-stat-stamina" data-stat="stamina">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-stamina"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-stamina" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-stamina"></div></div>
+                </div>
+
+                <div class="tuff-stat hidden" id="tuff-stat-oxygen" data-stat="oxygen">
+                    <div class="tuff-stat-vfill" id="tuff-vfill-oxygen"></div>
+                    <svg class="tuff-stat-ring" viewBox="0 0 44 44" aria-hidden="true">
+                        <rect class="tuff-ring-bg" x="3" y="3" width="38" height="38" rx="10"/>
+                        <rect class="tuff-ring-fg" id="tuff-ring-oxygen" x="3" y="3" width="38" height="38" rx="10"/>
+                    </svg>
+                    <svg class="tuff-stat-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/><circle cx="12" cy="12" r="4"/></svg>
+                    <div class="tuff-stat-bar-track"><div class="tuff-stat-bar-fill" id="tuff-bar-oxygen"></div></div>
                 </div>
             </div>
 
-            <!-- Money Row -->
-            <div class="info-row" id="money-row">
-                <div class="info-item money-item" id="cash-item">
-                    <i class="fas fa-wallet"></i>
-                    <span id="cash-value">$0</span>
+            <!-- 4. Tuff Vehicle HUD (Kanan-Bawah — 4 Speedometer Tuff + Status Chips + Draggable) -->
+            <div id="tuff-vehicle-group" class="tuff-drag-group tuff-vehicle-group hidden" data-tuff-group="vehicle" data-speedo-style="1">
+                <!-- Speedometer Style 1: Tuff Arc Dial -->
+                <div class="tuff-speedo-variant tuff-speedo-s1" id="tuff-speedo-1">
+                    <div class="tuff-dial-wrap">
+                        <svg class="tuff-dial-svg" viewBox="0 0 220 200" aria-hidden="true">
+                            <circle class="tuff-dial-plate" cx="110" cy="108" r="82" />
+                            <circle class="tuff-arc-track" cx="110" cy="108" r="74" stroke-dasharray="348.72 464.96" transform="rotate(135 110 108)" />
+                            <circle class="tuff-arc-redline" cx="110" cy="108" r="74" stroke-dasharray="58 464.96" transform="rotate(360 110 108)" />
+                            <circle class="tuff-arc-fill" id="tuff-speed-arc" cx="110" cy="108" r="74" stroke-dasharray="348.72 464.96" stroke-dashoffset="348.72" transform="rotate(135 110 108)" />
+                            <circle class="tuff-fuel-track" cx="110" cy="108" r="56" stroke-dasharray="87.96 351.86" transform="rotate(45 110 108)" />
+                            <circle class="tuff-fuel-fill" id="tuff-fuel-arc" cx="110" cy="108" r="56" stroke-dasharray="87.96 351.86" stroke-dashoffset="0" transform="rotate(45 110 108)" />
+                        </svg>
+                        <div class="tuff-dial-center">
+                            <span class="tuff-gear-badge" id="tuff-gear-val">N</span>
+                            <span class="tuff-speed-num" id="speed-value">0</span>
+                            <span class="tuff-speed-unit" id="speed-unit">KMH</span>
+                        </div>
+                        <div class="tuff-dial-bottom-meta">
+                            <span class="tuff-mini-stat">
+                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>
+                                <strong id="tuff-fuel-pct">100%</strong>
+                            </span>
+                            <span class="tuff-mini-stat tuff-mini-stat--eng">
+                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 3h6v2h-1.5v3H19v2h3v4h-3v2h-7v3H8v-3H5v-2H2v-4h3V8h4.5V5H8z"/></svg>
+                                <strong id="tuff-engine-pct">100%</strong>
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                <div class="info-item money-item" id="bank-item">
-                    <i class="fas fa-university"></i>
-                    <span id="bank-value">$0</span>
+
+                <!-- Speedometer Style 2: Tuff RPM Segmented Bar -->
+                <div class="tuff-speedo-variant tuff-speedo-s2 hidden" id="tuff-speedo-2">
+                    <div class="tuff-s2-top">
+                        <div class="tuff-s2-speed-wrap">
+                            <span class="tuff-s2-num" id="tuff-s2-speed">000</span>
+                            <span class="tuff-s2-unit" id="tuff-s2-unit">KMH</span>
+                        </div>
+                        <span class="tuff-s2-gear" id="tuff-s2-gear">N</span>
+                    </div>
+                    <div class="tuff-s2-rpm" id="tuff-s2-rpm"></div>
+                    <div class="tuff-s2-bars">
+                        <div class="tuff-s2-bar-row">
+                            <span>FUEL</span>
+                            <div class="tuff-s2-track"><div class="tuff-s2-fill tuff-s2-fill--fuel" id="tuff-s2-fuel"></div></div>
+                            <strong id="tuff-s2-fuel-txt">100%</strong>
+                        </div>
+                        <div class="tuff-s2-bar-row">
+                            <span>ENG</span>
+                            <div class="tuff-s2-track"><div class="tuff-s2-fill tuff-s2-fill--eng" id="tuff-s2-eng"></div></div>
+                            <strong id="tuff-s2-eng-txt">100%</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Speedometer Style 3: Tuff Ticked Circle -->
+                <div class="tuff-speedo-variant tuff-speedo-s3 hidden" id="tuff-speedo-3">
+                    <div class="tuff-s3-dial">
+                        <svg class="tuff-s3-svg" viewBox="0 0 140 140" aria-hidden="true">
+                            <circle class="tuff-s3-bg" cx="70" cy="70" r="58"/>
+                            <circle class="tuff-s3-ticks" cx="70" cy="70" r="50"/>
+                            <circle class="tuff-s3-fill" id="tuff-s3-arc" cx="70" cy="70" r="58"/>
+                        </svg>
+                        <div class="tuff-s3-center">
+                            <span class="tuff-s3-num" id="tuff-s3-speed">0</span>
+                            <span class="tuff-s3-unit" id="tuff-s3-unit">KMH</span>
+                        </div>
+                    </div>
+                    <div class="tuff-s3-side">
+                        <div class="tuff-s3-gear-box" id="tuff-s3-gear">N</div>
+                        <div class="tuff-s3-mini">
+                            <svg viewBox="0 0 40 40"><circle class="tuff-mini-bg" cx="20" cy="20" r="16"/><circle class="tuff-mini-fg" id="tuff-s3-fuel-ring" cx="20" cy="20" r="16"/></svg>
+                            <span>F</span>
+                        </div>
+                        <div class="tuff-s3-mini">
+                            <svg viewBox="0 0 40 40"><circle class="tuff-mini-bg" cx="20" cy="20" r="16"/><circle class="tuff-mini-fg tuff-mini-fg--eng" id="tuff-s3-eng-ring" cx="20" cy="20" r="16"/></svg>
+                            <span>E</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Speedometer Style 4: Tuff Minimal Digital -->
+                <div class="tuff-speedo-variant tuff-speedo-s4 hidden" id="tuff-speedo-4">
+                    <div class="tuff-s4-left">
+                        <span class="tuff-s4-num" id="tuff-s4-speed">000</span>
+                        <div class="tuff-s4-sub">
+                            <span class="tuff-s4-unit" id="tuff-s4-unit">KMH</span>
+                            <span class="tuff-s4-gear" id="tuff-s4-gear">N</span>
+                        </div>
+                    </div>
+                    <div class="tuff-s4-right">
+                        <div class="tuff-s4-bar"><label>FUEL</label><div class="tuff-s4-track"><div class="tuff-s4-fill" id="tuff-s4-fuel"></div></div></div>
+                        <div class="tuff-s4-bar"><label>ENG</label><div class="tuff-s4-track"><div class="tuff-s4-fill tuff-s4-fill--eng" id="tuff-s4-eng"></div></div></div>
+                    </div>
+                </div>
+
+                <!-- Tuff Vehicle Status Chips (Mesin, Lampu, Kunci, Sabuk) -->
+                <div class="tuff-veh-chips" id="veh-indicators">
+                    <div class="tuff-vchip is-off" id="veh-ind-engine" title="Mesin (CTRL Kiri / /en)">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 3h6v2h-1.5v3H19v2h3v4h-3v2h-7v3H8v-3H5v-2H2v-4h3V8h4.5V5H8z"/></svg>
+                        <span id="veh-ind-engine-text">MESIN</span>
+                    </div>
+                    <div class="tuff-vchip is-off" id="veh-ind-lights" title="Lampu (/lampu)">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2Zm-2 18h4v2h-4v-2Z"/></svg>
+                        <span id="veh-ind-lights-text">LAMPU</span>
+                    </div>
+                    <div class="tuff-vchip is-unlocked" id="veh-ind-lock" title="Kunci Pintu (/sl)">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2Zm-6 9a2 2 0 1 1 2-2 2 2 0 0 1-2 2ZM9 8V6a3 3 0 0 1 6 0v2H9Z"/></svg>
+                        <span id="veh-ind-lock-text">BUKA</span>
+                    </div>
+                    <div class="tuff-vchip is-warn" id="veh-ind-seatbelt" title="Sabuk Pengaman (/seatbelt)">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.8"/><path d="M12 9.2c-3.6 0-6.5 2.4-6.5 6V20h13v-4.8c0-3.6-2.9-6-6.5-6Z"/></svg>
+                        <span id="veh-ind-seatbelt-text">LEPAS</span>
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Discord Button -->
-            <a class="discord-btn" id="discord-btn" href="#" target="_blank">
-                <i class="fab fa-discord"></i>
-                <span id="discord-text">discord.gg/kotaimpian</span>
-            </a>
+        <!-- ================================================================
+             CEF MINIMAP BERGAYA FIVEM (Sinkron 3 Mod Peta + GPS + Checkpoint)
+             Di luar #tuff-hud-root agar tampil rapi di Tuff HUD maupun GTA VI HUD
+             ================================================================ -->
+        <div id="tuff-minimap-wrap" class="tuff-drag-group tuff-minimap-wrap" data-tuff-group="minimap" data-map-shape="square" data-map-style="postal" aria-label="Minimap Kota Impian">
+            <div class="tuff-minimap-frame" id="mm-frame">
+                <div class="tuff-minimap-viewport" id="mm-viewport">
+                    <div class="tuff-minimap-world" id="mm-world">
+                        <img id="mm-image" class="tuff-minimap-img" src="../pause/maps/map_postal.jpg" alt="Peta Kota Impian" draggable="false">
+                        <svg id="mm-route-svg" class="tuff-minimap-route hidden" viewBox="0 0 1536 1536" width="1536" height="1536" aria-hidden="true">
+                            <polyline id="mm-job-route-outline" class="tuff-route-outline tuff-route-outline--job" points="" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            <polyline id="mm-job-route-line" class="tuff-route-line tuff-route-line--job" points="" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            <polyline id="mm-route-outline" class="tuff-route-outline" points="" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                            <polyline id="mm-route-line" class="tuff-route-line" points="" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <div id="mm-landmarks" class="tuff-minimap-landmarks"></div>
+                        <div id="mm-job-checkpoint" class="tuff-minimap-cp is-race hidden" aria-hidden="true">
+                            <span class="tuff-minimap-cp-ring"></span>
+                            <span class="tuff-minimap-cp-dot"></span>
+                        </div>
+                        <div id="mm-checkpoint" class="tuff-minimap-cp hidden" aria-hidden="true">
+                            <span class="tuff-minimap-cp-ring"></span>
+                            <span class="tuff-minimap-cp-dot"></span>
+                        </div>
+                    </div>
+                    <div class="tuff-minimap-vignette" aria-hidden="true"></div>
+                </div>
+                <div class="tuff-minimap-player" id="mm-player-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.3l1.2.7L12 17.6 18.3 21l1.2-.7L12 2z" fill="#ffffff" stroke="#0b0d12" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="tuff-minimap-north" id="mm-north-badge" aria-hidden="true">N</div>
+                <div class="tuff-minimap-edge-arrow is-race hidden" id="mm-job-edge-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 18 18" fill="currentColor"><path d="M9 1L16 15H2L9 1z"/></svg>
+                </div>
+                <div class="tuff-minimap-edge-arrow hidden" id="mm-edge-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 18 18" fill="currentColor"><path d="M9 1L16 15H2L9 1z"/></svg>
+                </div>
+                <div class="tuff-minimap-dists" id="mm-dists-wrap">
+                    <div class="tuff-minimap-dist is-race hidden" id="mm-job-dist">0m</div>
+                    <div class="tuff-minimap-dist hidden" id="mm-target-dist">0m</div>
+                </div>
+            </div>
         </div>
 
         <!-- Banner Stack (Atas-Tengah: Pengumuman Server +suara & Admin DM hening — GF-UI Style, 0 backdrop-filter) -->
@@ -196,802 +469,388 @@
             </div>
         </div>
 
-        <!-- Player Status Row -->
-        <div id="status-row" class="bottom-center">
-            <div class="hud-element" id="health-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="health-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-            </div>
-
-            <div class="hud-element" id="armor-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="armor-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
-                </svg>
-            </div>
-
-            <div class="hud-element" id="hunger-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="hunger-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/>
-                </svg>
-            </div>
-
-            <div class="hud-element" id="thirst-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="thirst-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/>
-                </svg>
-            </div>
-
-            <div class="hud-element hidden" id="stress-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="stress-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2a7 7 0 0 0-7 7c0 2.53 1.35 4.74 3.37 5.97L9 18h6l.63-3.03A6.99 6.99 0 0 0 19 9a7 7 0 0 0-7-7zm-2 18h4v2h-4v-2z"/>
-                </svg>
-            </div>
-
-            <div class="hud-element hidden" id="stamina-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="stamina-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M7 2v11h3v9l7-12h-4l4-8z"/>
-                </svg>
-            </div>
-
-            <div class="hud-element hidden" id="oxygen-element" data-shape="square">
-                <svg class="ring" viewBox="0 0 40 40">
-                    <rect class="ring-bg" x="4" y="4" width="32" height="32" rx="5"/>
-                    <rect class="ring-fill" id="oxygen-ring" x="4" y="4" width="32" height="32" rx="5"/>
-                </svg>
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
-                    <circle cx="12" cy="12" r="4"/>
-                </svg>
-            </div>
-        </div>
-
-        <!-- Vehicle HUD -->
-        <div id="vehicle-box" class="hidden bottom-center" data-speedo="minimal">
-            <!-- Minimal Style -->
-            <div class="speedo-minimal">
-                <div class="vehicle-stat" id="fuel-stat">
-                    <svg class="stat-icon" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/>
-                    </svg>
-                    <div class="stat-bar">
-                        <div class="stat-bar-fill" id="fuel-bar"></div>
-                    </div>
-                </div>
-
-                <div class="speed-display">
-                    <span class="speed-num" id="speed-value">0</span>
-                    <span class="speed-label" id="speed-unit">KM/H</span>
-                </div>
-
-                <div class="vehicle-stat" id="engine-stat">
-                    <div class="stat-bar">
-                        <div class="stat-bar-fill" id="engine-bar"></div>
-                    </div>
-                    <svg class="stat-icon" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3-8c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3z"/>
-                    </svg>
-                </div>
-
-                <div class="seatbelt" id="seatbelt">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <circle cx="12" cy="4" r="2"/>
-                        <path d="M12 6c-1.1 0-2 .9-2 2v4h4V8c0-1.1-.9-2-2-2z"/>
-                        <path d="M14 14h-4l-3 8h2l1-3h4l1 3h2l-3-8z"/>
-                    </svg>
-                </div>
-            </div>
-
-            <!-- Circle Gauge Style -->
-            <div class="speedo-circle hidden">
-                <div class="circle-gauge">
-                    <svg class="gauge-ring" viewBox="0 0 120 120">
-                        <circle class="gauge-bg" cx="60" cy="60" r="52"/>
-                        <circle class="gauge-fill" id="speed-gauge" cx="60" cy="60" r="52"/>
-                    </svg>
-                    <div class="gauge-center">
-                        <span class="gauge-speed" id="speed-value-circle">0</span>
-                        <span class="gauge-unit" id="speed-unit-circle">KM/H</span>
-                    </div>
-                </div>
-                <div class="circle-stats">
-                    <div class="circle-stat">
-                        <svg class="mini-gauge" viewBox="0 0 40 40">
-                            <circle class="gauge-bg" cx="20" cy="20" r="16"/>
-                            <circle class="gauge-fill" id="fuel-gauge" cx="20" cy="20" r="16"/>
-                        </svg>
-                        <i class="fas fa-gas-pump"></i>
-                    </div>
-                    <div class="circle-stat">
-                        <svg class="mini-gauge" viewBox="0 0 40 40">
-                            <circle class="gauge-bg" cx="20" cy="20" r="16"/>
-                            <circle class="gauge-fill" id="engine-gauge" cx="20" cy="20" r="16"/>
-                        </svg>
-                        <i class="fas fa-cog"></i>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Digital Style -->
-            <div class="speedo-digital hidden">
-                <div class="digital-display">
-                    <div class="digital-speed">
-                        <span class="digital-num" id="speed-value-digital">000</span>
-                        <span class="digital-unit" id="speed-unit-digital">KM/H</span>
-                    </div>
-                    <div class="digital-bars">
-                        <div class="digital-bar">
-                            <span class="digital-label">FUEL</span>
-                            <div class="digital-progress">
-                                <div class="digital-fill" id="fuel-digital"></div>
-                            </div>
-                        </div>
-                        <div class="digital-bar">
-                            <span class="digital-label">ENG</span>
-                            <div class="digital-progress">
-                                <div class="digital-fill" id="engine-digital"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Indikator Status Kendaraan Live (Mesin / Lampu / Kunci / Sabuk — tampil di semua gaya speedo, 0 blur) -->
-            <div class="veh-indicators" id="veh-indicators">
-                <div class="veh-ind is-off" id="veh-ind-engine" title="Mesin (CTRL Kiri / /en)">
-                    <i class="fas fa-power-off" id="veh-ind-engine-icon"></i>
-                    <span id="veh-ind-engine-text">MESIN</span>
-                </div>
-                <div class="veh-ind is-off" id="veh-ind-lights" title="Lampu (/lampu)">
-                    <i class="fas fa-lightbulb" id="veh-ind-lights-icon"></i>
-                    <span id="veh-ind-lights-text">LAMPU</span>
-                </div>
-                <div class="veh-ind is-unlocked" id="veh-ind-lock" title="Kunci Pintu (/sl)">
-                    <i class="fas fa-unlock" id="veh-ind-lock-icon"></i>
-                    <span id="veh-ind-lock-text">BUKA</span>
-                </div>
-                <div class="veh-ind is-warn" id="veh-ind-seatbelt" title="Sabuk Pengaman (/seatbelt)">
-                    <i class="fas fa-user-shield" id="veh-ind-seatbelt-icon"></i>
-                    <span id="veh-ind-seatbelt-text">LEPAS</span>
-                </div>
-            </div>
         </div>
     </div>
 
-    <!-- Settings Menu (0 backdrop-filter agar HUD selalu ringan) -->
-    <div id="settings-menu" class="menu">
-        <div class="header">
-            <div class="brand">
-                <div class="logo"><i class="fas fa-sliders-h"></i></div>
-                <div class="brand-text">
-                    <span class="title ki-heading ki-heading--gold">KOTA IMPIAN HUD</span>
-                    <span class="subtitle">pengaturan tampilan</span>
+    <!-- ================================================================
+         TUFF EDITOR MODE TOOLBAR (Seret elemen & scroll untuk resize)
+         ================================================================ -->
+    <div id="tuff-editor-bar" class="tuff-editor-bar hidden" role="region" aria-label="Editor Mode HUD">
+        <div class="tuff-editor-copy">
+            <strong>EDITOR MODE</strong>
+            <span>Seret elemen HUD untuk memindahkan posisi · Scroll mouse untuk ubah ukuran · ESC untuk selesai</span>
+        </div>
+        <div class="tuff-editor-controls">
+            <button type="button" class="tuff-ed-btn is-active" id="btnEditorGrid">Grid</button>
+            <button type="button" class="tuff-ed-btn is-active" id="btnEditorSnap">Snap</button>
+            <button type="button" class="tuff-ed-btn" id="btnEditorReset">Reset Posisi</button>
+            <button type="button" class="tuff-ed-btn tuff-ed-btn--done" id="btnEditorExit">Selesai</button>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         TUFF HUD SETTINGS MENU (/hudsettings — 100% Adaptasi [tuff-hud].pack)
+         ================================================================ -->
+    <div id="settings-menu" class="tuff-settings-modal" role="dialog" aria-modal="true" aria-label="HUD Settings">
+        <header class="tuff-set-head">
+            <div class="tuff-set-head-left">
+                <div class="tuff-set-logo">
+                    <img src="../../assets/brand/logo-128.png" alt="Kota Impian" />
+                </div>
+                <div>
+                    <h2 class="tuff-set-title">HUD SETTINGS</h2>
+                    <p class="tuff-set-sub">Sesuaikan seluruh tampilan HUD Kota Impian Roleplay sesuai kenyamanan Anda</p>
                 </div>
             </div>
-            <div class="header-right">
-                <div class="status"><i class="fas fa-cog"></i><span>Konfigurasi</span></div>
-                <button id="close-btn" class="close-btn" type="button" aria-label="Tutup pengaturan"><i class="fas fa-times"></i></button>
-            </div>
+            <button id="close-btn" class="tuff-set-close" type="button" aria-label="Tutup pengaturan">&times;</button>
+        </header>
+
+        <!-- 3 Kategori Asli Tuff HUD: General | Speedometer | Status Icons & Player Info -->
+        <nav class="tuff-set-tabs" role="tablist">
+            <button class="tuff-set-tab is-active" data-tab="general" type="button" role="tab" aria-selected="true">General</button>
+            <button class="tuff-set-tab" data-tab="speedometer" type="button" role="tab" aria-selected="false">Speedometer</button>
+            <button class="tuff-set-tab" data-tab="status" type="button" role="tab" aria-selected="false">Status Icons &amp; Player Info</button>
+        </nav>
+
+        <div class="tuff-set-body">
+            <!-- TAB 1: GENERAL -->
+            <section class="tuff-set-pane is-active" id="tab-general">
+                <!-- Pilihan Style HUD Utama: Tuff HUD (Default) vs GTA VI Style (100% Utuh) -->
+                <div class="tuff-set-card tuff-set-card--highlight">
+                    <div class="tuff-set-row-head">
+                        <div>
+                            <h3>Style HUD Utama</h3>
+                            <p>Pilih antara Tuff HUD penuh (Default) atau HUD Style GTA VI</p>
+                        </div>
+                    </div>
+                    <div class="tuff-model-grid">
+                        <button class="hud-model-btn tuff-model-card active" data-hud-style="classic" type="button">
+                            <span class="tuff-model-badge">DEFAULT</span>
+                            <strong>Tuff HUD</strong>
+                            <small>Obsidian Glow · 4 Speedo · 6 Status · Editor Mode</small>
+                        </button>
+                        <button class="hud-model-btn tuff-model-card" data-hud-style="gta6" type="button">
+                            <span class="tuff-model-badge tuff-model-badge--pink">ALTERNATIF</span>
+                            <strong>GTA VI Style</strong>
+                            <small>Bar Pastel · Pricedown Money · Ring Kendaraan GTA VI</small>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Open Editor Mode -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Open Editor Mode</h3>
+                            <p>Ubah posisi &amp; ukuran setiap elemen Tuff HUD langsung di layar</p>
+                        </div>
+                        <div class="tuff-set-actions">
+                            <button type="button" class="tuff-btn-ghost" id="btnResetLayout">Reset</button>
+                            <button type="button" class="tuff-btn-lime" id="btnOpenEditor">Edit</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Visibility -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Map Visibility</h3>
+                            <p>Atur kapan CEF Minimap ditampilkan di layar</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="mapMode">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="ALWAYS">Always</button>
+                            <button type="button" class="tuff-seg-btn" data-val="CAR">Only In Car</button>
+                            <button type="button" class="tuff-seg-btn" data-val="NEVER">Never</button>
+                        </div>
+                    </div>
+                    <div class="tuff-set-divider"></div>
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Bentuk Minimap</h3>
+                            <p>Pilih bingkai minimap kotak (persegi) atau bulat</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="mapShape">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="square">Kotak</button>
+                            <button type="button" class="tuff-seg-btn" data-val="circle">Bulat</button>
+                        </div>
+                    </div>
+                    <div class="tuff-set-divider"></div>
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Tema Peta Kota</h3>
+                            <p>Sinkron otomatis antara CEF Minimap dan Peta Pause Menu</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="mapStyle">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="postal">Postal Dark</button>
+                            <button type="button" class="tuff-seg-btn" data-val="satelit">Satelit HD</button>
+                            <button type="button" class="tuff-seg-btn" data-val="atlas">GTA V Atlas</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compass Visibility -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Compass Visibility</h3>
+                            <p>Pilih kapan kompas dan nama wilayah ditampilkan</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="compassMode">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="ALWAYS">Always</button>
+                            <button type="button" class="tuff-seg-btn" data-val="CAR">In Car</button>
+                            <button type="button" class="tuff-seg-btn" data-val="FOOT">On Foot</button>
+                            <button type="button" class="tuff-seg-btn" data-val="NEVER">Never</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nearest Postal -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Nearest Postal</h3>
+                            <p>Tampilkan kode pos terdekat sesuai Peta Postal San Andreas</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="postalMode">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="ALWAYS">Always</button>
+                            <button type="button" class="tuff-seg-btn" data-val="CAR">In Car</button>
+                            <button type="button" class="tuff-seg-btn" data-val="FOOT">On Foot</button>
+                            <button type="button" class="tuff-seg-btn" data-val="NEVER">Never</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enable Cinematics -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Enable Cinematics</h3>
+                            <p>Aktifkan atau matikan bilah sinematik (letterbox hitam atas &amp; bawah)</p>
+                        </div>
+                        <label class="tuff-switch">
+                            <input type="checkbox" id="toggle-cinematic">
+                            <span class="tuff-switch-track"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: SPEEDOMETER -->
+            <section class="tuff-set-pane" id="tab-speedometer">
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row-head">
+                        <div>
+                            <h3>Select Speedometer Style</h3>
+                            <p>Pilih salah satu dari 4 desain speedometer Tuff HUD</p>
+                        </div>
+                    </div>
+                    <div class="tuff-speedo-picker">
+                        <button type="button" class="tuff-pick-card is-active" data-speedo-pick="1">
+                            <div class="tuff-pick-preview tuff-pick-preview--arc"><span>120</span></div>
+                            <strong>Style 1 · Tuff Arc</strong>
+                            <small>Dial 270° + Redline + Fuel Arc</small>
+                        </button>
+                        <button type="button" class="tuff-pick-card" data-speedo-pick="2">
+                            <div class="tuff-pick-preview tuff-pick-preview--rpm"><span>120</span><em></em></div>
+                            <strong>Style 2 · RPM Bar</strong>
+                            <small>Segmen RPM + Bar Fuel &amp; Engine</small>
+                        </button>
+                        <button type="button" class="tuff-pick-card" data-speedo-pick="3">
+                            <div class="tuff-pick-preview tuff-pick-preview--circle"><span>120</span></div>
+                            <strong>Style 3 · Ticked Circle</strong>
+                            <small>Cincin Ticked + Mini Gauge</small>
+                        </button>
+                        <button type="button" class="tuff-pick-card" data-speedo-pick="4">
+                            <div class="tuff-pick-preview tuff-pick-preview--digital"><span>120</span></div>
+                            <strong>Style 4 · Digital</strong>
+                            <small>Digital Ringkas + Bar Horizontal</small>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Set Speed Unit</h3>
+                            <p>Pilih satuan kecepatan speedometer kendaraan</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="speedUnit">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="kmh">KMH</button>
+                            <button type="button" class="tuff-seg-btn" data-val="mph">MPH</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Hide Speedometer</h3>
+                            <p>Sembunyikan seluruh speedometer saat berkendara</p>
+                        </div>
+                        <label class="tuff-switch">
+                            <input type="checkbox" id="toggle-hide-speedo">
+                            <span class="tuff-switch-track"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Enable Seatbelt Alert</h3>
+                            <p>Bunyikan peringatan ringan saat sabuk pengaman belum dipasang</p>
+                        </div>
+                        <label class="tuff-switch">
+                            <input type="checkbox" id="toggle-seatbelt-alert" checked>
+                            <span class="tuff-switch-track"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Enable Low Fuel Alert</h3>
+                            <p>Bunyikan peringatan ringan saat bahan bakar menipis (&le; 15%)</p>
+                        </div>
+                        <label class="tuff-switch">
+                            <input type="checkbox" id="toggle-lowfuel-alert" checked>
+                            <span class="tuff-switch-track"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: STATUS ICONS & PLAYER INFO -->
+            <section class="tuff-set-pane" id="tab-status">
+                <!-- Show Player Info + Style -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Show Player Info</h3>
+                            <p>Tampilkan atau sembunyikan blok informasi pemain kanan-atas</p>
+                        </div>
+                        <label class="tuff-switch">
+                            <input type="checkbox" id="toggle-show-pinfo" checked>
+                            <span class="tuff-switch-track"></span>
+                        </label>
+                    </div>
+
+                    <div class="tuff-set-divider"></div>
+
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Player Info Style</h3>
+                            <p>Pilih gaya kartu info pemain</p>
+                        </div>
+                        <div class="tuff-seg-group" data-seg="pinfoStyle">
+                            <button type="button" class="tuff-seg-btn is-active" data-val="1">Style 1</button>
+                            <button type="button" class="tuff-seg-btn" data-val="2">Style 2</button>
+                            <button type="button" class="tuff-seg-btn" data-val="3">Style 3</button>
+                        </div>
+                    </div>
+
+                    <div class="tuff-set-divider"></div>
+
+                    <div class="tuff-set-row-head">
+                        <div>
+                            <h3>Edit Player Info</h3>
+                            <p>Tampilkan atau sembunyikan elemen info spesifik</p>
+                        </div>
+                        <button type="button" class="tuff-btn-ghost" id="btnResetPinfo">Reset</button>
+                    </div>
+                    <div class="tuff-chip-toggles" id="pinfoToggleGrid">
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="logo" checked><span>Server Logo</span></label>
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="id" checked><span>Player ID</span></label>
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="time" checked><span>Time</span></label>
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="date" checked><span>Date</span></label>
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="bank" checked><span>Bank</span></label>
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="cash" checked><span>Cash</span></label>
+                        <label class="tuff-chip-check"><input type="checkbox" data-pinfo-key="job" checked><span>Job / Faksi</span></label>
+                    </div>
+                </div>
+
+                <!-- Status Icons Style (6 Styles) + Hide Status Icons -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row">
+                        <div class="tuff-set-info">
+                            <h3>Hide Status Icons</h3>
+                            <p>Sembunyikan seluruh ikon status karakter</p>
+                        </div>
+                        <label class="tuff-switch">
+                            <input type="checkbox" id="toggle-hide-status">
+                            <span class="tuff-switch-track"></span>
+                        </label>
+                    </div>
+
+                    <div class="tuff-set-divider"></div>
+
+                    <div class="tuff-set-row-head">
+                        <div>
+                            <h3>Status Icons Style</h3>
+                            <p>Pilih bentuk ikon status dari 6 gaya Tuff HUD</p>
+                        </div>
+                    </div>
+                    <div class="tuff-status-picker">
+                        <button type="button" class="tuff-st-card is-active" data-status-pick="1"><span class="tuff-st-icon tuff-st-icon--s1"></span><strong>Style 1</strong></button>
+                        <button type="button" class="tuff-st-card" data-status-pick="2"><span class="tuff-st-icon tuff-st-icon--s2"></span><strong>Style 2</strong></button>
+                        <button type="button" class="tuff-st-card" data-status-pick="3"><span class="tuff-st-icon tuff-st-icon--s3"></span><strong>Style 3</strong></button>
+                        <button type="button" class="tuff-st-card" data-status-pick="4"><span class="tuff-st-icon tuff-st-icon--s4"></span><strong>Style 4</strong></button>
+                        <button type="button" class="tuff-st-card" data-status-pick="5"><span class="tuff-st-icon tuff-st-icon--s5"></span><strong>Style 5</strong></button>
+                        <button type="button" class="tuff-st-card" data-status-pick="6"><span class="tuff-st-icon tuff-st-icon--s6"></span><strong>Style 6</strong></button>
+                    </div>
+                </div>
+
+                <!-- Status Icons Visibility Thresholds -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row-head">
+                        <div>
+                            <h3>Status Icons Visibility</h3>
+                            <p>Tampilkan ikon hanya saat nilai berada di bawah atau sama dengan persentase tertentu</p>
+                        </div>
+                        <button type="button" class="tuff-btn-ghost" id="btnResetThresholds">Reset</button>
+                    </div>
+                    <div class="tuff-threshold-grid" id="thresholdGrid">
+                        <div class="tuff-th-row"><label>Health (&le; <strong data-th-val="health">100%</strong>)</label><input type="range" min="0" max="100" value="100" data-th-key="health"></div>
+                        <div class="tuff-th-row"><label>Armor (&le; <strong data-th-val="armor">100%</strong>)</label><input type="range" min="0" max="100" value="100" data-th-key="armor"></div>
+                        <div class="tuff-th-row"><label>Hunger (&le; <strong data-th-val="hunger">100%</strong>)</label><input type="range" min="0" max="100" value="100" data-th-key="hunger"></div>
+                        <div class="tuff-th-row"><label>Thirst (&le; <strong data-th-val="thirst">100%</strong>)</label><input type="range" min="0" max="100" value="100" data-th-key="thirst"></div>
+                        <div class="tuff-th-row"><label>Stress (&ge; <strong data-th-val="stress">1%</strong>)</label><input type="range" min="0" max="100" value="1" data-th-key="stress"></div>
+                        <div class="tuff-th-row"><label>Stamina (&le; <strong data-th-val="stamina">99%</strong>)</label><input type="range" min="0" max="100" value="99" data-th-key="stamina"></div>
+                        <div class="tuff-th-row"><label>Oxygen (&le; <strong data-th-val="oxygen">99%</strong>)</label><input type="range" min="0" max="100" value="99" data-th-key="oxygen"></div>
+                    </div>
+                </div>
+
+                <!-- Edit Status Icons Colors -->
+                <div class="tuff-set-card">
+                    <div class="tuff-set-row-head">
+                        <div>
+                            <h3>Edit Status Icons Colors</h3>
+                            <p>Sesuaikan warna aksen setiap status &amp; speedometer</p>
+                        </div>
+                        <button type="button" class="tuff-btn-ghost" id="btnResetColors">Reset</button>
+                    </div>
+                    <div class="tuff-color-grid">
+                        <label class="tuff-color-chip"><span>Health</span><input type="color" data-color-key="health" value="#ff635c"></label>
+                        <label class="tuff-color-chip"><span>Armor</span><input type="color" data-color-key="armor" value="#f0f7fa"></label>
+                        <label class="tuff-color-chip"><span>Hunger</span><input type="color" data-color-key="hunger" value="#ffd373"></label>
+                        <label class="tuff-color-chip"><span>Thirst</span><input type="color" data-color-key="thirst" value="#00d0ff"></label>
+                        <label class="tuff-color-chip"><span>Stress</span><input type="color" data-color-key="stress" value="#b672ff"></label>
+                        <label class="tuff-color-chip"><span>Stamina</span><input type="color" data-color-key="stamina" value="#c4ff48"></label>
+                        <label class="tuff-color-chip"><span>Oxygen</span><input type="color" data-color-key="oxygen" value="#00ffa6"></label>
+                        <label class="tuff-color-chip"><span>Speed</span><input type="color" data-color-key="speed" value="#c4ff48"></label>
+                        <label class="tuff-color-chip"><span>Fuel</span><input type="color" data-color-key="fuel" value="#ffd373"></label>
+                        <label class="tuff-color-chip"><span>Engine</span><input type="color" data-color-key="engine" value="#00ffa6"></label>
+                    </div>
+                </div>
+            </section>
         </div>
 
-        <div class="body">
-            <div class="sidebar">
-                <div class="nav-tabs">
-                    <button class="nav-tab active" data-tab="general" type="button">
-                        <i class="fas fa-home"></i>
-                        <span>General</span>
-                    </button>
-                    <button class="nav-tab" data-tab="themes" type="button">
-                        <i class="fas fa-palette"></i>
-                        <span>Themes</span>
-                    </button>
-                    <button class="nav-tab" data-tab="style" type="button">
-                        <i class="fas fa-shapes"></i>
-                        <span>Style</span>
-                    </button>
-                    <button class="nav-tab" data-tab="vehicle" type="button">
-                        <i class="fas fa-car"></i>
-                        <span>Vehicle</span>
-                    </button>
-                    <button class="nav-tab" data-tab="status" type="button">
-                        <i class="fas fa-id-card"></i>
-                        <span>Status Bar</span>
-                    </button>
-                </div>
-                <div class="sidebar-footer">
-                    <div class="stat">
-                        <div class="stat-icon"><i class="fas fa-info-circle"></i></div>
-                        <div class="stat-text">
-                            <span class="stat-value">v0.2 Glass</span>
-                            <span class="stat-label">base: asyrafi-dev</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="content">
-                <!-- General Tab -->
-                <div class="tab-content active" id="tab-general">
-                    <div class="content-header">
-                        <i class="fas fa-home"></i>
-                        <span>General Settings</span>
-                    </div>
-                    <div class="tab-body">
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-desktop"></i>
-                                <span>Model HUD</span>
-                            </div>
-                            <div class="hud-model-grid">
-                                <button class="hud-model-btn active" data-hud-style="classic" type="button">
-                                    <i class="fas fa-layer-group"></i>
-                                    <div>
-                                        <strong>Kota Impian Klasik</strong>
-                                        <small>Default · Ring Status & Speedo</small>
-                                    </div>
-                                </button>
-                                <button class="hud-model-btn" data-hud-style="gta6" type="button">
-                                    <i class="fas fa-bolt"></i>
-                                    <div>
-                                        <strong>GTA VI Style</strong>
-                                        <small>Bar Pastel · Speedo & Ring GTA VI</small>
-                                    </div>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-arrows-alt"></i>
-                                <span>Position</span>
-                            </div>
-                            <div class="position-grid">
-                                <button class="position-btn" data-pos="top-left" type="button"><i class="fas fa-arrow-up"></i> Top Left</button>
-                                <button class="position-btn" data-pos="top-center" type="button"><i class="fas fa-arrow-up"></i> Top Center</button>
-                                <button class="position-btn" data-pos="top-right" type="button"><i class="fas fa-arrow-up"></i> Top Right</button>
-                                <button class="position-btn" data-pos="bottom-left" type="button"><i class="fas fa-arrow-down"></i> Bottom Left</button>
-                                <button class="position-btn active" data-pos="bottom-center" type="button"><i class="fas fa-arrow-down"></i> Bottom Center</button>
-                                <button class="position-btn" data-pos="bottom-right" type="button"><i class="fas fa-arrow-down"></i> Bottom Right</button>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-eye"></i>
-                                <span>Visibility</span>
-                            </div>
-                            <div class="toggle-list">
-                                <div class="toggle-item" id="minimap-toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-map"></i>
-                                        <span>Minimap</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-minimap">
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-utensils"></i>
-                                        <span>Hunger</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-hunger" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-tint"></i>
-                                        <span>Thirst</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-thirst" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-lungs"></i>
-                                        <span>Oxygen</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-oxygen" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-car"></i>
-                                        <span>Vehicle HUD</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-vehicle" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Themes Tab -->
-                <div class="tab-content" id="tab-themes">
-                    <div class="content-header">
-                        <i class="fas fa-palette"></i>
-                        <span>Theme Settings</span>
-                    </div>
-                    <div class="tab-body">
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-swatchbook"></i>
-                                <span>Color Themes</span>
-                            </div>
-                            <div class="theme-grid">
-                                <button class="theme-btn active" data-theme="clean" type="button">
-                                    <div class="theme-preview clean">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Clean White</span>
-                                </button>
-                                <button class="theme-btn" data-theme="darkness" type="button">
-                                    <div class="theme-preview darkness">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Darkness</span>
-                                </button>
-                                <button class="theme-btn" data-theme="neon" type="button">
-                                    <div class="theme-preview neon">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Neon</span>
-                                </button>
-                                <button class="theme-btn" data-theme="ocean" type="button">
-                                    <div class="theme-preview ocean">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Ocean</span>
-                                </button>
-                                <button class="theme-btn" data-theme="sunset" type="button">
-                                    <div class="theme-preview sunset">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Sunset</span>
-                                </button>
-                                <button class="theme-btn" data-theme="forest" type="button">
-                                    <div class="theme-preview forest">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Forest</span>
-                                </button>
-                                <button class="theme-btn" data-theme="blood" type="button">
-                                    <div class="theme-preview blood">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Blood</span>
-                                </button>
-                                <button class="theme-btn" data-theme="royal" type="button">
-                                    <div class="theme-preview royal">
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                        <div class="theme-circle"></div>
-                                    </div>
-                                    <span>Royal</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-eye-dropper"></i>
-                                <span>Custom Colors</span>
-                            </div>
-                            <div class="color-grid">
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-heart"></i>
-                                        <span>Health</span>
-                                    </div>
-                                    <input type="color" id="color-health" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-shield-alt"></i>
-                                        <span>Armor</span>
-                                    </div>
-                                    <input type="color" id="color-armor" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-utensils"></i>
-                                        <span>Hunger</span>
-                                    </div>
-                                    <input type="color" id="color-hunger" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-tint"></i>
-                                        <span>Thirst</span>
-                                    </div>
-                                    <input type="color" id="color-thirst" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-bolt"></i>
-                                        <span>Stamina</span>
-                                    </div>
-                                    <input type="color" id="color-stamina" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-lungs"></i>
-                                        <span>Oxygen</span>
-                                    </div>
-                                    <input type="color" id="color-oxygen" value="#ffffff">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Style Tab -->
-                <div class="tab-content" id="tab-style">
-                    <div class="content-header">
-                        <i class="fas fa-shapes"></i>
-                        <span>Style Settings</span>
-                    </div>
-                    <div class="tab-body">
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-shapes"></i>
-                                <span>Icon Shape</span>
-                            </div>
-                            <div class="shape-grid">
-                                <button class="shape-btn active" data-shape="square" type="button">
-                                    <div class="shape-preview square"></div>
-                                    <span>Square</span>
-                                </button>
-                                <button class="shape-btn" data-shape="rounded" type="button">
-                                    <div class="shape-preview rounded"></div>
-                                    <span>Rounded</span>
-                                </button>
-                                <button class="shape-btn" data-shape="circle" type="button">
-                                    <div class="shape-preview circle"></div>
-                                    <span>Circle</span>
-                                </button>
-                                <button class="shape-btn" data-shape="diamond" type="button">
-                                    <div class="shape-preview diamond"></div>
-                                    <span>Diamond</span>
-                                </button>
-                                <button class="shape-btn" data-shape="hexagon" type="button">
-                                    <div class="shape-preview hexagon"></div>
-                                    <span>Hexagon</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-border-style"></i>
-                                <span>Appearance</span>
-                            </div>
-                            <div class="toggle-list">
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-square"></i>
-                                        <span>Show Border</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-border" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-fill-drip"></i>
-                                        <span>Show Background</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-background" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Vehicle Tab -->
-                <div class="tab-content" id="tab-vehicle">
-                    <div class="content-header">
-                        <i class="fas fa-car"></i>
-                        <span>Vehicle Settings</span>
-                    </div>
-                    <div class="tab-body">
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-tachometer-alt"></i>
-                                <span>Speedometer Style</span>
-                            </div>
-                            <div class="speedo-grid">
-                                <button class="speedo-btn active" data-speedo="minimal" type="button">
-                                    <div class="speedo-preview minimal">
-                                        <div class="sp-bar"></div>
-                                        <div class="sp-num">120</div>
-                                        <div class="sp-bar"></div>
-                                    </div>
-                                    <span>Minimal</span>
-                                </button>
-                                <button class="speedo-btn" data-speedo="circle" type="button">
-                                    <div class="speedo-preview circle">
-                                        <div class="sp-ring"></div>
-                                    </div>
-                                    <span>Circle</span>
-                                </button>
-                                <button class="speedo-btn" data-speedo="digital" type="button">
-                                    <div class="speedo-preview digital">
-                                        <div class="sp-digit">088</div>
-                                    </div>
-                                    <span>Digital</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-sliders-h"></i>
-                                <span>Options</span>
-                            </div>
-                            <div class="toggle-list">
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-gas-pump"></i>
-                                        <span>Hide Fuel When Full</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-hide-fuel" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-cog"></i>
-                                        <span>Hide Engine When Full</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-hide-engine" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-tachometer-alt"></i>
-                                        <span>Use KM/H</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-kmh" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-eye-dropper"></i>
-                                <span>Vehicle Colors</span>
-                            </div>
-                            <div class="color-grid">
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-tachometer-alt"></i>
-                                        <span>Speed</span>
-                                    </div>
-                                    <input type="color" id="color-speed" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-gas-pump"></i>
-                                        <span>Fuel</span>
-                                    </div>
-                                    <input type="color" id="color-fuel" value="#ffffff">
-                                </div>
-                                <div class="color-item">
-                                    <div class="color-info">
-                                        <i class="fas fa-cog"></i>
-                                        <span>Engine</span>
-                                    </div>
-                                    <input type="color" id="color-engine" value="#ffffff">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Status Bar Tab -->
-                <div class="tab-content" id="tab-status">
-                    <div class="content-header">
-                        <i class="fas fa-id-card"></i>
-                        <span>Status Bar Settings</span>
-                    </div>
-                    <div class="tab-body">
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-paint-brush"></i>
-                                <span>Style</span>
-                            </div>
-                            <div class="style-grid">
-                                <button class="style-btn" data-style="clean" type="button">
-                                    <span class="style-preview clean">Aa</span>
-                                    <span>Clean</span>
-                                </button>
-                                <button class="style-btn active" data-style="shadow" type="button">
-                                    <span class="style-preview shadow">Aa</span>
-                                    <span>Shadow</span>
-                                </button>
-                                <button class="style-btn" data-style="outline" type="button">
-                                    <span class="style-preview outline">Aa</span>
-                                    <span>Outline</span>
-                                </button>
-                                <button class="style-btn" data-style="neon" type="button">
-                                    <span class="style-preview neon">Aa</span>
-                                    <span>Neon</span>
-                                </button>
-                                <button class="style-btn" data-style="gradient" type="button">
-                                    <span class="style-preview gradient">Aa</span>
-                                    <span>Gradient</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-expand-alt"></i>
-                                <span>Status Size</span>
-                            </div>
-                            <div class="size-slider">
-                                <input type="range" id="status-size-slider" min="28" max="72" value="44">
-                                <div class="size-labels">
-                                    <span>Small</span>
-                                    <span class="size-value" id="status-size-value">44px</span>
-                                    <span>Large</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-eye"></i>
-                                <span>Visibility</span>
-                            </div>
-                            <div class="toggle-list">
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-id-badge"></i>
-                                        <span>Show Status Bar</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-statusbar" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-server"></i>
-                                        <span>Show Server Name</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-servername" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-hashtag"></i>
-                                        <span>Show Player ID</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-playerid" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-wallet"></i>
-                                        <span>Show Cash</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-cash" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                                <div class="toggle-item">
-                                    <div class="toggle-info">
-                                        <i class="fas fa-university"></i>
-                                        <span>Show Bank</span>
-                                    </div>
-                                    <label class="toggle">
-                                        <input type="checkbox" id="toggle-bank" checked>
-                                        <span class="toggle-slider"></span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="setting-group">
-                            <div class="setting-group-header">
-                                <i class="fas fa-magic"></i>
-                                <span>Animation (Ringan)</span>
-                            </div>
-                            <div class="animation-grid">
-                                <button class="anim-btn active" data-anim="none" type="button">
-                                    <i class="fas fa-minus"></i>
-                                    <span>None</span>
-                                </button>
-                                <button class="anim-btn" data-anim="pulse" type="button">
-                                    <i class="fas fa-circle"></i>
-                                    <span>Subtle</span>
-                                </button>
-                                <button class="anim-btn" data-anim="glow" type="button">
-                                    <i class="fas fa-sun"></i>
-                                    <span>Highlight</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="footer">
-            <button class="btn btn-secondary ki-btn ki-btn--secondary ki-btn--sm" id="reset-btn" type="button">
-                <i class="fas fa-undo"></i>
-                <span>Reset Default</span>
-            </button>
-            <button class="btn btn-primary ki-btn ki-btn--primary ki-btn--sm" id="save-btn" type="button">
-                <i class="fas fa-save"></i>
-                <span>Save Settings</span>
-            </button>
-        </div>
+        <footer class="tuff-set-foot">
+            <button class="tuff-btn-ghost" id="reset-btn" type="button">Reset Default</button>
+            <button class="tuff-btn-lime" id="save-btn" type="button">Simpan Pengaturan</button>
+        </footer>
     </div>
 
     <script type="module" src="./hud.js"></script>

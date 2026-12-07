@@ -144,12 +144,12 @@ ON DUPLICATE KEY UPDATE
     droppable = VALUES(droppable),
     storable = VALUES(storable);
 
--- 8. Seed awal 2 titik `shared_locker` stasioner (id eksplisit 1..2 + ON DUPLICATE KEY UPDATE)
+-- 8. Seed awal 2 titik `shared_locker` stasioner rapi di pinggir dinding bangunan (id eksplisit 1..2 + ON DUPLICATE KEY UPDATE)
 INSERT INTO storages
     (id, owner_type, owner_id, label, max_slots, max_weight_gram, pos_x, pos_y, pos_z, interior, virtual_world)
 VALUES
-    (1, 'shared_locker', 1, 'Loker Bersama Unity Station',   20, 50000, 1718.5000, -1910.2000, 13.5665, 0, 0),
-    (2, 'shared_locker', 2, 'Loker Bersama Pershing Square', 20, 50000, 1484.2000, -1744.5000, 15.4453, 0, 0)
+    (1, 'shared_locker', 1, 'Loker Bersama Unity Station', 20, 50000, 1754.2000, -1899.6000, 13.5665, 0, 0),
+    (2, 'shared_locker', 2, 'Loker Bersama Balai Kota',    20, 50000, 1471.1500, -1798.5000, 13.6628, 0, 0)
 ON DUPLICATE KEY UPDATE
     label = VALUES(label),
     max_slots = VALUES(max_slots),
