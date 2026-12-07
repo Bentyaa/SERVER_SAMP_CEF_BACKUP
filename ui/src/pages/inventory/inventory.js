@@ -1281,10 +1281,28 @@ function initInventoryApp() {
     }
   });
 
+  let catalogChunkAcc = null;
   onCef("inv:catalog", (payload) => {
     const parsed = parseCatalogPayload(String(payload || ""));
     if (parsed.size > 0) {
       catalog = parsed;
+      render();
+    }
+  });
+
+  onCef("inv:catalog_chunk", (isFirst, isLast, payload) => {
+    const firstFlag = isFirst === true || isFirst === 1 || isFirst === "true" || isFirst === "1";
+    const lastFlag = isLast === true || isLast === 1 || isLast === "true" || isLast === "1";
+    if (firstFlag || !catalogChunkAcc) {
+      catalogChunkAcc = new Map();
+    }
+    const parsed = parseCatalogPayload(String(payload || ""));
+    for (const [id, def] of parsed.entries()) {
+      catalogChunkAcc.set(id, def);
+    }
+    if (lastFlag && catalogChunkAcc.size > 0) {
+      catalog = catalogChunkAcc;
+      catalogChunkAcc = null;
       render();
     }
   });

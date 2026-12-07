@@ -367,7 +367,7 @@ forward OnStorageItemsFetched(storageId);
 public OnStorageItemsFetched(storageId)
 {
     new rows = cache_num_rows();
-    static slotsPayload[1536];
+    static slotsPayload[2560];
     new entry[96];
     slotsPayload[0] = '\0';
 
@@ -391,7 +391,10 @@ public OnStorageItemsFetched(storageId)
                 slotsPayload[0] == '\0' ? "" : "|",
                 slot, itemId, gItemCatalog[itemId][eItemName], qty
             );
-            strcat(slotsPayload, entry, sizeof(slotsPayload));
+            if (strlen(slotsPayload) + strlen(entry) + 4 < sizeof(slotsPayload))
+            {
+                strcat(slotsPayload, entry, sizeof(slotsPayload));
+            }
         }
     }
 

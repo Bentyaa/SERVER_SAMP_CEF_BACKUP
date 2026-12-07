@@ -254,8 +254,11 @@ stock Inv_SendCatalogToCef(playerid)
         return 0;
     }
 
-    static payload[3800];
+    // Kirim katalog dalam potongan <= 2200 byte/chunk agar aman terhadap batas 4096 byte omp-cef v1.4.1
+    // (mendukung 101..255 item penuh tanpa pemotongan string).
+    static payload[2400];
     new entry[320];
+    new bool:isFirst = true;
     payload[0] = '\0';
 
     for (new id = 1; id < INV_MAX_CATALOG; id++)
@@ -272,8 +275,7 @@ stock Inv_SendCatalogToCef(playerid)
             || !strcmp(gItemCatalog[id][eItemCode], "repair_kit", true)
             || !strcmp(gItemCatalog[id][eItemCode], "jerigen_bensin", true)
             || !strcmp(gItemCatalog[id][eItemCategory], "document", true));
-        format(entry, sizeof(entry), "%s%d~%s~%s~%s~%d~%d~%s~%s~%d~%d~%d",
-            payload[0] == '\0' ? "" : "|",
+        format(entry, sizeof(entry), "%d~%s~%s~%s~%d~%d~%s~%s~%d~%d~%d",
             id,
             gItemCatalog[id][eItemCode],
             gItemCatalog[id][eItemName],
@@ -286,9 +288,22 @@ stock Inv_SendCatalogToCef(playerid)
             gItemCatalog[id][eItemStorable] ? 1 : 0,
             isUsable ? 1 : 0
         );
+
+        new needLen = strlen(entry) + (payload[0] == '\0' ? 0 : 1);
+        if (payload[0] != '\0' && (strlen(payload) + needLen + 4) >= sizeof(payload))
+        {
+            CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(false), CEF_STR(payload));
+            isFirst = false;
+            payload[0] = '\0';
+        }
+
+        if (payload[0] != '\0')
+        {
+            strcat(payload, "|", sizeof(payload));
+        }
         strcat(payload, entry, sizeof(payload));
     }
 
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:catalog", CEF_STR(payload));
+    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(true), CEF_STR(payload));
     return 1;
 }

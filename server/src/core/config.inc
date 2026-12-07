@@ -80,7 +80,7 @@
 #define DEFAULT_START_BANK          25000
 
 #define MAX_INVENTORY_SLOTS         20
-#define MAX_ITEM_CATALOG            64
+#define MAX_ITEM_CATALOG            256
 
 #define COLOR_INFO                  0x38BDF8FF
 #define COLOR_SUCCESS               0x22C55EFF

@@ -134,7 +134,7 @@ public Job_SendUiState(playerid)
     JobCef_EscapeJson(subtitle, escSub, sizeof(escSub));
 
     // Daftar harga diterima oleh kios Pasar ini
-    static pricesJson[768];
+    static pricesJson[1024];
     pricesJson[0] = '\0';
     strcat(pricesJson, "[", sizeof(pricesJson));
     if (mode == JOB_UI_PASAR && pasarType > 0)
@@ -149,6 +149,7 @@ public Job_SendUiState(playerid)
             JobCef_EscapeJson(gItemCatalog[iid][eItemName], escItemName, sizeof(escItemName));
             format(pItem, sizeof(pItem), "%s{\"itemId\":%d,\"name\":\"%s\",\"price\":%d}",
                 firstP ? "" : ",", iid, escItemName, gPasarPrices[i][prSellPrice]);
+            if (strlen(pricesJson) + strlen(pItem) + 4 >= sizeof(pricesJson)) break;
             strcat(pricesJson, pItem, sizeof(pricesJson));
             firstP = false;
         }
@@ -156,7 +157,7 @@ public Job_SendUiState(playerid)
     strcat(pricesJson, "]", sizeof(pricesJson));
 
     // Daftar slot tas yang bisa dijual di kios Pasar ini
-    static bagJson[1280];
+    static bagJson[1536];
     bagJson[0] = '\0';
     strcat(bagJson, "[", sizeof(bagJson));
     if (mode == JOB_UI_PASAR && pasarType > 0)
@@ -173,13 +174,14 @@ public Job_SendUiState(playerid)
             JobCef_EscapeJson(gItemCatalog[iid][eItemName], escItemName, sizeof(escItemName));
             format(bItem, sizeof(bItem), "%s{\"slot\":%d,\"itemId\":%d,\"name\":\"%s\",\"qty\":%d,\"price\":%d}",
                 firstB ? "" : ",", s, iid, escItemName, qty, price);
+            if (strlen(bagJson) + strlen(bItem) + 4 >= sizeof(bagJson)) break;
             strcat(bagJson, bItem, sizeof(bagJson));
             firstB = false;
         }
     }
     strcat(bagJson, "]", sizeof(bagJson));
 
-    static payload[2816];
+    static payload[3200];
     format(payload, sizeof(payload),
         "{\"mode\":\"%s\",\"title\":\"%s\",\"subtitle\":\"%s\",\"cash\":%d,\"bank\":%d," \
         "\"jobId\":%d,\"jobName\":\"%s\",\"jobExp\":%d,\"hasKtp\":%s,\"ktpPrice\":%d," \

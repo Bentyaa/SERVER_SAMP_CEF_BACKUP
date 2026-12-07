@@ -2588,11 +2588,32 @@ function initAdminPanelApp() {
     renderInspector();
   });
 
+  let itemCatalogChunkAcc = [];
   onCef("admin:item_catalog", (jsonStr) => {
     const parsed = safeJsonParse(jsonStr, null);
     state.itemCatalog = Array.isArray(parsed?.items) ? parsed.items : [];
     renderItemCatalogPills();
     syncActionButtons();
+  });
+
+  onCef("admin:item_catalog_chunk", (isFirst, isLast, jsonStr) => {
+    const firstFlag = isFirst === true || isFirst === 1 || isFirst === "true" || isFirst === "1";
+    const lastFlag = isLast === true || isLast === 1 || isLast === "true" || isLast === "1";
+    if (firstFlag) {
+      itemCatalogChunkAcc = [];
+    }
+    const parsed = safeJsonParse(jsonStr, null);
+    if (Array.isArray(parsed?.items)) {
+      for (const it of parsed.items) {
+        itemCatalogChunkAcc.push(it);
+      }
+    }
+    if (lastFlag) {
+      state.itemCatalog = itemCatalogChunkAcc;
+      itemCatalogChunkAcc = [];
+      renderItemCatalogPills();
+      syncActionButtons();
+    }
   });
 
   onCef("admin:players", (jsonStr) => {
