@@ -32,6 +32,7 @@ static stock VehCef_CloseCompetingModals(playerid)
     if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
     if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+    if (gPlayer[playerid][pPropertyOpen]) CefBridge_CloseProperty(playerid);
 }
 
 stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
@@ -50,6 +51,7 @@ stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
     VehCef_CloseCompetingModals(playerid);
     gVehPlayer[playerid][vpUiMode] = mode;
     gVehPlayer[playerid][vpOpenGarageIdx] = (mode == VEH_UI_GARAGE) ? ctxIdx : -1;
+    gVehPlayer[playerid][vpOpenPrivGarageId] = 0;
     gVehPlayer[playerid][vpOpenRentalIdx] = (mode == VEH_UI_RENTAL) ? ctxIdx : -1;
     gVehPlayer[playerid][vpOpenInsIdx] = (mode == VEH_UI_INSURANCE) ? ctxIdx : -1;
 
@@ -70,6 +72,50 @@ stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
         return true;
     }
     return (CefBridge_OpenVehicle(playerid) != 0);
+}
+
+stock bool:VehCef_OpenPrivateGarage(
+    playerid, pgDbId, const privName[], maxVeh,
+    Float:px, Float:py, Float:pz,
+    Float:sx, Float:sy, Float:sz, Float:sa,
+    gInt, gVw)
+{
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady])
+    {
+        Hud_Notify(playerid, "error", "Garasi Pribadi", "Anda harus masuk kota dan CEF harus siap.", 3600);
+        return false;
+    }
+    if (gPlayer[playerid][pKnockedDown])
+    {
+        Hud_Notify(playerid, "error", "Garasi Pribadi", "Tidak dapat membuka garasi saat sedang pingsan.", 3600);
+        return false;
+    }
+
+    VehCef_CloseCompetingModals(playerid);
+    gVehPlayer[playerid][vpUiMode] = VEH_UI_GARAGE;
+    gVehPlayer[playerid][vpOpenGarageIdx] = -1;
+    gVehPlayer[playerid][vpOpenRentalIdx] = -1;
+    gVehPlayer[playerid][vpOpenInsIdx] = -1;
+    gVehPlayer[playerid][vpOpenPrivGarageId] = pgDbId;
+    format(gVehPlayer[playerid][vpOpenPrivGarageName], 65, "%s", privName);
+    gVehPlayer[playerid][vpOpenPrivGarageMaxVeh] = (maxVeh > 0) ? maxVeh : 3;
+    gVehPlayer[playerid][vpOpenPrivGaragePosX] = px;
+    gVehPlayer[playerid][vpOpenPrivGaragePosY] = py;
+    gVehPlayer[playerid][vpOpenPrivGaragePosZ] = pz;
+    gVehPlayer[playerid][vpOpenPrivGarageSpawnX] = sx;
+    gVehPlayer[playerid][vpOpenPrivGarageSpawnY] = sy;
+    gVehPlayer[playerid][vpOpenPrivGarageSpawnZ] = sz;
+    gVehPlayer[playerid][vpOpenPrivGarageSpawnA] = sa;
+    gVehPlayer[playerid][vpOpenPrivGarageInt] = gInt;
+    gVehPlayer[playerid][vpOpenPrivGarageVw] = gVw;
+
+    if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+    if (gPlayer[playerid][pGarageUiOpen])
+    {
+        GarageUi_SendState(playerid);
+        return true;
+    }
+    return (CefBridge_OpenGarage(playerid) != 0);
 }
 
 public Veh_SendUiFeedback(playerid, bool:ok, const message[])
@@ -147,9 +193,25 @@ stock GarageUi_SendState(playerid)
     }
 
     new gIdx = gVehPlayer[playerid][vpOpenGarageIdx];
+    new privGid = gVehPlayer[playerid][vpOpenPrivGarageId];
+    new bool:isPrivate = (privGid > 0);
     new curGarageDbId = 1;
-    new gName[64] = "GARASI UMUM", escGName[96];
-    if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
+    new gName[96] = "GARASI UMUM", escGName[128];
+    new privUsed = 0, privMax = 0;
+
+    if (isPrivate)
+    {
+        curGarageDbId = 10000 + privGid;
+        privMax = gVehPlayer[playerid][vpOpenPrivGarageMaxVeh];
+        for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
+        {
+            if (!gPlayerOwnedVeh[playerid][s][ovUsed] || gPlayerOwnedVeh[playerid][s][ovInInsurance]) continue;
+            if (gPlayerOwnedVeh[playerid][s][ovSampVehId] != INVALID_VEHICLE_ID && IsValidVehicle(gPlayerOwnedVeh[playerid][s][ovSampVehId])) continue;
+            if (gPlayerOwnedVeh[playerid][s][ovParkedGarageId] == curGarageDbId) privUsed++;
+        }
+        format(gName, sizeof(gName), "GARASI PRIBADI · %s (%d/%d)", gVehPlayer[playerid][vpOpenPrivGarageName], privUsed, privMax);
+    }
+    else if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
     {
         curGarageDbId = gPublicGarages[gIdx][pgId];
         format(gName, sizeof(gName), "GARASI %s", gPublicGarages[gIdx][pgName]);
@@ -182,7 +244,17 @@ stock GarageUi_SendState(playerid)
             if (enginePct > 100) enginePct = 100;
             fuelPct = gVehRuntime[vid][vrFuel];
             format(statusStr, sizeof(statusStr), "spawned");
-            if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
+            if (isPrivate)
+            {
+                if (privUsed < privMax && GetVehicleDistanceFromPoint(vid,
+                    gVehPlayer[playerid][vpOpenPrivGaragePosX],
+                    gVehPlayer[playerid][vpOpenPrivGaragePosY],
+                    gVehPlayer[playerid][vpOpenPrivGaragePosZ]) <= 18.0)
+                {
+                    canStore = true;
+                }
+            }
+            else if (gIdx >= 0 && gIdx < gPublicGarageCount && gPublicGarages[gIdx][pgActive])
             {
                 if (GetVehicleDistanceFromPoint(vid, gPublicGarages[gIdx][pgPosX], gPublicGarages[gIdx][pgPosY], gPublicGarages[gIdx][pgPosZ]) <= 18.0)
                 {
@@ -243,6 +315,7 @@ public OnCefGarageUiReady(playerid, browserid)
 public OnCefGarageClose(playerid, browserid)
 {
     if (browserid != BROWSER_ID_GARAGE) return 1;
+    gVehPlayer[playerid][vpOpenPrivGarageId] = 0;
     CefBridge_CloseGarage(playerid);
     return 1;
 }
@@ -250,8 +323,12 @@ public OnCefGarageClose(playerid, browserid)
 public OnCefGarageTake(playerid, browserid, vehDbId)
 {
     if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
-    if (VehWorld_TakeFromGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId))
+    new bool:ok = (gVehPlayer[playerid][vpOpenPrivGarageId] > 0)
+        ? VehWorld_TakeFromPrivateGarage(playerid, vehDbId)
+        : VehWorld_TakeFromGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId);
+    if (ok)
     {
+        gVehPlayer[playerid][vpOpenPrivGarageId] = 0;
         CefBridge_CloseGarage(playerid);
     }
     else
@@ -264,7 +341,14 @@ public OnCefGarageTake(playerid, browserid, vehDbId)
 public OnCefGarageStore(playerid, browserid, vehDbId)
 {
     if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
-    VehWorld_StoreInGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId, true);
+    if (gVehPlayer[playerid][vpOpenPrivGarageId] > 0)
+    {
+        VehWorld_StoreInPrivateGarage(playerid, vehDbId);
+    }
+    else
+    {
+        VehWorld_StoreInGarage(playerid, gVehPlayer[playerid][vpOpenGarageIdx], vehDbId, true);
+    }
     GarageUi_SendState(playerid);
     return 1;
 }
@@ -598,6 +682,14 @@ public OnCefVehMyvAction(playerid, browserid, const actionStr[], vehDbId)
         if (gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] > 0)
         {
             new gId = gPlayerOwnedVeh[playerid][slot][ovParkedGarageId];
+            if (gId > 10000)
+            {
+                if (CallLocalFunction("PropGarage_LocateForPlayer", "ii", playerid, gId - 10000) != 0)
+                {
+                    Veh_SendUiFeedback(playerid, true, "GPS diarahkan ke lokasi Garasi Pribadi tempat kendaraan tersimpan.");
+                    return 1;
+                }
+            }
             for (new i = 0; i < gPublicGarageCount; i++)
             {
                 if (gPublicGarages[i][pgActive] && gPublicGarages[i][pgId] == gId)

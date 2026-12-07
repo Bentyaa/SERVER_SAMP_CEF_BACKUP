@@ -257,6 +257,7 @@ public OnEconInitRollbackDone()
         }
     }
     CallLocalFunction("Inv_OnEconDbErrorRecovery", "");
+    CallLocalFunction("Prop_OnEconDbErrorRecovery", "");
     return 1;
 }
 
@@ -348,6 +349,7 @@ public OnEconErrorRollbackDone()
         }
     }
     CallLocalFunction("Inv_OnEconDbErrorRecovery", "");
+    CallLocalFunction("Prop_OnEconDbErrorRecovery", "");
     return 1;
 }
 

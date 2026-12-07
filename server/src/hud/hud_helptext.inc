@@ -33,12 +33,13 @@ stock HudHelp_CheckPlayer(playerid)
         || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pPaydayUiOpen]
+        || gPlayer[playerid][pPropertyOpen]
         || gPlayer[playerid][pOxTargetFocused]
         || gPlayer[playerid][pChatUiFocused]
         || OxTarget_IsActive(playerid)
         || gPlayer[playerid][pHudSettingsOpen])
     {
-        Hud_ForceHideHelpText(playerid);
+        Hud_HideHelpText(playerid);
         return 0;
     }
 
@@ -388,6 +389,80 @@ stock HudHelp_CheckPlayer(playerid)
             && IsPlayerInRangeOfPoint(playerid, 7.0, gWorldGates[i][wgCX], gWorldGates[i][wgCY], gWorldGates[i][wgCZ]))
         {
             Hud_ShowHelpText(playerid, "H", "Buka / Tutup Gerbang (/gate)");
+            return 1;
+        }
+    }
+
+    // 7. Properti Terpadu: Rumah, Rusun, Gerbang Gudang, Interior Exit/Brankas, & Garasi Pribadi (Otot Mata ALT)
+    if (!inVeh)
+    {
+        if (pVw >= PROP_VW_RUSUN_BASE)
+        {
+            for (new i = 0; i < PROP_MAX_HOUSES; i++)
+            {
+                if (!gPropHouses[i][phActive] || gPropHouses[i][phIntInt] != pInt || gPropHouses[i][phIntVw] != pVw) continue;
+                if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropHouses[i][phIntX], gPropHouses[i][phIntY], gPropHouses[i][phIntZ]))
+                {
+                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Keluar atau /keluar");
+                    return 1;
+                }
+                if (IsPlayerInRangeOfPoint(playerid, 2.6, gPropHouses[i][phSafeX], gPropHouses[i][phSafeY], gPropHouses[i][phSafeZ]))
+                {
+                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Brankas Rumah");
+                    return 1;
+                }
+            }
+            for (new i = 0; i < PROP_MAX_RUSUNS; i++)
+            {
+                if (!gPropRusuns[i][prActive] || gPropRusuns[i][prIntInt] != pInt || gPropRusuns[i][prIntVw] != pVw) continue;
+                if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropRusuns[i][prIntX], gPropRusuns[i][prIntY], gPropRusuns[i][prIntZ]))
+                {
+                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Keluar atau /keluar");
+                    return 1;
+                }
+                if (IsPlayerInRangeOfPoint(playerid, 2.8, PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y, PROP_RUSUN_SAFE_Z))
+                {
+                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Lemari Brankas");
+                    return 1;
+                }
+            }
+        }
+
+        for (new i = 0; i < PROP_MAX_HOUSES; i++)
+        {
+            if (!gPropHouses[i][phActive] || gPropHouses[i][phExtInt] != pInt || gPropHouses[i][phExtVw] != pVw) continue;
+            if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropHouses[i][phExtX], gPropHouses[i][phExtY], gPropHouses[i][phExtZ]))
+            {
+                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Rumah");
+                return 1;
+            }
+        }
+        for (new i = 0; i < PROP_MAX_RUSUNS; i++)
+        {
+            if (!gPropRusuns[i][prActive] || gPropRusuns[i][prExtInt] != pInt || gPropRusuns[i][prExtVw] != pVw) continue;
+            if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropRusuns[i][prExtX], gPropRusuns[i][prExtY], gPropRusuns[i][prExtZ]))
+            {
+                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Rusun");
+                return 1;
+            }
+        }
+        for (new i = 0; i < PROP_MAX_GUDANGS; i++)
+        {
+            if (!gPropGudangs[i][pgdActive] || gPropGudangs[i][pgdExtInt] != pInt || gPropGudangs[i][pgdExtVw] != pVw) continue;
+            if (IsPlayerInRangeOfPoint(playerid, 3.2, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]))
+            {
+                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Gerbang Gudang");
+                return 1;
+            }
+        }
+    }
+
+    for (new i = 0; i < PROP_MAX_GARAGES; i++)
+    {
+        if (!gPropGarages[i][pgrActive] || gPropGarages[i][pgrInterior] != pInt || gPropGarages[i][pgrVw] != pVw) continue;
+        if (IsPlayerInRangeOfPoint(playerid, 3.0, gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY], gPropGarages[i][pgrPosZ]))
+        {
+            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Garasi Pribadi");
             return 1;
         }
     }

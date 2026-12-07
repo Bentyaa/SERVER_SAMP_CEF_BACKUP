@@ -356,6 +356,11 @@ stock VehWorld_FindNearestGarage(playerid, Float:range = 4.5)
 
 stock VehWorld_GetGarageNameById(garageDbId, dest[], len)
 {
+    if (garageDbId > 10000)
+    {
+        format(dest, len, "Garasi Pribadi #%d", garageDbId - 10000);
+        return 1;
+    }
     for (new i = 0; i < gPublicGarageCount; i++)
     {
         if (gPublicGarages[i][pgActive] && gPublicGarages[i][pgId] == garageDbId)
@@ -898,6 +903,171 @@ stock bool:VehWorld_TakeFromGarage(playerid, garageIdx, vehDbId)
         gPlayerOwnedVeh[playerid][slot][ovPlate],
         gPublicGarages[garageIdx][pgName]);
     Hud_Notify(playerid, "success", "Garasi Kota", msg, 4200);
+    return true;
+}
+
+stock bool:VehWorld_StoreInPrivateGarage(playerid, vehDbId)
+{
+    new pgDbId = gVehPlayer[playerid][vpOpenPrivGarageId];
+    if (pgDbId <= 0)
+    {
+        Veh_SendUiFeedback(playerid, false, "Sesi Garasi Pribadi tidak valid.");
+        return false;
+    }
+
+    new targetSlot = Veh_FindOwnedSlotByDbId(playerid, vehDbId);
+    if (targetSlot == -1 || !gPlayerOwnedVeh[playerid][targetSlot][ovUsed])
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan tidak ditemukan di daftar milik Anda.");
+        return false;
+    }
+    new vid = gPlayerOwnedVeh[playerid][targetSlot][ovSampVehId];
+    if (vid == INVALID_VEHICLE_ID || vid <= 0 || vid >= MAX_VEHICLES || !IsValidVehicle(vid))
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan tersebut sudah berada di garasi atau asuransi.");
+        return false;
+    }
+
+    new Float:gx = gVehPlayer[playerid][vpOpenPrivGaragePosX];
+    new Float:gy = gVehPlayer[playerid][vpOpenPrivGaragePosY];
+    new Float:gz = gVehPlayer[playerid][vpOpenPrivGaragePosZ];
+    if (GetVehicleDistanceFromPoint(vid, gx, gy, gz) > 18.0)
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan terlalu jauh dari titik Garasi Pribadi (maksimal 18 meter).");
+        return false;
+    }
+
+    new curGid = 10000 + pgDbId;
+    new maxVeh = gVehPlayer[playerid][vpOpenPrivGarageMaxVeh];
+    if (maxVeh < 1) maxVeh = 1;
+    new storedCnt = 0;
+    for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
+    {
+        if (!gPlayerOwnedVeh[playerid][s][ovUsed] || gPlayerOwnedVeh[playerid][s][ovInInsurance]) continue;
+        if (gPlayerOwnedVeh[playerid][s][ovSampVehId] != INVALID_VEHICLE_ID && IsValidVehicle(gPlayerOwnedVeh[playerid][s][ovSampVehId])) continue;
+        if (gPlayerOwnedVeh[playerid][s][ovParkedGarageId] == curGid) storedCnt++;
+    }
+    if (storedCnt >= maxVeh)
+    {
+        Veh_SendUiFeedback(playerid, false, "Kapasitas slot Garasi Pribadi ini sudah penuh.");
+        return false;
+    }
+
+    new Float:hp = 1000.0;
+    GetVehicleHealth(vid, hp);
+    if (hp < 250.0) hp = 250.0;
+    new fuel = gVehRuntime[vid][vrFuel];
+
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (IsPlayerConnected(p) && IsPlayerInVehicle(p, vid))
+        {
+            RemovePlayerFromVehicle(p);
+        }
+    }
+
+    DestroyVehicle(vid);
+    Veh_ClearRuntime(vid);
+
+    gPlayerOwnedVeh[playerid][targetSlot][ovSampVehId] = INVALID_VEHICLE_ID;
+    gPlayerOwnedVeh[playerid][targetSlot][ovParkedGarageId] = curGid;
+    gPlayerOwnedVeh[playerid][targetSlot][ovFuel] = fuel;
+    gPlayerOwnedVeh[playerid][targetSlot][ovHealth] = hp;
+
+    if (Db_IsConnected())
+    {
+        new q[256];
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE vehicles SET parked_garage_id=%d, fuel=%d, health=%f WHERE id=%d AND owner_char_id=%d AND sold_at IS NULL",
+            curGid, fuel, hp, vehDbId, gPlayer[playerid][pCharId]);
+        mysql_tquery(gDbHandle, q);
+    }
+
+    new msg[160];
+    format(msg, sizeof(msg), "%s [%s] berhasil disimpan di %s.",
+        gPlayerOwnedVeh[playerid][targetSlot][ovName],
+        gPlayerOwnedVeh[playerid][targetSlot][ovPlate],
+        gVehPlayer[playerid][vpOpenPrivGarageName]);
+    Veh_SendUiFeedback(playerid, true, msg);
+    Hud_Notify(playerid, "success", "Garasi Pribadi", msg, 4200);
+    return true;
+}
+
+stock bool:VehWorld_TakeFromPrivateGarage(playerid, vehDbId)
+{
+    new pgDbId = gVehPlayer[playerid][vpOpenPrivGarageId];
+    if (pgDbId <= 0)
+    {
+        Veh_SendUiFeedback(playerid, false, "Sesi Garasi Pribadi tidak valid.");
+        return false;
+    }
+    new slot = Veh_FindOwnedSlotByDbId(playerid, vehDbId);
+    if (slot == -1)
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan tidak ditemukan di daftar milik Anda.");
+        return false;
+    }
+    if (gPlayerOwnedVeh[playerid][slot][ovInInsurance])
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan ini berada di Kantor Asuransi (/asuransi).");
+        return false;
+    }
+    if (gPlayerOwnedVeh[playerid][slot][ovSampVehId] != INVALID_VEHICLE_ID && IsValidVehicle(gPlayerOwnedVeh[playerid][slot][ovSampVehId]))
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan ini sedang aktif di jalan.");
+        return false;
+    }
+
+    new curGid = 10000 + pgDbId;
+    if (gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] != curGid)
+    {
+        new storedName[64], errMsg[144];
+        new parkedGid = (gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] > 0) ? gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] : 1;
+        VehWorld_GetGarageNameById(parkedGid, storedName, sizeof(storedName));
+        format(errMsg, sizeof(errMsg), "Kendaraan ini tersimpan di %s, bukan di Garasi Pribadi ini.", storedName);
+        Veh_SendUiFeedback(playerid, false, errMsg);
+        return false;
+    }
+
+    new vid = Veh_SpawnOwnedSlot(
+        playerid, slot,
+        gVehPlayer[playerid][vpOpenPrivGarageSpawnX],
+        gVehPlayer[playerid][vpOpenPrivGarageSpawnY],
+        gVehPlayer[playerid][vpOpenPrivGarageSpawnZ],
+        gVehPlayer[playerid][vpOpenPrivGarageSpawnA],
+        gVehPlayer[playerid][vpOpenPrivGarageInt],
+        gVehPlayer[playerid][vpOpenPrivGarageVw]
+    );
+    if (vid == INVALID_VEHICLE_ID)
+    {
+        Veh_SendUiFeedback(playerid, false, "Gagal mengeluarkan kendaraan (batas slot server tercapai).");
+        return false;
+    }
+
+    gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] = 0;
+    if (Db_IsConnected())
+    {
+        new q[384];
+        mysql_format(gDbHandle, q, sizeof(q),
+            "UPDATE vehicles SET parked_garage_id=NULL, pos_x=%f, pos_y=%f, pos_z=%f, pos_a=%f, interior=%d, virtual_world=%d WHERE id=%d AND owner_char_id=%d AND sold_at IS NULL",
+            gVehPlayer[playerid][vpOpenPrivGarageSpawnX], gVehPlayer[playerid][vpOpenPrivGarageSpawnY],
+            gVehPlayer[playerid][vpOpenPrivGarageSpawnZ], gVehPlayer[playerid][vpOpenPrivGarageSpawnA],
+            gVehPlayer[playerid][vpOpenPrivGarageInt], gVehPlayer[playerid][vpOpenPrivGarageVw],
+            vehDbId, gPlayer[playerid][pCharId]);
+        mysql_tquery(gDbHandle, q);
+    }
+
+    CefBridge_CloseVehicle(playerid);
+    PutPlayerInVehicle(playerid, vid, 0);
+    Hud_SyncPlayer(playerid, true);
+
+    new msg[160];
+    format(msg, sizeof(msg), "%s [%s] dikeluarkan dari %s.",
+        gPlayerOwnedVeh[playerid][slot][ovName],
+        gPlayerOwnedVeh[playerid][slot][ovPlate],
+        gVehPlayer[playerid][vpOpenPrivGarageName]);
+    Hud_Notify(playerid, "success", "Garasi Pribadi", msg, 4200);
     return true;
 }
 
