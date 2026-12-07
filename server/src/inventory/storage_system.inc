@@ -287,6 +287,13 @@ stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
         return (CallLocalFunction("Faction_IsNearOwnBrankas", "ii", playerid, facId) != 0);
     }
 
+    new propType = gInvPlayer[playerid][invOpenStoragePropType];
+    new propDbId = gInvPlayer[playerid][invOpenStoragePropDbId];
+    if (propType > 0 && propDbId > 0)
+    {
+        return (CallLocalFunction("Prop_IsNearOpenVault", "iii", playerid, propType, propDbId) != 0);
+    }
+
     new anchorIdx = gInvPlayer[playerid][invOpenStorageAnchorIdx];
     if (anchorIdx < 0 || anchorIdx >= INV_MAX_STORAGES || !gStorages[anchorIdx][stActive])
     {
@@ -307,6 +314,8 @@ public Storage_CloseForPlayer(playerid)
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
+    gInvPlayer[playerid][invOpenStoragePropType] = 0;
+    gInvPlayer[playerid][invOpenStoragePropDbId] = 0;
     Storage_ClearPlayerCache(playerid);
     if (prevVehId > 0)
     {
@@ -999,6 +1008,133 @@ public OnFactionVaultLoaded(playerid, seq, factionId)
 
     if (!gPlayer[playerid][pInvOpen])
     {
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+        CefBridge_OpenInventory(playerid);
+    }
+    else
+    {
+        Storage_BroadcastRefresh(dbId);
+    }
+    return 1;
+}
+
+// =========================================================================
+// Brankas Properti Terpadu (`owner_type` = 'house' | 'rusun' | 'gudang')
+// =========================================================================
+forward OnPropertyVaultEnsured(playerid, seq, propType, propDbId);
+forward OnPropertyVaultLoaded(playerid, seq, propType, propDbId);
+
+forward Storage_OpenPropertyVault(playerid, propType, propDbId, const label[], maxSlots, maxWeight);
+public Storage_OpenPropertyVault(playerid, propType, propDbId, const label[], maxSlots, maxWeight)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
+    {
+        return 0;
+    }
+    if (!Db_IsConnected())
+    {
+        Hud_Notify(playerid, "error", "Brankas Properti", "Koneksi database sedang tidak aktif.", 3600);
+        return 0;
+    }
+    if (propDbId <= 0 || propType < 1 || propType > 3)
+    {
+        Hud_Notify(playerid, "error", "Brankas Properti", "Identitas penyimpanan properti tidak valid.", 3600);
+        return 0;
+    }
+
+    new cleanLabel[49];
+    Inv_SanitizeText(label, cleanLabel, sizeof(cleanLabel));
+    if (cleanLabel[0] == '\0') format(cleanLabel, sizeof(cleanLabel), "Brankas Properti");
+    new clampedSlots = (maxSlots < 1) ? 20 : ((maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots);
+    new clampedWeight = (maxWeight < 1000) ? 80000 : maxWeight;
+
+    new q[384];
+    switch (propType)
+    {
+        case 1: mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('house', %d, '%e', %d, %d)",
+            propDbId, cleanLabel, clampedSlots, clampedWeight);
+        case 2: mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('rusun', %d, '%e', %d, %d)",
+            propDbId, cleanLabel, clampedSlots, clampedWeight);
+        default: mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('gudang', %d, '%e', %d, %d)",
+            propDbId, cleanLabel, clampedSlots, clampedWeight);
+    }
+    mysql_tquery(gDbHandle, q, "OnPropertyVaultEnsured", "iiii", playerid, gInvPlayer[playerid][invSessionSeq], propType, propDbId);
+    return 1;
+}
+
+public OnPropertyVaultEnsured(playerid, seq, propType, propDbId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    new q[224];
+    switch (propType)
+    {
+        case 1: mysql_format(gDbHandle, q, sizeof(q),
+            "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='house' AND owner_id=%d LIMIT 1", propDbId);
+        case 2: mysql_format(gDbHandle, q, sizeof(q),
+            "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='rusun' AND owner_id=%d LIMIT 1", propDbId);
+        default: mysql_format(gDbHandle, q, sizeof(q),
+            "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='gudang' AND owner_id=%d LIMIT 1", propDbId);
+    }
+    mysql_tquery(gDbHandle, q, "OnPropertyVaultLoaded", "iiii", playerid, seq, propType, propDbId);
+    return 1;
+}
+
+public OnPropertyVaultLoaded(playerid, seq, propType, propDbId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    if (cache_num_rows() <= 0)
+    {
+        Hud_Notify(playerid, "error", "Brankas Properti", "Gagal membuka brankas penyimpanan properti.", 3800);
+        return 1;
+    }
+
+    new dbId = 0, maxSlots = 20, maxWeight = 80000;
+    new label[49];
+    cache_get_value_name_int(0, "id", dbId);
+    cache_get_value_name(0, "label", label, sizeof(label));
+    cache_get_value_name_int(0, "max_slots", maxSlots);
+    cache_get_value_name_int(0, "max_weight_gram", maxWeight);
+
+    CallLocalFunction("Prop_OnStorageLinked", "iii", propType, propDbId, dbId);
+
+    Storage_ClearPlayerCache(playerid);
+    gInvPlayer[playerid][invOpenStorageId] = dbId;
+    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenStorageVehId] = 0;
+    gInvPlayer[playerid][invOpenStorageFactionId] = 0;
+    gInvPlayer[playerid][invOpenStoragePropType] = propType;
+    gInvPlayer[playerid][invOpenStoragePropDbId] = propDbId;
+    if (propType == 3 && strfind(label, "Gudang Gudang ", true) == 0)
+    {
+        format(gPlayerStorageLabel[playerid], 49, "%s", label[7]);
+    }
+    else
+    {
+        format(gPlayerStorageLabel[playerid], 49, "%s", label);
+    }
+    gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
+    gPlayerStorageMaxWeight[playerid] = maxWeight;
+
+    if (!gPlayer[playerid][pInvOpen])
+    {
+        if (gPlayer[playerid][pPropertyOpen]) CefBridge_CloseProperty(playerid);
         if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
         if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
         if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);

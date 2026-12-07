@@ -37,6 +37,7 @@
 #define CEF_URL_OXTARGET            "http://cef/rp_ui/pages/oxtarget/index.html"
 #define CEF_URL_RPBUBBLE            "http://cef/rp_ui/pages/rpbubble/index.html"
 #define CEF_URL_PAUSE               "http://cef/rp_ui/pages/pause/index.html"
+#define CEF_URL_PROPERTY            "http://cef/rp_ui/pages/property/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -62,6 +63,7 @@
 #define BROWSER_ID_CHAT             1021
 #define BROWSER_ID_OXTARGET         1022
 #define BROWSER_ID_PAUSE            1023
+#define BROWSER_ID_PROPERTY         1024
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
 #define LOADING_SCREEN_DURATION_MS  3500

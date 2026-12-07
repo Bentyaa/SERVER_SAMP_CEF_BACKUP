@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen Properti — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./property.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">Mock Mode — Panel Properti</div>
+
+  <main class="prop-overlay" role="dialog" aria-modal="true" aria-labelledby="propTitle">
+    <section class="prop-panel glass-card glass-card--flat">
+      <!-- Header Panel -->
+      <header class="prop-header">
+        <div class="prop-header__left">
+          <div class="prop-badges-row">
+            <span id="propTypeBadge" class="prop-badge prop-badge--gold">PROPERTI</span>
+            <span id="propLockBadge" class="prop-badge prop-badge--neutral hidden">TERBUKA</span>
+          </div>
+          <h1 id="propTitle" class="ki-heading prop-title">MANAJEMEN PROPERTI</h1>
+          <p id="propSubtitle" class="prop-subtitle">Kelola Rumah, Rusun, Gudang, &amp; Garasi Pribadi Kota Impian</p>
+        </div>
+
+        <div class="prop-header__right">
+          <div class="prop-wallets" aria-label="Saldo Pemain">
+            <div class="prop-wallet-chip ki-well">
+              <span class="prop-wallet-chip__label">TUNAI</span>
+              <strong id="propCashVal" class="prop-wallet-chip__val">$0</strong>
+            </div>
+            <div class="prop-wallet-chip ki-well">
+              <span class="prop-wallet-chip__label">BANK</span>
+              <strong id="propBankVal" class="prop-wallet-chip__val prop-wallet-chip__val--gold">$0</strong>
+            </div>
+          </div>
+
+          <div class="prop-header__controls">
+            <button id="btnSwitchMyList" type="button" class="ki-btn ki-btn--secondary ki-btn--sm">Properti Saya</button>
+            <button id="btnCloseProp" type="button" class="prop-close-btn" title="Tutup (ESC)" aria-label="Tutup Panel Properti">✕</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Feedback Status Banner -->
+      <div id="propFeedback" class="prop-feedback hidden" role="status" aria-live="polite"></div>
+
+      <!-- MODE 1: DETAIL PROPERTI -->
+      <div id="viewDetail" class="prop-body">
+        <nav class="prop-tabs-wrap" aria-label="Tab Manajemen Properti">
+          <div class="ki-tabs" role="tablist">
+            <button id="tabBtnOverview" type="button" class="ki-tab is-active" data-tab="overview" role="tab" aria-selected="true">Ringkasan &amp; Aksi</button>
+            <button id="tabBtnKeys" type="button" class="ki-tab" data-tab="keys" role="tab" aria-selected="false">Kunci &amp; Tamu</button>
+            <button id="tabBtnSettings" type="button" class="ki-tab" data-tab="settings" role="tab" aria-selected="false">Pengaturan &amp; Penyimpanan</button>
+          </div>
+        </nav>
+
+        <!-- Tab 1: Ringkasan & Aksi -->
+        <section id="tabPanelOverview" class="prop-tab-panel" role="tabpanel">
+          <div class="prop-metrics-grid">
+            <div class="prop-metric ki-well">
+              <span class="prop-metric__label">STATUS KEPEMILIKAN</span>
+              <strong id="detOwnerVal" class="prop-metric__val">-</strong>
+            </div>
+            <div class="prop-metric ki-well">
+              <span id="detPriceLabel" class="prop-metric__label">HARGA PROPERTI</span>
+              <strong id="detPriceVal" class="prop-metric__val prop-metric__val--gold">$0</strong>
+            </div>
+            <div class="prop-metric ki-well">
+              <span class="prop-metric__label">MASA BERLAKU</span>
+              <strong id="detRentVal" class="prop-metric__val">-</strong>
+            </div>
+            <div class="prop-metric ki-well">
+              <span id="detCapLabel" class="prop-metric__label">PENYIMPANAN</span>
+              <strong id="detCapVal" class="prop-metric__val">-</strong>
+            </div>
+          </div>
+
+          <!-- Pemilih Metode Pembayaran (pure-DOM, 0 <select>) -->
+          <div id="walletPickerBox" class="prop-section-card ki-well hidden">
+            <div class="prop-section-head">
+              <div>
+                <h2 class="prop-section-title">METODE PEMBAYARAN ATOMIK</h2>
+                <p id="walletPickerHint" class="prop-section-desc">Pilih sumber dana untuk pembelian atau perpanjangan sewa.</p>
+              </div>
+              <div class="prop-pill-group" role="group" aria-label="Pilih Dompet">
+                <button id="btnWalletCash" type="button" class="prop-pill is-active" data-wallet="cash">Tunai</button>
+                <button id="btnWalletBank" type="button" class="prop-pill" data-wallet="bank">Rekening Bank</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi Utama -->
+          <div id="detPrimaryActions" class="prop-actions-grid"></div>
+        </section>
+
+        <!-- Tab 2: Kunci & Akses Tamu (Khusus Rumah) -->
+        <section id="tabPanelKeys" class="prop-tab-panel hidden" role="tabpanel">
+          <div id="keysFormCard" class="prop-section-card ki-well">
+            <div class="prop-section-head">
+              <div>
+                <h2 class="prop-section-title">BERIKAN KUNCI TAMU RUMAH</h2>
+                <p class="prop-section-desc">Pemegang kunci tamu dapat membuka/mengunci pintu, masuk rumah, dan mengakses brankas (maksimal 5 tamu).</p>
+              </div>
+            </div>
+            <div class="prop-inline-form">
+              <input id="inputKeyTarget" type="text" class="ki-input" maxlength="32" placeholder="Masukkan ID pemain online (cth: 4) atau Nama Karakter" autocomplete="off" />
+              <button id="btnAddKey" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Berikan Kunci</button>
+            </div>
+          </div>
+
+          <div class="prop-section-card ki-well">
+            <div class="prop-section-head">
+              <h2 class="prop-section-title">DAFTAR PEMEGANG KUNCI TAMU</h2>
+              <span id="keysCountBadge" class="prop-badge prop-badge--neutral">0 / 5</span>
+            </div>
+            <div id="keysList" class="prop-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Pengaturan & Penyimpanan -->
+        <section id="tabPanelSettings" class="prop-tab-panel hidden" role="tabpanel">
+          <!-- Penyimpanan / Brankas / Slot Garasi -->
+          <div class="prop-section-card ki-well">
+            <div class="prop-section-head">
+              <div>
+                <h2 id="setStorageTitle" class="prop-section-title">BRANKAS PENYIMPANAN</h2>
+                <p id="setStorageDesc" class="prop-section-desc">Brankas pribadi terintegrasi langsung dengan sistem Inventory 2-kolom.</p>
+              </div>
+              <button id="btnSettingsOpenStorage" type="button" class="ki-btn ki-btn--primary ki-btn--sm">Buka Brankas</button>
+            </div>
+          </div>
+
+          <!-- Ganti Nama Properti -->
+          <div id="renameSection" class="prop-section-card ki-well">
+            <div class="prop-section-head">
+              <div>
+                <h2 class="prop-section-title">UBAH NAMA / PAPAN PROPERTI</h2>
+                <p class="prop-section-desc">Minimal 3 karakter, maksimal 48 karakter. Akan langsung tampil pada papan alamat 3D.</p>
+              </div>
+            </div>
+            <div class="prop-inline-form">
+              <input id="inputPropName" type="text" class="ki-input" maxlength="48" placeholder="Nama properti baru..." autocomplete="off" />
+              <button id="btnSavePropName" type="button" class="ki-btn ki-btn--secondary ki-btn--sm">Simpan Nama</button>
+            </div>
+          </div>
+
+          <!-- Renovasi Interior Rumah (khusus pemilik Rumah) -->
+          <div id="interiorSection" class="prop-section-card ki-well hidden">
+            <div class="prop-section-head">
+              <div>
+                <h2 class="prop-section-title">RENOVASI INTERIOR RUMAH</h2>
+                <p id="interiorFeeDesc" class="prop-section-desc">Pilih salah satu dari 6 preset interior rumah GTA:SA (Biaya renovasi $2.500).</p>
+              </div>
+              <div class="prop-pill-group" role="group" aria-label="Dompet Renovasi">
+                <button id="btnRenovCash" type="button" class="prop-pill is-active" data-renov-wallet="cash">Tunai</button>
+                <button id="btnRenovBank" type="button" class="prop-pill" data-renov-wallet="bank">Bank</button>
+              </div>
+            </div>
+            <div id="interiorPresetsGrid" class="prop-presets-grid"></div>
+          </div>
+
+          <!-- Zona Berbahaya: Jual / Lepas Sewa (konfirmasi 2-klik inline, 0 window.confirm) -->
+          <div id="dangerSection" class="prop-section-card prop-section-card--danger ki-well hidden">
+            <div class="prop-section-head">
+              <div>
+                <h2 id="dangerTitle" class="prop-section-title prop-section-title--danger">JUAL PROPERTI KE PEMERINTAH</h2>
+                <p id="dangerDesc" class="prop-section-desc">Tindakan ini melepaskan kepemilikan secara permanen.</p>
+              </div>
+              <button id="btnDangerAction" type="button" class="ki-btn ki-btn--danger ki-btn--sm">Jual Properti</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- MODE 2: DAFTAR PROPERTI SAYA (/properti) -->
+      <div id="viewMyList" class="prop-body hidden">
+        <div class="prop-mylist-bar">
+          <div id="myListFilterPills" class="prop-pill-group" role="group" aria-label="Filter Jenis Properti">
+            <button type="button" class="prop-pill is-active" data-filter="all">Semua</button>
+            <button type="button" class="prop-pill" data-filter="house">Rumah</button>
+            <button type="button" class="prop-pill" data-filter="rusun">Rusun</button>
+            <button type="button" class="prop-pill" data-filter="gudang">Gudang</button>
+            <button type="button" class="prop-pill" data-filter="garage">Garasi Pribadi</button>
+          </div>
+          <span id="myListCountBadge" class="prop-badge prop-badge--neutral">0 Properti</span>
+        </div>
+
+        <div id="myPropertiesGrid" class="prop-mylist-grid"></div>
+      </div>
+
+      <footer class="prop-footer">
+        <span class="prop-footer__hint">Tahan <strong>ALT</strong> (Otot Mata) pada pintu properti / gerbang gudang / lemari brankas · <strong>/properti</strong> untuk daftar aset Anda</span>
+        <span class="prop-footer__esc">Tekan <strong>ESC</strong> untuk menutup</span>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="./property.js"></script>
+</body>
+</html>

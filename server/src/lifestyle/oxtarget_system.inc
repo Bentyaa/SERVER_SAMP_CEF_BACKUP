@@ -1323,10 +1323,13 @@ static stock bool:OxTarget_MatchNativeHit(
                         new Float:d = OxTarget_Dist3D(gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ], ex, ey, ez);
                         if (d < bestD) { bestD = d; bestIdx = i; }
                     }
-                    if (bestIdx == -1) return false;
-                    outType = TARGET_TYPE_ZONE; outId = 13; outSubPart = bestIdx;
-                    outHitX = hx; outHitY = hy; outHitZ = hz;
-                    return true;
+                    if (bestIdx != -1)
+                    {
+                        outType = TARGET_TYPE_ZONE; outId = 13; outSubPart = bestIdx;
+                        outHitX = hx; outHitY = hy; outHitZ = hz;
+                        return true;
+                    }
+                    return false;
                 }
                 case 23: // Brankas Robbery (2332)
                 {
@@ -1338,10 +1341,13 @@ static stock bool:OxTarget_MatchNativeHit(
                         new Float:d = OxTarget_Dist3D(gRobberyNodes[i][cnPosX], gRobberyNodes[i][cnPosY], gRobberyNodes[i][cnPosZ], ex, ey, ez);
                         if (d < bestD) { bestD = d; bestIdx = i; }
                     }
-                    if (bestIdx == -1) return false;
-                    outType = TARGET_TYPE_ZONE; outId = 23; outSubPart = bestIdx;
-                    outHitX = hx; outHitY = hy; outHitZ = hz;
-                    return true;
+                    if (bestIdx != -1)
+                    {
+                        outType = TARGET_TYPE_ZONE; outId = 23; outSubPart = bestIdx;
+                        outHitX = hx; outHitY = hy; outHitZ = hz;
+                        return true;
+                    }
+                    return false;
                 }
                 case 24: // Tanaman Kanabis (19473)
                 {
@@ -1373,7 +1379,7 @@ static stock bool:OxTarget_MatchNativeHit(
                     outHitX = hx; outHitY = hy; outHitZ = hz;
                     return true;
                 }
-                case 31: // Keypad Pintu (2886)
+                case 31: // Keypad Pintu (2886): Keypad Dunia atau Keypad Properti (Rumah/Rusun/Gudang/Garasi Pribadi)
                 {
                     new bestIdx = -1;
                     new Float:bestD = 3.0;
@@ -1384,10 +1390,20 @@ static stock bool:OxTarget_MatchNativeHit(
                         new Float:d = OxTarget_Dist3D(gWorldButtons[i][wbBtnX], gWorldButtons[i][wbBtnY], gWorldButtons[i][wbBtnZ], ex, ey, ez);
                         if (d < bestD) { bestD = d; bestIdx = i; }
                     }
-                    if (bestIdx == -1) return false;
-                    outType = TARGET_TYPE_ZONE; outId = 31; outSubPart = bestIdx;
-                    outHitX = hx; outHitY = hy; outHitZ = hz;
-                    return true;
+                    if (bestIdx != -1)
+                    {
+                        outType = TARGET_TYPE_ZONE; outId = 31; outSubPart = bestIdx;
+                        outHitX = hx; outHitY = hy; outHitZ = hz;
+                        return true;
+                    }
+                    new pZone = 0, pSub = 0;
+                    if (Prop_MatchKeypadHit(pInt, pVw, ex, ey, ez, pZone, pSub))
+                    {
+                        outType = TARGET_TYPE_ZONE; outId = pZone; outSubPart = pSub;
+                        outHitX = hx; outHitY = hy; outHitZ = hz;
+                        return true;
+                    }
+                    return false;
                 }
                 default: // Pure custom Model ID terdaftar via OxTarget_AddModel (zoneCode == 0)
                 {
@@ -1415,6 +1431,20 @@ static stock bool:OxTarget_MatchNativeHit(
                     outHitX = hx; outHitY = hy; outHitZ = hz;
                     return true;
                 }
+            }
+        }
+
+        // Bidik langsung permukaan pintu bawaan Rumah/Rusun, lemari kayu TV Rusun, & gerbang/rolling door Gudang
+        if (hitDist <= 4.6)
+        {
+            new pZone = 0, pSub = 0;
+            if (Prop_MatchSurfaceHit(playerid, pInt, pVw, hx, hy, hz, pZone, pSub))
+            {
+                outType = TARGET_TYPE_ZONE;
+                outId = pZone;
+                outSubPart = pSub;
+                outHitX = hx; outHitY = hy; outHitZ = hz;
+                return true;
             }
         }
     }
@@ -1700,6 +1730,113 @@ static stock bool:OxTarget_ScanFallbackZones(
         }
     }
 
+    // Pintu Properti (Rumah & Rusun), Gerbang Gudang (zone 36), Garasi Pribadi, & Interior Exit/Lemari Brankas (silinder ketat ber-occlusion)
+    for (new i = 0; i < PROP_MAX_HOUSES; i++)
+    {
+        if (!gPropHouses[i][phActive]) continue;
+        if (gPropHouses[i][phExtInt] == pInt && gPropHouses[i][phExtVw] == pVw
+            && GetPlayerDistanceFromPoint(playerid, gPropHouses[i][phExtX], gPropHouses[i][phExtY], gPropHouses[i][phExtZ]) <= 2.8
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropHouses[i][phExtX], gPropHouses[i][phExtY], gPropHouses[i][phExtZ]) <= (maxCamDist + 0.40)))
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                gPropHouses[i][phExtX], gPropHouses[i][phExtY],
+                gPropHouses[i][phExtZ] - 0.90, gPropHouses[i][phExtZ] + 1.25, 0.72, 2.8, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 32; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phExtX]; bestY = gPropHouses[i][phExtY]; bestZ = gPropHouses[i][phExtZ]; }
+            }
+        }
+        if (pVw >= PROP_VW_HOUSE_BASE && gPropHouses[i][phIntInt] == pInt && gPropHouses[i][phIntVw] == pVw)
+        {
+            if (GetPlayerDistanceFromPoint(playerid, gPropHouses[i][phIntX], gPropHouses[i][phIntY], gPropHouses[i][phIntZ]) <= 3.0
+                && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropHouses[i][phIntX], gPropHouses[i][phIntY], gPropHouses[i][phIntZ]) <= (maxCamDist + 0.40)))
+            {
+                if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                    gPropHouses[i][phIntX], gPropHouses[i][phIntY],
+                    gPropHouses[i][phIntZ] - 0.90, gPropHouses[i][phIntZ] + 1.25, 0.72, 3.0, score))
+                {
+                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 33; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phIntX]; bestY = gPropHouses[i][phIntY]; bestZ = gPropHouses[i][phIntZ]; }
+                }
+            }
+            if (GetPlayerDistanceFromPoint(playerid, gPropHouses[i][phSafeX], gPropHouses[i][phSafeY], gPropHouses[i][phSafeZ]) <= 3.2
+                && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropHouses[i][phSafeX], gPropHouses[i][phSafeY], gPropHouses[i][phSafeZ]) <= (maxCamDist + 0.40)))
+            {
+                if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                    gPropHouses[i][phSafeX], gPropHouses[i][phSafeY],
+                    gPropHouses[i][phSafeZ] - 0.90, gPropHouses[i][phSafeZ] + 0.85, 0.75, 3.2, score))
+                {
+                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 34; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phSafeX]; bestY = gPropHouses[i][phSafeY]; bestZ = gPropHouses[i][phSafeZ]; }
+                }
+            }
+        }
+    }
+    for (new i = 0; i < PROP_MAX_RUSUNS; i++)
+    {
+        if (!gPropRusuns[i][prActive]) continue;
+        if (gPropRusuns[i][prExtInt] == pInt && gPropRusuns[i][prExtVw] == pVw
+            && GetPlayerDistanceFromPoint(playerid, gPropRusuns[i][prExtX], gPropRusuns[i][prExtY], gPropRusuns[i][prExtZ]) <= 2.6
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropRusuns[i][prExtX], gPropRusuns[i][prExtY], gPropRusuns[i][prExtZ]) <= (maxCamDist + 0.40)))
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                gPropRusuns[i][prExtX], gPropRusuns[i][prExtY],
+                gPropRusuns[i][prExtZ] - 0.90, gPropRusuns[i][prExtZ] + 1.25, 0.70, 2.6, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 32; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = gPropRusuns[i][prExtX]; bestY = gPropRusuns[i][prExtY]; bestZ = gPropRusuns[i][prExtZ]; }
+            }
+        }
+        if (pVw >= PROP_VW_RUSUN_BASE && pVw < PROP_VW_HOUSE_BASE && gPropRusuns[i][prIntInt] == pInt && gPropRusuns[i][prIntVw] == pVw)
+        {
+            if (GetPlayerDistanceFromPoint(playerid, gPropRusuns[i][prIntX], gPropRusuns[i][prIntY], gPropRusuns[i][prIntZ]) <= 3.0
+                && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropRusuns[i][prIntX], gPropRusuns[i][prIntY], gPropRusuns[i][prIntZ]) <= (maxCamDist + 0.40)))
+            {
+                if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                    gPropRusuns[i][prIntX], gPropRusuns[i][prIntY],
+                    gPropRusuns[i][prIntZ] - 0.90, gPropRusuns[i][prIntZ] + 1.25, 0.72, 3.0, score))
+                {
+                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 33; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = gPropRusuns[i][prIntX]; bestY = gPropRusuns[i][prIntY]; bestZ = gPropRusuns[i][prIntZ]; }
+                }
+            }
+            if (GetPlayerDistanceFromPoint(playerid, PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y, PROP_RUSUN_SAFE_Z) <= 3.2
+                && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y, PROP_RUSUN_SAFE_Z) <= (maxCamDist + 0.40)))
+            {
+                if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                    PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y,
+                    PROP_RUSUN_SAFE_Z - 0.95, PROP_RUSUN_SAFE_Z + 0.95, 0.80, 3.2, score))
+                {
+                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 34; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = PROP_RUSUN_SAFE_X; bestY = PROP_RUSUN_SAFE_Y; bestZ = PROP_RUSUN_SAFE_Z; }
+                }
+            }
+        }
+    }
+    // Gudang Sewa: HANYA gerbang luar (zone 36), tanpa interior teleport
+    for (new i = 0; i < PROP_MAX_GUDANGS; i++)
+    {
+        if (!gPropGudangs[i][pgdActive]) continue;
+        if (gPropGudangs[i][pgdExtInt] == pInt && gPropGudangs[i][pgdExtVw] == pVw
+            && GetPlayerDistanceFromPoint(playerid, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]) <= 4.0
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]) <= (maxCamDist + 0.60)))
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY],
+                gPropGudangs[i][pgdPosZ] - 0.95, gPropGudangs[i][pgdPosZ] + 1.65, 1.15, 4.0, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 36; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_GUDANG, i); bestX = gPropGudangs[i][pgdPosX]; bestY = gPropGudangs[i][pgdPosY]; bestZ = gPropGudangs[i][pgdPosZ]; }
+            }
+        }
+    }
+    for (new i = 0; i < PROP_MAX_GARAGES; i++)
+    {
+        if (!gPropGarages[i][pgrActive]) continue;
+        if (gPropGarages[i][pgrInterior] != pInt || gPropGarages[i][pgrVw] != pVw) continue;
+        if (GetPlayerDistanceFromPoint(playerid, gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY], gPropGarages[i][pgrPosZ]) > 3.2) continue;
+        if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY], gPropGarages[i][pgrPosZ]) > maxCamDist) continue;
+        if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+            gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY],
+            gPropGarages[i][pgrPosZ] - 0.85, gPropGarages[i][pgrPosZ] + 1.15, 0.60, 3.2, score))
+        {
+            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 35; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_GARAGE, i); bestX = gPropGarages[i][pgrPosX]; bestY = gPropGarages[i][pgrPosY]; bestZ = gPropGarages[i][pgrPosZ]; }
+        }
+    }
+
     if (bestType == TARGET_TYPE_NONE) return false;
     outType = bestType;
     outId = bestId;
@@ -1753,7 +1890,17 @@ static stock OxTarget_EmitTargetResult(
     }
     else if (zoneCode > 0)
     {
-        format(sig, sizeof(sig), "Z:%d:%d", zoneCode, bestSubPart);
+        if (zoneCode >= 32 && zoneCode <= 36)
+        {
+            new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
+            Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
+            Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
+            format(sig, sizeof(sig), "Z:%d:%d:%d:%d:%d", zoneCode, bestSubPart, pOwned ? 1 : 0, pAuth ? 1 : 0, pLocked ? 1 : 0);
+        }
+        else
+        {
+            format(sig, sizeof(sig), "Z:%d:%d", zoneCode, bestSubPart);
+        }
     }
     else if (modelSlot >= 0 && modelSlot < gOxModelCount && gOxModels[modelSlot][omUsed])
     {
@@ -2035,6 +2182,101 @@ static stock OxTarget_EmitTargetResult(
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "world_button",
                     btnOpen ? "Tutup Pintu Keypad" : "Buka Pintu Keypad", "door", 0, 3.5);
             }
+            case 32: // Pintu Eksterior Properti (Rumah & Rusun — aturan akses ketat sesuai status sewa/kunci)
+            {
+                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
+                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
+                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
+                Prop_GetDisplayTitle(pType, pIdx, title, sizeof(title));
+                if (!pOwned)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Properti", "docs", bestSubPart, 3.8);
+                }
+                else if (pAuth)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info & Kelola Properti", "docs", bestSubPart, 3.8);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_enter", "Masuk Properti", "door", bestSubPart, 3.8);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_lock", "Kunci / Buka Kunci", "lock", bestSubPart, 3.8);
+                }
+                else if (!pLocked)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Properti", "docs", bestSubPart, 3.8);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_enter", "Masuk Properti", "door", bestSubPart, 3.8);
+                }
+                else
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Properti", "docs", bestSubPart, 3.8);
+                }
+            }
+            case 33: // Pintu Keluar Interior Properti (Rumah & Rusun)
+            {
+                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
+                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
+                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
+                Prop_GetDisplayTitle(pType, pIdx, title, sizeof(title));
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_exit", "Keluar Properti", "door", bestSubPart, 3.8);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", pAuth ? "Info & Kelola Properti" : "Info Properti", "docs", bestSubPart, 3.8);
+                if (pOwned && pAuth)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_lock", "Kunci / Buka Kunci", "lock", bestSubPart, 3.8);
+                }
+            }
+            case 34: // Lemari Brankas Interior Properti (Rumah & Rusun — bidik langsung lemari bawaan)
+            {
+                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked, baseTitle[64];
+                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
+                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
+                Prop_GetDisplayTitle(pType, pIdx, baseTitle, sizeof(baseTitle));
+                format(title, sizeof(title), "LEMARI BRANKAS · %s", baseTitle);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_vault", "Buka Brankas Penyimpanan", "bag", bestSubPart, 4.4);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", pAuth ? "Info & Kelola Properti" : "Info Properti", "docs", bestSubPart, 4.4);
+            }
+            case 35: // Garasi Pribadi
+            {
+                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
+                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
+                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
+                Prop_GetDisplayTitle(pType, pIdx, title, sizeof(title));
+                if (!pOwned)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info & Beli Garasi", "docs", bestSubPart, 5.0);
+                }
+                else if (pAuth)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_garage_open", "Buka Garasi Pribadi", "car", bestSubPart, 5.0);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info & Kelola Garasi", "docs", bestSubPart, 5.0);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_lock", "Kunci / Buka Kunci", "lock", bestSubPart, 5.0);
+                }
+                else if (!pLocked)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_garage_open", "Buka Garasi Pribadi", "car", bestSubPart, 5.0);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Garasi Pribadi", "docs", bestSubPart, 5.0);
+                }
+                else
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Garasi Pribadi", "docs", bestSubPart, 5.0);
+                }
+            }
+            case 36: // Gerbang Eksterior Gudang Sewa (Akses Langsung Tanpa Interior)
+            {
+                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
+                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
+                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
+                Prop_GetDisplayTitle(pType, pIdx, title, sizeof(title));
+                if (!pOwned)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Sewa Gudang", "docs", bestSubPart, 5.0);
+                }
+                else if (pAuth)
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_vault", "Buka Gudang", "bag", bestSubPart, 5.0);
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Kelola Sewa Gudang", "docs", bestSubPart, 5.0);
+                }
+                else
+                {
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Gudang", "docs", bestSubPart, 5.0);
+                }
+            }
         }
     }
 
@@ -2149,7 +2391,7 @@ static stock bool:OxTarget_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen] || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen] || gPlayer[playerid][pAdminPanelOpen]
         || gPlayer[playerid][pVehicleUiOpen] || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pWardrobeOpen]
-        || gPlayer[playerid][pVehCtrlOpen] || gPlayer[playerid][pTicketOpen]);
+        || gPlayer[playerid][pVehCtrlOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pPropertyOpen]);
 }
 
 public OnOxTargetScanTick(playerid)
@@ -2541,6 +2783,11 @@ public OnTargetSelect(playerid, browserid, optionId)
             SetVehicleParamsEx(targetId, eng, lights, alarm, doors, bonnet, boot, obj);
             Hud_SendToast(playerid, "info", "Kendaraan", bonnet ? "Kap mesin dibuka." : "Kap mesin ditutup.", 2400);
         }
+        return 1;
+    }
+
+    if (Prop_HandleOxTargetAction(playerid, action, targetId))
+    {
         return 1;
     }
     return 1;

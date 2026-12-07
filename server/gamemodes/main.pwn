@@ -48,6 +48,7 @@
 #include "vehicles/veh_ctrl.inc"
 #include "economy/billing_system.inc"
 #include "chat/chat_ui.inc"
+#include "properties/prop_system.inc"
 #include "lifestyle/oxtarget_system.inc"
 #include "hud/hud_helptext.inc"
 #include "hud/pause_system.inc"
@@ -102,6 +103,7 @@ public OnGameModeInit()
     Job_InitAll();
     Faction_InitAll();
     Lifestyle_InitAll();
+    Prop_InitAll();
     OxTarget_RebuildAreaMarkers();
     SetTimer("OxTarget_RebuildAreaMarkers", 2500, false);
 
@@ -136,6 +138,7 @@ public OnGameModeExit()
     }
 
     OxTarget_DestroyAreaMarkers();
+    Prop_DestroyAll();
     Lifestyle_DestroyAll();
     RpChat_DestroyAll();
     Faction_DestroyAll();
@@ -161,6 +164,7 @@ public OnPlayerConnect(playerid)
     Job_OnPlayerConnect(playerid);
     Faction_OnPlayerConnect(playerid);
     Lifestyle_OnPlayerConnect(playerid);
+    Prop_OnPlayerConnect(playerid);
     AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
@@ -200,10 +204,12 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_ClosePhone(playerid);
     CefBridge_CloseWardrobe(playerid);
     CefBridge_CloseRadial(playerid);
+    CefBridge_CloseProperty(playerid);
     CefBridge_ClosePause(playerid);
     CefBridge_CloseHud(playerid);
     ProgressBar_Cancel(playerid, false);
     OxTarget_OnPlayerDisconnect(playerid);
+    Prop_OnPlayerDisconnect(playerid);
     Lifestyle_OnPlayerDisconnect(playerid);
     RpChat_OnPlayerDisconnect(playerid);
     Faction_OnPlayerDisconnect(playerid);

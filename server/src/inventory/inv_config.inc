@@ -68,6 +68,8 @@ enum E_INV_PLAYER
     invOpenStorageAnchorIdx,
     invOpenStorageVehId,
     invOpenStorageFactionId,
+    invOpenStoragePropType,
+    invOpenStoragePropDbId,
     invOpenShopIdx,
     bool:invCardSyncTried[4]
 };
@@ -111,6 +113,8 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
+    gInvPlayer[playerid][invOpenStoragePropType] = 0;
+    gInvPlayer[playerid][invOpenStoragePropDbId] = 0;
     gInvPlayer[playerid][invOpenShopIdx] = -1;
     for (new ci = 0; ci < 4; ci++)
     {

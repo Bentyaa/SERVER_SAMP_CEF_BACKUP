@@ -222,6 +222,15 @@ stock CefBridge_Init()
     CEF_RegisterEvent("pause:quit", "OnCefPauseQuit");
     CEF_RegisterEvent("map:setStyle", "OnCefMapSetStyle", Argument_String);
 
+    // Sistem Properti Terpadu (BROWSER_ID_PROPERTY = 1024 — Rumah, Rusun, Gudang, Garasi Pribadi)
+    CEF_RegisterEvent("prop:ui_ready", "OnCefPropUiReady");
+    CEF_RegisterEvent("prop:close", "OnCefPropClose");
+    CEF_RegisterEvent("prop:action", "OnCefPropAction", Argument_String, Argument_String, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("prop:key_add", "OnCefPropKeyAdd", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("prop:key_remove", "OnCefPropKeyRemove", Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("prop:set_interior", "OnCefPropSetInterior", Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("prop:set_name", "OnCefPropSetName", Argument_String, Argument_Integer, Argument_String);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -247,6 +256,7 @@ stock bool:CefBridge_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pOxTargetFocused]
         || gPlayer[playerid][pChatUiFocused]
         || gPlayer[playerid][pPauseMenuOpen]
+        || gPlayer[playerid][pPropertyOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -1083,6 +1093,30 @@ public CefBridge_ClosePause(playerid)
     return 1;
 }
 
+forward CefBridge_OpenProperty(playerid);
+public CefBridge_OpenProperty(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pPropertyOpen]) return 1;
+    CEF_CreateBrowser(playerid, BROWSER_ID_PROPERTY, CEF_URL_PROPERTY, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_PROPERTY, 66);
+    gPlayer[playerid][pPropertyOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseProperty(playerid);
+public CefBridge_CloseProperty(playerid)
+{
+    if (!gPlayer[playerid][pPropertyOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_PROPERTY, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_PROPERTY);
+    gPlayer[playerid][pPropertyOpen] = false;
+    gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -1090,6 +1124,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pPauseMenuOpen])
         {
             CefBridge_ClosePause(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pPropertyOpen])
+        {
+            CefBridge_CloseProperty(playerid);
             return 1;
         }
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -1281,6 +1320,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         // M -> Buka Smartphone (/hp)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
+            || gPlayer[playerid][pPropertyOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pWardrobeOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
@@ -1302,6 +1342,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         // K -> Buka Wardrobe & Toys (/baju)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
+            || gPlayer[playerid][pPropertyOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]

@@ -56,6 +56,7 @@ enum E_PLAYER_DATA
     bool:pOxTargetOpen,
     bool:pOxTargetFocused,
     bool:pPauseMenuOpen,
+    bool:pPropertyOpen,
     bool:pNativePauseArmed,
     pNativePauseTick,
     pLastPlayerUpdateTick,
@@ -299,6 +300,7 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pWardrobeOpen] = false;
     gPlayer[playerid][pRadialOpen] = false;
     gPlayer[playerid][pPauseMenuOpen] = false;
+    gPlayer[playerid][pPropertyOpen] = false;
     gPlayer[playerid][pNativePauseArmed] = false;
     gPlayer[playerid][pNativePauseTick] = 0;
     gPlayer[playerid][pLastPlayerUpdateTick] = 0;

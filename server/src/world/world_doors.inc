@@ -303,7 +303,7 @@ static stock bool:WorldDoors_CanInteract(playerid)
     if (gPlayer[playerid][pKnockedDown] || gAdminState[playerid][asJailed]) return false;
     if (gAdminState[playerid][pAdminSpectating] || gAdminState[playerid][pAdminNoClip]) return false;
     if (gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
-        || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pTicketOpen])
+        || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pPropertyOpen])
     {
         return false;
     }
@@ -408,6 +408,10 @@ stock bool:WorldDoors_TryInteract(playerid, bool:silentIfNone = true)
 CMD:masuk(playerid, const params[])
 {
     #pragma unused params
+    if (CallLocalFunction("Prop_TryDoorInteract", "i", playerid) != 0)
+    {
+        return 1;
+    }
     WorldDoors_TryInteract(playerid, false);
     return 1;
 }
