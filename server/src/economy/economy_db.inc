@@ -261,6 +261,8 @@ public OnEconInitRollbackDone()
     CallLocalFunction("Modshop_OnEconDbErrorRecovery", "");
     CallLocalFunction("VehAdv_OnEconDbErrorRecovery", "");
     CallLocalFunction("Craft_OnEconDbErrorRecovery", "");
+    CallLocalFunction("Family_OnEconDbErrorRecovery", "");
+    CallLocalFunction("FacP2C_OnEconDbErrorRecovery", "");
     return 1;
 }
 
@@ -356,6 +358,8 @@ public OnEconErrorRollbackDone()
     CallLocalFunction("Modshop_OnEconDbErrorRecovery", "");
     CallLocalFunction("VehAdv_OnEconDbErrorRecovery", "");
     CallLocalFunction("Craft_OnEconDbErrorRecovery", "");
+    CallLocalFunction("Family_OnEconDbErrorRecovery", "");
+    CallLocalFunction("FacP2C_OnEconDbErrorRecovery", "");
     return 1;
 }
 

@@ -284,7 +284,7 @@
         DOM.homeScreen.classList.toggle('hidden', Boolean(st.locked || st.activeApp));
 
         // Status bar & Home indicator contrast
-        const lightSurfaceApps = ['phone', 'messages', 'bank', 'settings', 'notes', 'photos', 'services', 'appstore', 'clock'];
+        const lightSurfaceApps = ['phone', 'messages', 'bank', 'garage', 'ride', 'airdrop', 'contacts_plus', 'settings', 'notes', 'photos', 'services', 'appstore', 'clock'];
         const isLightApp = !st.locked && st.activeApp && s.theme === 'light' && lightSurfaceApps.indexOf(st.activeApp) !== -1;
         DOM.statusBar.classList.toggle('on-light', Boolean(isLightApp));
         DOM.homeIndicator.classList.toggle('on-light', Boolean(isLightApp));
@@ -488,18 +488,22 @@
     }
 
     function renderHomeScreen(st) {
-        const unreadMsgs = st.messages.reduce(function (acc, t) { return acc + (t.unread || 0); }, 0);
+        const localUnread = st.messages.reduce(function (acc, t) { return acc + (t.unread || 0); }, 0);
+        const p2cState = (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.getState === 'function') ? global.KotaPhoneP2C.getState() : null;
+        const p2cUnread = (p2cState && p2cState.server) ? Number(p2cState.server.totalUnread || 0) : 0;
+        const unreadMsgs = Math.max(localUnread, p2cUnread);
         const missedCalls = st.callHistory.filter(function (c) { return c.missed; }).length;
         const unpaidInvoices = (st.banking.invoices || []).filter(function (i) { return !i.paid; }).length;
 
         const badges = {
             messages: unreadMsgs,
+            contacts_plus: unreadMsgs,
             phone: missedCalls,
             bank: unpaidInvoices
         };
 
         const dockIds = ['phone', 'messages', 'bank', 'settings'];
-        const gridIds = ['social', 'services', 'maps', 'calculator'].filter(function (id) {
+        const gridIds = ['social', 'services', 'maps', 'calculator', 'garage', 'ride', 'airdrop', 'contacts_plus'].filter(function (id) {
             return Boolean(Icons.APP_META[id]);
         });
 
@@ -583,18 +587,27 @@
 
     function renderActiveApp(st, reason) {
         if (!st.activeApp) {
+            if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.unmountNativeApp === 'function') {
+                global.KotaPhoneP2C.unmountNativeApp();
+            }
             DOM.appHost.classList.add('hidden');
             DOM.appHost.innerHTML = '';
             return;
         }
         const appDef = Router.getApp(st.activeApp);
         if (!appDef) {
+            if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.unmountNativeApp === 'function') {
+                global.KotaPhoneP2C.unmountNativeApp();
+            }
             DOM.appHost.classList.add('hidden');
             return;
         }
         // Skip unnecessary full app re-renders on unrelated background ticks
         if (reason === 'clock-tick' || reason === 'toast' || reason === 'call-tick') {
             return;
+        }
+        if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.unmountNativeApp === 'function') {
+            global.KotaPhoneP2C.unmountNativeApp();
         }
         DOM.appHost.classList.remove('hidden');
         DOM.appHost.innerHTML = '<div class="app-view ' + (reason === 'route' ? 'anim-app-open' : '') + '" id="active-app-root"></div>';

@@ -184,16 +184,18 @@ stock bool:FactionSvc_SapdFrisk(playerid, targetid)
         + Inv_CountItem(targetid, FACTION_ITEM_KANABIS_PACK)
         + Inv_CountItem(targetid, FACTION_ITEM_URANIUM_RAW)
         + Inv_CountItem(targetid, FACTION_ITEM_URANIUM_PACK);
-    new tName[MAX_PLAYER_NAME + 1], msg[192], logSum[144];
+    new redMoneyCnt = Inv_CountItem(targetid, INV_ITEM_RED_MONEY);
+    new bool:hasIllegal = (illegalCnt > 0 || redMoneyCnt > 0);
+    new tName[MAX_PLAYER_NAME + 1], msg[224], logSum[160];
     Player_GetRpName(targetid, tName, sizeof(tName));
-    format(msg, sizeof(msg), "Geledah %s: Barang Ilegal=%dx | Tunai=$%d | Wanted=%d | KTP=%s | SIM=%s",
-        tName, illegalCnt, gPlayer[targetid][pCash], gPlayer[targetid][pWantedLevel],
+    format(msg, sizeof(msg), "Geledah %s: Ilegal=%dx | RedMoney=$%d | Tunai=$%d | Wanted=%d | KTP=%s | SIM=%s",
+        tName, illegalCnt, redMoneyCnt, gPlayer[targetid][pCash], gPlayer[targetid][pWantedLevel],
         gPlayer[targetid][pHasKtp] ? "Ada" : "Tidak", gPlayer[targetid][pHasSim] ? "Ada" : "Tidak");
-    format(logSum, sizeof(logSum), "Geledah %s (Ilegal: %dx, Wanted: %d)", tName, illegalCnt, gPlayer[targetid][pWantedLevel]);
+    format(logSum, sizeof(logSum), "Geledah %s (Ilegal: %dx, RedMoney: $%d, Wanted: %d)", tName, illegalCnt, redMoneyCnt, gPlayer[targetid][pWantedLevel]);
     gFactionPlayer[playerid][fpShiftActionCount]++;
     FactionCore_LogDutyActivity(FACTION_SAPD, playerid, "service", logSum, 0);
     FactionSvc_Feedback(playerid, true, "Hasil Geledah SAPD", msg);
-    Hud_Notify(playerid, illegalCnt > 0 ? "warning" : "info", "Hasil Geledah SAPD", msg, 6500);
+    Hud_Notify(playerid, hasIllegal ? "warning" : "info", "Hasil Geledah SAPD", msg, 6500);
     Hud_Notify(targetid, "info", "Penggeledahan", "Petugas SAPD sedang memeriksa barang bawaan Anda.", 3800);
     return true;
 }

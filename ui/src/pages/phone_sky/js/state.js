@@ -8,7 +8,7 @@
   var Sky = (global.SkyPhone = global.SkyPhone || {});
   var STORAGE_KEY = 'sky_series_phone_prefs_v2';
 
-  // 8 Aplikasi Terpadu Kota Impian (sama persis dengan iPhone Default & Y-Series Titanium)
+  // Aplikasi Terpadu Kota Impian (Dock 4 + Grid 8 Native)
   var APP_CATALOG = [
     { id: 'phone', name: 'Telepon', category: 'Komunikasi', core: true, dock: true },
     { id: 'messages', name: 'Pesan', category: 'Komunikasi', core: true, dock: true },
@@ -17,7 +17,11 @@
     { id: 'social', name: 'Kicau & Iklan', category: 'Sosial', core: true, dock: false },
     { id: 'services', name: 'Layanan Kota', category: 'Darurat', core: true, dock: false },
     { id: 'maps', name: 'Maps GPS', category: 'Navigasi', core: true, dock: false },
-    { id: 'calculator', name: 'Kalkulator', category: 'Utilitas', core: true, dock: false }
+    { id: 'calculator', name: 'Kalkulator', category: 'Utilitas', core: true, dock: false },
+    { id: 'garage', name: 'Garasi', category: 'Kendaraan', core: true, dock: false },
+    { id: 'ride', name: 'Ojek & GoPay', category: 'Transportasi', core: true, dock: false },
+    { id: 'airdrop', name: 'Airdrop', category: 'Berbagi', core: true, dock: false },
+    { id: 'contacts_plus', name: 'Kontak+', category: 'Komunikasi', core: true, dock: false }
   ];
 
   var WALLPAPERS = [
@@ -226,10 +230,15 @@
 
     getBadges: function () {
       if (!state) return {};
-      var unreadSms = (state.messages || []).reduce(function (acc, t) { return acc + (t.unread || 0); }, 0);
+      var localSms = (state.messages || []).reduce(function (acc, t) { return acc + (t.unread || 0); }, 0);
+      var p2cUnread = (global.KotaPhoneP2C && global.KotaPhoneP2C.computeUnreadTotal)
+        ? global.KotaPhoneP2C.computeUnreadTotal(global.KotaPhoneP2C.getState().server)
+        : 0;
+      var unreadSms = Math.max(localSms, p2cUnread);
       var missedCalls = (state.recents || []).filter(function (r) { return r.missed; }).length;
       return {
         messages: unreadSms,
+        contacts_plus: unreadSms,
         phone: missedCalls,
         notifications: (state.notifications || []).length
       };

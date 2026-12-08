@@ -5,16 +5,20 @@
 (function (global) {
     'use strict';
 
-    // 8 Aplikasi Terpadu Kota Impian (sama persis dengan iPhone Default & Sky Series)
+    // 12 Aplikasi Terpadu Kota Impian (8 dasar + 4 native Fase 2C — paritas iPhone Default & Sky Series)
     const APP_META = {
-        phone:      { id: 'phone',      label: 'Telepon',      bg: 'linear-gradient(180deg, #5ef27a 0%, #24b848 100%)', color: '#ffffff', base: true, dock: true },
-        messages:   { id: 'messages',   label: 'Pesan',        bg: 'linear-gradient(180deg, #62f47f 0%, #27bd4b 100%)', color: '#ffffff', base: true, dock: true },
-        bank:       { id: 'bank',       label: 'M-Banking',    bg: 'linear-gradient(180deg, #1ad3a5 0%, #008c6e 100%)', color: '#ffffff', base: true, dock: true },
-        settings:   { id: 'settings',   label: 'Pengaturan',   bg: 'linear-gradient(180deg, #98989f 0%, #636368 100%)', color: '#ffffff', base: true, dock: true },
-        social:     { id: 'social',     label: 'Kicau & Iklan', bg: 'linear-gradient(180deg, #38bdf8 0%, #2563eb 100%)', color: '#ffffff', base: true },
-        services:   { id: 'services',   label: 'Layanan Kota', bg: 'linear-gradient(180deg, #ef4444 0%, #b91c1c 100%)', color: '#ffffff', base: true },
-        maps:       { id: 'maps',       label: 'Maps GPS',     bg: 'linear-gradient(180deg, #3698ff 0%, #0a6ae6 100%)', color: '#ffffff', base: true },
-        calculator: { id: 'calculator', label: 'Kalkulator',   bg: 'linear-gradient(180deg, #38383c 0%, #1c1c1e 100%)', color: '#ff9f0a', base: true }
+        phone:         { id: 'phone',         label: 'Telepon',       bg: 'linear-gradient(180deg, #5ef27a 0%, #24b848 100%)', color: '#ffffff', base: true, dock: true },
+        messages:      { id: 'messages',      label: 'Pesan',         bg: 'linear-gradient(180deg, #62f47f 0%, #27bd4b 100%)', color: '#ffffff', base: true, dock: true },
+        bank:          { id: 'bank',          label: 'M-Banking',     bg: 'linear-gradient(180deg, #1ad3a5 0%, #008c6e 100%)', color: '#ffffff', base: true, dock: true },
+        settings:      { id: 'settings',      label: 'Pengaturan',    bg: 'linear-gradient(180deg, #98989f 0%, #636368 100%)', color: '#ffffff', base: true, dock: true },
+        social:        { id: 'social',        label: 'Kicau & Iklan', bg: 'linear-gradient(180deg, #38bdf8 0%, #2563eb 100%)', color: '#ffffff', base: true },
+        services:      { id: 'services',      label: 'Layanan Kota',  bg: 'linear-gradient(180deg, #ef4444 0%, #b91c1c 100%)', color: '#ffffff', base: true },
+        maps:          { id: 'maps',          label: 'Maps GPS',      bg: 'linear-gradient(180deg, #3698ff 0%, #0a6ae6 100%)', color: '#ffffff', base: true },
+        calculator:    { id: 'calculator',    label: 'Kalkulator',    bg: 'linear-gradient(180deg, #38383c 0%, #1c1c1e 100%)', color: '#ff9f0a', base: true },
+        garage:        { id: 'garage',        label: 'Garasi',        bg: 'linear-gradient(180deg, #f59e0b 0%, #b45309 100%)', color: '#ffffff', base: true },
+        ride:          { id: 'ride',          label: 'Ojek & GoPay',  bg: 'linear-gradient(180deg, #22c55e 0%, #15803d 100%)', color: '#ffffff', base: true },
+        airdrop:       { id: 'airdrop',       label: 'Airdrop',       bg: 'linear-gradient(180deg, #818cf8 0%, #4f46e5 100%)', color: '#ffffff', base: true },
+        contacts_plus: { id: 'contacts_plus', label: 'Kontak+',       bg: 'linear-gradient(180deg, #14b8a6 0%, #0f766e 100%)', color: '#ffffff', base: true }
     };
 
     const APP_SVGS = {
@@ -26,6 +30,10 @@
         services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6M12 9v6"/></svg>',
         maps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z" fill="rgba(255,255,255,0.22)"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>',
         calculator: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="11" r="1" fill="currentColor"/><circle cx="16" cy="11" r="1" fill="#ff9f0a" stroke="#ff9f0a"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/><circle cx="16" cy="15" r="1" fill="#ff9f0a" stroke="#ff9f0a"/></svg>',
+        garage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5" fill="currentColor"/><circle cx="16.5" cy="17.5" r="1.5" fill="currentColor"/><path d="M5 12h14"/></svg>',
+        ride: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="17.5" cy="16.5" r="2.5"/><path d="M9 16.5h4l2-6h3"/><path d="M12 7h3l2 3.5"/></svg>',
+        airdrop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M8.5 15.5a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/><path d="M12 18.5V12"/></svg>',
+        contacts_plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3 19.5c0-3 2.9-5 6.5-5s6.5 2 6.5 5"/><path d="M19 8v6M16 11h6"/></svg>',
         weather: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="14.5" cy="9" r="4" fill="#ffd60a"/><path d="M7.5 18h9.2a3.3 3.3 0 0 0 .3-6.58A5 5 0 0 0 7.3 10.5 3.7 3.7 0 0 0 7.5 18z" fill="#ffffff"/></svg>'
     };
 

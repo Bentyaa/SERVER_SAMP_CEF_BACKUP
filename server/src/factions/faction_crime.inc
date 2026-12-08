@@ -555,7 +555,10 @@ public OnCrimeWorkDone(playerid, seq)
             }
             new loot = CRIME_ROB_MIN_PAY + random((CRIME_ROB_MAX_PAY - CRIME_ROB_MIN_PAY) + 1);
             Crime_AddWanted(playerid, 2);
-            Econ_Credit(playerid, ECON_WALLET_CASH, loot, "robbery", "Brankas Toko", "Hasil perampokan brankas", "OnCrimeRobPayDone", loot);
+            if (!Inv_JobGrantItem(playerid, INV_ITEM_RED_MONEY, loot, "Hasil Perampokan Brankas", "OnCrimeRobPayDone", loot))
+            {
+                Econ_Credit(playerid, ECON_WALLET_CASH, loot, "robbery", "Brankas Toko", "Hasil perampokan brankas", "OnCrimeRobPayDone", loot);
+            }
         }
         case CRIME_ACT_LADANG:
         {
@@ -601,7 +604,7 @@ public OnCrimeRobPayDone(charId, playerid, ok, extraArg)
     if (ok == 1 && playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
     {
         new msg[128];
-        format(msg, sizeof(msg), "Brankas terbuka! Anda merampas $%d tunai (Wanted +2). Segera tinggalkan lokasi!", extraArg);
+        format(msg, sizeof(msg), "Brankas terbuka! Anda merampas $%d Uang Kotor (RedMoney) ke /tas (Wanted +2). Cuci via /cuciuang!", extraArg);
         Hud_Notify(playerid, "success", "Perampokan Berhasil", msg, 5500);
     }
     return 1;

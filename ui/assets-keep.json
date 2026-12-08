@@ -8,7 +8,8 @@
     "pages/inventory/images/sprunk.png",
     "pages/inventory/images/burger_chicken.png",
     "pages/inventory/images/bandage.png",
-    "pages/inventory/images/advancedkit.png"
+    "pages/inventory/images/advancedkit.png",
+    "pages/inventory/images/black_money.png"
   ],
   "ignoreMissingVendorRefs": [
     "pages/hud/fonts/fa-v4compatibility.woff2",

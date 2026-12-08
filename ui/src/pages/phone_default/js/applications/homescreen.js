@@ -6,12 +6,37 @@
 
   var NS = (global.SAMPPhone = global.SAMPPhone || {});
 
-  // 8 Aplikasi Terpadu Kota Impian (sama persis dengan Sky Series & Y-Series Titanium)
+  // Aplikasi Terpadu Kota Impian (Baris 1: 4 Inti + Baris 2: 4 Native Fase 2C)
   var HOME_APPS = [
     { id: 'social', label: 'Kicau & Iklan', icon: 'assets/images/apps/instagram.png' },
     { id: 'services', label: 'Layanan Kota', icon: 'assets/images/apps/appstore.png' },
     { id: 'maps', label: 'Maps GPS', icon: 'assets/images/apps/maps.png' },
-    { id: 'calculator', label: 'Kalkulator', icon: 'assets/images/apps/calculator.png' }
+    { id: 'calculator', label: 'Kalkulator', icon: 'assets/images/apps/calculator.png' },
+    {
+      id: 'garage',
+      label: 'Garasi',
+      svgBg: 'linear-gradient(180deg,#6d5dfc 0%,#3c2fd4 100%)',
+      svg: '<path d="M5 16.5h14v-4.2l-2.1-4.3H7.1L5 12.3v4.2z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8" cy="14.2" r="1.25" fill="#fff"/><circle cx="16" cy="14.2" r="1.25" fill="#fff"/><path d="M5.5 16.5v1.8M18.5 16.5v1.8" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>'
+    },
+    {
+      id: 'ride',
+      label: 'Ojek & GoPay',
+      svgBg: 'linear-gradient(180deg,#34d399 0%,#059669 100%)',
+      svg: '<circle cx="6.5" cy="16" r="2.5" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.5" cy="16" r="2.5" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9 16h3.8l2-5.5H11l-2 5.5zM14.5 10.5H17" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+    },
+    {
+      id: 'airdrop',
+      label: 'Airdrop',
+      svgBg: 'linear-gradient(180deg,#38bdf8 0%,#007aff 100%)',
+      svg: '<circle cx="12" cy="14" r="2" fill="#fff"/><path d="M8.5 17.5a5.2 5.2 0 1 1 7 0M5.5 20a9.2 9.2 0 1 1 13 0" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>'
+    },
+    {
+      id: 'contacts_plus',
+      label: 'Kontak+',
+      badge: 'unread',
+      svgBg: 'linear-gradient(180deg,#6366f1 0%,#4338ca 100%)',
+      svg: '<circle cx="12" cy="8.5" r="3.2" fill="#fff"/><path d="M5.5 19c.7-3.3 3.2-5 6.5-5s5.8 1.7 6.5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+    }
   ];
 
   var DOCK_APPS = [
@@ -36,7 +61,10 @@
     var w = st.weather || {};
     var hourly = w.hourly || [];
     var gallery = st.gallery || [];
-    var unreadMsgs = NS.State.getUnreadMessagesCount();
+    var p2cUnread = (global.KotaPhoneP2C && global.KotaPhoneP2C.computeUnreadTotal)
+      ? global.KotaPhoneP2C.computeUnreadTotal(global.KotaPhoneP2C.getState().server)
+      : 0;
+    var unreadMsgs = Math.max(NS.State.getUnreadMessagesCount(), p2cUnread);
     var activePage = st.homePage || 'home';
 
     var hourlyHtml = hourly.map(function (h) {
@@ -59,11 +87,17 @@
     }).join('');
 
     var appsHtml = HOME_APPS.map(function (a) {
+      var tileBadge = a.badge === 'unread' ? unreadMsgs : 0;
+      var iconInner = a.svg
+        ? '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">' + a.svg + '</svg>'
+        : '<img src="' + a.icon + '" alt="' + a.label + '">';
+      var boxStyle = a.svgBg ? ' style="background:' + a.svgBg + ';display:flex;align-items:center;justify-content:center"' : '';
       return (
         '<button type="button" class="app-tile" data-open-app="' + a.id + '">' +
-          '<div class="app-icon-box' + (a.mastercard ? ' is-mastercard' : '') + '">' +
-            '<img src="' + a.icon + '" alt="' + a.label + '">' +
+          '<div class="app-icon-box' + (a.mastercard ? ' is-mastercard' : '') + '"' + boxStyle + '>' +
+            iconInner +
           '</div>' +
+          (tileBadge > 0 ? '<span class="app-badge">' + (tileBadge > 99 ? '99+' : tileBadge) + '</span>' : '') +
           '<span class="app-label">' + a.label + '</span>' +
         '</button>'
       );

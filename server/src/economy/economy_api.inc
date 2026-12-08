@@ -892,3 +892,484 @@ public OnEconAdminSetBankDone(adminid, adminSeq, targetid, targetSeq, targetChar
     }
     return 1;
 }
+
+// =========================================================================
+// API Fase 2C: Transfer Bank Atomik (M-Banking Smartphone), GoPay & RedMoney
+// Seluruh mutasi berjalan pada gEconDbHandle dengan 0 %s dan audit_logs lengkap.
+// =========================================================================
+stock bool:Econ_TransferBank(
+    playerid,
+    targetCharId,
+    targetUserId,
+    const targetName[],
+    amount,
+    const note[],
+    const onDoneCb[] = "",
+    extraArg = 0
+)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
+    {
+        return false;
+    }
+    new senderCharId = gPlayer[playerid][pCharId];
+    new senderUserId = gPlayer[playerid][pUserId];
+    if (!Econ_DbIsConnected() || gEconPlayer[playerid][epTxBusy])
+    {
+        Econ_NotifyApiFailure(senderCharId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (targetCharId <= 0 || targetCharId == senderCharId || amount < ECON_MIN_TX_AMOUNT || amount > ECON_MAX_TX_AMOUNT)
+    {
+        Econ_NotifyApiFailure(senderCharId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (gPlayer[playerid][pBank] < amount)
+    {
+        Econ_NotifyApiFailure(senderCharId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+
+    new senderRpName[MAX_PLAYER_NAME + 1], targetRpName[MAX_PLAYER_NAME + 1];
+    new cleanNote[ECON_MAX_NOTE_LEN + 1], summary[180];
+    Player_GetRpName(playerid, senderRpName, sizeof(senderRpName));
+    Econ_SanitizeText(targetName, targetRpName, sizeof(targetRpName));
+    for (new i = 0; targetRpName[i] != '\0'; i++)
+    {
+        if (targetRpName[i] == '_') targetRpName[i] = ' ';
+    }
+    if (targetRpName[0] == '\0') format(targetRpName, sizeof(targetRpName), "Warga #%d", targetCharId);
+    Econ_SanitizeText(note, cleanNote, sizeof(cleanNote));
+    if (cleanNote[0] == '\0') format(cleanNote, sizeof(cleanNote), "Transfer M-Banking");
+    format(summary, sizeof(summary), "M-Banking Transfer $%d ke %s: %s", amount, targetRpName, cleanNote);
+
+    new seq = gEconPlayer[playerid][epSessionSeq];
+    gEconPlayer[playerid][epTxBusy] = true;
+
+    static query[3072], part2[2048];
+    query[0] = '\0';
+    part2[0] = '\0';
+    mysql_format(gEconDbHandle, query, sizeof(query),
+        "ROLLBACK;START TRANSACTION;" \
+        "SELECT id FROM characters WHERE id IN (%d, %d) ORDER BY id ASC FOR UPDATE;" \
+        "SET @can_recv = (SELECT COUNT(*) FROM characters WHERE id = %d AND bank <= (%d - %d));" \
+        "UPDATE characters SET bank = bank - %d WHERE id = %d AND bank >= %d AND @can_recv = 1;" \
+        "SET @ok = ROW_COUNT();" \
+        "UPDATE characters SET bank = bank + %d WHERE id = %d AND @ok = 1;",
+        senderCharId, targetCharId,
+        targetCharId, ECON_MAX_BALANCE, amount,
+        amount, senderCharId, amount,
+        amount, targetCharId
+    );
+    mysql_format(gEconDbHandle, part2, sizeof(part2),
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'transfer_out', 'bank', %d, %d, %d, %d, 0, bank, '%e', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'transfer_in', 'bank', %d, %d, %d, %d, 0, bank, '%e', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+        "SELECT 'economy', 'mbanking_transfer', NULLIF(%d, 0), %d, NULLIF(%d, 0), NULLIF(%d, 0), '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok, " \
+        "(SELECT cash FROM characters WHERE id = %d) AS s_cash, " \
+        "(SELECT bank FROM characters WHERE id = %d) AS s_bank, " \
+        "(SELECT cash FROM characters WHERE id = %d) AS t_cash, " \
+        "(SELECT bank FROM characters WHERE id = %d) AS t_bank;",
+        senderCharId, senderCharId, targetCharId, amount, targetRpName, cleanNote, senderCharId,
+        targetCharId, senderCharId, targetCharId, amount, senderRpName, cleanNote, targetCharId,
+        senderUserId, senderCharId, targetUserId, targetCharId, summary, senderCharId,
+        senderCharId, senderCharId, targetCharId, targetCharId
+    );
+    strcat(query, part2, sizeof(query));
+
+    mysql_tquery(gEconDbHandle, query, "OnEconApiTransferBankDone", "iiiiiiisss",
+        senderCharId, playerid, seq, targetCharId, amount, extraArg, ECON_ACT_TRANSFER,
+        onDoneCb, senderRpName, targetRpName);
+    return true;
+}
+
+forward OnEconApiTransferBankDone(senderCharId, origPid, seq, targetCharId, amount, extraArg, actionCode, const onDoneCb[], const senderRpName[], const targetRpName[]);
+public OnEconApiTransferBankDone(senderCharId, origPid, seq, targetCharId, amount, extraArg, actionCode, const onDoneCb[], const senderRpName[], const targetRpName[])
+{
+    new liveSender = Econ_FindOnlineByCharId(senderCharId);
+    if (!Econ_AssertResultSet("OnEconApiTransferBankDone", ECON_RS_TRANSFER))
+    {
+        Econ_IssueRollback(origPid, seq, actionCode, "Transfer M-Banking dibatalkan karena kesalahan database.");
+        if (onDoneCb[0] != '\0') CallLocalFunction(onDoneCb, "iiii", senderCharId, liveSender, 0, extraArg);
+        return 1;
+    }
+
+    new ok = 0, sCash = 0, sBank = 0, tCash = 0, tBank = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "s_cash", sCash);
+    cache_get_value_name_int(0, "s_bank", sBank);
+    cache_get_value_name_int(0, "t_cash", tCash);
+    cache_get_value_name_int(0, "t_bank", tBank);
+
+    if (origPid != INVALID_PLAYER_ID && IsPlayerConnected(origPid) && gEconPlayer[origPid][epSessionSeq] == seq)
+    {
+        gEconPlayer[origPid][epTxBusy] = false;
+    }
+    if (liveSender != INVALID_PLAYER_ID)
+    {
+        gEconPlayer[liveSender][epTxBusy] = false;
+        Econ_SyncPlayerMoney(liveSender, sCash, sBank);
+    }
+
+    if (ok == 1)
+    {
+        new liveTarget = Econ_FindOnlineByCharId(targetCharId);
+        if (liveTarget != INVALID_PLAYER_ID)
+        {
+            Econ_SyncPlayerMoney(liveTarget, tCash, tBank);
+            new msg[160];
+            format(msg, sizeof(msg), "Anda menerima transfer M-Banking sebesar $%d dari %s.", amount, senderRpName);
+            Hud_SendToast(liveTarget, "success", "Transfer Masuk", msg, 5000);
+            if (gPlayer[liveTarget][pPhoneOpen])
+            {
+                CallLocalFunction("Phone_NotifyBalanceSync", "i", liveTarget);
+            }
+        }
+        #pragma unused targetRpName
+    }
+
+    if (onDoneCb[0] != '\0')
+    {
+        CallLocalFunction(onDoneCb, "iiii", senderCharId, liveSender, (ok == 1) ? 1 : 0, extraArg);
+    }
+    return 1;
+}
+
+stock bool:Econ_GopayTopUp(playerid, amount, const onDoneCb[] = "", extraArg = 0)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0) return false;
+    new charId = gPlayer[playerid][pCharId];
+    new userId = gPlayer[playerid][pUserId];
+    if (!Econ_DbIsConnected() || gEconPlayer[playerid][epTxBusy] || amount < ECON_MIN_TX_AMOUNT || amount > ECON_MAX_TX_AMOUNT)
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (gPlayer[playerid][pBank] < amount || gPlayer[playerid][pGopayBalance] > (ECON_MAX_BALANCE - amount))
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+
+    new summary[144];
+    format(summary, sizeof(summary), "Top-Up GoPay $%d dari saldo Bank", amount);
+    new seq = gEconPlayer[playerid][epSessionSeq];
+    gEconPlayer[playerid][epTxBusy] = true;
+
+    static query[1536];
+    mysql_format(gEconDbHandle, query, sizeof(query),
+        "ROLLBACK;START TRANSACTION;" \
+        "UPDATE characters SET bank = bank - %d, gopay_balance = gopay_balance + %d WHERE id = %d AND bank >= %d AND gopay_balance <= (%d - %d);" \
+        "SET @ok = ROW_COUNT();" \
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'gopay_topup', 'bank', id, id, id, %d, 0, bank, 'GoPay Dompet', 'Top-Up GoPay Smartphone' FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+        "SELECT 'economy', 'gopay_topup', NULLIF(%d, 0), id, NULL, NULL, '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok, cash, bank, gopay_balance, red_money, payday_accrued FROM characters WHERE id = %d;",
+        amount, amount, charId, amount, ECON_MAX_BALANCE, amount,
+        amount, charId,
+        userId, summary, charId,
+        charId
+    );
+    mysql_tquery(gEconDbHandle, query, "OnEconWalletSyncDone", "iiiiis",
+        charId, playerid, seq, ECON_ACT_GOPAY_TOPUP, extraArg, onDoneCb);
+    return true;
+}
+
+stock bool:Econ_GopayPay(
+    playerid,
+    targetCharId,
+    targetUserId,
+    const targetName[],
+    amount,
+    const note[],
+    const onDoneCb[] = "",
+    extraArg = 0
+)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0) return false;
+    new senderCharId = gPlayer[playerid][pCharId];
+    new senderUserId = gPlayer[playerid][pUserId];
+    if (!Econ_DbIsConnected() || gEconPlayer[playerid][epTxBusy])
+    {
+        Econ_NotifyApiFailure(senderCharId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (targetCharId <= 0 || targetCharId == senderCharId || amount < ECON_MIN_TX_AMOUNT || amount > ECON_MAX_TX_AMOUNT)
+    {
+        Econ_NotifyApiFailure(senderCharId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (gPlayer[playerid][pGopayBalance] < amount)
+    {
+        Econ_NotifyApiFailure(senderCharId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+
+    new senderRpName[MAX_PLAYER_NAME + 1], targetRpName[MAX_PLAYER_NAME + 1];
+    new cleanNote[ECON_MAX_NOTE_LEN + 1], summary[180];
+    Player_GetRpName(playerid, senderRpName, sizeof(senderRpName));
+    Econ_SanitizeText(targetName, targetRpName, sizeof(targetRpName));
+    if (targetRpName[0] == '\0') format(targetRpName, sizeof(targetRpName), "Driver #%d", targetCharId);
+    Econ_SanitizeText(note, cleanNote, sizeof(cleanNote));
+    if (cleanNote[0] == '\0') format(cleanNote, sizeof(cleanNote), "Pembayaran GoPay");
+    format(summary, sizeof(summary), "GoPay $%d ke %s: %s", amount, targetRpName, cleanNote);
+
+    new seq = gEconPlayer[playerid][epSessionSeq];
+    gEconPlayer[playerid][epTxBusy] = true;
+
+    static query[3072], part2[2048];
+    query[0] = '\0';
+    part2[0] = '\0';
+    mysql_format(gEconDbHandle, query, sizeof(query),
+        "ROLLBACK;START TRANSACTION;" \
+        "SELECT id FROM characters WHERE id IN (%d, %d) ORDER BY id ASC FOR UPDATE;" \
+        "SET @can_recv = (SELECT COUNT(*) FROM characters WHERE id = %d AND bank <= (%d - %d));" \
+        "UPDATE characters SET gopay_balance = gopay_balance - %d WHERE id = %d AND gopay_balance >= %d AND @can_recv = 1;" \
+        "SET @ok = ROW_COUNT();" \
+        "UPDATE characters SET bank = bank + %d WHERE id = %d AND @ok = 1;",
+        senderCharId, targetCharId,
+        targetCharId, ECON_MAX_BALANCE, amount,
+        amount, senderCharId, amount,
+        amount, targetCharId
+    );
+    mysql_format(gEconDbHandle, part2, sizeof(part2),
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'gopay_pay', 'bank', %d, %d, %d, %d, 0, gopay_balance, '%e', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'gopay_recv', 'bank', %d, %d, %d, %d, 0, bank, '%e', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+        "SELECT 'economy', 'gopay_pay', NULLIF(%d, 0), %d, NULLIF(%d, 0), NULLIF(%d, 0), '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok, " \
+        "(SELECT cash FROM characters WHERE id = %d) AS s_cash, " \
+        "(SELECT bank FROM characters WHERE id = %d) AS s_bank, " \
+        "(SELECT gopay_balance FROM characters WHERE id = %d) AS s_gopay, " \
+        "(SELECT cash FROM characters WHERE id = %d) AS t_cash, " \
+        "(SELECT bank FROM characters WHERE id = %d) AS t_bank;",
+        senderCharId, senderCharId, targetCharId, amount, targetRpName, cleanNote, senderCharId,
+        targetCharId, senderCharId, targetCharId, amount, senderRpName, cleanNote, targetCharId,
+        senderUserId, senderCharId, targetUserId, targetCharId, summary, senderCharId,
+        senderCharId, senderCharId, senderCharId, targetCharId, targetCharId
+    );
+    strcat(query, part2, sizeof(query));
+
+    mysql_tquery(gEconDbHandle, query, "OnEconGopayPayDone", "iiiiiiiss",
+        senderCharId, playerid, seq, targetCharId, amount, extraArg, ECON_ACT_GOPAY_PAY,
+        onDoneCb, senderRpName);
+    return true;
+}
+
+forward OnEconGopayPayDone(senderCharId, origPid, seq, targetCharId, amount, extraArg, actionCode, const onDoneCb[], const senderRpName[]);
+public OnEconGopayPayDone(senderCharId, origPid, seq, targetCharId, amount, extraArg, actionCode, const onDoneCb[], const senderRpName[])
+{
+    new liveSender = Econ_FindOnlineByCharId(senderCharId);
+    if (!Econ_AssertResultSet("OnEconGopayPayDone", ECON_RS_TRANSFER))
+    {
+        Econ_IssueRollback(origPid, seq, actionCode, "Pembayaran GoPay dibatalkan karena kesalahan database.");
+        if (onDoneCb[0] != '\0') CallLocalFunction(onDoneCb, "iiii", senderCharId, liveSender, 0, extraArg);
+        return 1;
+    }
+
+    new ok = 0, sCash = 0, sBank = 0, sGopay = 0, tCash = 0, tBank = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "s_cash", sCash);
+    cache_get_value_name_int(0, "s_bank", sBank);
+    cache_get_value_name_int(0, "s_gopay", sGopay);
+    cache_get_value_name_int(0, "t_cash", tCash);
+    cache_get_value_name_int(0, "t_bank", tBank);
+
+    if (origPid != INVALID_PLAYER_ID && IsPlayerConnected(origPid) && gEconPlayer[origPid][epSessionSeq] == seq)
+    {
+        gEconPlayer[origPid][epTxBusy] = false;
+    }
+    if (liveSender != INVALID_PLAYER_ID)
+    {
+        gEconPlayer[liveSender][epTxBusy] = false;
+        gPlayer[liveSender][pGopayBalance] = sGopay;
+        Econ_SyncPlayerMoney(liveSender, sCash, sBank);
+    }
+
+    if (ok == 1)
+    {
+        new liveTarget = Econ_FindOnlineByCharId(targetCharId);
+        if (liveTarget != INVALID_PLAYER_ID)
+        {
+            Econ_SyncPlayerMoney(liveTarget, tCash, tBank);
+            new msg[160];
+            format(msg, sizeof(msg), "Pembayaran GoPay $%d dari %s masuk ke rekening bank Anda.", amount, senderRpName);
+            Hud_SendToast(liveTarget, "success", "GoPay Masuk", msg, 4500);
+        }
+    }
+
+    if (onDoneCb[0] != '\0')
+    {
+        CallLocalFunction(onDoneCb, "iiii", senderCharId, liveSender, (ok == 1) ? 1 : 0, extraArg);
+    }
+    return 1;
+}
+
+stock bool:Econ_RedMoneyWash(playerid, redAmount, cleanPayout, const onDoneCb[] = "", extraArg = 0)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0) return false;
+    new charId = gPlayer[playerid][pCharId];
+    new userId = gPlayer[playerid][pUserId];
+    if (!Econ_DbIsConnected() || gEconPlayer[playerid][epTxBusy])
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (redAmount < ECON_MIN_TX_AMOUNT || redAmount > ECON_MAX_TX_AMOUNT || cleanPayout < 1 || cleanPayout > redAmount)
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (gPlayer[playerid][pRedMoney] < redAmount || gPlayer[playerid][pCash] > (ECON_MAX_BALANCE - cleanPayout))
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+
+    new fee = redAmount - cleanPayout;
+    new note[64], summary[160];
+    format(note, sizeof(note), "Cuci RedMoney $%d -> Tunai $%d", redAmount, cleanPayout);
+    format(summary, sizeof(summary), "Cuci uang kotor $%d menjadi uang bersih $%d (potongan $%d)", redAmount, cleanPayout, fee);
+    new seq = gEconPlayer[playerid][epSessionSeq];
+    gEconPlayer[playerid][epTxBusy] = true;
+
+    static query[1536];
+    mysql_format(gEconDbHandle, query, sizeof(query),
+        "ROLLBACK;START TRANSACTION;" \
+        "UPDATE characters SET red_money = red_money - %d, cash = cash + %d WHERE id = %d AND red_money >= %d AND cash <= (%d - %d);" \
+        "SET @ok = ROW_COUNT();" \
+        "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+        "SELECT 'red_wash', 'cash', id, NULL, id, %d, %d, cash, 'Pencucian Uang', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+        "SELECT 'economy', 'red_wash', NULLIF(%d, 0), id, NULL, NULL, '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+        "COMMIT;" \
+        "SELECT @ok AS ok, cash, bank, gopay_balance, red_money, payday_accrued FROM characters WHERE id = %d;",
+        redAmount, cleanPayout, charId, redAmount, ECON_MAX_BALANCE, cleanPayout,
+        cleanPayout, fee, note, charId,
+        userId, summary, charId,
+        charId
+    );
+    mysql_tquery(gEconDbHandle, query, "OnEconWalletSyncDone", "iiiiis",
+        charId, playerid, seq, ECON_ACT_RED_WASH, extraArg, onDoneCb);
+    return true;
+}
+
+stock bool:Econ_AdjustRedMoney(playerid, delta, const txType[], const reason[], const onDoneCb[] = "", extraArg = 0)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0) return false;
+    new charId = gPlayer[playerid][pCharId];
+    new userId = gPlayer[playerid][pUserId];
+    if (!Econ_DbIsConnected() || gEconPlayer[playerid][epTxBusy] || delta == 0 || delta < -ECON_MAX_TX_AMOUNT || delta > ECON_MAX_TX_AMOUNT)
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (delta < 0 && gPlayer[playerid][pRedMoney] < (-delta))
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+    if (delta > 0 && gPlayer[playerid][pRedMoney] > (ECON_MAX_BALANCE - delta))
+    {
+        Econ_NotifyApiFailure(charId, playerid, onDoneCb, extraArg);
+        return false;
+    }
+
+    new cleanType[25], cleanReason[ECON_MAX_NOTE_LEN + 1], summary[160];
+    Econ_SanitizeText(txType, cleanType, sizeof(cleanType));
+    Econ_SanitizeText(reason, cleanReason, sizeof(cleanReason));
+    if (cleanType[0] == '\0') format(cleanType, sizeof(cleanType), "red_adjust");
+    new absDelta = (delta < 0) ? (-delta) : delta;
+    format(summary, sizeof(summary), "RedMoney %s$%d: %s", (delta < 0) ? "-" : "+", absDelta, cleanReason);
+
+    new seq = gEconPlayer[playerid][epSessionSeq];
+    gEconPlayer[playerid][epTxBusy] = true;
+
+    static query[1536];
+    if (delta < 0)
+    {
+        mysql_format(gEconDbHandle, query, sizeof(query),
+            "ROLLBACK;START TRANSACTION;" \
+            "UPDATE characters SET red_money = red_money - %d WHERE id = %d AND red_money >= %d;" \
+            "SET @ok = ROW_COUNT();" \
+            "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+            "SELECT '%e', 'cash', id, id, NULL, %d, 0, red_money, 'RedMoney', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+            "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+            "SELECT 'economy', '%e', NULLIF(%d, 0), id, NULL, NULL, '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+            "COMMIT;" \
+            "SELECT @ok AS ok, cash, bank, gopay_balance, red_money, payday_accrued FROM characters WHERE id = %d;",
+            absDelta, charId, absDelta,
+            cleanType, absDelta, cleanReason, charId,
+            cleanType, userId, summary, charId,
+            charId
+        );
+    }
+    else
+    {
+        mysql_format(gEconDbHandle, query, sizeof(query),
+            "ROLLBACK;START TRANSACTION;" \
+            "UPDATE characters SET red_money = red_money + %d WHERE id = %d AND red_money <= (%d - %d);" \
+            "SET @ok = ROW_COUNT();" \
+            "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+            "SELECT '%e', 'cash', id, NULL, id, %d, 0, red_money, 'RedMoney', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+            "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+            "SELECT 'economy', '%e', NULLIF(%d, 0), id, NULL, NULL, '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+            "COMMIT;" \
+            "SELECT @ok AS ok, cash, bank, gopay_balance, red_money, payday_accrued FROM characters WHERE id = %d;",
+            absDelta, charId, ECON_MAX_BALANCE, absDelta,
+            cleanType, absDelta, cleanReason, charId,
+            cleanType, userId, summary, charId,
+            charId
+        );
+    }
+    mysql_tquery(gEconDbHandle, query, "OnEconWalletSyncDone", "iiiiis",
+        charId, playerid, seq, ECON_ACT_RED_ADJUST, extraArg, onDoneCb);
+    return true;
+}
+
+forward OnEconWalletSyncDone(charId, origPlayerId, seq, actionCode, extraArg, const onDoneCb[]);
+public OnEconWalletSyncDone(charId, origPlayerId, seq, actionCode, extraArg, const onDoneCb[])
+{
+    new resolvedPid = Econ_FindOnlineByCharId(charId);
+    if (!Econ_AssertResultSet("OnEconWalletSyncDone", ECON_RS_API_MUTATE))
+    {
+        Econ_IssueRollback(origPlayerId, seq, actionCode, "Transaksi dompet dibatalkan karena kesalahan database.");
+        if (onDoneCb[0] != '\0') CallLocalFunction(onDoneCb, "iiii", charId, resolvedPid, 0, extraArg);
+        return 1;
+    }
+
+    new ok = 0, cash = 0, bank = 0, gopay = 0, red = 0, paydayAcc = 0;
+    cache_get_value_name_int(0, "ok", ok);
+    cache_get_value_name_int(0, "cash", cash);
+    cache_get_value_name_int(0, "bank", bank);
+    cache_get_value_name_int(0, "gopay_balance", gopay);
+    cache_get_value_name_int(0, "red_money", red);
+    cache_get_value_name_int(0, "payday_accrued", paydayAcc);
+
+    if (origPlayerId != INVALID_PLAYER_ID && IsPlayerConnected(origPlayerId) && gEconPlayer[origPlayerId][epSessionSeq] == seq)
+    {
+        gEconPlayer[origPlayerId][epTxBusy] = false;
+    }
+    if (resolvedPid != INVALID_PLAYER_ID)
+    {
+        gEconPlayer[resolvedPid][epTxBusy] = false;
+        gPlayer[resolvedPid][pGopayBalance] = gopay;
+        gPlayer[resolvedPid][pRedMoney] = red;
+        Econ_SyncPlayerMoney(resolvedPid, cash, bank, paydayAcc);
+    }
+
+    if (onDoneCb[0] != '\0')
+    {
+        CallLocalFunction(onDoneCb, "iiii", charId, resolvedPid, (ok == 1) ? 1 : 0, extraArg);
+    }
+    return 1;
+}

@@ -148,6 +148,7 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(25, "card_hunt",     "Kartu Lisensi Berburu",      "document", 1, 10, "",                 1581, "Kartu lisensi berburu resmi Pemerintah. Gunakan untuk memperlihatkan.", false, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(26, "jerigen_kosong","Jerigen Kosong",             "tool",     3, 500, "",                1650, "Jerigen kosong. Isi di mesin pompa SPBU melalui Otot Mata.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(27, "jerigen_bensin","Jerigen Bensin",             "tool",     3, 2500, "",               1650, "Jerigen berisi BBM darurat (+40% BBM ke kendaraan terdekat).", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(INV_ITEM_RED_MONEY, "red_money", "Uang Kotor (RedMoney)", "illegal", 10000000, 0, "black_money.png", 1212, "Uang hasil tindak kriminal ilegal. Cuci di lokasi rahasia (/cuciuang).", true, true, 0.0, 0.0, 0, 0, 0);
 }
 
 stock Inv_LoadCatalogFromDb()

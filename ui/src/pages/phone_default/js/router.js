@@ -21,6 +21,9 @@
 
   function renderCurrent() {
     if (!viewportEl || !current) return;
+    if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.unmountNativeApp === 'function') {
+      global.KotaPhoneP2C.unmountNativeApp();
+    }
     var handler = routes[current.name];
     if (!handler) {
       console.warn('[Router] Unknown route:', current.name);

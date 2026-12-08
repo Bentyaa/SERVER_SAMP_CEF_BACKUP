@@ -1,0 +1,727 @@
+/* ==========================================================================
+   Kota Impian Roleplay — Smartphone Fase 2C Native Theme Skins (All 3 Series)
+   Menyatu penuh dengan desain native masing-masing series:
+     - data-p2c-theme="ios" : iPhone 14 Pro Max (iOS grouped cards, nav bar, switches)
+     - data-p2c-theme="sky" : Sky Series (flat modern SkyOS, crisp borders, cyan accent)
+     - data-p2c-theme="y"   : Y-Series Titanium (titanium metallic hero, emerald/azure)
+   Strict CEF rules: no blur filter, no looping animations,
+   transform: none on scroll containers, scale(0.985) on :active buttons.
+   ========================================================================== */
+
+/* Shared Root Layout Inside Each Phone's Native App Viewport */
+.p2c-native-app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform: none;
+  background: var(--p2c-bg);
+  color: var(--p2c-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+}
+
+/* ==========================================================================
+   SKIN 1: iPhone 14 Pro Max (iOS Native Dark & Light)
+   ========================================================================== */
+.p2c-native-app[data-p2c-theme="ios"],
+.p2c-airdrop-backdrop[data-p2c-theme="ios"] {
+  --p2c-bg: #000000;
+  --p2c-header-bg: #111114;
+  --p2c-card-bg: #1c1c1e;
+  --p2c-subcard-bg: #2c2c2e;
+  --p2c-border: rgba(255, 255, 255, 0.11);
+  --p2c-text: #ffffff;
+  --p2c-muted: #98989f;
+  --p2c-accent: #0a84ff;
+  --p2c-accent-hover: #0070e0;
+  --p2c-green: #30d158;
+  --p2c-purple: #bf5af2;
+  --p2c-danger: #ff453a;
+  --p2c-amber: #ff9f0a;
+  --p2c-radius-card: 14px;
+  --p2c-radius-btn: 11px;
+  --p2c-hero-bg: linear-gradient(145deg, #1b2852 0%, #0d152d 55%, #090d1c 100%);
+  --p2c-hero-border: rgba(10, 132, 255, 0.35);
+}
+
+.p2c-native-app[data-p2c-theme="ios"][data-p2c-surface="light"],
+.p2c-airdrop-backdrop[data-p2c-theme="ios"][data-p2c-surface="light"] {
+  --p2c-bg: #f2f2f7;
+  --p2c-header-bg: #ffffff;
+  --p2c-card-bg: #ffffff;
+  --p2c-subcard-bg: #f2f2f7;
+  --p2c-border: rgba(60, 60, 67, 0.16);
+  --p2c-text: #1c1c1e;
+  --p2c-muted: #6c6c70;
+  --p2c-accent: #007aff;
+  --p2c-accent-hover: #0062cc;
+  --p2c-green: #34c759;
+  --p2c-purple: #af52de;
+  --p2c-danger: #ff3b30;
+  --p2c-amber: #ff9500;
+  --p2c-hero-bg: linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 100%);
+  --p2c-hero-border: rgba(0, 122, 255, 0.3);
+}
+
+/* ==========================================================================
+   SKIN 2: Sky Series (SkyOS Flat Modern Dark & Light)
+   ========================================================================== */
+.p2c-native-app[data-p2c-theme="sky"],
+.p2c-airdrop-backdrop[data-p2c-theme="sky"] {
+  --p2c-bg: #0c0e14;
+  --p2c-header-bg: #0c0e14;
+  --p2c-card-bg: #151923;
+  --p2c-subcard-bg: #1c2230;
+  --p2c-border: rgba(255, 255, 255, 0.09);
+  --p2c-text: #f3f6fb;
+  --p2c-muted: #8f9bb3;
+  --p2c-accent: #0a84ff;
+  --p2c-accent-hover: #2196f3;
+  --p2c-green: #30d158;
+  --p2c-purple: #bf5af2;
+  --p2c-danger: #ff453a;
+  --p2c-amber: #ff9f0a;
+  --p2c-radius-card: 16px;
+  --p2c-radius-btn: 12px;
+  --p2c-hero-bg: linear-gradient(155deg, #0d4a6e 0%, #09243b 60%, #071625 100%);
+  --p2c-hero-border: rgba(100, 210, 255, 0.34);
+}
+
+.p2c-native-app[data-p2c-theme="sky"][data-p2c-surface="light"],
+.p2c-airdrop-backdrop[data-p2c-theme="sky"][data-p2c-surface="light"] {
+  --p2c-bg: #f4f6fa;
+  --p2c-header-bg: #ffffff;
+  --p2c-card-bg: #ffffff;
+  --p2c-subcard-bg: #eef2f7;
+  --p2c-border: rgba(15, 23, 42, 0.11);
+  --p2c-text: #111827;
+  --p2c-muted: #64748b;
+  --p2c-accent: #007aff;
+  --p2c-accent-hover: #0066d6;
+  --p2c-green: #16a34a;
+  --p2c-purple: #9333ea;
+  --p2c-danger: #dc2626;
+  --p2c-amber: #d97706;
+  --p2c-hero-bg: linear-gradient(155deg, #0d4a6e 0%, #0a2e4a 100%);
+  --p2c-hero-border: rgba(14, 165, 233, 0.32);
+}
+
+/* ==========================================================================
+   SKIN 3: Y-Series Titanium (Metallic Dark & Clean Light)
+   ========================================================================== */
+.p2c-native-app[data-p2c-theme="y"],
+.p2c-airdrop-backdrop[data-p2c-theme="y"] {
+  --p2c-bg: #090b10;
+  --p2c-header-bg: #0f121a;
+  --p2c-card-bg: #151924;
+  --p2c-subcard-bg: #1d2332;
+  --p2c-border: rgba(219, 213, 203, 0.16);
+  --p2c-text: #f8fafc;
+  --p2c-muted: #9ca3b5;
+  --p2c-accent: #1ad3a5;
+  --p2c-accent-hover: #10b981;
+  --p2c-green: #34d399;
+  --p2c-purple: #a855f7;
+  --p2c-danger: #f43f5e;
+  --p2c-amber: #fbbf24;
+  --p2c-radius-card: 18px;
+  --p2c-radius-btn: 13px;
+  --p2c-hero-bg: linear-gradient(145deg, #35322e 0%, #1d2028 52%, #11141c 100%);
+  --p2c-hero-border: rgba(219, 213, 203, 0.34);
+}
+
+.p2c-native-app[data-p2c-theme="y"][data-p2c-surface="light"],
+.p2c-airdrop-backdrop[data-p2c-theme="y"][data-p2c-surface="light"] {
+  --p2c-bg: #f3f4f8;
+  --p2c-header-bg: #ffffff;
+  --p2c-card-bg: #ffffff;
+  --p2c-subcard-bg: #eceef4;
+  --p2c-border: rgba(17, 24, 39, 0.12);
+  --p2c-text: #111827;
+  --p2c-muted: #6b7280;
+  --p2c-accent: #0d9488;
+  --p2c-accent-hover: #0f766e;
+  --p2c-green: #059669;
+  --p2c-purple: #7c3aed;
+  --p2c-danger: #e11d48;
+  --p2c-amber: #d97706;
+  --p2c-hero-bg: linear-gradient(145deg, #3b3833 0%, #23262e 100%);
+  --p2c-hero-border: rgba(180, 172, 160, 0.4);
+}
+
+/* ==========================================================================
+   Navigation Header Per-Series
+   ========================================================================== */
+.p2c-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 58px 14px 10px;
+  background: var(--p2c-header-bg);
+  border-bottom: 1px solid var(--p2c-border);
+  box-sizing: border-box;
+}
+
+.p2c-native-app[data-p2c-theme="sky"] .p2c-nav {
+  padding: 56px 16px 12px;
+  border-bottom: none;
+}
+
+.p2c-native-app[data-p2c-theme="y"] .p2c-nav {
+  padding: 60px 18px 12px;
+}
+
+.p2c-nav-back {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--p2c-accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.p2c-native-app[data-p2c-theme="sky"] .p2c-nav-back,
+.p2c-native-app[data-p2c-theme="y"] .p2c-nav-back {
+  background: var(--p2c-subcard-bg);
+  border: 1px solid var(--p2c-border);
+  font-size: 12px;
+}
+
+.p2c-nav-title {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--p2c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p2c-native-app[data-p2c-theme="sky"] .p2c-nav-title {
+  text-align: left;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding-left: 4px;
+}
+
+.p2c-native-app[data-p2c-theme="y"] .p2c-nav-title {
+  text-align: left;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  padding-left: 4px;
+}
+
+.p2c-nav-action {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--p2c-border);
+  background: var(--p2c-subcard-bg);
+  color: var(--p2c-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.p2c-nav-back:active,
+.p2c-nav-action:active,
+.p2c-btn:active,
+.p2c-seg-btn:active,
+.p2c-switch:active {
+  transform: scale(0.985);
+}
+
+/* Inline Feedback Banner */
+.p2c-feedback {
+  flex: 0 0 auto;
+  margin: 8px 14px 0;
+  padding: 8px 11px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  display: none;
+}
+
+.p2c-feedback.is-visible {
+  display: block;
+}
+
+.p2c-feedback.is-ok {
+  background: rgba(48, 209, 88, 0.16);
+  border: 1px solid rgba(48, 209, 88, 0.45);
+  color: var(--p2c-green);
+}
+
+.p2c-feedback.is-err {
+  background: rgba(255, 69, 58, 0.16);
+  border: 1px solid rgba(255, 69, 58, 0.45);
+  color: var(--p2c-danger);
+}
+
+/* Main Scrollable Content (CEF Anti Click-Drop: transform: none) */
+.p2c-native-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transform: none;
+  box-sizing: border-box;
+}
+
+.p2c-native-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.p2c-native-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+
+/* Hero Card (M-Banking / GoPay / Airdrop) */
+.p2c-hero-card {
+  background: var(--p2c-hero-bg);
+  border: 1px solid var(--p2c-hero-border);
+  border-radius: var(--p2c-radius-card);
+  padding: 15px 15px 14px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p2c-hero-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.74);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.p2c-hero-balance {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.p2c-hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section Labels & Grouped Cards */
+.p2c-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--p2c-muted);
+  padding: 2px 4px 0;
+}
+
+.p2c-card {
+  background: var(--p2c-card-bg);
+  border: 1px solid var(--p2c-border);
+  border-radius: var(--p2c-radius-card);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.p2c-card-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--p2c-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.p2c-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.p2c-stat-box {
+  background: var(--p2c-subcard-bg);
+  border: 1px solid var(--p2c-border);
+  border-radius: 12px;
+  padding: 9px 10px;
+}
+
+.p2c-stat-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--p2c-muted);
+}
+
+.p2c-stat-val {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--p2c-text);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.p2c-stat-val.is-green { color: var(--p2c-green); }
+.p2c-stat-val.is-accent { color: var(--p2c-accent); }
+
+.p2c-stat-sub {
+  font-size: 10.5px;
+  color: var(--p2c-muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.p2c-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p2c-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--p2c-muted);
+}
+
+.p2c-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--p2c-border);
+  background: var(--p2c-subcard-bg);
+  color: var(--p2c-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.p2c-input:focus {
+  border-color: var(--p2c-accent);
+}
+
+.p2c-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.p2c-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Segmented Controls (0 <select>) */
+.p2c-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--p2c-subcard-bg);
+  border: 1px solid var(--p2c-border);
+}
+
+.p2c-seg-btn {
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--p2c-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.p2c-seg-btn.is-active {
+  background: var(--p2c-accent);
+  color: #ffffff;
+}
+
+/* Buttons */
+.p2c-btn {
+  height: 35px;
+  padding: 0 12px;
+  border-radius: var(--p2c-radius-btn);
+  border: 1px solid var(--p2c-border);
+  background: var(--p2c-subcard-bg);
+  color: var(--p2c-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.p2c-btn.is-primary {
+  background: var(--p2c-accent);
+  border-color: var(--p2c-accent);
+  color: #ffffff;
+}
+
+.p2c-btn.is-green {
+  background: var(--p2c-green);
+  border-color: var(--p2c-green);
+  color: #ffffff;
+}
+
+.p2c-btn.is-purple {
+  background: var(--p2c-purple);
+  border-color: var(--p2c-purple);
+  color: #ffffff;
+}
+
+.p2c-btn.is-danger {
+  background: var(--p2c-danger);
+  border-color: var(--p2c-danger);
+  color: #ffffff;
+}
+
+.p2c-btn.is-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+
+.p2c-btn.is-full {
+  width: 100%;
+}
+
+/* Native Toggle Switch (Airdrop ON/OFF) */
+.p2c-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--p2c-border);
+  background: var(--p2c-subcard-bg);
+  cursor: pointer;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.p2c-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
+}
+
+.p2c-switch.is-on {
+  background: var(--p2c-green);
+  border-color: var(--p2c-green);
+}
+
+.p2c-switch.is-on .p2c-switch-knob {
+  left: 22px;
+}
+
+/* Lists, Rows & Pills */
+.p2c-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p2c-item {
+  background: var(--p2c-subcard-bg);
+  border: 1px solid var(--p2c-border);
+  border-radius: 12px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.p2c-item-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--p2c-text);
+}
+
+.p2c-item-meta {
+  font-size: 11px;
+  color: var(--p2c-muted);
+  line-height: 1.38;
+}
+
+.p2c-group-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--p2c-border);
+  font-size: 12.5px;
+}
+
+.p2c-group-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.p2c-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff3b30;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.p2c-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.p2c-pill.is-green {
+  background: rgba(48, 209, 88, 0.18);
+  color: var(--p2c-green);
+}
+
+.p2c-pill.is-blue {
+  background: rgba(10, 132, 255, 0.18);
+  color: var(--p2c-accent);
+}
+
+.p2c-pill.is-amber {
+  background: rgba(255, 159, 10, 0.2);
+  color: var(--p2c-amber);
+}
+
+.p2c-pill.is-red {
+  background: rgba(255, 69, 58, 0.2);
+  color: var(--p2c-danger);
+}
+
+.p2c-pill.is-muted {
+  background: rgba(142, 142, 147, 0.2);
+  color: var(--p2c-muted);
+}
+
+.p2c-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--p2c-muted);
+  background: var(--p2c-subcard-bg);
+  border-radius: 12px;
+  border: 1px dashed var(--p2c-border);
+}
+
+.p2c-amount-pos {
+  color: var(--p2c-green);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.p2c-amount-neg {
+  color: var(--p2c-danger);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native Incoming Airdrop Confirmation Modal Sheet (Per-Series Themed) */
+.p2c-airdrop-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 460;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.68);
+  box-sizing: border-box;
+}
+
+.p2c-airdrop-backdrop.is-open {
+  display: flex;
+}
+
+.p2c-airdrop-sheet {
+  width: 100%;
+  max-width: 318px;
+  background: var(--p2c-card-bg);
+  border: 1px solid var(--p2c-border);
+  border-radius: 20px;
+  padding: 18px 16px 15px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  color: var(--p2c-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+}
+
+.p2c-airdrop-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--p2c-accent);
+  text-align: center;
+}
+
+.p2c-airdrop-desc {
+  font-size: 12.5px;
+  color: var(--p2c-text);
+  line-height: 1.45;
+  text-align: center;
+}
