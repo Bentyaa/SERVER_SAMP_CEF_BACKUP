@@ -12,13 +12,14 @@ export const FACTION_PANEL_PROFILES = Object.freeze({
     theme: "theme-sapd",
     emblem: "POLDA · MDC",
     panelTitle: "TERMINAL MDC & PATROLI SAPD",
-    opsTabLabel: "MDC & Patroli 911",
+    opsTabLabel: "Patroli 911 & Lapangan",
     dutyTabLabel: "Laporan Patroli",
     rosterTabLabel: "Personel & Kas",
+    blacklistTabLabel: "Surat & Blacklist",
     reportTitle: "LAPORAN SHIFT PATROLI SAPD",
     reportHint: "Laporkan hasil patroli, razia, tilang, atau penangkapan selama shift.",
     reportCategories: ["Patroli Kota", "Tilang & Razia", "Penangkapan", "Pengawalan"],
-    commands: "/duty · /brankas · /fveh · /r · /borgol · /geledah · /tilang · /penjara · /bebaskan · /buatsim · /mdc",
+    commands: "/duty · /brankas · /fveh · /r · /taser · /togsiren · /flare · /callsign · /cone · /roadblock · /spike · /melt · /trace · /makeskck · /makegunlic · /blacklist",
     gpsButtons: [
       { code: 1, label: "GPS Polda (Duty)" },
       { code: 2, label: "GPS Brankas SAPD" },
@@ -34,10 +35,11 @@ export const FACTION_PANEL_PROFILES = Object.freeze({
     opsTabLabel: "Tindakan IGD & Radar KO",
     dutyTabLabel: "Laporan Medis",
     rosterTabLabel: "Tenaga Medis & Kas",
+    blacklistTabLabel: "Surat & Blacklist",
     reportTitle: "LAPORAN SHIFT MEDIS & IGD",
     reportHint: "Catat penanganan evakuasi darurat, pasien IGD, dan penerbitan BPJS.",
     reportCategories: ["Evakuasi Darurat", "Rawat IGD", "Penerbitan BPJS", "Siaga Ambulans"],
-    commands: "/duty · /brankas · /fveh · /r · /tolong [id] · /obati [id] · /buatbpjs [id]",
+    commands: "/duty · /brankas · /fveh · /r · /tolong [id] · /obati [id] · /buatbpjs [id] · /tandu [id|load|drop] · /makesks [id] · /dlog [id] · /blacklist",
     gpsButtons: [
       { code: 1, label: "GPS RS (Duty)" },
       { code: 2, label: "GPS Brankas Medis" },
@@ -52,10 +54,11 @@ export const FACTION_PANEL_PROFILES = Object.freeze({
     opsTabLabel: "Loket Layanan & Siaran",
     dutyTabLabel: "Laporan Aparatur",
     rosterTabLabel: "Pegawai & Kas Negara",
+    blacklistTabLabel: "Surat & Blacklist",
     reportTitle: "LAPORAN PELAYANAN APARATUR",
     reportHint: "Dokumentasikan pelayanan dokumen kependudukan, izin berburu, dan pengumuman kota.",
     reportCategories: ["Pelayanan KTP", "Izin Berburu", "Pengumuman Kota", "Rapat & Regulasi"],
-    commands: "/duty · /brankas · /fveh · /r · /buatktp [id] · /buatizinburu [id]",
+    commands: "/duty · /brankas · /fveh · /r · /buatktp [id] · /takektp [id] · /ubahnamaktp [id] [Nama_Baru] · /makekta [id] · /buatizinburu [id] · /blacklist",
     gpsButtons: [
       { code: 1, label: "GPS Balai Kota (Duty)" },
       { code: 2, label: "GPS Brankas Negara" },
@@ -67,9 +70,10 @@ export const FACTION_PANEL_PROFILES = Object.freeze({
     theme: "theme-bengkel",
     emblem: "WORKSHOP",
     panelTitle: "MEJA WORKSHOP MEKANIK KOTA",
-    opsTabLabel: "Workshop, Cat & Kasir",
+    opsTabLabel: "Workshop & Servis",
     dutyTabLabel: "Laporan Servis",
-    rosterTabLabel: "Mekanik & Kas",
+    rosterTabLabel: "Personel & Kas",
+    blacklistTabLabel: "Blacklist Faksi",
     reportTitle: "LAPORAN SHIFT WORKSHOP BENGKEL",
     reportHint: "Catat perbaikan mesin, repaint bodi, servis panggilan, dan stok komponen.",
     reportCategories: ["Servis Mesin", "Repaint & Modif", "Servis Panggilan", "Restok Komponen"],
@@ -86,9 +90,10 @@ export const FACTION_PANEL_PROFILES = Object.freeze({
     theme: "theme-pedagang",
     emblem: "RESTO & LOUNGE",
     panelTitle: "DAPUR & KASIR RESTORAN PEDAGANG",
-    opsTabLabel: "Dapur Racik & Kasir",
+    opsTabLabel: "Dapur & 18 Resep Lounge",
     dutyTabLabel: "Laporan Penjualan",
-    rosterTabLabel: "Kru Resto & Kas",
+    rosterTabLabel: "Personel & Kas",
+    blacklistTabLabel: "Blacklist Faksi",
     reportTitle: "LAPORAN SHIFT KULINER & PENJUALAN",
     reportHint: "Rekap hidangan yang diracik, pesanan pelanggan, dan layanan katering kota.",
     reportCategories: ["Racik Hidangan", "Layanan Kasir", "Katering Event", "Stok Dapur"],
@@ -178,8 +183,41 @@ export const PEDAGANG_MENU_ITEMS = Object.freeze([
   { id: 5, name: "Soda Sprunk", desc: "+30 Haus · Biaya bahan $15", tag: "MINUMAN" },
 ]);
 
+export const LOUNGE_18_RECIPES = Object.freeze([
+  { idx: 0, itemId: 2, name: "Nasi Goreng", cat: "makanan", ing: "Beras, Garam, Sambal" },
+  { idx: 1, itemId: 33, name: "Bakso Hangat", cat: "makanan", ing: "Ayam Potong, Sambal, Garam" },
+  { idx: 2, itemId: 35, name: "Nasi Pecel", cat: "makanan", ing: "Beras, Sambal, Garam" },
+  { idx: 3, itemId: 34, name: "Bubur Pedas", cat: "makanan", ing: "Beras, Sambal, Cabai" },
+  { idx: 4, itemId: 64, name: "Susu Murni", cat: "minuman", ing: "Gula, Susu Segar" },
+  { idx: 5, itemId: 42, name: "Kopi Susu", cat: "minuman", ing: "Gula, Air Mineral" },
+  { idx: 6, itemId: 41, name: "Choco Matcha", cat: "minuman", ing: "Gula, Susu Murni" },
+  { idx: 7, itemId: 39, name: "Es Teh Manis", cat: "minuman", ing: "Gula, Air Mineral" },
+  { idx: 8, itemId: 36, name: "Nasi Uduk", cat: "makanan", ing: "Beras, Garam, Ayam Potong" },
+  { idx: 9, itemId: 37, name: "Kebab A5 Spesial", cat: "makanan", ing: "Daging Rusa, Sambal, Garam" },
+  { idx: 10, itemId: 38, name: "Tahu Bulat", cat: "makanan", ing: "Garam, Minyak Sawit" },
+  { idx: 11, itemId: 6, name: "Burger Ayam", cat: "makanan", ing: "Ayam Potong, Sambal, Garam" },
+  { idx: 12, itemId: 40, name: "Es Teh Jeruk", cat: "minuman", ing: "Gula, Air Mineral" },
+  { idx: 13, itemId: 43, name: "Jus Apel Segar", cat: "minuman", ing: "Gula, Air Mineral, Susu Murni" },
+  { idx: 14, itemId: 44, name: "Bir Dingin", cat: "minuman", ing: "Beras, Gula, Air Mineral" },
+  { idx: 15, itemId: 46, name: "Anggur Merah (Wine)", cat: "minuman", ing: "Gula, Air Mineral" },
+  { idx: 16, itemId: 45, name: "Vodka", cat: "minuman", ing: "Beras, Gula, Air, Garam Kristal" },
+  { idx: 17, itemId: 47, name: "Tequila", cat: "minuman", ing: "Gula, Garam, Air Mineral" },
+]);
+
 export function getFactionPanelProfile(factionId) {
   return FACTION_PANEL_PROFILES[Number(factionId)] || FACTION_PANEL_PROFILES[1];
+}
+
+export function getAllowedTabsForState(st) {
+  if (!st || typeof st !== "object") return ["family"];
+  const mode = String(st.panelMode || (st.factionId >= 1 && st.factionId <= 8 ? "faction" : "family")).toLowerCase();
+  if (mode === "family") return ["family"];
+  if (mode === "dlog") return ["dlog"];
+  const fid = Number(st.factionId) || 0;
+  if (fid < 1 || fid > 8) return ["family"];
+  if (fid === 1) return ["ops", "mdc", "duty", "roster", "blacklist"];
+  if (fid === 2) return ["ops", "dlog", "duty", "roster", "blacklist"];
+  return ["ops", "duty", "roster", "blacklist"];
 }
 
 export function formatUsd(amount) {
@@ -226,6 +264,7 @@ export function parseFactionStatePayload(rawJson) {
     const p = JSON.parse(rawJson);
     if (!p || typeof p !== "object") return null;
     return {
+      panelMode: String(p.panelMode || (Number(p.factionId) >= 1 && Number(p.factionId) <= 8 ? "faction" : "family")),
       factionId: Number(p.factionId) || 0,
       name: String(p.name || "Faksi Kota Impian"),
       tag: String(p.tag || "FAKSI"),
@@ -243,8 +282,13 @@ export function parseFactionStatePayload(rawJson) {
       compCount: Math.max(0, Number(p.compCount) || 0),
       cash: Number(p.cash) || 0,
       bank: Number(p.bank) || 0,
+      redMoney: Number(p.redMoney) || 0,
       onlineTotal: Number(p.onlineTotal) || 0,
       onlineDuty: Number(p.onlineDuty) || 0,
+      initialTab: String(p.initialTab || "ops"),
+      isAdmin: Boolean(p.isAdmin),
+      inFamily: Boolean(p.inFamily),
+      familyId: Number(p.familyId) || 0,
       members: Array.isArray(p.members) ? p.members : [],
       nearby: Array.isArray(p.nearby) ? p.nearby : [],
       extra: p.extra && typeof p.extra === "object" ? p.extra : {},
@@ -252,6 +296,56 @@ export function parseFactionStatePayload(rawJson) {
   } catch {
     return null;
   }
+}
+
+export function parseFamilyStatePayload(rawJson) {
+  if (typeof rawJson !== "string" || !rawJson.trim()) return null;
+  try {
+    const p = JSON.parse(rawJson);
+    if (!p || typeof p !== "object") return null;
+    return {
+      inFamily: Boolean(p.inFamily),
+      myRedMoney: Number(p.myRedMoney) || 0,
+      myCash: Number(p.myCash) || 0,
+      myFamily: p.myFamily && typeof p.myFamily === "object" ? p.myFamily : null,
+      members: Array.isArray(p.members) ? p.members : [],
+      directory: Array.isArray(p.directory) ? p.directory : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function parseMdcListPayload(rawJson) {
+  if (typeof rawJson !== "string" || !rawJson.trim()) return [];
+  try {
+    const p = JSON.parse(rawJson);
+    return Array.isArray(p?.items) ? p.items : [];
+  } catch {
+    return [];
+  }
+}
+
+export function parseDlogPayload(rawJson) {
+  if (typeof rawJson !== "string" || !rawJson.trim()) return null;
+  try {
+    const p = JSON.parse(rawJson);
+    if (!p || typeof p !== "object") return null;
+    return {
+      targetPid: Number(p.targetPid) ?? -1,
+      targetName: String(p.targetName || "Warga"),
+      hp: Number(p.hp) || 0,
+      ap: Number(p.ap) || 0,
+      ko: Boolean(p.ko),
+      logs: Array.isArray(p.logs) ? p.logs : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function parseBlacklistPayload(rawJson) {
+  return parseMdcListPayload(rawJson);
 }
 
 export function parseFactionLogsPayload(rawJson) {
@@ -358,6 +452,9 @@ function initFactionApp() {
     title: document.getElementById("facTitle"),
     subtitle: document.getElementById("facSubtitle"),
     vaultVal: document.getElementById("facVaultVal"),
+    vaultPill: document.getElementById("facVaultVal")?.closest(".fac-pill") || null,
+    shiftStrip: document.querySelector(".fac-shift-strip"),
+    facTabsNav: document.querySelector(".fac-tabs"),
     sideVaultVal: document.getElementById("sideVaultVal"),
     selfCashVal: document.getElementById("selfCashVal"),
     dutyPill: document.getElementById("facDutyPill"),
@@ -370,12 +467,24 @@ function initFactionApp() {
     closeBtn: document.getElementById("closeBtn"),
     feedback: document.getElementById("feedbackBanner"),
     tabBtnOps: document.getElementById("tabBtnOps"),
+    tabBtnMdc: document.getElementById("tabBtnMdc"),
+    tabBtnDlog: document.getElementById("tabBtnDlog"),
     tabBtnDuty: document.getElementById("tabBtnDuty"),
     tabBtnRoster: document.getElementById("tabBtnRoster"),
+    tabBtnBlacklist: document.getElementById("tabBtnBlacklist"),
+    tabBtnFamily: document.getElementById("tabBtnFamily"),
     viewOps: document.getElementById("viewOps"),
+    viewMdc: document.getElementById("viewMdc"),
+    viewDlog: document.getElementById("viewDlog"),
     viewDuty: document.getElementById("viewDuty"),
     viewRoster: document.getElementById("viewRoster"),
+    viewBlacklist: document.getElementById("viewBlacklist"),
+    viewFamily: document.getElementById("viewFamily"),
     workspace: document.getElementById("factionWorkspace"),
+    mdcWorkspace: document.getElementById("mdcWorkspace"),
+    dlogWorkspace: document.getElementById("dlogWorkspace"),
+    blacklistWorkspace: document.getElementById("blacklistWorkspace"),
+    familyWorkspace: document.getElementById("familyWorkspace"),
     reportCardTitle: document.getElementById("reportCardTitle"),
     reportCardHint: document.getElementById("reportCardHint"),
     reportCategoryPills: document.getElementById("reportCategoryPills"),
@@ -395,6 +504,17 @@ function initFactionApp() {
 
   let state = null;
   let dutyLogs = [];
+  let familyState = null;
+  let mdcWarrants = [];
+  let mdcCharges = [];
+  let mdcBulletins = [];
+  let mdcBroadcasts = [];
+  let mdcSubTab = "warrants";
+  let dlogState = null;
+  let blacklistItems = [];
+  let loungeCatFilter = "all";
+  let didApplyInitialTab = false;
+  let lastPanelMode = "";
   let activeTab = "ops";
   let selectedReportCat = "";
   let selectedNearbyPid = -1;
@@ -429,19 +549,29 @@ function initFactionApp() {
   }
 
   function switchTab(nextTab) {
-    activeTab = nextTab;
+    const allowed = state ? getAllowedTabsForState(state) : ["ops", "family"];
+    const safeTab = allowed.includes(nextTab) ? nextTab : allowed[0];
+    activeTab = safeTab;
     const tabs = [
       [els.tabBtnOps, els.viewOps, "ops"],
+      [els.tabBtnMdc, els.viewMdc, "mdc"],
+      [els.tabBtnDlog, els.viewDlog, "dlog"],
       [els.tabBtnDuty, els.viewDuty, "duty"],
       [els.tabBtnRoster, els.viewRoster, "roster"],
+      [els.tabBtnBlacklist, els.viewBlacklist, "blacklist"],
+      [els.tabBtnFamily, els.viewFamily, "family"],
     ];
     for (const [btn, view, key] of tabs) {
+      if (!btn || !view) continue;
       const isAct = key === activeTab;
       btn.classList.toggle("is-active", isAct);
       btn.setAttribute("aria-selected", isAct ? "true" : "false");
       view.classList.toggle("is-active", isAct);
     }
-    if (nextTab === "duty") emitCef("faction:req_logs");
+    if (safeTab === "duty") emitCef("faction:req_logs");
+    if (safeTab === "mdc") emitAction("mdc_refresh");
+    if (safeTab === "blacklist") emitAction("bl_refresh");
+    if (safeTab === "family") emitAction("fam_refresh");
   }
 
   function buildCard(kicker, descText) {
@@ -960,26 +1090,45 @@ function initFactionApp() {
       );
     }
 
-    // ----- 5. PEDAGANG: DAPUR RACIK MENU & KASIR RESTORAN -----
+    // ----- 5. PEDAGANG: 18 RESEP DAPUR LOUNGE & KASIR RESTORAN -----
     else if (state.factionId === 5) {
-      const kitchenCard = buildCard("DAPUR RACIK HIDANGAN RESTORAN", "Racik stok makanan & minuman segar di area Dapur Restoran ($15 bahan/porsi).");
+      const kitchenCard = buildCard(
+        "DAPUR LOUNGE PEDAGANG (18 RESEP RESMI)",
+        "Bahan otomatis diambil dari Tas Pribadi atau Brankas Pedagang (#5). Pilih kategori lalu klik Racik."
+      );
+      const filterRow = document.createElement("div");
+      filterRow.className = "pill-group";
+      for (const [k, lbl] of [["all", "Semua (18)"], ["makanan", "Makanan (8)"], ["minuman", "Minuman (10)"]]) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = loungeCatFilter === k ? "fac-chip is-active" : "fac-chip";
+        chip.textContent = lbl;
+        chip.addEventListener("click", () => {
+          loungeCatFilter = k;
+          renderWorkspace();
+        });
+        filterRow.appendChild(chip);
+      }
+      kitchenCard.appendChild(filterRow);
+
       const menuGrid = document.createElement("div");
-      menuGrid.className = "menu-grid";
-      for (const m of PEDAGANG_MENU_ITEMS) {
+      menuGrid.className = "lounge-recipe-grid";
+      const list = LOUNGE_18_RECIPES.filter((r) => loungeCatFilter === "all" || r.cat === loungeCatFilter);
+      for (const m of list) {
         const mc = document.createElement("div");
         mc.className = "menu-card";
         const t = document.createElement("span");
         t.className = "item-card-title";
-        t.textContent = `${m.name} (${m.tag})`;
+        t.textContent = `${m.name}`;
         const d = document.createElement("span");
         d.className = "item-card-sub";
-        d.textContent = m.desc;
+        d.textContent = `Bahan: ${m.ing}`;
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ki-btn ki-btn--primary ki-btn--sm";
-        b.textContent = "Racik 1 Porsi";
+        b.textContent = "Racik Lounge";
         b.disabled = !state.duty;
-        b.addEventListener("click", () => emitAction("pedagang_cook", 0, m.id));
+        b.addEventListener("click", () => emitAction("lounge_cook", 0, m.idx));
         mc.append(t, d, b);
         menuGrid.appendChild(mc);
       }
@@ -991,7 +1140,7 @@ function initFactionApp() {
           title: "KASIR TAGIHAN PELANGGAN RESTORAN",
           hint: "Proses pembayaran pesanan kuliner pelanggan sekitar secara atomik.",
           presets: [75, 150, 300, 500],
-          defaultDesc: "Paket Makanan & Minuman",
+          defaultDesc: "Paket Makanan & Minuman Lounge",
           btnLabel: "Tagih Pesanan Restoran",
         })
       );
@@ -1116,12 +1265,679 @@ function initFactionApp() {
     }
   }
 
+  // =========================================================================
+  // RENDERER TAB FASE 2C: MDC LANJUTAN, INSPEKSI LUKA, BLACKLIST & FAMILIES
+  // =========================================================================
+  function renderMdcView() {
+    if (!els.mdcWorkspace) return;
+    els.mdcWorkspace.replaceChildren();
+    const left = document.createElement("div");
+    left.className = "fac-col";
+    const right = document.createElement("div");
+    right.className = "fac-side";
+
+    const navCard = buildCard("TERMINAL MDC LANJUTAN SAPD", "Kelola DPO / Warrant, Pasal / Dakwaan, Buletin BOLO, dan Crime Broadcast secara terpadu.");
+    const subRow = document.createElement("div");
+    subRow.className = "fac-subtabs";
+    for (const [k, lbl] of [
+      ["warrants", `Warrants (${mdcWarrants.length})`],
+      ["charges", `Pasal (${mdcCharges.length})`],
+      ["bulletins", `Buletin (${mdcBulletins.length})`],
+      ["broadcasts", `Broadcast (${mdcBroadcasts.length})`],
+    ]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = mdcSubTab === k ? "fac-chip is-active" : "fac-chip";
+      b.textContent = lbl;
+      b.addEventListener("click", () => {
+        mdcSubTab = k;
+        renderMdcView();
+      });
+      subRow.appendChild(b);
+    }
+    navCard.appendChild(subRow);
+
+    const listBox = document.createElement("div");
+    listBox.className = "scroll-list";
+    if (mdcSubTab === "warrants") {
+      if (!mdcWarrants.length) {
+        const e = document.createElement("div");
+        e.className = "empty-state";
+        e.textContent = "Tidak ada DPO / Warrant aktif saat ini.";
+        listBox.appendChild(e);
+      } else {
+        for (const w of mdcWarrants) {
+          const item = document.createElement("div");
+          item.className = "item-card";
+          const main = document.createElement("div");
+          main.className = "item-card-main";
+          const t = document.createElement("span");
+          t.className = "item-card-title";
+          t.textContent = `DPO #${w.id} · ${w.target} (${w.ts})`;
+          const s = document.createElement("span");
+          s.className = "item-card-sub";
+          s.textContent = `${w.reason} — Oleh ${w.issuer}`;
+          main.append(t, s);
+          const acts = document.createElement("div");
+          acts.className = "item-card-actions";
+          const bOk = document.createElement("button");
+          bOk.type = "button";
+          bOk.className = "mini-btn is-primary";
+          bOk.textContent = "Tertangkap";
+          bOk.addEventListener("click", () => emitAction("mdc_close_warrant", w.id, 1));
+          const bCan = document.createElement("button");
+          bCan.type = "button";
+          bCan.className = "mini-btn is-danger";
+          bCan.textContent = "Batal";
+          bCan.addEventListener("click", () => emitAction("mdc_close_warrant", w.id, 2));
+          acts.append(bOk, bCan);
+          item.append(main, acts);
+          listBox.appendChild(item);
+        }
+      }
+    } else if (mdcSubTab === "charges") {
+      if (!mdcCharges.length) {
+        const e = document.createElement("div");
+        e.className = "empty-state";
+        e.textContent = "Belum ada catatan dakwaan/pasal di MDC.";
+        listBox.appendChild(e);
+      } else {
+        for (const c of mdcCharges) {
+          const item = document.createElement("div");
+          item.className = "item-card";
+          const main = document.createElement("div");
+          main.className = "item-card-main";
+          const t = document.createElement("span");
+          t.className = "item-card-title";
+          t.textContent = `${c.target} · Denda ${formatUsd(c.fine)} · ${c.jail}m (${c.ts})`;
+          const s = document.createElement("span");
+          s.className = "item-card-sub";
+          s.textContent = `${c.desc} — Petugas: ${c.issuer}`;
+          main.append(t, s);
+          item.appendChild(main);
+          listBox.appendChild(item);
+        }
+      }
+    } else if (mdcSubTab === "bulletins") {
+      if (!mdcBulletins.length) {
+        const e = document.createElement("div");
+        e.className = "empty-state";
+        e.textContent = "Belum ada buletin BOLO aktif.";
+        listBox.appendChild(e);
+      } else {
+        for (const bl of mdcBulletins) {
+          const item = document.createElement("div");
+          item.className = "item-card";
+          const main = document.createElement("div");
+          main.className = "item-card-main";
+          const t = document.createElement("span");
+          t.className = "item-card-title";
+          t.textContent = `[BOLO #${bl.id}] ${bl.title} · Target: ${bl.suspect || "Umum"}`;
+          const s = document.createElement("span");
+          s.className = "item-card-sub";
+          s.textContent = `${bl.body} (${bl.issuer} · ${bl.ts})`;
+          main.append(t, s);
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "mini-btn is-danger";
+          del.textContent = "Arsip";
+          del.addEventListener("click", () => emitAction("mdc_del_bulletin", bl.id));
+          item.append(main, del);
+          listBox.appendChild(item);
+        }
+      }
+    } else {
+      if (!mdcBroadcasts.length) {
+        const e = document.createElement("div");
+        e.className = "empty-state";
+        e.textContent = "Belum ada riwayat Crime Broadcast.";
+        listBox.appendChild(e);
+      } else {
+        for (const bc of mdcBroadcasts) {
+          const item = document.createElement("div");
+          item.className = "item-card";
+          const main = document.createElement("div");
+          main.className = "item-card-main";
+          const t = document.createElement("span");
+          t.className = "item-card-title";
+          t.textContent = `[${String(bc.severity || "HIGH").toUpperCase()}] ${bc.title} (${bc.ts})`;
+          const s = document.createElement("span");
+          s.className = "item-card-sub";
+          s.textContent = bc.msg;
+          main.append(t, s);
+          item.appendChild(main);
+          listBox.appendChild(item);
+        }
+      }
+    }
+    navCard.appendChild(listBox);
+    left.appendChild(navCard);
+
+    // Form Kanan Dinamis sesuai sub-tab MDC
+    const isSapdDuty = Boolean(state && state.factionId === 1 && state.duty);
+    if (mdcSubTab === "warrants") {
+      const f = buildCard("TERBITKAN DPO / WARRANT BARU", "Masukkan ID pemain online dan alasan surat perintah penangkapan.");
+      const pidIn = document.createElement("input");
+      pidIn.type = "number"; pidIn.className = "ki-input"; pidIn.placeholder = "ID Tersangka (online)";
+      const rsnIn = document.createElement("input");
+      rsnIn.type = "text"; rsnIn.className = "ki-input"; rsnIn.maxLength = 140; rsnIn.placeholder = "Alasan DPO / Pasal...";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ki-btn ki-btn--primary ki-btn--sm"; btn.textContent = "Terbitkan Warrant";
+      btn.disabled = !isSapdDuty;
+      btn.addEventListener("click", () => {
+        const pid = Number.parseInt(pidIn.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "ID Tersangka tidak valid.");
+        emitAction("mdc_add_warrant", pid, 0, rsnIn.value.trim());
+        rsnIn.value = "";
+      });
+      f.append(pidIn, rsnIn, btn);
+      right.appendChild(f);
+    } else if (mdcSubTab === "charges") {
+      const f = buildCard("CATAT DAKWAAN / PASAL PIDANA", "Catat pasal, nominal denda, dan durasi penjara tersangka ke MDC.");
+      const pidIn = document.createElement("input");
+      pidIn.type = "number"; pidIn.className = "ki-input"; pidIn.placeholder = "ID Tersangka";
+      const row = document.createElement("div"); row.className = "inline-row";
+      const fineIn = document.createElement("input");
+      fineIn.type = "number"; fineIn.className = "ki-input"; fineIn.value = "500"; fineIn.placeholder = "Denda ($)";
+      const jailIn = document.createElement("input");
+      jailIn.type = "number"; jailIn.className = "ki-input"; jailIn.value = "10"; jailIn.placeholder = "Penjara (mnt)";
+      row.append(fineIn, jailIn);
+      const descIn = document.createElement("input");
+      descIn.type = "text"; descIn.className = "ki-input"; descIn.maxLength = 140; descIn.placeholder = "Uraian pasal pidana...";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ki-btn ki-btn--primary ki-btn--sm"; btn.textContent = "Simpan Dakwaan";
+      btn.disabled = !isSapdDuty;
+      btn.addEventListener("click", () => {
+        const pid = Number.parseInt(pidIn.value, 10);
+        const fine = Number.parseInt(fineIn.value, 10) || 0;
+        const jail = Number.parseInt(jailIn.value, 10) || 0;
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "ID Tersangka tidak valid.");
+        emitAction("mdc_add_charge", pid, fine, `${jail}|${descIn.value.trim().replace(/\|/g, "-")}`);
+        descIn.value = "";
+      });
+      f.append(pidIn, row, descIn, btn);
+      right.appendChild(f);
+    } else if (mdcSubTab === "bulletins") {
+      const f = buildCard("PUBLIKASIKAN BULETIN BOLO", "Bagikan informasi tersangka/kendaraan dicurigai ke seluruh petugas SAPD.");
+      const suspIn = document.createElement("input");
+      suspIn.type = "text"; suspIn.className = "ki-input"; suspIn.placeholder = "Nama Tersangka / Plat (opsional)";
+      const titleIn = document.createElement("input");
+      titleIn.type = "text"; titleIn.className = "ki-input"; titleIn.placeholder = "Judul Buletin BOLO...";
+      const bodyIn = document.createElement("input");
+      bodyIn.type = "text"; bodyIn.className = "ki-input"; bodyIn.maxLength = 150; bodyIn.placeholder = "Deskripsi ciri-ciri & lokasi...";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ki-btn ki-btn--primary ki-btn--sm"; btn.textContent = "Publikasikan Buletin";
+      btn.disabled = !isSapdDuty;
+      btn.addEventListener("click", () => {
+        const payload = `${(suspIn.value.trim() || "Umum").replace(/\|/g, "-")}|${(titleIn.value.trim() || "BOLO").replace(/\|/g, "-")}|${bodyIn.value.trim().replace(/\|/g, "-")}`;
+        emitAction("mdc_add_bulletin", 0, 0, payload);
+        titleIn.value = ""; bodyIn.value = "";
+      });
+      f.append(suspIn, titleIn, bodyIn, btn);
+      right.appendChild(f);
+    } else {
+      const f = buildCard("KIRIM CRIME BROADCAST UNIT SAPD", "Siarkan peringatan darurat kriminal ke seluruh unit SAPD ON DUTY.");
+      const titleIn = document.createElement("input");
+      titleIn.type = "text"; titleIn.className = "ki-input"; titleIn.placeholder = "Judul Peringatan (cth: Pengejaran Sultan Hitam)";
+      const msgIn = document.createElement("input");
+      msgIn.type = "text"; msgIn.className = "ki-input"; msgIn.maxLength = 140; msgIn.placeholder = "Detail lokasi & instruksi unit...";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ki-btn ki-btn--danger ki-btn--sm"; btn.textContent = "Siarkan Crime Broadcast";
+      btn.disabled = !isSapdDuty;
+      btn.addEventListener("click", () => {
+        const payload = `high|${(titleIn.value.trim() || "Siaga SAPD").replace(/\|/g, "-")}|${msgIn.value.trim().replace(/\|/g, "-")}`;
+        emitAction("mdc_broadcast", 0, 0, payload);
+        titleIn.value = ""; msgIn.value = "";
+      });
+      f.append(titleIn, msgIn, btn);
+      right.appendChild(f);
+    }
+
+    els.mdcWorkspace.append(left, right);
+  }
+
+  function renderDlogView() {
+    if (!els.dlogWorkspace) return;
+    els.dlogWorkspace.replaceChildren();
+    const left = document.createElement("div");
+    left.className = "fac-col";
+    const right = document.createElement("div");
+    right.className = "fac-side";
+
+    const listCard = buildCard("REKAM MEDIS & INSPEKSI LUKA (DAMAGE LOGS)", "Menampilkan 12 cedera terakhir per bagian tubuh dan senjata penyebab.");
+    if (!dlogState) {
+      const e = document.createElement("div");
+      e.className = "empty-state";
+      e.textContent = "Masukkan ID pasien di sebelah kanan atau gunakan Otot Mata -> Periksa Luka Medis.";
+      listCard.appendChild(e);
+    } else {
+      const head = document.createElement("div");
+      head.className = "item-card";
+      const hm = document.createElement("div");
+      hm.className = "item-card-main";
+      const ht = document.createElement("span");
+      ht.className = "item-card-title";
+      ht.textContent = `Pasien: ${dlogState.targetName} [ID ${dlogState.targetPid}]`;
+      const hs = document.createElement("span");
+      hs.className = "item-card-sub";
+      hs.textContent = `HP: ${dlogState.hp} · Armor: ${dlogState.ap} · Status: ${dlogState.ko ? "PINGSAN (KO)" : "Sadar"}`;
+      hm.append(ht, hs);
+      head.appendChild(hm);
+      listCard.appendChild(head);
+
+      const list = document.createElement("div");
+      list.className = "scroll-list";
+      if (!dlogState.logs.length) {
+        const e = document.createElement("div");
+        e.className = "empty-state";
+        e.textContent = "Tidak ada riwayat luka/damage tercatat pada warga ini.";
+        list.appendChild(e);
+      } else {
+        for (const l of dlogState.logs) {
+          const item = document.createElement("div");
+          item.className = "item-card";
+          const m = document.createElement("div");
+          m.className = "item-card-main";
+          const t = document.createElement("span");
+          t.className = "item-card-title";
+          t.textContent = `${l.part} · -${l.dmg} HP (${l.weapon})`;
+          const s = document.createElement("span");
+          s.className = "item-card-sub";
+          s.textContent = `Sumber: ${l.issuer} · Waktu: ${l.ts}`;
+          m.append(t, s);
+          item.appendChild(m);
+          list.appendChild(item);
+        }
+      }
+      listCard.appendChild(list);
+    }
+    left.appendChild(listCard);
+
+    const reqCard = buildCard("PILIH TARGET INSPEKSI LUKA", "Periksa riwayat luka warga berdasarkan ID online (/dlog atau /adlog).");
+    const pidIn = document.createElement("input");
+    pidIn.type = "number"; pidIn.className = "ki-input"; pidIn.placeholder = "ID Pasien / Warga";
+    if (dlogState && dlogState.targetPid >= 0) pidIn.value = String(dlogState.targetPid);
+    const reqBtn = document.createElement("button");
+    reqBtn.type = "button"; reqBtn.className = "ki-btn ki-btn--primary ki-btn--sm"; reqBtn.textContent = "Periksa Riwayat Luka";
+    reqBtn.addEventListener("click", () => {
+      const pid = Number.parseInt(pidIn.value, 10);
+      if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID pemain yang valid.");
+      emitAction("dlog_req", pid);
+    });
+    reqCard.append(pidIn, reqBtn);
+    right.appendChild(reqCard);
+    els.dlogWorkspace.append(left, right);
+  }
+
+  function renderBlacklistView() {
+    if (!els.blacklistWorkspace) return;
+    els.blacklistWorkspace.replaceChildren();
+    const left = document.createElement("div");
+    left.className = "fac-col";
+    const right = document.createElement("div");
+    right.className = "fac-side";
+
+    const listCard = buildCard("DAFTAR BLACKLIST FAKSI AKTIF", "Warga pada daftar ini otomatis diblokir saat hendak di-/invite kembali.");
+    const list = document.createElement("div");
+    list.className = "scroll-list";
+    if (!blacklistItems.length) {
+      const e = document.createElement("div");
+      e.className = "empty-state";
+      e.textContent = "Tidak ada warga yang sedang ter-blacklist di faksi ini.";
+      list.appendChild(e);
+    } else {
+      for (const b of blacklistItems) {
+        const item = document.createElement("div");
+        item.className = "item-card";
+        const m = document.createElement("div");
+        m.className = "item-card-main";
+        const t = document.createElement("span");
+        t.className = "item-card-title";
+        t.textContent = `#${b.id} · ${b.target} (Berakhir: ${b.expires})`;
+        const s = document.createElement("span");
+        s.className = "item-card-sub";
+        s.textContent = `Alasan: ${b.reason} — Oleh ${b.issuer}`;
+        m.append(t, s);
+        item.appendChild(m);
+        if (state && state.canManage) {
+          const rev = document.createElement("button");
+          rev.type = "button";
+          rev.className = "mini-btn is-danger";
+          rev.textContent = "Cabut";
+          rev.addEventListener("click", () => emitAction("bl_revoke", b.id));
+          item.appendChild(rev);
+        }
+        list.appendChild(item);
+      }
+    }
+    listCard.appendChild(list);
+    left.appendChild(listCard);
+
+    const formCard = buildCard("TAMBAH BLACKLIST WARGA (RANK 5+)", "Masukkan ID warga online, durasi hari (0 = Permanen), dan alasan.");
+    const pidIn = document.createElement("input");
+    pidIn.type = "number"; pidIn.className = "ki-input"; pidIn.placeholder = "ID Warga (online)";
+    const daysIn = document.createElement("input");
+    daysIn.type = "number"; daysIn.className = "ki-input"; daysIn.value = "7"; daysIn.placeholder = "Hari (0 = Permanen)";
+    const rsnIn = document.createElement("input");
+    rsnIn.type = "text"; rsnIn.className = "ki-input"; rsnIn.maxLength = 140; rsnIn.placeholder = "Alasan blacklist (min 4 kar)...";
+    const addBtn = document.createElement("button");
+    addBtn.type = "button"; addBtn.className = "ki-btn ki-btn--danger ki-btn--sm"; addBtn.textContent = "Masukkan ke Blacklist";
+    addBtn.disabled = !(state && state.canManage);
+    addBtn.addEventListener("click", () => {
+      const pid = Number.parseInt(pidIn.value, 10);
+      const days = Math.max(0, Number.parseInt(daysIn.value, 10) || 0);
+      if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "ID Warga tidak valid.");
+      emitAction("bl_add", pid, days, rsnIn.value.trim());
+      rsnIn.value = "";
+    });
+    formCard.append(pidIn, daysIn, rsnIn, addBtn);
+    right.appendChild(formCard);
+
+    // Panel Surat Resmi Ketat Sesuai Faksi (SAPD: SKCK & GunLic | EMS: SKS | Pemda: KTA & Ubah Nama KTP)
+    if (state && state.factionId === 1) {
+      const docCard = buildCard("SURAT RESMI SAPD (SKCK & LISENSI SENJATA)", "Terbitkan atau cabut SKCK ($300) & Lisensi Senjata ($2.500, Rank 3+) bagi warga <= 6m.");
+      const dPid = document.createElement("input");
+      dPid.type = "number"; dPid.className = "ki-input"; dPid.placeholder = "ID Warga (online)";
+      const r1 = document.createElement("div"); r1.className = "btn-grid-2";
+      const bSkck = document.createElement("button"); bSkck.type = "button"; bSkck.className = "ki-btn ki-btn--primary ki-btn--sm"; bSkck.textContent = "Terbitkan SKCK";
+      bSkck.disabled = !state.duty;
+      bSkck.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_skck_issue", pid);
+      });
+      const bSkckRev = document.createElement("button"); bSkckRev.type = "button"; bSkckRev.className = "ki-btn ki-btn--ghost ki-btn--sm"; bSkckRev.textContent = "Cabut SKCK";
+      bSkckRev.disabled = !state.duty;
+      bSkckRev.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_skck_revoke", pid);
+      });
+      r1.append(bSkck, bSkckRev);
+      const r2 = document.createElement("div"); r2.className = "btn-grid-2";
+      const bGun = document.createElement("button"); bGun.type = "button"; bGun.className = "ki-btn ki-btn--secondary ki-btn--sm"; bGun.textContent = "Lisensi Senjata";
+      bGun.disabled = !state.duty || state.rank < 3;
+      bGun.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_gunlic_issue", pid);
+      });
+      const bGunRev = document.createElement("button"); bGunRev.type = "button"; bGunRev.className = "ki-btn ki-btn--danger ki-btn--sm"; bGunRev.textContent = "Cabut Senjata";
+      bGunRev.disabled = !state.duty || state.rank < 3;
+      bGunRev.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_gunlic_revoke", pid);
+      });
+      r2.append(bGun, bGunRev);
+      docCard.append(dPid, r1, r2);
+      right.appendChild(docCard);
+    } else if (state && state.factionId === 2) {
+      const docCard = buildCard("SURAT KETERANGAN SEHAT (SKS MEDIS)", "Terbitkan SKS resmi berlaku 14 hari ($200) bagi warga <= 6m.");
+      const dPid = document.createElement("input");
+      dPid.type = "number"; dPid.className = "ki-input"; dPid.placeholder = "ID Pasien (online)";
+      const bSks = document.createElement("button"); bSks.type = "button"; bSks.className = "ki-btn ki-btn--primary ki-btn--sm"; bSks.textContent = "Terbitkan SKS Medis";
+      bSks.disabled = !state.duty;
+      bSks.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Pasien valid.");
+        emitAction("doc_sks_issue", pid);
+      });
+      docCard.append(dPid, bSks);
+      right.appendChild(docCard);
+    } else if (state && state.factionId === 3) {
+      const docCard = buildCard("ADMINISTRASI KTA & UBAH NAMA KTP", "Terbitkan KTA ($250), Ubah Nama KTP ($1.500, Rank 3+), atau Cabut KTP (Rank 4+).");
+      const dPid = document.createElement("input");
+      dPid.type = "number"; dPid.className = "ki-input"; dPid.placeholder = "ID Warga (online)";
+      const dName = document.createElement("input");
+      dName.type = "text"; dName.className = "ki-input"; dName.maxLength = 24; dName.placeholder = "Nama_Baru (Format RP untuk Ubah KTP)";
+      const r1 = document.createElement("div"); r1.className = "btn-grid-2";
+      const bKta = document.createElement("button"); bKta.type = "button"; bKta.className = "ki-btn ki-btn--primary ki-btn--sm"; bKta.textContent = "Terbitkan KTA";
+      bKta.disabled = !state.duty;
+      bKta.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_kta_issue", pid);
+      });
+      const bRen = document.createElement("button"); bRen.type = "button"; bRen.className = "ki-btn ki-btn--secondary ki-btn--sm"; bRen.textContent = "Ubah Nama KTP";
+      bRen.disabled = !state.duty || state.rank < 3;
+      bRen.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_ktp_rename", pid, 0, dName.value.trim());
+      });
+      r1.append(bKta, bRen);
+      const bRevKtp = document.createElement("button"); bRevKtp.type = "button"; bRevKtp.className = "ki-btn ki-btn--danger ki-btn--sm"; bRevKtp.textContent = "Cabut KTP Warga (Rank 4+)";
+      bRevKtp.disabled = !state.duty || state.rank < 4;
+      bRevKtp.addEventListener("click", () => {
+        const pid = Number.parseInt(dPid.value, 10);
+        if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "Masukkan ID Warga valid.");
+        emitAction("doc_ktp_revoke", pid);
+      });
+      docCard.append(dPid, dName, r1, bRevKtp);
+      right.appendChild(docCard);
+    }
+
+    els.blacklistWorkspace.append(left, right);
+  }
+
+  function renderFamilyView() {
+    if (!els.familyWorkspace) return;
+    els.familyWorkspace.replaceChildren();
+    const left = document.createElement("div");
+    left.className = "fac-col";
+    const right = document.createElement("div");
+    right.className = "fac-side";
+
+    const fs = familyState || { inFamily: false, myRedMoney: 0, myCash: 0, myFamily: null, members: [], directory: [] };
+
+    // Sinkronkan Header Panel Khusus Mode Gang / Families (tanpa identitas faksi legal)
+    if (state && state.panelMode === "family") {
+      if (fs.inFamily && fs.myFamily) {
+        els.emblemBadge.textContent = `GANG · ${fs.myFamily.tag}`;
+        els.title.textContent = fs.myFamily.name.toUpperCase();
+        els.subtitle.textContent = `Pangkat: Rank ${fs.myFamily.rank} (${fs.myFamily.rankName}) · Uang Kotor di Tas (/tas): ${formatUsd(fs.myRedMoney)}`;
+        els.vaultVal.textContent = formatUsd(fs.myFamily.vaultMoney);
+      } else {
+        els.emblemBadge.textContent = "GANG / FAMILIES";
+        els.title.textContent = "PORTAL GANG & ORGANISASI KOTA";
+        els.subtitle.textContent = `Uang Kotor di Tas (/tas): ${formatUsd(fs.myRedMoney)} · Gunakan /cuciuang di lokasi rahasia`;
+        els.vaultVal.textContent = formatUsd(0);
+      }
+    }
+
+    if (fs.inFamily && fs.myFamily) {
+      const fam = fs.myFamily;
+      const headCard = buildCard(
+        `GANG SAYA · [${fam.tag}] ${fam.name}`,
+        `Tipe: ${fam.type} · Pangkat: Rank ${fam.rank} (${fam.rankName}) · VW Markas: ${fam.vw} · Garasi: ${fam.garages}`
+      );
+      const statRow = document.createElement("div");
+      statRow.className = "vault-meta";
+      const s1 = document.createElement("span");
+      s1.textContent = `Kas Bersih Gang: ${formatUsd(fam.vaultMoney)}`;
+      const s2 = document.createElement("span");
+      s2.className = "val-red";
+      s2.textContent = `Uang Kotor di Tas (/tas): ${formatUsd(fs.myRedMoney)}`;
+      statRow.append(s1, s2);
+      const btnRow = document.createElement("div");
+      btnRow.className = "btn-grid-3";
+      const bGps = document.createElement("button");
+      bGps.type = "button"; bGps.className = "ki-btn ki-btn--ghost ki-btn--sm"; bGps.textContent = "GPS Markas";
+      bGps.addEventListener("click", () => emitAction("fam_gps_hq"));
+      const bVlt = document.createElement("button");
+      bVlt.type = "button"; bVlt.className = "ki-btn ki-btn--secondary ki-btn--sm"; bVlt.textContent = "Brankas Item Gang";
+      bVlt.addEventListener("click", () => emitAction("fam_open_brankas"));
+      const bLv = document.createElement("button");
+      bLv.type = "button"; bLv.className = "ki-btn ki-btn--danger ki-btn--sm"; bLv.textContent = "Keluar Gang";
+      bLv.addEventListener("click", () => emitAction("fam_leave"));
+      btnRow.append(bGps, bVlt, bLv);
+      headCard.append(statRow, btnRow);
+
+      const mCard = buildCard(`ROSTER ANGGOTA (${fs.members.length})`, "Officer Rank 4+ dapat mengundang, menaikkan, menurunkan, atau mengeluarkan anggota.");
+      const mList = document.createElement("div");
+      mList.className = "scroll-list";
+      for (const m of fs.members) {
+        const row = document.createElement("div");
+        row.className = "member-row";
+        const info = document.createElement("div");
+        info.className = "member-info";
+        const nm = document.createElement("span");
+        nm.className = "member-name";
+        nm.textContent = `${m.name} ${m.online ? `[ID ${m.pid}]` : "(Offline)"}`;
+        const mt = document.createElement("span");
+        mt.className = "member-meta";
+        mt.textContent = `Rank ${m.rank} · ${m.rankName}`;
+        info.append(nm, mt);
+        const acts = document.createElement("div");
+        acts.className = "member-actions";
+        if (fam.isOfficer && m.rank < fam.rank) {
+          const bUp = document.createElement("button");
+          bUp.type = "button"; bUp.className = "mini-btn"; bUp.textContent = "Naik";
+          bUp.addEventListener("click", () => emitAction("fam_promote", m.cid));
+          const bDn = document.createElement("button");
+          bDn.type = "button"; bDn.className = "mini-btn"; bDn.textContent = "Turun";
+          bDn.addEventListener("click", () => emitAction("fam_demote", m.cid));
+          const bKk = document.createElement("button");
+          bKk.type = "button"; bKk.className = "mini-btn is-danger"; bKk.textContent = "Kick";
+          bKk.addEventListener("click", () => emitAction("fam_kick", m.cid));
+          acts.append(bUp, bDn, bKk);
+        }
+        row.append(info, acts);
+        mList.appendChild(row);
+      }
+      mCard.appendChild(mList);
+      left.append(headCard, mCard);
+
+      // Kanan: Kas Bersih Gang & Penyimpanan Fisik RedMoney di Brankas Item Gang
+      const cashCard = buildCard("KAS BERSIH GANG & BRANKAS REDMONEY", `Tunai Anda: ${formatUsd(fs.myCash)} · Uang Kotor (/tas): ${formatUsd(fs.myRedMoney)}`);
+      const amtIn = document.createElement("input");
+      amtIn.type = "number"; amtIn.className = "ki-input"; amtIn.min = "100"; amtIn.placeholder = "Nominal Kas Bersih ($100 - $5.000.000)...";
+      const g1 = document.createElement("div"); g1.className = "vault-actions";
+      const depC = document.createElement("button");
+      depC.type = "button"; depC.className = "ki-btn ki-btn--primary ki-btn--sm"; depC.textContent = "Setor Kas";
+      depC.addEventListener("click", () => emitAction("fam_vault_deposit", 0, Number.parseInt(amtIn.value, 10) || 0));
+      const wdC = document.createElement("button");
+      wdC.type = "button"; wdC.className = "ki-btn ki-btn--ghost ki-btn--sm"; wdC.textContent = "Tarik Kas (R4+)";
+      wdC.disabled = !fam.isOfficer;
+      wdC.addEventListener("click", () => emitAction("fam_vault_withdraw", 0, Number.parseInt(amtIn.value, 10) || 0));
+      g1.append(depC, wdC);
+
+      const redHint = document.createElement("p");
+      redHint.className = "side-desc";
+      redHint.textContent = "Uang Kotor (RedMoney) kini berbentuk item fisik di /tas. Simpan/ambil melalui Brankas Item Gang di dalam markas.";
+      const openRedBtn = document.createElement("button");
+      openRedBtn.type = "button"; openRedBtn.className = "ki-btn ki-btn--danger ki-btn--sm"; openRedBtn.textContent = "Buka Brankas Item Gang (Simpan RedMoney)";
+      openRedBtn.addEventListener("click", () => emitAction("fam_open_brankas"));
+      cashCard.append(amtIn, g1, redHint, openRedBtn);
+      right.appendChild(cashCard);
+
+      if (fam.isOfficer) {
+        const invCard = buildCard("REKRUT ANGGOTA GANG (RANK 4+)", "Undang warga online ke gang Anda berdasarkan ID Pemain.");
+        const invRow = document.createElement("div"); invRow.className = "inline-row";
+        const invIn = document.createElement("input");
+        invIn.type = "number"; invIn.className = "ki-input"; invIn.placeholder = "ID Pemain Online";
+        const invBtn = document.createElement("button");
+        invBtn.type = "button"; invBtn.className = "ki-btn ki-btn--primary ki-btn--sm"; invBtn.textContent = "Undang";
+        invBtn.addEventListener("click", () => {
+          const pid = Number.parseInt(invIn.value, 10);
+          if (!Number.isInteger(pid) || pid < 0) return showFeedback(false, "ID pemain tidak valid.");
+          emitAction("fam_invite", pid);
+          invIn.value = "";
+        });
+        invRow.append(invIn, invBtn);
+        invCard.appendChild(invRow);
+        right.appendChild(invCard);
+      }
+    } else {
+      const noCard = buildCard("ANDA BELUM TERGABUNG DI GANG", `RedMoney Anda: ${formatUsd(fs.myRedMoney)} · Gunakan /cuciuang di lokasi rahasia (85% tunai bersih).`);
+      const emp = document.createElement("div");
+      emp.className = "empty-state";
+      emp.textContent = "Hubungi pimpinan gang/family untuk bergabung atau Admin Lv 4+ (/famcreate, /setfamilies).";
+      noCard.appendChild(emp);
+      left.appendChild(noCard);
+    }
+
+    const dirCard = buildCard(`DIREKTORI GANG / FAMILIES AKTIF (${fs.directory.length})`, "Daftar organisasi resmi yang terdaftar di Kota Impian.");
+    const dirList = document.createElement("div");
+    dirList.className = "scroll-list";
+    if (!fs.directory.length) {
+      const e = document.createElement("div");
+      e.className = "empty-state";
+      e.textContent = "Belum ada gang aktif di server.";
+      dirList.appendChild(e);
+    } else {
+      for (const d of fs.directory) {
+        const item = document.createElement("div");
+        item.className = "item-card";
+        const m = document.createElement("div");
+        m.className = "item-card-main";
+        const t = document.createElement("span");
+        t.className = "item-card-title";
+        t.textContent = `#${d.id} [${d.tag}] ${d.name}`;
+        const s = document.createElement("span");
+        s.className = "item-card-sub";
+        s.textContent = `${d.type} · ${d.online} anggota online`;
+        m.append(t, s);
+        item.appendChild(m);
+        dirList.appendChild(item);
+      }
+    }
+    dirCard.appendChild(dirList);
+    right.appendChild(dirCard);
+    els.familyWorkspace.append(left, right);
+  }
+
   function renderAll() {
     if (!state) return;
-    const profile = getFactionPanelProfile(state.factionId);
+    const mode = String(state.panelMode || (state.factionId >= 1 && state.factionId <= 8 ? "faction" : "family")).toLowerCase();
+    const isFamilyMode = mode === "family";
+    const isDlogOnly = mode === "dlog";
+    const isFactionMode = !isFamilyMode && !isDlogOnly && state.factionId >= 1 && state.factionId <= 8;
+    const allowedTabs = getAllowedTabsForState(state);
+    const profile = getFactionPanelProfile(isFactionMode ? state.factionId : (isDlogOnly ? 2 : 8));
 
-    // Terapkan tema warna unik faksi
+    // Visibilitas ketat per-mode & per-faksi (0 kebocoran tab faksi lain / Gang di /faksi)
+    if (els.tabBtnOps) els.tabBtnOps.classList.toggle("hidden", !allowedTabs.includes("ops"));
+    if (els.tabBtnMdc) els.tabBtnMdc.classList.toggle("hidden", !allowedTabs.includes("mdc"));
+    if (els.tabBtnDlog) els.tabBtnDlog.classList.toggle("hidden", !allowedTabs.includes("dlog"));
+    if (els.tabBtnDuty) els.tabBtnDuty.classList.toggle("hidden", !allowedTabs.includes("duty"));
+    if (els.tabBtnRoster) els.tabBtnRoster.classList.toggle("hidden", !allowedTabs.includes("roster"));
+    if (els.tabBtnBlacklist) {
+      els.tabBtnBlacklist.classList.toggle("hidden", !allowedTabs.includes("blacklist"));
+      els.tabBtnBlacklist.textContent = profile.blacklistTabLabel || "Blacklist Faksi";
+    }
+    if (els.tabBtnFamily) els.tabBtnFamily.classList.toggle("hidden", !allowedTabs.includes("family"));
+
+    // Sembunyikan strip Shift Duty & nav tab legal saat dalam Mode Khusus Gang / Dlog
+    if (els.shiftStrip) els.shiftStrip.classList.toggle("hidden", !isFactionMode);
+    if (els.dutyPill) els.dutyPill.classList.toggle("hidden", !isFactionMode);
+    if (els.vaultPill) els.vaultPill.classList.toggle("hidden", isDlogOnly);
+    if (els.facTabsNav) els.facTabsNav.classList.toggle("hidden", allowedTabs.length <= 1);
+
+    if (!didApplyInitialTab || lastPanelMode !== mode) {
+      didApplyInitialTab = true;
+      lastPanelMode = mode;
+      const targetTab = (state.initialTab && allowedTabs.includes(state.initialTab)) ? state.initialTab : allowedTabs[0];
+      switchTab(targetTab);
+    } else if (!allowedTabs.includes(activeTab)) {
+      switchTab(allowedTabs[0]);
+    }
+
+    // Terapkan tema warna unik sesuai mode aktif
     els.panel.className = `fac-panel glass-card glass-card--strong ${profile.theme}`;
+    if (isFamilyMode) {
+      renderFamilyView();
+      return;
+    }
+    if (isDlogOnly) {
+      els.emblemBadge.textContent = "MEDIS · ADMIN";
+      els.title.textContent = "INSPEKSI LUKA MEDIS (DAMAGE LOGS)";
+      els.subtitle.textContent = "Pemeriksaan riwayat luka karakter berbasis database damage_logs";
+      renderDlogView();
+      return;
+    }
+
     els.emblemBadge.textContent = profile.emblem;
     els.title.textContent = profile.panelTitle;
     els.subtitle.textContent = `${state.name} [${state.tag}] · Pangkat: Rank ${state.rank} (${state.rankName})`;
@@ -1190,8 +2006,8 @@ function initFactionApp() {
   els.refreshBtn.addEventListener("click", () => emitCef("faction:req_logs"));
   els.toggleDutyBtn.addEventListener("click", () => emitCef("faction:toggle_duty"));
 
-  for (const tabBtn of [els.tabBtnOps, els.tabBtnDuty, els.tabBtnRoster]) {
-    tabBtn.addEventListener("click", () => switchTab(tabBtn.dataset.tab || "ops"));
+  for (const tabBtn of [els.tabBtnOps, els.tabBtnMdc, els.tabBtnDlog, els.tabBtnDuty, els.tabBtnRoster, els.tabBtnBlacklist, els.tabBtnFamily]) {
+    if (tabBtn) tabBtn.addEventListener("click", () => switchTab(tabBtn.dataset.tab || "ops"));
   }
 
   els.submitReportBtn.addEventListener("click", () => {
@@ -1225,6 +2041,41 @@ function initFactionApp() {
   onCef("faction:logs", (rawJson) => {
     dutyLogs = parseFactionLogsPayload(rawJson);
     renderDutyLogs();
+  });
+
+  onCef("faction:family_state", (rawJson) => {
+    familyState = parseFamilyStatePayload(rawJson);
+    renderFamilyView();
+  });
+
+  onCef("faction:mdc_warrants", (rawJson) => {
+    mdcWarrants = parseMdcListPayload(rawJson);
+    renderMdcView();
+  });
+
+  onCef("faction:mdc_charges", (rawJson) => {
+    mdcCharges = parseMdcListPayload(rawJson);
+    renderMdcView();
+  });
+
+  onCef("faction:mdc_bulletins", (rawJson) => {
+    mdcBulletins = parseMdcListPayload(rawJson);
+    renderMdcView();
+  });
+
+  onCef("faction:mdc_broadcasts", (rawJson) => {
+    mdcBroadcasts = parseMdcListPayload(rawJson);
+    renderMdcView();
+  });
+
+  onCef("faction:dlog_state", (rawJson) => {
+    dlogState = parseDlogPayload(rawJson);
+    renderDlogView();
+  });
+
+  onCef("faction:blacklist", (rawJson) => {
+    blacklistItems = parseBlacklistPayload(rawJson);
+    renderBlacklistView();
   });
 
   onCef("faction:feedback", (ok, message) => {

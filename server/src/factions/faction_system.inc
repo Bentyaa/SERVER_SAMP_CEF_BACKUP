@@ -10,12 +10,16 @@
 #include "factions/faction_core.inc"
 #include "factions/faction_services.inc"
 #include "factions/faction_crime.inc"
+#include "factions/family_system.inc"
+#include "factions/faction_phase2c.inc"
 #include "factions/faction_cef.inc"
 
 stock Faction_InitAll()
 {
     FactionCore_InitHandles();
     Crime_InitHandles();
+    Family_InitHandles();
+    FacP2C_InitAll();
     for (new i = 0; i < MAX_PLAYERS; i++)
     {
         gFactionPlayer[i][fpCrimeTimer] = -1;
@@ -23,17 +27,22 @@ stock Faction_InitAll()
     }
     FactionCore_LoadFromDb();
     Crime_LoadAllFromDb();
+    Family_LoadAllFromDb();
 }
 
 stock Faction_DestroyAll()
 {
     FactionCore_DestroyAll();
     Crime_DestroyAll();
+    Family_DestroyAll();
+    FacP2C_DestroyAll();
 }
 
 stock Faction_OnPlayerConnect(playerid)
 {
     FactionCore_ResetPlayer(playerid);
+    Family_ResetPlayer(playerid);
+    FacP2C_ResetPlayer(playerid);
 }
 
 stock Faction_OnPlayerDisconnect(playerid)
@@ -41,6 +50,8 @@ stock Faction_OnPlayerDisconnect(playerid)
     FactionCore_OnDisconnectDutyLog(playerid);
     CefBridge_CloseFaction(playerid);
     FactionCore_ResetPlayer(playerid);
+    Family_ResetPlayer(playerid);
+    FacP2C_ResetPlayer(playerid);
 }
 
 stock Faction_OnPlayerSpawn(playerid)
@@ -85,11 +96,14 @@ stock Faction_OnPlayerDeath(playerid)
     }
     gFactionPlayer[playerid][fpCrimeAct] = CRIME_ACT_NONE;
     gFactionPlayer[playerid][fpCuffed] = false;
+    Family_ResetPlayer(playerid);
+    FacP2C_ResetPlayer(playerid);
 }
 
 public Faction_OnSecondTick()
 {
     Crime_SecondTick();
+    FacP2C_OnSecondTick();
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new p = gConnectedPlayers[idx];
@@ -213,13 +227,7 @@ CMD:invite(playerid, const params[])
         Hud_Notify(playerid, "warning", "Faksi", "Pemain tersebut sudah tergabung di faksi lain.", 3800);
         return 1;
     }
-    FactionCore_SetMemberFaction(targetid, fid, FACTION_MIN_RANK);
-    new tName[MAX_PLAYER_NAME + 1], msg[128];
-    Player_GetRpName(targetid, tName, sizeof(tName));
-    format(msg, sizeof(msg), "%s resmi bergabung ke %s (Rank 1).", tName, gFactions[fid][fdName]);
-    Hud_Notify(playerid, "success", "Rekrutmen Faksi", msg, 4200);
-    format(msg, sizeof(msg), "Selamat! Anda diterima di %s. Ketik /faksi untuk membuka panel & GPS markas.", gFactions[fid][fdName]);
-    Hud_Notify(targetid, "success", "Diterima Faksi", msg, 5200);
+    FacP2C_TryInviteWithBlacklistCheck(playerid, targetid, fid);
     return 1;
 }
 

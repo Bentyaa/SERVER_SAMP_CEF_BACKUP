@@ -78,15 +78,20 @@ stock Docs_FetchAll(playerid)
 
     if (gDbHandle == MYSQL_INVALID_HANDLE) return;
 
-    new q1[320], q2[320];
+    new q1[512], q2[512];
     mysql_format(gDbHandle, q1, sizeof(q1),
-        "SELECT id, title, issuer_name, issuer_job, body, IFNULL(fields_json, '[]') AS fjson, signature, DATE_FORMAT(created_at, '%%d %%b %%Y, %%H:%%i') AS dt " \
+        "SELECT id, title, issuer_name, issuer_job, body, IFNULL(fields_json, '[]') AS fjson, signature, " \
+        "IFNULL(doc_type, 'custom') AS doc_type, IFNULL(status, 'active') AS doc_status, " \
+        "IF(expires_at IS NULL, '', DATE_FORMAT(expires_at, '%%d %%b %%Y')) AS exp_dt, " \
+        "DATE_FORMAT(created_at, '%%d %%b %%Y, %%H:%%i') AS dt " \
         "FROM player_documents WHERE owner_char_id = %d AND is_deleted = 0 ORDER BY id DESC LIMIT 25",
         gPlayer[playerid][pCharId]);
     mysql_tquery(gDbHandle, q1, "OnDocsLoadedOwn", "ii", playerid, gPlayer[playerid][pCharId]);
 
     mysql_format(gDbHandle, q2, sizeof(q2),
-        "SELECT id, title, issuer_name, issuer_job, body, IFNULL(fields_json, '[]') AS fjson, signature, DATE_FORMAT(received_at, '%%d %%b %%Y, %%H:%%i') AS dt " \
+        "SELECT id, title, issuer_name, issuer_job, body, IFNULL(fields_json, '[]') AS fjson, signature, " \
+        "'copy' AS doc_type, 'active' AS doc_status, '' AS exp_dt, " \
+        "DATE_FORMAT(received_at, '%%d %%b %%Y, %%H:%%i') AS dt " \
         "FROM player_document_copies WHERE recipient_char_id = %d AND is_deleted = 0 ORDER BY id DESC LIMIT 25",
         gPlayer[playerid][pCharId]);
     mysql_tquery(gDbHandle, q2, "OnDocsLoadedCopies", "ii", playerid, gPlayer[playerid][pCharId]);
@@ -99,7 +104,7 @@ static stock Docs_EmitRows(playerid, const eventName[])
     format(json, sizeof(json), "[");
     for (new r = 0; r < rows; r++)
     {
-        new id, title[121], issuer[65], job[49], body[256], fjson[384], sig[65], dt[32];
+        new id, title[121], issuer[65], job[49], body[256], fjson[384], sig[65], dt[32], docType[24], docStatus[20], expDt[32];
         cache_get_value_name_int(r, "id", id);
         cache_get_value_name(r, "title", title, sizeof(title));
         cache_get_value_name(r, "issuer_name", issuer, sizeof(issuer));
@@ -107,21 +112,27 @@ static stock Docs_EmitRows(playerid, const eventName[])
         cache_get_value_name(r, "body", body, sizeof(body));
         cache_get_value_name(r, "fjson", fjson, sizeof(fjson));
         cache_get_value_name(r, "signature", sig, sizeof(sig));
+        cache_get_value_name(r, "doc_type", docType, sizeof(docType));
+        cache_get_value_name(r, "doc_status", docStatus, sizeof(docStatus));
+        cache_get_value_name(r, "exp_dt", expDt, sizeof(expDt));
         cache_get_value_name(r, "dt", dt, sizeof(dt));
 
-        new escTitle[160], escIssuer[96], escJob[64], escBody[320], escSig[96], escDt[48];
+        new escTitle[160], escIssuer[96], escJob[64], escBody[320], escSig[96], escDt[48], escType[32], escStatus[32], escExp[48];
         Lifestyle_EscapeJson(title, escTitle, sizeof(escTitle));
         Lifestyle_EscapeJson(issuer, escIssuer, sizeof(escIssuer));
         Lifestyle_EscapeJson(job, escJob, sizeof(escJob));
         Lifestyle_EscapeJson(body, escBody, sizeof(escBody));
         Lifestyle_EscapeJson(sig, escSig, sizeof(escSig));
         Lifestyle_EscapeJson(dt, escDt, sizeof(escDt));
+        Lifestyle_EscapeJson(docType, escType, sizeof(escType));
+        Lifestyle_EscapeJson(docStatus, escStatus, sizeof(escStatus));
+        Lifestyle_EscapeJson(expDt, escExp, sizeof(escExp));
         if (fjson[0] != '[') format(fjson, sizeof(fjson), "[]");
 
-        new entry[1024];
+        new entry[1152];
         format(entry, sizeof(entry),
-            "%s{\"id\":%d,\"title\":\"%s\",\"issuer\":\"%s\",\"job\":\"%s\",\"body\":\"%s\",\"fields\":%s,\"signature\":\"%s\",\"date\":\"%s\"}",
-            (r > 0) ? "," : "", id, escTitle, escIssuer, escJob, escBody, fjson, escSig, escDt);
+            "%s{\"id\":%d,\"title\":\"%s\",\"issuer\":\"%s\",\"job\":\"%s\",\"body\":\"%s\",\"fields\":%s,\"signature\":\"%s\",\"date\":\"%s\",\"docType\":\"%s\",\"status\":\"%s\",\"expiresAt\":\"%s\"}",
+            (r > 0) ? "," : "", id, escTitle, escIssuer, escJob, escBody, fjson, escSig, escDt, escType, escStatus, escExp);
         if (strlen(json) + strlen(entry) + 4 >= sizeof(json)) break;
         strcat(json, entry, sizeof(json));
     }
@@ -274,6 +285,66 @@ public OnDocsCopyFound(playerid, targetid, targetCharId)
     format(msg, sizeof(msg), "%s memberikan salinan dokumen \"%s\" (buka di F1 -> Docs).", sName, title);
     Hud_Notify(targetid, "info", "Salinan Dokumen", msg, 4500);
     if (gPlayer[targetid][pDocsOpen]) Docs_FetchAll(targetid);
+    return 1;
+}
+
+// API Terpadu Penerbitan & Pencabutan Dokumen Resmi (SKCK, SKS, Lisensi Senjata, KTA, KTP)
+forward Docs_IssueOfficial(targetCharId, targetid, const docType[], const title[], const issuerName[], const issuerJob[], const body[], const fieldsJson[], const signature[], validDays);
+public Docs_IssueOfficial(
+    targetCharId,
+    targetid,
+    const docType[],
+    const title[],
+    const issuerName[],
+    const issuerJob[],
+    const body[],
+    const fieldsJson[],
+    const signature[],
+    validDays
+)
+{
+    if (targetCharId <= 0 || gDbHandle == MYSQL_INVALID_HANDLE) return 0;
+
+    static q[1536];
+    if (validDays > 0)
+    {
+        mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT INTO player_documents (owner_char_id, doc_type, status, expires_at, title, issuer_name, issuer_job, body, fields_json, signature) " \
+            "VALUES (%d, '%e', 'active', DATE_ADD(NOW(), INTERVAL %d DAY), '%e', '%e', '%e', '%e', '%e', '%e')",
+            targetCharId, docType, validDays, title, issuerName, issuerJob, body,
+            (fieldsJson[0] == '[') ? fieldsJson : "[]", signature);
+    }
+    else
+    {
+        mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT INTO player_documents (owner_char_id, doc_type, status, expires_at, title, issuer_name, issuer_job, body, fields_json, signature) " \
+            "VALUES (%d, '%e', 'active', NULL, '%e', '%e', '%e', '%e', '%e', '%e')",
+            targetCharId, docType, title, issuerName, issuerJob, body,
+            (fieldsJson[0] == '[') ? fieldsJson : "[]", signature);
+    }
+    mysql_tquery(gDbHandle, q);
+
+    if (targetid != INVALID_PLAYER_ID && IsPlayerConnected(targetid) && gPlayer[targetid][pDocsOpen])
+    {
+        Docs_FetchAll(targetid);
+    }
+    return 1;
+}
+
+forward Docs_RevokeOfficial(targetCharId, const docType[], targetid);
+public Docs_RevokeOfficial(targetCharId, const docType[], targetid)
+{
+    if (targetCharId <= 0 || gDbHandle == MYSQL_INVALID_HANDLE) return 0;
+    new q[256];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "UPDATE player_documents SET status = 'revoked' WHERE owner_char_id = %d AND doc_type = '%e' AND status = 'active' AND is_deleted = 0",
+        targetCharId, docType);
+    mysql_tquery(gDbHandle, q);
+
+    if (targetid != INVALID_PLAYER_ID && IsPlayerConnected(targetid) && gPlayer[targetid][pDocsOpen])
+    {
+        Docs_FetchAll(targetid);
+    }
     return 1;
 }
 

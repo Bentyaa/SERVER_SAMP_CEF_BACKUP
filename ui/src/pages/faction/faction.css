@@ -35,6 +35,7 @@ body {
   gap: 12px;
   max-height: 86vh;
   overflow: hidden;
+  transform: none;
   background: #121620;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 3px solid var(--fac-accent);
@@ -224,6 +225,13 @@ body {
 }
 
 /* Tabs */
+.fac-panel .hidden,
+.fac-tab.hidden,
+.fac-shift-strip.hidden,
+.fac-tabs.hidden {
+  display: none !important;
+}
+
 .fac-tabs {
   display: flex;
   gap: 8px;
@@ -630,4 +638,32 @@ body {
   border: 1px dashed var(--ki-glass-border-subtle);
   color: var(--ki-silver-mid);
   font-size: 12px;
+}
+
+.fac-col,
+.fac-side,
+.scroll-list {
+  transform: none;
+}
+
+.fac-tab:active,
+.mini-btn:active,
+.fac-chip:active {
+  transform: scale(0.985);
+}
+
+.fac-subtabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.val-red {
+  color: #f87171;
+}
+
+.lounge-recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
 }

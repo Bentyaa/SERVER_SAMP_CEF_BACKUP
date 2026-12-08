@@ -29,9 +29,28 @@ if (typeof document !== "undefined") {
     document.getElementById("templatesHeading").textContent = `Templates · ${role}`;
   }
 
+  function formatDocTypeLabel(docType) {
+    const t = String(docType || "custom").toLowerCase();
+    const map = {
+      skck: "SKCK",
+      sks: "SKS",
+      gunlic: "LISENSI SENJATA",
+      kta: "KTA",
+      ktp: "KTP",
+      sim: "SIM",
+      bpjs: "BPJS",
+      copy: "SALINAN",
+    };
+    return map[t] || "WARGA";
+  }
+
   function openPreview(doc) {
+    const typeTag = formatDocTypeLabel(doc.docType);
+    const statusTxt = String(doc.status || "active") === "revoked" ? "DICABUT" : "AKTIF";
+    const expTxt = doc.expiresAt ? ` · Berlaku s/d: ${doc.expiresAt}` : "";
     document.getElementById("modalDocTitle").textContent = doc.title || "DOCUMENT";
-    document.getElementById("modalDocMeta").textContent = `Issuer: ${doc.issuer || "Warga"} · Job: ${doc.job || "-"} · Date: ${doc.date || "-"}`;
+    document.getElementById("modalDocMeta").textContent =
+      `[${typeTag} · ${statusTxt}] Issuer: ${doc.issuer || "Warga"} · Job: ${doc.job || "-"} · Date: ${doc.date || "-"}${expTxt}`;
     document.getElementById("modalDocBody").textContent = doc.body || "(Tidak ada deskripsi)";
     const wrap = document.getElementById("modalDocFields");
     wrap.textContent = "";
@@ -74,7 +93,20 @@ if (typeof document !== "undefined") {
 
       const cName = document.createElement("div");
       cName.className = "doc-name";
-      cName.textContent = doc.title || "-";
+      const tagEl = document.createElement("span");
+      const isRevoked = String(doc.status || "active") === "revoked";
+      tagEl.className = isRevoked ? "doc-tag is-revoked" : "doc-tag";
+      tagEl.textContent = isRevoked ? `${formatDocTypeLabel(doc.docType)} · DICABUT` : formatDocTypeLabel(doc.docType);
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = doc.title || "-";
+      cName.appendChild(tagEl);
+      cName.appendChild(titleSpan);
+      if (doc.expiresAt) {
+        const expEl = document.createElement("span");
+        expEl.className = "doc-exp-sub";
+        expEl.textContent = `Berlaku s/d: ${doc.expiresAt}`;
+        cName.appendChild(expEl);
+      }
 
       const cJob = document.createElement("div");
       cJob.className = "doc-job";

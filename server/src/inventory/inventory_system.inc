@@ -698,7 +698,7 @@ public OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount)
         "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
         "SELECT ci.item_id,ci.quantity,i.max_stack INTO @s_item,@s_qty,@max_stack FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @d_item,@d_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @mode=IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,0,IF(@d_item IS NULL AND %d<=LEAST(@max_stack,32767),1,IF(@d_item=@s_item AND (@d_qty+%d)<=LEAST(@max_stack,32767),2,IF(@d_item IS NOT NULL AND @d_item<>@s_item AND %d=@s_qty,3,0))));" \
+        "SET @mode=IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,0,IF(@d_item IS NULL AND %d<=LEAST(@max_stack,10000000),1,IF(@d_item=@s_item AND (@d_qty+%d)<=LEAST(@max_stack,10000000),2,IF(@d_item IS NOT NULL AND @d_item<>@s_item AND %d=@s_qty,3,0))));" \
         "SET @reason=IF(@mode>0,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,2));" \
         "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @mode IN (1,2) AND @s_qty=%d;" \
         "SET @src_ok=ROW_COUNT();" \
@@ -706,7 +706,7 @@ public OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount)
         "SET @src_ok=@src_ok+ROW_COUNT();" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @mode=1 AND @src_ok=1 AND @d_item IS NULL AND @s_item IS NOT NULL;" \
         "SET @dst_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @mode=2 AND @src_ok=1 AND @dst_ok=0 AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @mode=2 AND @src_ok=1 AND @dst_ok=0 AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
         "SET @dst_ok=@dst_ok+ROW_COUNT();" \
         "UPDATE character_inventory SET item_id=CASE slot WHEN %d THEN @d_item ELSE @s_item END,quantity=CASE slot WHEN %d THEN @d_qty ELSE @s_qty END WHERE character_id=%d AND ((slot=%d AND item_id=@s_item AND quantity=@s_qty) OR (slot=%d AND item_id=@d_item AND quantity=@d_qty)) AND @mode=3;" \
         "SET @ok=IF((@mode IN (1,2) AND @src_ok=1 AND @dst_ok=1) OR (@mode=3 AND ROW_COUNT()=2),1,0);" \
@@ -1018,7 +1018,7 @@ public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
         "SELECT ci.item_id,ci.quantity,i.weight_gram,i.max_stack INTO @s_item,@s_qty,@iw,@ms FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @dw FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @d_item,@d_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can=IF(@la IS NOT NULL AND @lb IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND %d>=1 AND (@dw+(%d*@iw))<=%d AND ((@d_item IS NULL AND %d<=LEAST(@ms,32767)) OR (@d_item=@s_item AND (@d_qty+%d)<=LEAST(@ms,32767))),1,0);" \
+        "SET @can=IF(@la IS NOT NULL AND @lb IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND %d>=1 AND (@dw+(%d*@iw))<=%d AND ((@d_item IS NULL AND %d<=LEAST(@ms,10000000)) OR (@d_item=@s_item AND (@d_qty+%d)<=LEAST(@ms,10000000))),1,0);" \
         "SET @reason=IF(@can=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF((@dw+(%d*@iw))>%d,2,3)));" \
         "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @can=1 AND @s_qty=%d;" \
         "SET @src_ok=ROW_COUNT();" \
@@ -1026,7 +1026,7 @@ public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
         "SET @src_ok=@src_ok+ROW_COUNT();" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @can=1 AND @src_ok=1 AND @d_item IS NULL AND @s_item IS NOT NULL;" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @can=1 AND @src_ok=1 AND @ins_ok=0 AND @d_item=@s_item AND (quantity+%d)<=LEAST(@ms,32767);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @can=1 AND @src_ok=1 AND @ins_ok=0 AND @d_item=@s_item AND (quantity+%d)<=LEAST(@ms,10000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF(@src_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','give_item',NULLIF(%d,0),%d,NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @ok=1;" \
@@ -1362,11 +1362,11 @@ stock bool:Inv_AdminGrantItem(adminid, targetid, itemId, qty, const reason[], bo
         "SELECT id,weight_gram,max_stack INTO @g_item,@item_weight,@max_stack FROM items WHERE id=%d;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
         "SET @reason=IF(@can_fit=1,0,IF(@g_item IS NULL,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@g_item,%d FROM DUAL WHERE @can_fit=1 AND @dst_item IS NULL AND @g_item IS NOT NULL;" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF((@ins_ok+@upd_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'admin','giveitem',NULLIF(%d,0),NULLIF(%d,0),NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @ok=1;" \
@@ -1675,11 +1675,11 @@ stock bool:Inv_JobGrantItem(playerid, itemId, qty, const reason[], const onDoneC
         "SELECT id,weight_gram,max_stack INTO @g_item,@item_weight,@max_stack FROM items WHERE id=%d;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
         "SET @reason=IF(@can_fit=1,0,IF(@g_item IS NULL,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@g_item,%d FROM DUAL WHERE @can_fit=1 AND @dst_item IS NULL AND @g_item IS NOT NULL;" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF((@ins_ok+@upd_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'job','job_grant',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \

@@ -151,7 +151,7 @@
       <div class="action-dock" role="toolbar" aria-label="Aksi Cepat Inventory">
         <button id="useBtn" class="dock-btn dock-btn--use" type="button" title="Klik untuk pakai item terpilih, atau seret item ke tombol ini">Pakai</button>
         <div class="dock-qty-wrap" title="Jumlah item saat drag & drop / pisah / buang / berikan (0 = semua tumpukan)">
-          <input id="qtyInput" class="dock-qty-input" type="number" min="0" max="32767" value="0" placeholder="0" aria-label="Jumlah item (0 berarti semua)" />
+          <input id="qtyInput" class="dock-qty-input" type="number" min="0" max="10000000" value="0" placeholder="0" aria-label="Jumlah item (0 berarti semua)" />
         </div>
         <button id="giveBtn" class="dock-btn dock-btn--give" type="button" title="Klik untuk berikan ke pemain di sekitar, atau seret item ke tombol ini">Berikan</button>
       </div>
@@ -194,7 +194,7 @@
       <div class="give-qty-row">
         <label class="give-qty-label" for="giveQtyInput">Jumlah yang diberikan:</label>
         <div class="give-qty-controls">
-          <input id="giveQtyInput" class="give-qty-input" type="number" min="1" max="32767" value="1" />
+          <input id="giveQtyInput" class="give-qty-input" type="number" min="1" max="10000000" value="1" />
           <button id="giveHalfBtn" class="mini-pill-btn" type="button">1/2</button>
           <button id="giveAllBtn" class="mini-pill-btn" type="button">Semua</button>
         </div>

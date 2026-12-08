@@ -83,6 +83,14 @@ enum E_PLAYER_DATA
     pSkin,
     pCash,
     pBank,
+    pRedMoney,
+    pGopayBalance,
+    pFamilyId,
+    pFamilyRank,
+    bool:pHasSkck,
+    bool:pHasSks,
+    bool:pHasGunlic,
+    bool:pAirdropEnabled,
     Float:pHealth,
     Float:pArmour,
     pHunger,
@@ -194,6 +202,14 @@ stock Player_ResetCharacterState(playerid)
     gPlayer[playerid][pSkin] = DEFAULT_SPAWN_SKIN;
     gPlayer[playerid][pCash] = DEFAULT_START_CASH;
     gPlayer[playerid][pBank] = DEFAULT_START_BANK;
+    gPlayer[playerid][pRedMoney] = 0;
+    gPlayer[playerid][pGopayBalance] = 0;
+    gPlayer[playerid][pFamilyId] = 0;
+    gPlayer[playerid][pFamilyRank] = 0;
+    gPlayer[playerid][pHasSkck] = false;
+    gPlayer[playerid][pHasSks] = false;
+    gPlayer[playerid][pHasGunlic] = false;
+    gPlayer[playerid][pAirdropEnabled] = true;
     gPlayer[playerid][pHealth] = 100.0;
     gPlayer[playerid][pArmour] = 0.0;
     gPlayer[playerid][pHunger] = 100;

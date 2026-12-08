@@ -17,6 +17,12 @@ forward OnCefFactionSubmitReport(playerid, browserid, const category[], const no
 forward OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, numParam, const textParam[]);
 forward OnCefFactionReqLogs(playerid, browserid);
 forward OnFactionLogsLoaded(playerid, seq);
+forward FactionCef_OpenFamilyTab(playerid);
+forward FactionCef_OpenDlogTab(playerid, targetid);
+
+new gFactionUiInitialTab[MAX_PLAYERS][16];
+new gFactionUiMode[MAX_PLAYERS][16];
+new gFactionUiDlogTarget[MAX_PLAYERS];
 
 static stock FactionCef_EscapeJson(const src[], dest[], maxLen)
 {
@@ -69,18 +75,57 @@ stock bool:FactionCef_Open(playerid)
     new fid = gPlayer[playerid][pFactionId];
     if (fid < 1 || fid > FACTION_MAX_ID || !gFactions[fid][fdActive])
     {
-        Hud_Notify(playerid, "info", "Panel Faksi", "Anda belum tergabung di faksi mana pun. Hubungi pimpinan faksi atau staf (/tx).", 4500);
+        if (gPlayer[playerid][pFamilyId] > 0)
+        {
+            return (FactionCef_OpenFamilyTab(playerid) != 0);
+        }
+        Hud_Notify(playerid, "info", "Panel Faksi", "Anda belum tergabung di faksi mana pun. Gunakan /families untuk direktori gang atau hubungi pimpinan faksi.", 4500);
         return false;
     }
 
+    format(gFactionUiMode[playerid], 16, "faction");
+    format(gFactionUiInitialTab[playerid], 16, "ops");
     FactionCef_CloseCompetingModals(playerid);
     if (gPlayer[playerid][pFactionUiOpen])
     {
         Faction_SendUiState(playerid);
         Faction_SendUiLogs(playerid);
+        if (fid == FACTION_SAPD) FacP2C_SendMdcAll(playerid);
+        FacP2C_SendBlacklist(playerid);
         return true;
     }
     return (CefBridge_OpenFaction(playerid) != 0);
+}
+
+public FactionCef_OpenFamilyTab(playerid)
+{
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady] || gPlayer[playerid][pKnockedDown]) return 0;
+    format(gFactionUiMode[playerid], 16, "family");
+    format(gFactionUiInitialTab[playerid], 16, "family");
+    FactionCef_CloseCompetingModals(playerid);
+    if (gPlayer[playerid][pFactionUiOpen])
+    {
+        Faction_SendUiState(playerid);
+        Family_SendUiState(playerid);
+        return 1;
+    }
+    return CefBridge_OpenFaction(playerid);
+}
+
+public FactionCef_OpenDlogTab(playerid, targetid)
+{
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady] || gPlayer[playerid][pKnockedDown]) return 0;
+    format(gFactionUiMode[playerid], 16, (gPlayer[playerid][pFactionId] == FACTION_EMS) ? "faction" : "dlog");
+    format(gFactionUiInitialTab[playerid], 16, "dlog");
+    gFactionUiDlogTarget[playerid] = targetid;
+    FactionCef_CloseCompetingModals(playerid);
+    if (gPlayer[playerid][pFactionUiOpen])
+    {
+        Faction_SendUiState(playerid);
+        FacP2C_FetchDamageLogs(playerid, targetid);
+        return 1;
+    }
+    return CefBridge_OpenFaction(playerid);
 }
 
 public Faction_SendUiFeedback(playerid, bool:ok, const message[])
@@ -164,10 +209,35 @@ public Faction_SendUiState(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pFactionUiOpen]) return 0;
     new fid = gPlayer[playerid][pFactionId];
-    if (fid < 1 || fid > FACTION_MAX_ID || !gFactions[fid][fdActive])
+    if (gFactionUiMode[playerid][0] == '\0') format(gFactionUiMode[playerid], 16, (fid >= 1 && fid <= FACTION_MAX_ID) ? "faction" : "family");
+    if (gFactionUiInitialTab[playerid][0] == '\0') format(gFactionUiInitialTab[playerid], 16, !strcmp(gFactionUiMode[playerid], "family", true) ? "family" : "ops");
+
+    new bool:isFamilyMode = !strcmp(gFactionUiMode[playerid], "family", true);
+    new bool:isDlogOnly = !strcmp(gFactionUiMode[playerid], "dlog", true);
+
+    if (isFamilyMode || isDlogOnly || fid < 1 || fid > FACTION_MAX_ID || !gFactions[fid][fdActive])
     {
-        CefBridge_CloseFaction(playerid);
-        return 0;
+        static emptyPayload[720];
+        new modeStr[16];
+        format(modeStr, sizeof(modeStr), "%s", isDlogOnly ? "dlog" : "family");
+        format(emptyPayload, sizeof(emptyPayload),
+            "{\"panelMode\":\"%s\",\"factionId\":0,\"name\":\"%s\",\"tag\":\"%s\",\"color\":\"%s\",\"vault\":0," \
+            "\"selfPid\":%d,\"rank\":0,\"rankName\":\"Warga\",\"duty\":false,\"dutySec\":0,\"shiftActions\":0," \
+            "\"canManage\":false,\"nearDuty\":false,\"inBay\":false,\"compCount\":0," \
+            "\"cash\":%d,\"bank\":%d,\"redMoney\":%d,\"onlineTotal\":0,\"onlineDuty\":0," \
+            "\"initialTab\":\"%s\",\"isAdmin\":%s,\"inFamily\":%s,\"familyId\":%d," \
+            "\"members\":[],\"nearby\":[],\"extra\":{}}",
+            modeStr,
+            isDlogOnly ? "Inspeksi Luka Medis" : "Portal Gang & Families",
+            isDlogOnly ? "DLOG" : "GANG",
+            isDlogOnly ? "#FB7185" : "#EF4444",
+            playerid, gPlayer[playerid][pCash], gPlayer[playerid][pBank], Inv_CountItem(playerid, INV_ITEM_RED_MONEY),
+            isDlogOnly ? "dlog" : "family",
+            (Admin_GetLevel(playerid) >= 1) ? "true" : "false",
+            (gPlayer[playerid][pFamilyId] > 0) ? "true" : "false",
+            gPlayer[playerid][pFamilyId]);
+        CEF_EmitEvent(playerid, BROWSER_ID_FACTION, "faction:state", CEF_STR(emptyPayload));
+        return 1;
     }
 
     new escName[80], escTag[24], escColor[24], rankName[32], escRank[48];
@@ -319,12 +389,13 @@ public Faction_SendUiState(playerid)
         format(extraJson, sizeof(extraJson), "{\"orders\":%s}", ordBuf);
     }
 
-    static payload[3200];
+    static payload[3456];
     format(payload, sizeof(payload),
-        "{\"factionId\":%d,\"name\":\"%s\",\"tag\":\"%s\",\"color\":\"%s\",\"vault\":%d," \
+        "{\"panelMode\":\"faction\",\"factionId\":%d,\"name\":\"%s\",\"tag\":\"%s\",\"color\":\"%s\",\"vault\":%d," \
         "\"selfPid\":%d,\"rank\":%d,\"rankName\":\"%s\",\"duty\":%s,\"dutySec\":%d,\"shiftActions\":%d," \
         "\"canManage\":%s,\"nearDuty\":%s,\"inBay\":%s,\"compCount\":%d," \
-        "\"cash\":%d,\"bank\":%d,\"onlineTotal\":%d,\"onlineDuty\":%d," \
+        "\"cash\":%d,\"bank\":%d,\"redMoney\":%d,\"onlineTotal\":%d,\"onlineDuty\":%d," \
+        "\"initialTab\":\"%s\",\"isAdmin\":%s,\"inFamily\":%s,\"familyId\":%d," \
         "\"members\":%s,\"nearby\":%s,\"extra\":%s}",
         fid, escName, escTag, escColor, gFactions[fid][fdVaultBalance],
         playerid, gPlayer[playerid][pFactionRank], escRank,
@@ -334,8 +405,12 @@ public Faction_SendUiState(playerid)
         nearDuty ? "true" : "false",
         inBay ? "true" : "false",
         compCount,
-        gPlayer[playerid][pCash], gPlayer[playerid][pBank],
+        gPlayer[playerid][pCash], gPlayer[playerid][pBank], Inv_CountItem(playerid, INV_ITEM_RED_MONEY),
         Faction_CountOnline(fid, false), Faction_CountOnline(fid, true),
+        gFactionUiInitialTab[playerid],
+        (Admin_GetLevel(playerid) >= 1) ? "true" : "false",
+        (gPlayer[playerid][pFamilyId] > 0) ? "true" : "false",
+        gPlayer[playerid][pFamilyId],
         membersJson, nearbyJson, extraJson
     );
     CEF_EmitEvent(playerid, BROWSER_ID_FACTION, "faction:state", CEF_STR(payload));
@@ -407,7 +482,29 @@ public OnCefFactionUiReady(playerid, browserid)
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
     Faction_SendUiState(playerid);
-    Faction_SendUiLogs(playerid);
+    if (!strcmp(gFactionUiMode[playerid], "family", true))
+    {
+        Family_SendUiState(playerid);
+        return 1;
+    }
+    if (!strcmp(gFactionUiMode[playerid], "dlog", true))
+    {
+        FacP2C_FetchDamageLogs(playerid, gFactionUiDlogTarget[playerid]);
+        return 1;
+    }
+    if (gPlayer[playerid][pFactionId] >= 1)
+    {
+        Faction_SendUiLogs(playerid);
+        FacP2C_SendBlacklist(playerid);
+    }
+    if (gPlayer[playerid][pFactionId] == FACTION_SAPD)
+    {
+        FacP2C_SendMdcAll(playerid);
+    }
+    if (gPlayer[playerid][pFactionId] == FACTION_EMS && !strcmp(gFactionUiInitialTab[playerid], "dlog", true))
+    {
+        FacP2C_FetchDamageLogs(playerid, gFactionUiDlogTarget[playerid]);
+    }
     return 1;
 }
 
@@ -421,6 +518,7 @@ public OnCefFactionClose(playerid, browserid)
 public OnCefFactionToggleDuty(playerid, browserid)
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
+    if (strcmp(gFactionUiMode[playerid], "faction", true) != 0) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
     FactionCore_ToggleDuty(playerid, true);
     return 1;
@@ -430,6 +528,16 @@ public OnCefFactionReqLogs(playerid, browserid)
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
     Faction_SendUiState(playerid);
+    if (!strcmp(gFactionUiMode[playerid], "family", true))
+    {
+        Family_SendUiState(playerid);
+        return 1;
+    }
+    if (!strcmp(gFactionUiMode[playerid], "dlog", true))
+    {
+        FacP2C_FetchDamageLogs(playerid, gFactionUiDlogTarget[playerid]);
+        return 1;
+    }
     Faction_SendUiLogs(playerid);
     return 1;
 }
@@ -437,6 +545,7 @@ public OnCefFactionReqLogs(playerid, browserid)
 public OnCefFactionSubmitReport(playerid, browserid, const category[], const note[])
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
+    if (strcmp(gFactionUiMode[playerid], "faction", true) != 0) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
 
     new fid = gPlayer[playerid][pFactionId];
@@ -465,6 +574,15 @@ public OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, n
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
+
+    // 0. Aksi Fase 2C (Families, MDC Lanjutan, Damage Logs, Blacklist, 18 Resep Lounge, Surat Resmi)
+    if (FacP2C_HandleCefAction(playerid, gFactionUiMode[playerid], actionStr, targetParam, numParam, textParam)) return 1;
+
+    if (strcmp(gFactionUiMode[playerid], "faction", true) != 0)
+    {
+        Faction_SendUiFeedback(playerid, false, "Aksi faksi legal tidak tersedia pada mode panel ini.");
+        return 1;
+    }
 
     new fid = gPlayer[playerid][pFactionId];
     if (fid < 1 || fid > FACTION_MAX_ID || !gFactions[fid][fdActive]) return 1;
@@ -620,6 +738,7 @@ public OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, n
 public OnCefFactionVaultAction(playerid, browserid, const actionStr[], amount)
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
+    if (strcmp(gFactionUiMode[playerid], "faction", true) != 0) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
     if (!strcmp(actionStr, "deposit", true))
     {
@@ -635,6 +754,7 @@ public OnCefFactionVaultAction(playerid, browserid, const actionStr[], amount)
 public OnCefFactionMemberAction(playerid, browserid, const actionStr[], targetPid)
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
+    if (strcmp(gFactionUiMode[playerid], "faction", true) != 0) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
 
     new fid = gPlayer[playerid][pFactionId];
@@ -697,6 +817,7 @@ public OnCefFactionMemberAction(playerid, browserid, const actionStr[], targetPi
 public OnCefFactionGps(playerid, browserid, targetCode)
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
+    if (strcmp(gFactionUiMode[playerid], "faction", true) != 0) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
     new fid = gPlayer[playerid][pFactionId];
     if (fid < 1 || fid > FACTION_MAX_ID || !gFactions[fid][fdActive]) return 1;

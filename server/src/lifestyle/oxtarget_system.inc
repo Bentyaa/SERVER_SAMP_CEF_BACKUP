@@ -363,6 +363,12 @@ stock OxTarget_RegisterDefaultModels()
     OxTarget_AddModel(CRAFT_WORKBENCH_MODEL, "MEJA CRAFTING", "craft_open", "Buka Meja Crafting", "wrench",
         3.8, OXMODEL_KIND_OBJECT, 38);
 
+    // 5b. Barikade Fisik SAPD (Cone 1238, Roadblock 1422, Spike Strip 2899)
+    static const sapdBarricadeModels[] = { FAC2C_MODEL_CONE, FAC2C_MODEL_ROADBLOCK, FAC2C_MODEL_SPIKE };
+    OxTarget_AddModels(sapdBarricadeModels, sizeof(sapdBarricadeModels),
+        "BARIKADE SAPD", "sapd_del_barricade", "Bongkar Barikade SAPD", "badge",
+        4.5, OXMODEL_KIND_OBJECT, 0);
+
     // 6. NPC Dinamis (hitbox ped asli + pencocokan posisi terdekat — tanpa ring/pickup visual)
     OxTarget_AddModel(9, "LOKET PAYDAY BALAI KOTA", "open_payday", "Buka Loket Klaim Payday", "cash",
         4.5, OXMODEL_KIND_PED, 2);
@@ -1492,6 +1498,26 @@ static stock bool:OxTarget_MatchNativeHit(
                 outHitX = hx; outHitY = hy; outHitZ = hz;
                 return true;
             }
+            // Fase 2C: Markas Gang (Pintu/Brankas/Garasi), Cuci RedMoney & Tungku Insinerator SAPD
+            new famHitId = 0, famHitKind = 0;
+            if (Family_MatchSurfaceHit(playerid, hx, hy, hz, famHitId, famHitKind))
+            {
+                outType = TARGET_TYPE_ZONE;
+                outId = 39 + famHitKind; // 40..44
+                outSubPart = famHitId;
+                outHitX = hx; outHitY = hy; outHitZ = hz;
+                return true;
+            }
+            if (pInt == 0 && pVw == 0
+                && OxTarget_Dist3D(hx, hy, hz, FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z) <= 4.5
+                && IsPlayerInRangeOfPoint(playerid, 6.0, FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z))
+            {
+                outType = TARGET_TYPE_ZONE;
+                outId = 45;
+                outSubPart = 0;
+                outHitX = hx; outHitY = hy; outHitZ = hz;
+                return true;
+            }
         }
     }
     return false;
@@ -1911,7 +1937,70 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z - 0.90, CARSTEAL_NPC_Z + 0.95, 0.72, 4.2, score))
             {
-                if (score < bestScore) { bestType = TARGET_TYPE_ZONE; bestId = 39; bestSubPart = 0; bestX = CARSTEAL_NPC_X; bestY = CARSTEAL_NPC_Y; bestZ = CARSTEAL_NPC_Z; }
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 39; bestSubPart = 0; bestX = CARSTEAL_NPC_X; bestY = CARSTEAL_NPC_Y; bestZ = CARSTEAL_NPC_Z; }
+            }
+        }
+        // Fase 2C Fallback: Cuci RedMoney (44) & Tungku Pemusnahan Bukti SAPD (45)
+        if (GetPlayerDistanceFromPoint(playerid, REDMONEY_WASH_X, REDMONEY_WASH_Y, REDMONEY_WASH_Z) <= 4.5)
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                REDMONEY_WASH_X, REDMONEY_WASH_Y, REDMONEY_WASH_Z - 1.0, REDMONEY_WASH_Z + 1.2, 1.1, 4.5, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 44; bestSubPart = 1; bestX = REDMONEY_WASH_X; bestY = REDMONEY_WASH_Y; bestZ = REDMONEY_WASH_Z; }
+            }
+        }
+        if (GetPlayerDistanceFromPoint(playerid, FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z) <= 5.5)
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z - 1.0, FAC2C_MELT_Z + 1.5, 1.3, 5.5, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 45; bestSubPart = 0; bestX = FAC2C_MELT_X; bestY = FAC2C_MELT_Y; bestZ = FAC2C_MELT_Z; }
+            }
+        }
+    }
+    // Fase 2C Fallback: Pintu Markas Gang (40/41), Brankas Gang (42) & Garasi Gang (43)
+    for (new i = 0; i < FAMILY_MAX_COUNT; i++)
+    {
+        if (!gFamilies[i][fmActive]) continue;
+        if (pInt == gFamilies[i][fmExtInt] && pVw == gFamilies[i][fmExtVw]
+            && GetPlayerDistanceFromPoint(playerid, gFamilies[i][fmExtX], gFamilies[i][fmExtY], gFamilies[i][fmExtZ]) <= 4.0)
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                gFamilies[i][fmExtX], gFamilies[i][fmExtY], gFamilies[i][fmExtZ] - 0.9, gFamilies[i][fmExtZ] + 1.4, 0.95, 4.0, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 40; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmExtX]; bestY = gFamilies[i][fmExtY]; bestZ = gFamilies[i][fmExtZ]; }
+            }
+        }
+        if (pInt == gFamilies[i][fmIntInt] && pVw == gFamilies[i][fmIntVw])
+        {
+            if (GetPlayerDistanceFromPoint(playerid, gFamilies[i][fmIntX], gFamilies[i][fmIntY], gFamilies[i][fmIntZ]) <= 4.0)
+            {
+                if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                    gFamilies[i][fmIntX], gFamilies[i][fmIntY], gFamilies[i][fmIntZ] - 0.9, gFamilies[i][fmIntZ] + 1.4, 0.95, 4.0, score))
+                {
+                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 41; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmIntX]; bestY = gFamilies[i][fmIntY]; bestZ = gFamilies[i][fmIntZ]; }
+                }
+            }
+            if (GetPlayerDistanceFromPoint(playerid, gFamilies[i][fmBrankasX], gFamilies[i][fmBrankasY], gFamilies[i][fmBrankasZ]) <= 4.0)
+            {
+                if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                    gFamilies[i][fmBrankasX], gFamilies[i][fmBrankasY], gFamilies[i][fmBrankasZ] - 0.9, gFamilies[i][fmBrankasZ] + 1.2, 0.95, 4.0, score))
+                {
+                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 42; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmBrankasX]; bestY = gFamilies[i][fmBrankasY]; bestZ = gFamilies[i][fmBrankasZ]; }
+                }
+            }
+        }
+    }
+    for (new g = 0; g < FAMILY_MAX_GARAGES; g++)
+    {
+        if (!gFamilyGarages[g][fgActive]) continue;
+        if (pInt != gFamilyGarages[g][fgInterior] || pVw != gFamilyGarages[g][fgVw]) continue;
+        if (GetPlayerDistanceFromPoint(playerid, gFamilyGarages[g][fgPosX], gFamilyGarages[g][fgPosY], gFamilyGarages[g][fgPosZ]) <= 5.0)
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                gFamilyGarages[g][fgPosX], gFamilyGarages[g][fgPosY], gFamilyGarages[g][fgPosZ] - 0.9, gFamilyGarages[g][fgPosZ] + 1.4, 1.1, 5.0, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 43; bestSubPart = gFamilyGarages[g][fgId]; bestX = gFamilyGarages[g][fgPosX]; bestY = gFamilyGarages[g][fgPosY]; bestZ = gFamilyGarages[g][fgPosZ]; }
             }
         }
     }
@@ -2058,6 +2147,12 @@ static stock OxTarget_EmitTargetResult(
             if (gPlayer[bestPid][pKnockedDown])
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "ems_revive", "Revive / Tolong Warga", "medical", bestPid, 4.5);
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "ems_heal", "Obati Warga (EMS)", "medical", bestPid, 4.5);
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "ems_dlog", "Periksa Luka Medis", "docs", bestPid, 5.0);
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "ems_tandu", "Tandu Pasien", "carry", bestPid, 4.5);
+        }
+        else if (Admin_GetLevel(playerid) >= 1)
+        {
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "ems_dlog", "Periksa Luka Medis (Admin)", "docs", bestPid, 6.0);
         }
         if (onDuty && fid == FACTION_SAPD)
         {
@@ -2413,6 +2508,40 @@ static stock OxTarget_EmitTargetResult(
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "carsteal_start", "Ambil Kontrak Car Steal", "car", 0, 5.0);
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "carsteal_info", "Cek Status Kontrak", "docs", 0, 5.0);
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "carsteal_tool", "Beli Kunci T ($1.000)", "lock", 0, 5.0);
+            }
+            case 40: // Pintu Masuk Markas Gang
+            {
+                new s = Family_FindSlotById(bestSubPart);
+                if (s != -1) format(title, sizeof(title), "MARKAS %s [%s]", gFamilies[s][fmName], gFamilies[s][fmTag]);
+                else format(title, sizeof(title), "MARKAS GANG");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_door", "Masuk Markas Gang", "door", bestSubPart, 4.5);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_panel", "Panel Gang / Families", "badge", bestSubPart, 4.5);
+            }
+            case 41: // Pintu Keluar Markas Gang
+            {
+                format(title, sizeof(title), "PINTU KELUAR MARKAS");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_door", "Keluar Markas Gang", "door", bestSubPart, 4.5);
+            }
+            case 42: // Brankas Markas Gang
+            {
+                format(title, sizeof(title), "BRANKAS MARKAS GANG");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_vault", "Buka Brankas Gang", "lock", bestSubPart, 4.5);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_panel", "Kelola Kas & RedMoney", "cash", bestSubPart, 4.5);
+            }
+            case 43: // Garasi Gang
+            {
+                format(title, sizeof(title), "GARASI MARKAS GANG");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_garage", "Buka Garasi Gang", "car", bestSubPart, 5.5);
+            }
+            case 44: // Pencucian Uang Kotor (RedMoney)
+            {
+                format(title, sizeof(title), "TEMPAT CUCI UANG KOTOR");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "fam_wash", "Cuci Semua RedMoney (Rate 85%)", "cash", 0, 4.5);
+            }
+            case 45: // Tungku Insinerator Pemusnahan Barang Bukti SAPD
+            {
+                format(title, sizeof(title), "TUNGKU PEMUSNAHAN BUKTI SAPD");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "sapd_melt", "Musnahkan Barang Bukti (/melt)", "badge", 0, 6.0);
             }
         }
     }
@@ -2945,6 +3074,16 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "carsteal_start", true)) { CarSteal_StartContract(playerid); return 1; }
     if (!strcmp(action, "carsteal_info", true)) { CarSteal_ShowInfo(playerid); return 1; }
     if (!strcmp(action, "carsteal_tool", true)) { CarSteal_BuyLockpick(playerid); return 1; }
+    // Fase 2C: Multi-Gang Families, RedMoney Wash, Barikade SAPD, Melt, EMS Tandu & Damage Logs
+    if (!strcmp(action, "sapd_del_barricade", true)) { FacP2C_RemoveNearestBarricade(playerid, hitAx, hitAy, hitAz, hasHitAnchor); return 1; }
+    if (!strcmp(action, "sapd_melt", true)) { FacP2C_StartMeltEvidence(playerid); return 1; }
+    if (!strcmp(action, "ems_dlog", true)) { FacP2C_OpenDamageLogs(playerid, targetId); return 1; }
+    if (!strcmp(action, "ems_tandu", true)) { FacP2C_ToggleTandu(playerid, targetId); return 1; }
+    if (!strcmp(action, "fam_door", true)) { Family_TryEnterOrExit(playerid, targetId); return 1; }
+    if (!strcmp(action, "fam_panel", true)) { FactionCef_OpenFamilyTab(playerid); return 1; }
+    if (!strcmp(action, "fam_vault", true)) { Family_OpenVaultForPlayer(playerid, targetId); return 1; }
+    if (!strcmp(action, "fam_garage", true)) { Family_OpenGarageForPlayer(playerid, targetId); return 1; }
+    if (!strcmp(action, "fam_wash", true)) { Family_StartRedMoneyWash(playerid, gPlayer[playerid][pRedMoney]); return 1; }
     return 1;
 }
 

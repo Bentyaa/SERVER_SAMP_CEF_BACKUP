@@ -31,6 +31,7 @@ stock Lifestyle_ResetPlayer(playerid)
     gLifePlayer[playerid][lpLastHeldWeapon] = WEAPON_FIST;
     gLifePlayer[playerid][lpActiveEmoteIdx] = -1;
     gLifePlayer[playerid][lpActiveEmoteTick] = 0;
+    gPhoneAirdrop[playerid][adPending] = false;
     Wardrobe_ResetPlayerToys(playerid);
 }
 

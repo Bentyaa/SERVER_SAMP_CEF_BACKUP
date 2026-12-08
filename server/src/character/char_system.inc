@@ -221,9 +221,12 @@ public OnCefCharSelect(playerid, browserid, charId)
     static query[2048];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, " \
+        "SELECT c.id, c.name, c.gender, c.birthdate, c.origin, c.skin, c.cash, c.bank, c.bank_account, c.red_money, c.gopay_balance, " \
         "c.payday_minutes, c.payday_accrued, c.health, c.armour, c.hunger, c.thirst, c.stress, c.knocked_down, " \
         "c.level, c.job_id, c.job_exp, c.has_ktp, c.faction_id, c.faction_rank, c.has_sim, c.has_hunt_license, c.has_bpjs, c.wanted_level, " \
+        "IF(c.has_skck = 1 AND (c.skck_expires_at IS NULL OR c.skck_expires_at > NOW()), 1, 0) AS has_skck_eff, " \
+        "IF(c.has_sks = 1 AND (c.sks_expires_at IS NULL OR c.sks_expires_at > NOW()), 1, 0) AS has_sks_eff, " \
+        "IF(c.has_gunlic = 1 AND (c.gunlic_expires_at IS NULL OR c.gunlic_expires_at > NOW()), 1, 0) AS has_gunlic_eff, " \
         "IFNULL(c.phone_number, '') AS phone_number, c.phone_ui_style, IFNULL(c.hud_style, 'classic') AS hud_style, c.hide_weapons, " \
         "c.playtime_sec, c.pos_x, c.pos_y, c.pos_z, c.pos_a, c.interior, c.virtual_world, " \
         "IF(c.jail_expires_at IS NOT NULL AND c.jail_expires_at > NOW(), GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), c.jail_expires_at)), 0) AS jail_rem_sec, " \
@@ -279,6 +282,8 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "skin", gPlayer[playerid][pSkin]);
     cache_get_value_name_int(0, "cash", gPlayer[playerid][pCash]);
     cache_get_value_name_int(0, "bank", gPlayer[playerid][pBank]);
+    cache_get_value_name_int(0, "red_money", gPlayer[playerid][pRedMoney]);
+    cache_get_value_name_int(0, "gopay_balance", gPlayer[playerid][pGopayBalance]);
     cache_get_value_name_int(0, "payday_minutes", gEconPlayer[playerid][epPaydayMinutes]);
     cache_get_value_name_int(0, "payday_accrued", gEconPlayer[playerid][epPaydayAccrued]);
 
@@ -307,6 +312,7 @@ public OnCharSelectedLoaded(playerid)
     cache_get_value_name_int(0, "stress", gPlayer[playerid][pStress]);
     cache_get_value_name_int(0, "knocked_down", knocked);
     new hasKtpInt = 0, hasSimInt = 0, hasHuntInt = 0, hasBpjsInt = 0;
+    new hasSkckInt = 0, hasSksInt = 0, hasGunlicInt = 0;
     cache_get_value_name_int(0, "level", gPlayer[playerid][pLevel]);
     cache_get_value_name_int(0, "job_id", gPlayer[playerid][pJobId]);
     cache_get_value_name_int(0, "job_exp", gPlayer[playerid][pJobExp]);
@@ -320,6 +326,12 @@ public OnCharSelectedLoaded(playerid)
     gPlayer[playerid][pHasHuntLicense] = (hasHuntInt != 0);
     cache_get_value_name_int(0, "has_bpjs", hasBpjsInt);
     gPlayer[playerid][pHasBpjs] = (hasBpjsInt != 0);
+    cache_get_value_name_int(0, "has_skck_eff", hasSkckInt);
+    gPlayer[playerid][pHasSkck] = (hasSkckInt != 0);
+    cache_get_value_name_int(0, "has_sks_eff", hasSksInt);
+    gPlayer[playerid][pHasSks] = (hasSksInt != 0);
+    cache_get_value_name_int(0, "has_gunlic_eff", hasGunlicInt);
+    gPlayer[playerid][pHasGunlic] = (hasGunlicInt != 0);
     cache_get_value_name_int(0, "wanted_level", gPlayer[playerid][pWantedLevel]);
     new hideWeapInt = 0, phoneUiStyle = 0;
     cache_get_value_name(0, "phone_number", gPlayer[playerid][pPhoneNumber], 16);
@@ -397,6 +409,7 @@ public OnCharSelectedLoaded(playerid)
     CefBridge_CloseCharSelect(playerid);
     Inv_LoadFromDb(playerid);
     Veh_OnCharLoaded(playerid);
+    CallLocalFunction("Family_OnCharLoaded", "i", playerid);
     CallLocalFunction("Lifestyle_OnCharLoaded", "i", playerid);
     Player_SpawnCharacter(playerid);
     CefBridge_OpenHud(playerid);

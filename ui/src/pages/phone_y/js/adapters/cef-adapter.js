@@ -64,6 +64,10 @@
                 if (!st || typeof st !== 'object') return;
                 lastServerState = st;
 
+                if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.onServerState === 'function') {
+                    global.KotaPhoneP2C.onServerState(st);
+                }
+
                 const contacts = Array.isArray(st.contacts) ? st.contacts.map(function (c, i) {
                     return {
                         id: 'c-' + i,
@@ -175,6 +179,9 @@
             global.cef.on('phone:feedback', function (_ok, msg) {
                 if (msg) {
                     dispatchLocal('phone:notify', { app: 'settings', title: 'Smartphone', message: String(msg) });
+                }
+                if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.onFeedback === 'function') {
+                    global.KotaPhoneP2C.onFeedback(Boolean(_ok), msg);
                 }
             });
 

@@ -403,12 +403,13 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 
 public OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodypart)
 {
-    #pragma unused issuerid, amount, weaponid, bodypart
     if (gAdminState[playerid][asGodMode] && Admin_IsDuty(playerid))
     {
         SetPlayerHealth(playerid, 100.0);
         gPlayer[playerid][pHealth] = 100.0;
+        return 1;
     }
+    FacP2C_OnPlayerTakeDamage(playerid, issuerid, amount, weaponid, bodypart);
     return 1;
 }
 
@@ -476,6 +477,7 @@ public OnPlayerEnterRaceCheckpoint(playerid)
 
 public OnVehicleDeath(vehicleid, killerid)
 {
+    FacP2C_CleanupVehicleVisuals(vehicleid);
     Veh_OnVehicleDeath(vehicleid, killerid);
     return 1;
 }
@@ -501,6 +503,7 @@ public OnHudTick()
         {
             Inv_CheckPlayerProximity(i);
             SpeedCam_CheckPlayer(i);
+            FacP2C_CheckSpikes(i);
             if (gPlayer[i][pHudOpen])
             {
                 Hud_SyncPlayer(i, false);

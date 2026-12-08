@@ -53,6 +53,10 @@
 #define VEH_MODSHOP_BAY2_Y          -1246.2726
 #define VEH_MODSHOP_BAY2_Z          15.8362
 
+// Offset ID garasi untuk membedakan Garasi Umum (1..9999), Garasi Pribadi (10001..19999), Garasi Gang/Family (20001+)
+#define VEH_PRIV_GARAGE_ID_OFFSET   10000
+#define VEH_FAMILY_GARAGE_ID_OFFSET 20000
+
 enum E_VEH_TYPE
 {
     VEH_TYPE_NONE = 0,
@@ -236,8 +240,9 @@ enum E_VEH_PLAYER
     vpOpenGarageIdx,
     vpOpenRentalIdx,
     vpOpenInsIdx,
-    // Konteks Garasi Pribadi aktif (parked_garage_id = 10000 + vpOpenPrivGarageId)
+    // Konteks Garasi Pribadi / Garasi Gang aktif (parked_garage_id = vpOpenPrivGarageOffset + vpOpenPrivGarageId)
     vpOpenPrivGarageId,
+    vpOpenPrivGarageOffset,
     vpOpenPrivGarageName[65],
     vpOpenPrivGarageMaxVeh,
     Float:vpOpenPrivGaragePosX,

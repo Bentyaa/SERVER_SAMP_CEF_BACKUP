@@ -8,7 +8,7 @@
 
 #define INV_MAX_SLOTS               MAX_INVENTORY_SLOTS
 #define INV_MAX_WEIGHT_GRAM         20000
-#define INV_MAX_SLOT_QTY            32767
+#define INV_MAX_SLOT_QTY            10000000
 #define INV_MAX_CATALOG             MAX_ITEM_CATALOG
 #define INV_INTERACT_RANGE          2.5
 #define INV_GIVE_RANGE              3.0
@@ -51,6 +51,7 @@
 #define INV_ITEM_CARD_HUNT          25
 #define INV_ITEM_JERIGEN_KOSONG     26
 #define INV_ITEM_JERIGEN_BENSIN     27
+#define INV_ITEM_RED_MONEY          110
 
 enum E_INV_PLAYER
 {
@@ -68,6 +69,7 @@ enum E_INV_PLAYER
     invOpenStorageAnchorIdx,
     invOpenStorageVehId,
     invOpenStorageFactionId,
+    invOpenStorageFamilyId,
     invOpenStoragePropType,
     invOpenStoragePropDbId,
     invOpenShopIdx,
@@ -113,6 +115,7 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
+    gInvPlayer[playerid][invOpenStorageFamilyId] = 0;
     gInvPlayer[playerid][invOpenStoragePropType] = 0;
     gInvPlayer[playerid][invOpenStoragePropDbId] = 0;
     gInvPlayer[playerid][invOpenShopIdx] = -1;

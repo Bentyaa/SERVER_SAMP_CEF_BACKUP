@@ -412,6 +412,10 @@ CMD:masuk(playerid, const params[])
     {
         return 1;
     }
+    if (CallLocalFunction("Family_TryDoorInteractPublic", "i", playerid) != 0)
+    {
+        return 1;
+    }
     WorldDoors_TryInteract(playerid, false);
     return 1;
 }

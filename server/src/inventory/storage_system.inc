@@ -287,6 +287,12 @@ stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
         return (CallLocalFunction("Faction_IsNearOwnBrankas", "ii", playerid, facId) != 0);
     }
 
+    new famId = gInvPlayer[playerid][invOpenStorageFamilyId];
+    if (famId > 0)
+    {
+        return (CallLocalFunction("Family_IsNearOwnBrankas", "ii", playerid, famId) != 0);
+    }
+
     new propType = gInvPlayer[playerid][invOpenStoragePropType];
     new propDbId = gInvPlayer[playerid][invOpenStoragePropDbId];
     if (propType > 0 && propDbId > 0)
@@ -314,6 +320,7 @@ public Storage_CloseForPlayer(playerid)
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
+    gInvPlayer[playerid][invOpenStorageFamilyId] = 0;
     gInvPlayer[playerid][invOpenStoragePropType] = 0;
     gInvPlayer[playerid][invOpenStoragePropDbId] = 0;
     Storage_ClearPlayerCache(playerid);
@@ -529,16 +536,16 @@ stock bool:Storage_Deposit(playerid, invSlot, dstStSlot, amount)
         "SELECT ci.item_id,ci.quantity,i.weight_gram,i.max_stack,i.storable INTO @s_item,@s_qty,@item_weight,@max_stack,@storable FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
         "SELECT COALESCE(SUM(si.quantity*it.weight_gram),0) INTO @st_cur_weight FROM storage_items si JOIN items it ON it.id=si.item_id WHERE si.storage_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM storage_items WHERE storage_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_move=IF(@st_max_slots>0 AND %d>=0 AND %d<@st_max_slots AND @s_item IS NOT NULL AND @s_item=%d AND @storable=1 AND @s_qty>=%d AND (@st_cur_weight+(%d*@item_weight))<=@st_max_weight AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+        "SET @can_move=IF(@st_max_slots>0 AND %d>=0 AND %d<@st_max_slots AND @s_item IS NOT NULL AND @s_item=%d AND @storable=1 AND @s_qty>=%d AND (@st_cur_weight+(%d*@item_weight))<=@st_max_weight AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
         "SET @reason=IF(@can_move=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF(@storable=0,2,IF((@st_cur_weight+(%d*@item_weight))>@st_max_weight,3,4))));" \
         "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity=%d AND @can_move=1;" \
         "SET @del_ok=ROW_COUNT();" \
         "UPDATE character_inventory SET quantity=quantity-%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity>%d AND @can_move=1 AND @del_ok=0;" \
         "SET @upd_src_ok=ROW_COUNT();" \
         "SET @src_ok=@del_ok+@upd_src_ok;" \
-        "INSERT INTO storage_items (storage_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,32767);" \
+        "INSERT INTO storage_items (storage_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,10000000);" \
         "SET @ins_dst_ok=ROW_COUNT();" \
-        "UPDATE storage_items SET quantity=quantity+%d WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "UPDATE storage_items SET quantity=quantity+%d WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
         "SET @upd_dst_ok=ROW_COUNT();" \
         "SET @ok=IF(@src_ok=1 AND (@ins_dst_ok+@upd_dst_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','storage_deposit',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
@@ -699,16 +706,16 @@ stock bool:Storage_Withdraw(playerid, stSlot, dstInvSlot, amount)
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
         "SELECT si.item_id,si.quantity,i.weight_gram,i.max_stack INTO @s_item,@s_qty,@item_weight,@max_stack FROM storage_items si JOIN items i ON i.id=si.item_id WHERE si.storage_id=%d AND si.slot=%d FOR UPDATE;" \
-        "SET @can_move=IF(@st_lock IS NOT NULL AND %d>=0 AND %d<%d AND @s_item IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,32767)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,32767))),1,0);" \
+        "SET @can_move=IF(@st_lock IS NOT NULL AND %d>=0 AND %d<%d AND @s_item IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
         "SET @reason=IF(@can_move=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
         "DELETE FROM storage_items WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity=%d AND @can_move=1;" \
         "SET @del_ok=ROW_COUNT();" \
         "UPDATE storage_items SET quantity=quantity-%d WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity>%d AND @can_move=1 AND @del_ok=0;" \
         "SET @upd_src_ok=ROW_COUNT();" \
         "SET @src_ok=@del_ok+@upd_src_ok;" \
-        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,32767);" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,10000000);" \
         "SET @ins_dst_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,32767);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
         "SET @upd_dst_ok=ROW_COUNT();" \
         "SET @ok=IF(@src_ok=1 AND (@ins_dst_ok+@upd_dst_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','storage_withdraw',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
@@ -1002,6 +1009,103 @@ public OnFactionVaultLoaded(playerid, seq, factionId)
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = factionId;
+    gInvPlayer[playerid][invOpenStorageFamilyId] = 0;
+    gInvPlayer[playerid][invOpenStoragePropType] = 0;
+    gInvPlayer[playerid][invOpenStoragePropDbId] = 0;
+    format(gPlayerStorageLabel[playerid], 49, "%s", label);
+    gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
+    gPlayerStorageMaxWeight[playerid] = maxWeight;
+
+    if (!gPlayer[playerid][pInvOpen])
+    {
+        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
+        if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
+        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
+        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+        CefBridge_OpenInventory(playerid);
+    }
+    else
+    {
+        Storage_BroadcastRefresh(dbId);
+    }
+    return 1;
+}
+
+// =========================================================================
+// Brankas Gang / Family Terpadu (`owner_type = 'family'`, Fase 2C)
+// =========================================================================
+forward OnFamilyVaultEnsured(playerid, seq, familyId);
+forward OnFamilyVaultLoaded(playerid, seq, familyId);
+
+forward Storage_OpenFamilyVault(playerid, familyId, const label[]);
+public Storage_OpenFamilyVault(playerid, familyId, const label[])
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !Db_IsConnected() || familyId <= 0)
+    {
+        return 0;
+    }
+    new cleanLabel[49];
+    Inv_SanitizeText(label, cleanLabel, sizeof(cleanLabel));
+    if (cleanLabel[0] == '\0') format(cleanLabel, sizeof(cleanLabel), "Brankas Gang");
+
+    new q[384];
+    mysql_format(
+        gDbHandle, q, sizeof(q),
+        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('family', %d, '%e', 25, 250000)",
+        familyId, cleanLabel
+    );
+    mysql_tquery(gDbHandle, q, "OnFamilyVaultEnsured", "iii", playerid, gInvPlayer[playerid][invSessionSeq], familyId);
+    return 1;
+}
+
+public OnFamilyVaultEnsured(playerid, seq, familyId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    new q[192];
+    mysql_format(
+        gDbHandle, q, sizeof(q),
+        "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='family' AND owner_id=%d LIMIT 1",
+        familyId
+    );
+    mysql_tquery(gDbHandle, q, "OnFamilyVaultLoaded", "iii", playerid, seq, familyId);
+    return 1;
+}
+
+public OnFamilyVaultLoaded(playerid, seq, familyId)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
+    {
+        return 1;
+    }
+    if (cache_num_rows() <= 0)
+    {
+        Hud_Notify(playerid, "error", "Brankas Gang", "Gagal membuka Brankas Gang.", 3800);
+        return 1;
+    }
+
+    new dbId = 0, maxSlots = 25, maxWeight = 250000;
+    new label[49];
+    cache_get_value_name_int(0, "id", dbId);
+    cache_get_value_name(0, "label", label, sizeof(label));
+    cache_get_value_name_int(0, "max_slots", maxSlots);
+    cache_get_value_name_int(0, "max_weight_gram", maxWeight);
+
+    Storage_ClearPlayerCache(playerid);
+    gInvPlayer[playerid][invOpenStorageId] = dbId;
+    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invOpenStorageVehId] = 0;
+    gInvPlayer[playerid][invOpenStorageFactionId] = 0;
+    gInvPlayer[playerid][invOpenStorageFamilyId] = familyId;
+    gInvPlayer[playerid][invOpenStoragePropType] = 0;
+    gInvPlayer[playerid][invOpenStoragePropDbId] = 0;
     format(gPlayerStorageLabel[playerid], 49, "%s", label);
     gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
     gPlayerStorageMaxWeight[playerid] = maxWeight;

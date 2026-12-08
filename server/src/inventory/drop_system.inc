@@ -611,13 +611,13 @@ stock bool:Drop_ExecutePickup(playerid, dropId)
         "SELECT d.item_id,d.quantity,i.weight_gram,i.max_stack INTO @d_item,@d_qty,@item_weight,@max_stack FROM dropped_items d JOIN items i ON i.id=d.item_id WHERE d.id=%d AND d.expires_at>@now_ts FOR UPDATE;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_fit=IF(@d_item IS NOT NULL AND @d_qty>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(@d_qty*@item_weight))<=%d AND ((@dst_item IS NULL AND @d_qty<=LEAST(@max_stack,32767)) OR (@dst_item=@d_item AND (@dst_qty+@d_qty)<=LEAST(@max_stack,32767))),1,0);" \
+        "SET @can_fit=IF(@d_item IS NOT NULL AND @d_qty>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(@d_qty*@item_weight))<=%d AND ((@dst_item IS NULL AND @d_qty<=LEAST(@max_stack,10000000)) OR (@dst_item=@d_item AND (@dst_qty+@d_qty)<=LEAST(@max_stack,10000000))),1,0);" \
         "SET @reason=IF(@can_fit=1,0,IF(@d_item IS NULL OR @d_qty<1,1,IF((@cur_weight+(@d_qty*@item_weight))>%d,2,3)));" \
         "DELETE FROM dropped_items WHERE id=%d AND item_id=@d_item AND quantity=@d_qty AND expires_at>@now_ts AND @can_fit=1;" \
         "SET @del_ok=ROW_COUNT();" \
-        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@d_item,@d_qty FROM DUAL WHERE @del_ok=1 AND @dst_item IS NULL AND @d_item IS NOT NULL AND @d_qty>=1 AND @d_qty<=LEAST(@max_stack,32767);" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@d_item,@d_qty FROM DUAL WHERE @del_ok=1 AND @dst_item IS NULL AND @d_item IS NOT NULL AND @d_qty>=1 AND @d_qty<=LEAST(@max_stack,10000000);" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+@d_qty WHERE character_id=%d AND slot=%d AND item_id=@d_item AND quantity=@dst_qty AND @del_ok=1 AND @ins_ok=0 AND @dst_item=@d_item AND (quantity+@d_qty)<=LEAST(@max_stack,32767);" \
+        "UPDATE character_inventory SET quantity=quantity+@d_qty WHERE character_id=%d AND slot=%d AND item_id=@d_item AND quantity=@dst_qty AND @del_ok=1 AND @ins_ok=0 AND @dst_item=@d_item AND (quantity+@d_qty)<=LEAST(@max_stack,10000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF(@del_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','pickup',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \

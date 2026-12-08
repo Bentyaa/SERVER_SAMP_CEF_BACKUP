@@ -356,9 +356,14 @@ stock VehWorld_FindNearestGarage(playerid, Float:range = 4.5)
 
 stock VehWorld_GetGarageNameById(garageDbId, dest[], len)
 {
-    if (garageDbId > 10000)
+    if (garageDbId > VEH_FAMILY_GARAGE_ID_OFFSET)
     {
-        format(dest, len, "Garasi Pribadi #%d", garageDbId - 10000);
+        format(dest, len, "Garasi Gang #%d", garageDbId - VEH_FAMILY_GARAGE_ID_OFFSET);
+        return 1;
+    }
+    if (garageDbId > VEH_PRIV_GARAGE_ID_OFFSET)
+    {
+        format(dest, len, "Garasi Pribadi #%d", garageDbId - VEH_PRIV_GARAGE_ID_OFFSET);
         return 1;
     }
     for (new i = 0; i < gPublicGarageCount; i++)
@@ -956,7 +961,8 @@ stock bool:VehWorld_StoreInPrivateGarage(playerid, vehDbId)
         return false;
     }
 
-    new curGid = 10000 + pgDbId;
+    new off = (gVehPlayer[playerid][vpOpenPrivGarageOffset] > 0) ? gVehPlayer[playerid][vpOpenPrivGarageOffset] : VEH_PRIV_GARAGE_ID_OFFSET;
+    new curGid = off + pgDbId;
     new maxVeh = gVehPlayer[playerid][vpOpenPrivGarageMaxVeh];
     if (maxVeh < 1) maxVeh = 1;
     new storedCnt = 0;
@@ -1043,7 +1049,8 @@ stock bool:VehWorld_TakeFromPrivateGarage(playerid, vehDbId)
         return false;
     }
 
-    new curGid = 10000 + pgDbId;
+    new off = (gVehPlayer[playerid][vpOpenPrivGarageOffset] > 0) ? gVehPlayer[playerid][vpOpenPrivGarageOffset] : VEH_PRIV_GARAGE_ID_OFFSET;
+    new curGid = off + pgDbId;
     if (gPlayerOwnedVeh[playerid][slot][ovParkedGarageId] != curGid)
     {
         new storedName[64], errMsg[144];

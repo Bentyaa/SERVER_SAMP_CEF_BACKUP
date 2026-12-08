@@ -60,8 +60,12 @@
 
         <nav class="fac-tabs" role="tablist" aria-label="Menu Panel Faksi">
           <button id="tabBtnOps" type="button" class="fac-tab is-active" data-tab="ops" role="tab" aria-selected="true">Operasional Faksi</button>
+          <button id="tabBtnMdc" type="button" class="fac-tab hidden" data-tab="mdc" role="tab" aria-selected="false">MDC Lanjutan</button>
+          <button id="tabBtnDlog" type="button" class="fac-tab hidden" data-tab="dlog" role="tab" aria-selected="false">Inspeksi Luka Medis</button>
           <button id="tabBtnDuty" type="button" class="fac-tab" data-tab="duty" role="tab" aria-selected="false">Laporan &amp; Log Duty</button>
           <button id="tabBtnRoster" type="button" class="fac-tab" data-tab="roster" role="tab" aria-selected="false">Personel &amp; Kas</button>
+          <button id="tabBtnBlacklist" type="button" class="fac-tab hidden" data-tab="blacklist" role="tab" aria-selected="false">Blacklist Faksi</button>
+          <button id="tabBtnFamily" type="button" class="fac-tab" data-tab="family" role="tab" aria-selected="false">Gang / Families</button>
         </nav>
 
         <div id="feedbackBanner" class="fac-feedback hidden" role="status" aria-live="polite"></div>
@@ -123,6 +127,26 @@
               </div>
             </aside>
           </div>
+        </section>
+
+        <!-- TAB 4: MDC LANJUTAN SAPD (Warrants, Charges, Bulletins, Crime Broadcasts) -->
+        <section id="viewMdc" class="fac-view" role="tabpanel">
+          <div id="mdcWorkspace" class="fac-workspace"></div>
+        </section>
+
+        <!-- TAB 5: INSPEKSI LUKA MEDIS (EMS & Admin damage_logs) -->
+        <section id="viewDlog" class="fac-view" role="tabpanel">
+          <div id="dlogWorkspace" class="fac-workspace"></div>
+        </section>
+
+        <!-- TAB 6: BLACKLIST FAKSI (faction_blacklists) -->
+        <section id="viewBlacklist" class="fac-view" role="tabpanel">
+          <div id="blacklistWorkspace" class="fac-workspace"></div>
+        </section>
+
+        <!-- TAB 7: MULTI-GANG / FAMILIES DINAMIS & REDMONEY -->
+        <section id="viewFamily" class="fac-view" role="tabpanel">
+          <div id="familyWorkspace" class="fac-workspace"></div>
         </section>
       </div>
     </section>

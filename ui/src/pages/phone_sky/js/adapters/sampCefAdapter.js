@@ -53,6 +53,10 @@
         if (!st || typeof st !== 'object') return;
         lastState = st;
 
+        if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.onServerState === 'function') {
+          global.KotaPhoneP2C.onServerState(st);
+        }
+
         var contacts = Array.isArray(st.contacts) ? st.contacts.map(function (c, idx) {
           return {
             id: 'c-' + idx,
@@ -157,6 +161,9 @@
       global.cef.on('phone:feedback', function (ok, msg) {
         if (Sky.Notifications && msg) {
           Sky.Notifications.push({ appId: 'settings', title: ok ? 'Smartphone' : 'Info', body: String(msg) });
+        }
+        if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.onFeedback === 'function') {
+          global.KotaPhoneP2C.onFeedback(Boolean(ok), msg);
         }
       });
 

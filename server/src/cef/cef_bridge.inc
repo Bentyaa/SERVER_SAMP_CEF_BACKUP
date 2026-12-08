@@ -147,6 +147,18 @@ stock CefBridge_Init()
     CEF_RegisterEvent("phone:dial", "OnCefPhoneDial", Argument_String);
     CEF_RegisterEvent("phone:call_action", "OnCefPhoneCallAction", Argument_String);
     CEF_RegisterEvent("phone:gps", "OnCefPhoneGps", Argument_Integer);
+    CEF_RegisterEvent("phone:bank_req_history", "OnCefPhoneBankReqHistory");
+    CEF_RegisterEvent("phone:bank_transfer", "OnCefPhoneBankTransfer", Argument_String, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("phone:garage_req", "OnCefPhoneGarageReq");
+    CEF_RegisterEvent("phone:veh_gps", "OnCefPhoneVehGps", Argument_Integer);
+    CEF_RegisterEvent("phone:gopay_topup", "OnCefPhoneGopayTopUp", Argument_Integer);
+    CEF_RegisterEvent("phone:ride_req", "OnCefPhoneRideReq");
+    CEF_RegisterEvent("phone:ride_order", "OnCefPhoneRideOrder", Argument_String, Argument_String, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("phone:ride_driver_act", "OnCefPhoneRideDriverAct", Argument_String, Argument_Integer);
+    CEF_RegisterEvent("phone:contact_block", "OnCefPhoneContactBlock", Argument_String, Argument_Integer);
+    CEF_RegisterEvent("phone:airdrop_toggle", "OnCefPhoneAirdropToggle", Argument_Integer);
+    CEF_RegisterEvent("phone:airdrop_send", "OnCefPhoneAirdropSend", Argument_String);
+    CEF_RegisterEvent("phone:airdrop_resp", "OnCefPhoneAirdropResp", Argument_Integer);
 
     // Fase M7: Wardrobe, 0.3.DL Skin & Aksesoris/Toys CEF (BROWSER_ID_WARDROBE = 1014)
     CEF_RegisterEvent("wardrobe:ui_ready", "OnCefWardrobeUiReady");

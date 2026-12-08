@@ -67,7 +67,11 @@ enum
     ECON_ACT_ADMIN_SET,
     ECON_ACT_ADMIN_GIVE,
     ECON_ACT_ADMIN_SET_BANK,
-    ECON_ACT_SHOP_BUY
+    ECON_ACT_SHOP_BUY,
+    ECON_ACT_GOPAY_TOPUP,
+    ECON_ACT_GOPAY_PAY,
+    ECON_ACT_RED_WASH,
+    ECON_ACT_RED_ADJUST
 };
 
 enum E_ECON_PLAYER
@@ -290,6 +294,10 @@ stock Econ_ActionToName(actionCode, dest[], maxLen)
         case ECON_ACT_ADMIN_GIVE:     format(dest, maxLen, "givemoney");
         case ECON_ACT_ADMIN_SET_BANK: format(dest, maxLen, "setbankmoney");
         case ECON_ACT_SHOP_BUY:       format(dest, maxLen, "shop_buy");
+        case ECON_ACT_GOPAY_TOPUP:    format(dest, maxLen, "gopay_topup");
+        case ECON_ACT_GOPAY_PAY:      format(dest, maxLen, "gopay_pay");
+        case ECON_ACT_RED_WASH:       format(dest, maxLen, "red_wash");
+        case ECON_ACT_RED_ADJUST:     format(dest, maxLen, "red_adjust");
         default:                      format(dest, maxLen, "economy");
     }
 }

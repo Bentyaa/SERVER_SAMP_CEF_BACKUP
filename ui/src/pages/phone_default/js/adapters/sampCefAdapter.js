@@ -96,6 +96,10 @@
         if (!st || typeof st !== 'object') return;
         lastServerState = st;
 
+        if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.onServerState === 'function') {
+          global.KotaPhoneP2C.onServerState(st);
+        }
+
         var base = JSON.parse(JSON.stringify(NS.MockDataFallback || {}));
         var cur = NS.State ? NS.State.get() : null;
         var curDev = (cur && cur.device) || base.device || {};
@@ -182,6 +186,9 @@
 
       global.cef.on('phone:feedback', function (_ok, msg) {
         if (NS.Toast && msg) NS.Toast(String(msg));
+        if (global.KotaPhoneP2C && typeof global.KotaPhoneP2C.onFeedback === 'function') {
+          global.KotaPhoneP2C.onFeedback(Boolean(_ok), msg);
+        }
       });
 
       global.cef.on('cef:escape_menu', function (visible) {
