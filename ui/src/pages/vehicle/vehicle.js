@@ -120,10 +120,10 @@ export function renderOwnedCardElement(doc, veh, selected = false) {
   tag.className =
     st === "active"
       ? "veh-tag veh-tag--active"
-      : st === "insurance"
+      : st === "insurance" || st === "impound"
         ? "veh-tag veh-tag--insurance"
         : "veh-tag veh-tag--garage";
-  tag.textContent = st === "active" ? "Aktif" : st === "insurance" ? "Asuransi" : "Garasi";
+  tag.textContent = st === "active" ? "Aktif" : st === "impound" ? "Impound" : st === "insurance" ? "Asuransi" : "Garasi";
 
   top.appendChild(titleWrap);
   top.appendChild(tag);
@@ -194,6 +194,7 @@ function bootVehicleApp() {
     claimFee: 700,
     owned: [],
     catalog: [],
+    sellOffer: null,
     showroomTab: "buy",
     category: "all",
     search: "",
@@ -259,6 +260,48 @@ function bootVehicleApp() {
     clearNode(els.inspActions);
     els.colorPickerBlock.classList.add("hidden");
     els.inspPriceBox.classList.add("hidden");
+
+    if (state.mode === "sell_offer") {
+      els.inspHeading.textContent = "KONFIRMASI BELI P2P";
+      const offer = state.sellOffer;
+      if (!offer) {
+        els.inspBadge.textContent = "PENAWARAN";
+        els.inspName.textContent = "Tidak Ada Penawaran";
+        els.inspDesc.textContent = "Penawaran jual beli kendaraan sudah tidak aktif.";
+        return;
+      }
+      els.inspBadge.textContent = `PLAT ${offer.plate || "-"}`;
+      els.inspName.textContent = String(offer.vehName || "Kendaraan");
+      els.inspDesc.textContent = `Penjual: ${offer.sellerName || "-"} · Model #${offer.model || 0}`;
+      addStatRow("Upgrade Mesin", Number(offer.engineUpgrade) > 0 ? "Terpasang (1500 HP)" : "Standar");
+      addStatRow("Upgrade Bodi", Number(offer.bodyUpgrade) > 0 ? "Terpasang (Armor)" : "Standar");
+      addStatRow("Lampu Neon", Number(offer.neonColor) > 0 ? `Aktif (#${offer.neonColor})` : "Tidak Ada");
+      addStatRow("Mod Komponen", `${Number(offer.modCount || 0)} terpasang`);
+      addStatRow("Metode Bayar", state.wallet === "bank" ? "Rekening Bank" : "Uang Tunai");
+
+      els.inspPriceBox.classList.remove("hidden");
+      els.inspPriceLabel.textContent = "HARGA PENAWARAN";
+      els.inspPriceValue.textContent = formatUsd(offer.price);
+
+      const canAfford = (state.wallet === "bank" ? state.bank : state.cash) >= Number(offer.price || 0);
+      const hasSlot = state.ownedCount < state.maxOwned;
+      els.inspActions.appendChild(
+        makeBtn(
+          hasSlot
+            ? canAfford
+              ? `Terima & Beli (${formatUsd(offer.price)})`
+              : "Saldo Tidak Cukup"
+            : "Slot Kendaraan Penuh",
+          "primary",
+          () => emitCef("veh:sell_offer_resp", 1, state.wallet),
+          !canAfford || !hasSlot
+        )
+      );
+      els.inspActions.appendChild(
+        makeBtn("Tolak Penawaran", "danger", () => emitCef("veh:sell_offer_resp", 0, state.wallet))
+      );
+      return;
+    }
 
     if (state.mode === "showroom" && state.showroomTab === "buy") {
       els.inspHeading.textContent = "BELI KENDARAAN BARU";
@@ -354,10 +397,14 @@ function bootVehicleApp() {
       els.inspPriceValue.textContent = formatUsd(veh.sellPrice);
       els.inspActions.appendChild(
         makeBtn(
-          veh.status === "insurance" ? "Masih di Asuransi" : `Jual ${veh.name} (${formatUsd(veh.sellPrice)})`,
+          veh.status === "impound"
+            ? "Sedang di Impound SAPD"
+            : veh.status === "insurance"
+              ? "Masih di Asuransi"
+              : `Jual ${veh.name} (${formatUsd(veh.sellPrice)})`,
           "danger",
           () => emitCef("veh:sell", veh.id),
-          veh.status === "insurance"
+          veh.status === "insurance" || veh.status === "impound"
         )
       );
       return;
@@ -380,7 +427,12 @@ function bootVehicleApp() {
         );
       } else {
         els.inspActions.appendChild(
-          makeBtn("Di Kantor Asuransi (/asuransi)", "ghost", () => {}, true)
+          makeBtn(
+            veh.status === "impound" ? "Di Impound SAPD (/tebusimpound)" : "Di Kantor Asuransi (/asuransi)",
+            "ghost",
+            () => {},
+            true
+          )
         );
       }
       return;
@@ -415,7 +467,7 @@ function bootVehicleApp() {
         )
       );
     }
-    if (state.nearShowroom && veh.status !== "insurance") {
+    if (state.nearShowroom && veh.status !== "insurance" && veh.status !== "impound") {
       els.inspActions.appendChild(
         makeBtn(`Jual ke Showroom (${formatUsd(veh.sellPrice)})`, "danger", () =>
           emitCef("veh:myv_action", "sell", veh.id)
@@ -429,7 +481,7 @@ function bootVehicleApp() {
 
     const isSrBuy = state.mode === "showroom" && state.showroomTab === "buy";
     const isSrSell = state.mode === "showroom" && state.showroomTab === "sell";
-    const showWallet = isSrBuy || state.mode === "rental" || state.mode === "insurance";
+    const showWallet = isSrBuy || state.mode === "rental" || state.mode === "insurance" || state.mode === "sell_offer";
 
     els.showroomTabRow.classList.toggle("hidden", state.mode !== "showroom");
     els.showroomCatRow.classList.toggle("hidden", !isSrBuy);
@@ -461,6 +513,33 @@ function bootVehicleApp() {
       return;
     }
 
+    if (state.mode === "sell_offer") {
+      if (state.sellOffer) {
+        const card = renderOwnedCardElement(
+          document,
+          {
+            id: state.sellOffer.vehId,
+            name: state.sellOffer.vehName,
+            plate: state.sellOffer.plate,
+            location: `Dari ${state.sellOffer.sellerName}`,
+            status: "active",
+            fuel: 100,
+            hpPct: Number(state.sellOffer.engineUpgrade) > 0 ? 150 : 100,
+            locked: false,
+          },
+          true
+        );
+        els.vehGrid.appendChild(card);
+      } else {
+        const empty = document.createElement("div");
+        empty.className = "veh-empty";
+        empty.textContent = "Penawaran jual beli kendaraan tidak tersedia atau kedaluwarsa.";
+        els.vehGrid.appendChild(empty);
+      }
+      renderInspector();
+      return;
+    }
+
     if (state.mode === "rental") {
       if (!RENTAL_OPTIONS.some((r) => r.model === state.selectedId)) {
         state.selectedId = RENTAL_OPTIONS[0].model;
@@ -486,7 +565,7 @@ function bootVehicleApp() {
       state.mode === "insurance"
         ? state.owned.filter((v) => v.status === "insurance")
         : isSrSell
-          ? state.owned.filter((v) => v.status !== "insurance")
+          ? state.owned.filter((v) => v.status !== "insurance" && v.status !== "impound")
           : state.owned;
 
     if (list.length === 0) {
@@ -538,6 +617,7 @@ function bootVehicleApp() {
     state.rentalSecLeft = Number(data.rentalSecLeft || 0);
     state.claimFee = Number(data.claimFee || 700);
     state.owned = Array.isArray(data.owned) ? data.owned : [];
+    state.sellOffer = data.sellOffer && typeof data.sellOffer === "object" ? data.sellOffer : null;
     if (Array.isArray(data.catalog) && data.catalog.length > 0) {
       state.catalog = data.catalog;
     }

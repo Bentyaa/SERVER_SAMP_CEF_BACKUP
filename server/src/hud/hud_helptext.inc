@@ -34,6 +34,8 @@ stock HudHelp_CheckPlayer(playerid)
         || gPlayer[playerid][pBillingOpen]
         || gPlayer[playerid][pPaydayUiOpen]
         || gPlayer[playerid][pPropertyOpen]
+        || gPlayer[playerid][pModshopOpen]
+        || gPlayer[playerid][pCraftingOpen]
         || gPlayer[playerid][pOxTargetFocused]
         || gPlayer[playerid][pChatUiFocused]
         || OxTarget_IsActive(playerid)
@@ -463,6 +465,40 @@ stock HudHelp_CheckPlayer(playerid)
         if (IsPlayerInRangeOfPoint(playerid, 3.0, gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY], gPropGarages[i][pgrPosZ]))
         {
             Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Garasi Pribadi");
+            return 1;
+        }
+    }
+
+    // 8. Fase 2B: Modshop Garage / Bengkel Bay, Loket Impound SAPD, Meja Crafting, & Broker Car Steal
+    if (pInt == 0 && pVw == 0)
+    {
+        if (VehAdv_IsNearImpoundLot(playerid, 4.5))
+        {
+            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Petugas Impound SAPD atau /tebusimpound");
+            return 1;
+        }
+        if (!inVeh)
+        {
+            new cBench = Craft_FindNearestBench(playerid, 3.6);
+            if (cBench != -1)
+            {
+                if (gCraftBenches[cBench][cbType] == CRAFT_BENCH_MECHANIC)
+                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Meja Kerja Bengkel (Legal) atau /crafting");
+                else
+                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Meja Rakitan Ilegal atau /crafting");
+                return 1;
+            }
+        }
+        if (!inVeh && CarSteal_IsNearBroker(playerid, 4.5))
+        {
+            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Broker Car Steal atau /carsteal");
+            return 1;
+        }
+        if (VehMod_IsPlayerInModshopZone(playerid, 6.5))
+        {
+            Hud_ShowHelpText(playerid, "ALT", inVeh
+                ? "Ketik /modif untuk membuka Modshop Kendaraan"
+                : "Tahan ALT bidik kendaraan atau ketik /modif");
             return 1;
         }
     }

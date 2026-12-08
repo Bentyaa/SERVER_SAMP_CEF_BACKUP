@@ -49,6 +49,11 @@
 #include "economy/billing_system.inc"
 #include "chat/chat_ui.inc"
 #include "properties/prop_system.inc"
+#include "vehicles/veh_modshop.inc"
+#include "vehicles/speedcam.inc"
+#include "vehicles/veh_advanced.inc"
+#include "vehicles/carsteal.inc"
+#include "inventory/crafting_system.inc"
 #include "lifestyle/oxtarget_system.inc"
 #include "hud/hud_helptext.inc"
 #include "hud/pause_system.inc"
@@ -104,6 +109,11 @@ public OnGameModeInit()
     Faction_InitAll();
     Lifestyle_InitAll();
     Prop_InitAll();
+    VehMod_InitAll();
+    SpeedCam_InitAll();
+    VehAdv_InitAll();
+    CarSteal_InitAll();
+    Craft_InitAll();
     OxTarget_RebuildAreaMarkers();
     SetTimer("OxTarget_RebuildAreaMarkers", 2500, false);
 
@@ -138,6 +148,11 @@ public OnGameModeExit()
     }
 
     OxTarget_DestroyAreaMarkers();
+    Craft_DestroyAll();
+    CarSteal_DestroyAll();
+    VehAdv_DestroyAll();
+    SpeedCam_DestroyAll();
+    VehMod_DestroyAll();
     Prop_DestroyAll();
     Lifestyle_DestroyAll();
     RpChat_DestroyAll();
@@ -165,6 +180,11 @@ public OnPlayerConnect(playerid)
     Faction_OnPlayerConnect(playerid);
     Lifestyle_OnPlayerConnect(playerid);
     Prop_OnPlayerConnect(playerid);
+    VehMod_ResetPlayerSession(playerid);
+    SpeedCam_OnPlayerConnect(playerid);
+    VehAdv_ResetPlayer(playerid);
+    CarSteal_OnPlayerConnect(playerid);
+    Craft_ResetPlayer(playerid);
     AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
@@ -205,10 +225,15 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseWardrobe(playerid);
     CefBridge_CloseRadial(playerid);
     CefBridge_CloseProperty(playerid);
+    CefBridge_CloseModshop(playerid);
+    CefBridge_CloseCrafting(playerid);
     CefBridge_ClosePause(playerid);
     CefBridge_CloseHud(playerid);
     ProgressBar_Cancel(playerid, false);
     OxTarget_OnPlayerDisconnect(playerid);
+    Craft_ResetPlayer(playerid);
+    CarSteal_OnPlayerDisconnect(playerid);
+    VehAdv_OnPlayerDisconnect(playerid);
     Prop_OnPlayerDisconnect(playerid);
     Lifestyle_OnPlayerDisconnect(playerid);
     RpChat_OnPlayerDisconnect(playerid);
@@ -317,6 +342,9 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     #pragma unused killerid, reason
     ProgressBar_Cancel(playerid, false);
+    CefBridge_CloseModshop(playerid);
+    CefBridge_CloseCrafting(playerid);
+    CarSteal_CancelMission(playerid, "Anda pingsan saat menjalankan kontrak Car Steal.");
     OxTarget_OnPlayerDeath(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
@@ -431,6 +459,7 @@ public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, model
 public OnPlayerEnterCheckpoint(playerid)
 {
     Job_OnEnterCheckpoint(playerid);
+    CarSteal_OnEnterCheckpoint(playerid);
     if (gPlayer[playerid][pWpActive] && gPlayer[playerid][pWpHasPhysicalCp] && !gPlayer[playerid][pJobCpActive])
     {
         Minimap_ClearManualWaypoint(playerid);
@@ -451,6 +480,12 @@ public OnVehicleDeath(vehicleid, killerid)
     return 1;
 }
 
+public OnVehicleDamageStatusUpdate(vehicleid, playerid)
+{
+    VehMod_OnVehicleDamageStatus(vehicleid, playerid);
+    return 1;
+}
+
 public OnPlayerText(playerid, text[])
 {
     return RpChat_HandlePlayerText(playerid, text);
@@ -465,6 +500,7 @@ public OnHudTick()
         if (IsPlayerConnected(i) && gPlayer[i][pLoggedIn])
         {
             Inv_CheckPlayerProximity(i);
+            SpeedCam_CheckPlayer(i);
             if (gPlayer[i][pHudOpen])
             {
                 Hud_SyncPlayer(i, false);

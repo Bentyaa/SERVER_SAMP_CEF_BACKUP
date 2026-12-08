@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meja Crafting — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./crafting.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">Mock Mode — Meja Crafting (1026)</div>
+
+  <main class="cr-overlay" role="dialog" aria-modal="true" aria-labelledby="crTitle">
+    <section class="cr-panel glass-card glass-card--flat">
+      <header id="crHeader" class="cr-header">
+        <div class="cr-header__left">
+          <div class="cr-badges">
+            <span id="crBenchBadge" class="cr-badge cr-badge--gold">MEJA BENGKEL &middot; LEGAL</span>
+            <span id="crBagBadge" class="cr-badge cr-badge--silver">TAS: 0/20 SLOT &middot; 0,00 / 20,00 KG</span>
+          </div>
+          <h1 id="crTitle" class="ki-heading cr-title">MEJA KERJA BENGKEL — KHUSUS PERALATAN MEKANIK</h1>
+          <p id="crSubtitle" class="cr-sub">Pilih resep yang tersedia di meja ini, cek bahan di tas, lalu klik Rakit.</p>
+        </div>
+        <button id="btnCloseCraft" type="button" class="cr-close-btn" title="Tutup (ESC)" aria-label="Tutup Meja Crafting">&times;</button>
+      </header>
+
+      <div id="crFeedback" class="cr-feedback hidden" role="status" aria-live="polite"></div>
+
+      <div class="cr-toolbar">
+        <div id="crCatChips" class="cr-chips" role="tablist" aria-label="Kategori Resep"></div>
+        <input id="crSearchInput" type="search" class="ki-input cr-search" placeholder="Cari resep atau bahan..." />
+      </div>
+
+      <div class="cr-grid">
+        <!-- Daftar Resep Kiri -->
+        <section class="cr-list-col" aria-label="Daftar Resep Crafting">
+          <div id="crRecipeList" class="cr-recipe-list"></div>
+        </section>
+
+        <!-- Panel Detail Resep Kanan -->
+        <aside class="cr-detail-col ki-well" aria-label="Detail Bahan Resep">
+          <div class="cr-detail-head">
+            <span id="crDetailCat" class="cr-badge cr-badge--gold">RESEP</span>
+            <span id="crDetailTime" class="cr-badge cr-badge--silver">0 DETIK</span>
+          </div>
+          <h2 id="crDetailName" class="cr-detail-name">Pilih Resep Crafting</h2>
+          <p id="crDetailDesc" class="cr-detail-desc">Klik salah satu resep di sebelah kiri untuk melihat bahan yang dibutuhkan.</p>
+
+          <div class="cr-meta-strip">
+            <div class="cr-meta-box">
+              <span class="cr-meta-lbl">HASIL RAKIT</span>
+              <strong id="crDetailQty" class="cr-meta-val">-</strong>
+            </div>
+            <div class="cr-meta-box">
+              <span class="cr-meta-lbl">BERAT ITEM</span>
+              <strong id="crDetailWeight" class="cr-meta-val">-</strong>
+            </div>
+            <div class="cr-meta-box">
+              <span class="cr-meta-lbl">MAKS STACK</span>
+              <strong id="crDetailStack" class="cr-meta-val">-</strong>
+            </div>
+          </div>
+
+          <div class="cr-ing-section">
+            <h3 class="cr-ing-heading">BAHAN YANG DIBUTUHKAN (DARI TAS ANDA)</h3>
+            <div id="crIngList" class="cr-ing-list"></div>
+          </div>
+
+          <div class="cr-action-box">
+            <p id="crStatusHint" class="cr-status-hint">Siap merakit setelah seluruh bahan terpenuhi.</p>
+            <button id="btnStartCraft" type="button" class="ki-btn ki-btn--primary cr-craft-btn" disabled>Rakit Sekarang</button>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="cr-footer">
+        <span>Tekan ESC untuk menutup &middot; Bahan dipotong aman &amp; atomik setelah Progress Bar perakitan selesai</span>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="./crafting.js"></script>
+</body>
+</html>

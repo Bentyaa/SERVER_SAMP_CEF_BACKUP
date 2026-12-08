@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modshop Kendaraan — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css" />
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <link rel="stylesheet" href="./modshop.css" />
+</head>
+<body>
+  <div id="mockBanner" class="mock-banner hidden">Mock Mode — Modshop Kendaraan (1025)</div>
+
+  <!-- Bilah Kamera Orbit 3D (Sisi Kiri-Bawah agar mobil di tengah 100% terlihat jelas) -->
+  <aside class="ms-cam-dock glass-card glass-card--flat" aria-label="Kontrol Kamera Preview 3D">
+    <span class="ms-cam-dock__title">KAMERA 3D</span>
+    <div class="ms-cam-dock__btns">
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="left">&larr; -30&deg;</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="front">Depan</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="side">Samping</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="rear">Belakang</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="top">Atas</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="zoom_in">Zoom +</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="zoom_out">Zoom -</button>
+      <button type="button" class="ki-btn ki-btn--secondary ki-btn--sm" data-cam="right">+30&deg; &rarr;</button>
+    </div>
+  </aside>
+
+  <!-- Panel Samping Kanan Ramping -->
+  <main class="ms-dock-wrap" role="dialog" aria-modal="true" aria-labelledby="msVehTitle">
+    <section class="ms-panel glass-card glass-card--flat">
+      <header class="ms-header">
+        <div class="ms-header__top">
+          <div class="ms-badges">
+            <span class="ms-badge ms-badge--gold">MODSHOP</span>
+            <span id="msPlateBadge" class="ms-badge ms-badge--silver">PLAT -</span>
+            <span id="msDiscountBadge" class="ms-badge ms-badge--green hidden">DISKON MEKANIK 30%</span>
+          </div>
+          <button id="btnCloseModshop" type="button" class="ms-close-btn" title="Tutup Modshop (ESC)" aria-label="Tutup Modshop">&times;</button>
+        </div>
+        <h1 id="msVehTitle" class="ki-heading ms-title">MODIFIKASI KENDARAAN</h1>
+        <p id="msVehSub" class="ms-sub">Preview 3D real-time &middot; Pembayaran atomik Tunai/Bank</p>
+
+        <div class="ms-wallet-bar">
+          <div class="ms-balances">
+            <span class="ms-bal-chip">Tunai: <strong id="msCashVal">$0</strong></span>
+            <span class="ms-bal-chip ms-bal-chip--gold">Bank: <strong id="msBankVal">$0</strong></span>
+          </div>
+          <div class="ms-wallet-pills" role="group" aria-label="Metode Pembayaran">
+            <button id="btnMsWalletCash" type="button" class="ms-pill is-active" data-wallet="cash">Tunai</button>
+            <button id="btnMsWalletBank" type="button" class="ms-pill" data-wallet="bank">Bank</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="msFeedback" class="ms-feedback hidden" role="status" aria-live="polite"></div>
+
+      <!-- Navigasi 5 Tab -->
+      <nav class="ms-tabs" role="tablist" aria-label="Kategori Modifikasi">
+        <button id="msTabComp" type="button" class="ms-tab is-active" data-tab="comp" role="tab" aria-selected="true">Komponen</button>
+        <button id="msTabPaint" type="button" class="ms-tab" data-tab="paint" role="tab" aria-selected="false">Cat &amp; PJ</button>
+        <button id="msTabNeon" type="button" class="ms-tab" data-tab="neon" role="tab" aria-selected="false">Neon</button>
+        <button id="msTabUpg" type="button" class="ms-tab" data-tab="upgrade" role="tab" aria-selected="false">Upgrade</button>
+        <button id="msTabObj" type="button" class="ms-tab" data-tab="objects" role="tab" aria-selected="false">Aksesoris</button>
+      </nav>
+
+      <!-- Isi Panel Scrollable -->
+      <div class="ms-body">
+        <!-- Tab 1: Komponen GTA:SA Kompatibel -->
+        <section id="msPanelComp" class="ms-section" role="tabpanel">
+          <div id="msCompCatChips" class="ms-chip-row"></div>
+          <div id="msCompList" class="ms-list"></div>
+          <div class="ms-preview-footer ki-well">
+            <button id="btnMsRevertPreview" type="button" class="ki-btn ki-btn--secondary ki-btn--sm">Reset Preview</button>
+            <span id="msCompHint" class="ms-hint-text">Klik komponen untuk preview langsung di 3D</span>
+          </div>
+        </section>
+
+        <!-- Tab 2: Warna & Paintjob -->
+        <section id="msPanelPaint" class="ms-section hidden" role="tabpanel">
+          <div class="ms-card ki-well">
+            <div class="ms-card__head">
+              <strong class="ms-card__title">Cat Utama &amp; Sekunder</strong>
+              <span id="msColorPriceTag" class="ms-price-tag">$400</span>
+            </div>
+            <div class="ms-color-target-row">
+              <button id="btnColorSlot1" type="button" class="ms-pill is-active">Warna 1 (<span id="lblColor1">1</span>)</button>
+              <button id="btnColorSlot2" type="button" class="ms-pill">Warna 2 (<span id="lblColor2">1</span>)</button>
+              <input id="inputColorId" type="number" class="ki-input ms-num-input" min="0" max="255" placeholder="ID 0-255" />
+            </div>
+            <div id="msColorSwatches" class="ms-swatches"></div>
+            <button id="btnBuyColor" type="button" class="ki-btn ki-btn--primary ms-full-btn">Terapkan Warna Cat</button>
+          </div>
+
+          <div id="msPaintjobCard" class="ms-card ki-well">
+            <div class="ms-card__head">
+              <strong class="ms-card__title">Paintjob Livery</strong>
+              <span id="msPjPriceTag" class="ms-price-tag">$1.200</span>
+            </div>
+            <p id="msPjNote" class="ms-card__desc">Tersedia khusus untuk model mobil tuner &amp; lowrider.</p>
+            <div id="msPjGrid" class="ms-btn-grid"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Lampu Neon Bawah -->
+        <section id="msPanelNeon" class="ms-section hidden" role="tabpanel">
+          <div class="ms-card ki-well">
+            <div class="ms-card__head">
+              <strong class="ms-card__title">Lampu Neon Underglow</strong>
+              <span id="msNeonPriceTag" class="ms-price-tag">$2.500</span>
+            </div>
+            <p id="msNeonNote" class="ms-card__desc">Pilih warna neon untuk preview langsung di bawah bodi mobil.</p>
+            <div id="msNeonList" class="ms-list"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: Upgrade Mesin & Bodi -->
+        <section id="msPanelUpg" class="ms-section hidden" role="tabpanel">
+          <div class="ms-card ki-well">
+            <div class="ms-card__head">
+              <strong class="ms-card__title">Upgrade Mesin (1500 HP)</strong>
+              <span id="msEnginePriceTag" class="ms-price-tag">$10.000</span>
+            </div>
+            <p class="ms-card__desc">Meningkatkan daya tahan maksimal mesin dari 1000 HP menjadi 1500 HP secara permanen.</p>
+            <button id="btnBuyEngineUpg" type="button" class="ki-btn ki-btn--primary ms-full-btn">Pasang Upgrade Mesin</button>
+          </div>
+
+          <div class="ms-card ki-well">
+            <div class="ms-card__head">
+              <strong class="ms-card__title">Upgrade Perkuatan Bodi (Armor)</strong>
+              <span id="msBodyPriceTag" class="ms-price-tag">$7.500</span>
+            </div>
+            <p class="ms-card__desc">Menyerap benturan visual bodi kendaraan otomatis dan terisi ulang saat servis/Repair Kit.</p>
+            <button id="btnBuyBodyUpg" type="button" class="ki-btn ki-btn--primary ms-full-btn">Pasang Upgrade Bodi</button>
+          </div>
+        </section>
+
+        <!-- Tab 5: Aksesoris & Stiker (`vehicle_objects`) — 3 Sub-Tab Rapi -->
+        <section id="msPanelObj" class="ms-section hidden" role="tabpanel">
+          <div class="ms-subtab-bar" role="tablist" aria-label="Sub-menu Aksesoris">
+            <button id="msObjSubTabInstalled" type="button" class="ms-subtab is-active" data-sub="installed" role="tab" aria-selected="true">
+              Terpasang &amp; Edit <span id="msObjCountBadge" class="ms-subtab__count">0/6</span>
+            </button>
+            <button id="msObjSubTabSticker" type="button" class="ms-subtab" data-sub="sticker" role="tab" aria-selected="false">Stiker Teks</button>
+            <button id="msObjSubTabPresets" type="button" class="ms-subtab" data-sub="presets" role="tab" aria-selected="false">Preset 3D</button>
+          </div>
+
+          <!-- Sub-Tab 5A: Terpasang & Edit (6-Axis + Step + Edit Stiker Langsung) -->
+          <div id="msObjSubInstalled" class="ms-subpanel">
+            <div id="msInstalledObjTabs" class="ms-obj-selector"></div>
+
+            <!-- Pilihan Presisi Step -->
+            <div id="msStepBar" class="ms-step-bar ki-well hidden">
+              <span class="ms-hint-text">Presisi Step:</span>
+              <div id="msStepPills" class="ms-step-pills" role="group" aria-label="Presisi Step">
+                <button id="btnStepFine" type="button" class="ms-pill" data-step="fine">Halus (0.01m / 1&deg;)</button>
+                <button id="btnStepMed" type="button" class="ms-pill is-active" data-step="medium">Sedang (0.05m / 5&deg;)</button>
+                <button id="btnStepFast" type="button" class="ms-pill" data-step="fast">Cepat (0.15m / 15&deg;)</button>
+              </div>
+            </div>
+
+            <!-- Editor 6-Axis untuk objek terpilih -->
+            <div id="msInstalledObjList" class="ms-list"></div>
+
+            <!-- Editor Gaya Stiker Langsung (tampil otomatis bila item terpilih adalah Stiker Teks) -->
+            <div id="msEditStickerCard" class="ms-card ki-well hidden">
+              <div class="ms-card__head">
+                <strong class="ms-card__title">Ubah Teks &amp; Gaya Stiker (Gratis)</strong>
+                <span class="ms-badge ms-badge--gold">LIVE EDIT</span>
+              </div>
+              <div class="ms-form-col">
+                <input id="inputEditStickerText" type="text" class="ki-input" maxlength="32" placeholder="Ubah teks stiker (1-32 karakter)..." />
+                <div class="ms-inline-row">
+                  <span class="ms-hint-text">Warna:</span>
+                  <div id="msEditStickerColors" class="ms-mini-swatches"></div>
+                </div>
+                <div class="ms-field-group">
+                  <span class="ms-hint-text">Jenis Font:</span>
+                  <div id="msEditStickerFonts" class="ms-chip-row"></div>
+                </div>
+                <div class="ms-inline-row">
+                  <div id="msEditStickerSizes" class="ms-chip-row"></div>
+                  <button id="btnEditStickerBold" type="button" class="ms-pill is-active">Bold: ON</button>
+                </div>
+                <button id="btnSaveEditSticker" type="button" class="ki-btn ki-btn--primary ms-full-btn">Terapkan Perubahan Stiker</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab 5B: Tambah Stiker Teks Custom Baru -->
+          <div id="msObjSubSticker" class="ms-subpanel hidden">
+            <div class="ms-card ki-well">
+              <div class="ms-card__head">
+                <strong class="ms-card__title">Pasang Stiker Teks Custom</strong>
+                <span id="msStickerPriceTag" class="ms-price-tag">$2.500</span>
+              </div>
+              <p class="ms-card__desc">Stiker otomatis dipasang di sisi luar pintu kanan menghadap kamera, lalu dapat diatur bebas 6-axis.</p>
+              <div class="ms-form-col">
+                <input id="inputStickerText" type="text" class="ki-input" maxlength="32" placeholder="Tulis teks stiker (maks 32 karakter)..." />
+                <div class="ms-inline-row">
+                  <span class="ms-hint-text">Warna Teks:</span>
+                  <div id="msStickerColors" class="ms-mini-swatches"></div>
+                </div>
+                <div class="ms-field-group">
+                  <span class="ms-hint-text">Jenis Font SA-MP:</span>
+                  <div id="msStickerFonts" class="ms-chip-row"></div>
+                </div>
+                <div class="ms-inline-row">
+                  <div id="msStickerSizes" class="ms-chip-row"></div>
+                  <button id="btnStickerBold" type="button" class="ms-pill is-active">Bold: ON</button>
+                </div>
+                <button id="btnBuySticker" type="button" class="ki-btn ki-btn--primary ms-full-btn">Beli &amp; Pasang Stiker Teks</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab 5C: Preset Aksesoris & Spotlight 3D -->
+          <div id="msObjSubPresets" class="ms-subpanel hidden">
+            <div class="ms-card ki-well">
+              <div class="ms-card__head">
+                <strong class="ms-card__title">Preset Aksesoris &amp; Spotlight 3D</strong>
+                <span id="msPresetSlotHint" class="ms-badge ms-badge--silver">0 / 6</span>
+              </div>
+              <p class="ms-card__desc">Setelah dipasang, Anda langsung diarahkan ke tab Terpasang &amp; Edit untuk mengatur posisi 6-axis secara real-time.</p>
+              <div id="msAccPresetsList" class="ms-list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="ms-footer">
+        <span>ESC untuk keluar &amp; kembalikan kamera &middot; Preview 3D langsung terlihat saat mobil diam</span>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="./modshop.js"></script>
+</body>
+</html>

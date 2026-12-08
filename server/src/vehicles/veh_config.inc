@@ -30,6 +30,29 @@
 #define VEH_RENT_FAGGIO_PRICE       1000
 #define VEH_RENT_WAYFARER_PRICE     1500
 
+// Fase 2B: Modshop, Upgrade, Impound & Aksesoris Kendaraan
+#define VEH_MOD_SLOTS               17
+#define VEH_MAX_OBJECTS_PER_VEH     6
+#define VEH_ENGINE_UPG_MAX_HP       1500.0
+#define VEH_BODY_UPG_ARMOR_MAX      600.0
+
+#define VEH_IMPOUND_NPC_X           668.7130
+#define VEH_IMPOUND_NPC_Y           -1548.4550
+#define VEH_IMPOUND_NPC_Z           15.4390
+#define VEH_IMPOUND_NPC_A           92.4000
+#define VEH_IMPOUND_SPAWN_X         659.1280
+#define VEH_IMPOUND_SPAWN_Y         -1542.2590
+#define VEH_IMPOUND_SPAWN_Z         15.4390
+#define VEH_IMPOUND_SPAWN_A         92.4000
+#define VEH_IMPOUND_NPC_SKIN        280
+
+#define VEH_MODSHOP_BAY1_X          1103.7428
+#define VEH_MODSHOP_BAY1_Y          -1246.4520
+#define VEH_MODSHOP_BAY1_Z          15.8362
+#define VEH_MODSHOP_BAY2_X          1093.8877
+#define VEH_MODSHOP_BAY2_Y          -1246.2726
+#define VEH_MODSHOP_BAY2_Z          15.8362
+
 enum E_VEH_TYPE
 {
     VEH_TYPE_NONE = 0,
@@ -47,7 +70,9 @@ enum E_VEH_UI_MODE
     VEH_UI_GARAGE,
     VEH_UI_MYV,
     VEH_UI_RENTAL,
-    VEH_UI_INSURANCE
+    VEH_UI_INSURANCE,
+    VEH_UI_IMPOUND,
+    VEH_UI_SELL_OFFER
 };
 
 enum E_VEH_RUNTIME
@@ -69,7 +94,14 @@ enum E_VEH_RUNTIME
     bool:vrBootOpen,
     vrTrunkSlots,
     vrTrunkWeightGram,
-    vrRentalSecLeft
+    vrRentalSecLeft,
+    vrPaintjob,
+    vrNeonColor,
+    vrEngineUpgrade,
+    vrBodyUpgrade,
+    Float:vrBodyArmorPool,
+    vrMods[VEH_MOD_SLOTS],
+    vrCarStealOwnerPid
 };
 
 enum E_OWNED_VEH_CACHE
@@ -79,8 +111,14 @@ enum E_OWNED_VEH_CACHE
     ovModel,
     ovName[49],
     ovPlate[17],
+    ovPlateExpires[32],
     ovColor1,
     ovColor2,
+    ovPaintjob,
+    ovNeonColor,
+    ovEngineUpgrade,
+    ovBodyUpgrade,
+    ovMods[VEH_MOD_SLOTS],
     ovFuel,
     Float:ovHealth,
     Float:ovPosX,
@@ -93,6 +131,9 @@ enum E_OWNED_VEH_CACHE
     ovParkedGarageId,
     bool:ovInInsurance,
     ovInsuranceSlots,
+    bool:ovImpounded,
+    ovImpoundReason[161],
+    ovImpoundFee,
     ovPurchasePrice,
     ovTrunkSlots,
     ovTrunkWeightGram,
@@ -326,4 +367,11 @@ forward Veh_SendUiState(playerid);
 forward Veh_SendUiFeedback(playerid, bool:ok, const message[]);
 forward CefBridge_OpenVehicle(playerid);
 forward CefBridge_CloseVehicle(playerid);
+forward CefBridge_OpenModshop(playerid);
+forward CefBridge_CloseModshop(playerid);
 forward Storage_OpenVehicleTrunk(playerid, vehDbId, sampVehId, const label[], maxSlots, maxWeight);
+forward VehMod_OnOwnedVehicleSpawned(vid, playerid, slotIdx);
+forward VehMod_CleanupVehicleVisuals(vid);
+forward VehMod_OnVehicleDamageStatus(vehicleid, playerid);
+forward CarSteal_OnVehicleDestroyed(vehicleid);
+forward bool:Billing_CreateSystemBill(targetid, const senderName[], const society[], amount, const payMethod[], dueMinutes, const reason[]);
