@@ -113,6 +113,7 @@ stock CefBridge_Init()
     CEF_RegisterEvent("veh:rental_rent", "OnCefVehRentalRent", Argument_Integer, Argument_String);
     CEF_RegisterEvent("veh:rental_return", "OnCefVehRentalReturn");
     CEF_RegisterEvent("veh:insurance_claim", "OnCefVehInsuranceClaim", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("veh:sell_offer_resp", "OnCefVehSellOfferResp", Argument_Integer, Argument_String);
 
     // Sistem Pekerjaan (Disnaker) & Pasar Kota (BROWSER_ID_JOB = 1011)
     CEF_RegisterEvent("job:ui_ready", "OnCefJobUiReady");
@@ -178,6 +179,7 @@ stock CefBridge_Init()
     CEF_RegisterEvent("garage:take", "OnCefGarageTake", Argument_Integer);
     CEF_RegisterEvent("garage:store", "OnCefGarageStore", Argument_Integer);
     CEF_RegisterEvent("garage:claim", "OnCefGarageClaim", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("garage:impound_release", "OnCefGarageImpoundRelease", Argument_Integer, Argument_String);
 
     CEF_RegisterEvent("docs:ui_ready", "OnCefDocsUiReady");
     CEF_RegisterEvent("docs:close", "OnCefDocsClose");
@@ -231,6 +233,19 @@ stock CefBridge_Init()
     CEF_RegisterEvent("prop:set_interior", "OnCefPropSetInterior", Argument_Integer, Argument_Integer, Argument_String);
     CEF_RegisterEvent("prop:set_name", "OnCefPropSetName", Argument_String, Argument_Integer, Argument_String);
 
+    // Sistem Modshop & Aksesoris Kendaraan (BROWSER_ID_MODSHOP = 1025)
+    CEF_RegisterEvent("modshop:ui_ready", "OnCefModshopUiReady");
+    CEF_RegisterEvent("modshop:close", "OnCefModshopClose");
+    CEF_RegisterEvent("modshop:preview", "OnCefModshopPreview", Argument_String, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("modshop:buy", "OnCefModshopBuy", Argument_String, Argument_Integer, Argument_Integer, Argument_String);
+    CEF_RegisterEvent("modshop:camera", "OnCefModshopCamera", Argument_String);
+    CEF_RegisterEvent("modshop:obj_action", "OnCefModshopObjAction", Argument_String, Argument_Integer, Argument_String);
+
+    // Sistem Crafting Meja Kerja (BROWSER_ID_CRAFTING = 1026)
+    CEF_RegisterEvent("craft:ui_ready", "OnCefCraftUiReady");
+    CEF_RegisterEvent("craft:close", "OnCefCraftClose");
+    CEF_RegisterEvent("craft:start", "OnCefCraftStart", Argument_Integer);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -257,6 +272,8 @@ stock bool:CefBridge_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pChatUiFocused]
         || gPlayer[playerid][pPauseMenuOpen]
         || gPlayer[playerid][pPropertyOpen]
+        || gPlayer[playerid][pModshopOpen]
+        || gPlayer[playerid][pCraftingOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -1117,6 +1134,59 @@ public CefBridge_CloseProperty(playerid)
     return 1;
 }
 
+forward CefBridge_OpenModshop(playerid);
+public CefBridge_OpenModshop(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pModshopOpen]) return 1;
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
+    CEF_CreateBrowser(playerid, BROWSER_ID_MODSHOP, CEF_URL_MODSHOP, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_MODSHOP, 66);
+    gPlayer[playerid][pModshopOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseModshop(playerid);
+public CefBridge_CloseModshop(playerid)
+{
+    if (!gPlayer[playerid][pModshopOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_MODSHOP, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_MODSHOP);
+    gPlayer[playerid][pModshopOpen] = false;
+    gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
+    CallLocalFunction("Modshop_OnSessionClosed", "i", playerid);
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_OpenCrafting(playerid);
+public CefBridge_OpenCrafting(playerid)
+{
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pCraftingOpen]) return 1;
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
+    CEF_CreateBrowser(playerid, BROWSER_ID_CRAFTING, CEF_URL_CRAFTING, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_CRAFTING, 66);
+    gPlayer[playerid][pCraftingOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseCrafting(playerid);
+public CefBridge_CloseCrafting(playerid)
+{
+    if (!gPlayer[playerid][pCraftingOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_CRAFTING, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_CRAFTING);
+    gPlayer[playerid][pCraftingOpen] = false;
+    gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -1129,6 +1199,16 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pPropertyOpen])
         {
             CefBridge_CloseProperty(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pModshopOpen])
+        {
+            CefBridge_CloseModshop(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pCraftingOpen])
+        {
+            CefBridge_CloseCrafting(playerid);
             return 1;
         }
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -1321,6 +1401,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pWardrobeOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
@@ -1343,6 +1424,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]

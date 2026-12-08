@@ -16,6 +16,7 @@ forward OnBillingChargeDone(charId, playerid, ok, billId);
 forward OnBillingOverdueLookup(playerid, charId);
 forward OnBillingAutoDeductDone(charId, playerid, ok, billId);
 forward bool:Billing_CreateInvoice(senderid, targetid, amount, const payMethod[], dueMinutes, const reason[]);
+forward bool:Billing_CreateSystemBill(targetid, const senderName[], const society[], amount, const payMethod[], dueMinutes, const reason[]);
 forward Billing_CheckDueForPlayer(playerid);
 
 public Billing_OpenUi(playerid)
@@ -211,6 +212,54 @@ public bool:Billing_CreateInvoice(senderid, targetid, amount, const payMethod[],
         Hud_Notify(targetid, "warning", "Tagihan Masuk", msg, 4800);
     }
     if (gPlayer[targetid][pBillingOpen]) Billing_FetchAll(targetid);
+    return true;
+}
+
+public bool:Billing_CreateSystemBill(targetid, const senderName[], const society[], amount, const payMethod[], dueMinutes, const reason[])
+{
+    if (targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn] || gPlayer[targetid][pCharId] <= 0)
+    {
+        return false;
+    }
+    if (amount < 1 || amount > 500000 || gDbHandle == MYSQL_INVALID_HANDLE)
+    {
+        return false;
+    }
+
+    new methodNorm[16];
+    if (!strcmp(payMethod, "Cash", true) || !strcmp(payMethod, "Tunai", true))
+    {
+        format(methodNorm, sizeof(methodNorm), "Cash");
+    }
+    else
+    {
+        format(methodNorm, sizeof(methodNorm), "Bank");
+    }
+
+    if (dueMinutes < 0) dueMinutes = 0;
+    if (dueMinutes > 43200) dueMinutes = 43200;
+
+    new q[640];
+    if (dueMinutes > 0)
+    {
+        mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT INTO player_bills (recipient_char_id, sender_char_id, sender_name, society, amount, pay_method, status, due_at, reason) " \
+            "VALUES (%d, 0, '%e', '%e', %d, '%e', 'unpaid', DATE_ADD(NOW(), INTERVAL %d MINUTE), '%e')",
+            gPlayer[targetid][pCharId], senderName, society, amount, methodNorm, dueMinutes, reason);
+    }
+    else
+    {
+        mysql_format(gDbHandle, q, sizeof(q),
+            "INSERT INTO player_bills (recipient_char_id, sender_char_id, sender_name, society, amount, pay_method, status, due_at, reason) " \
+            "VALUES (%d, 0, '%e', '%e', %d, '%e', 'unpaid', NULL, '%e')",
+            gPlayer[targetid][pCharId], senderName, society, amount, methodNorm, reason);
+    }
+    mysql_tquery(gDbHandle, q);
+
+    if (gPlayer[targetid][pBillingOpen])
+    {
+        Billing_FetchAll(targetid);
+    }
     return true;
 }
 

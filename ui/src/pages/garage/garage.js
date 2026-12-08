@@ -19,19 +19,23 @@ if (typeof document !== "undefined") {
   };
 
   function render() {
-    if (titleEl) titleEl.textContent = state.garageName || (state.mode === "insurance" ? "ASURANSI" : "GARASI");
+    if (titleEl) {
+      titleEl.textContent = state.garageName || (state.mode === "impound" ? "LOKET IMPOUND SAPD" : state.mode === "insurance" ? "ASURANSI" : "GARASI");
+    }
     if (!listEl) return;
     listEl.textContent = "";
 
     const isInsurance = state.mode === "insurance";
+    const isImpound = state.mode === "impound";
     const q = String(searchEl ? searchEl.value : "").trim().toLowerCase();
     const filtered = state.vehicles
       .filter((v) => {
-        const hay = `${v.plate || ""} ${v.label || ""} ${v.garageLocation || ""}`.toLowerCase();
+        const hay = `${v.plate || ""} ${v.label || ""} ${v.garageLocation || ""} ${v.impoundReason || ""}`.toLowerCase();
         return !q || hay.includes(q);
       })
       .sort((a, b) => {
         if (isInsurance) return (b.canClaim ? 1 : 0) - (a.canClaim ? 1 : 0);
+        if (isImpound) return Number(a.impoundFee || 0) - Number(b.impoundFee || 0);
         const score = (v) => (v.canStore ? 0 : v.canTake ? 1 : 2);
         return score(a) - score(b);
       });
@@ -39,7 +43,11 @@ if (typeof document !== "undefined") {
     if (filtered.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      if (isInsurance) {
+      if (isImpound) {
+        empty.textContent = state.vehicles.length === 0
+          ? "Tidak ada kendaraan Anda yang sedang disita (Impound SAPD)."
+          : "Kendaraan tidak ditemukan.";
+      } else if (isInsurance) {
         empty.textContent = state.vehicles.length === 0
           ? "Tidak ada kendaraan di kantor asuransi."
           : "Kendaraan tidak ditemukan.";
@@ -53,6 +61,58 @@ if (typeof document !== "undefined") {
     }
 
     filtered.forEach((v) => {
+      if (isImpound) {
+        const card = document.createElement("div");
+        card.className = "vehicle-card insurance-card";
+
+        const info = document.createElement("div");
+        info.className = "veh-info";
+
+        const head = document.createElement("div");
+        head.className = "veh-header";
+        head.textContent = `${v.plate || "-"} - ${v.label || "Kendaraan"}`;
+
+        const fee = Number(v.impoundFee ?? 0);
+        const stats = document.createElement("div");
+        stats.className = "veh-stats";
+        stats.textContent = `Biaya Tebus Impound: $${fee.toLocaleString("id-ID")}`;
+
+        const reasonEl = document.createElement("div");
+        reasonEl.className = "veh-location";
+        reasonEl.textContent = `Alasan Sita: ${v.impoundReason || "Pelanggaran lalu lintas"}`;
+
+        info.appendChild(head);
+        info.appendChild(stats);
+        info.appendChild(reasonEl);
+        card.appendChild(info);
+
+        const actions = document.createElement("div");
+        actions.className = "veh-claim-actions";
+
+        const btnCash = document.createElement("button");
+        btnCash.type = "button";
+        btnCash.className = "veh-badge take claim-btn";
+        btnCash.textContent = "Tebus Tunai";
+        btnCash.addEventListener("click", (e) => {
+          e.stopPropagation();
+          cef.emit("garage:impound_release", Number(v.id), "cash");
+        });
+
+        const btnBank = document.createElement("button");
+        btnBank.type = "button";
+        btnBank.className = "veh-badge claim-bank claim-btn";
+        btnBank.textContent = "Tebus Bank";
+        btnBank.addEventListener("click", (e) => {
+          e.stopPropagation();
+          cef.emit("garage:impound_release", Number(v.id), "bank");
+        });
+
+        actions.append(btnCash, btnBank);
+        card.appendChild(actions);
+        listEl.appendChild(card);
+        return;
+      }
+
       if (isInsurance) {
         const canClaim = Boolean(v.canClaim);
         const card = document.createElement("div");
@@ -171,7 +231,7 @@ if (typeof document !== "undefined") {
     try {
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (parsed && typeof parsed === "object") {
-        state.mode = parsed.mode === "insurance" ? "insurance" : "garage";
+        state.mode = parsed.mode === "impound" ? "impound" : parsed.mode === "insurance" ? "insurance" : "garage";
         if (parsed.garageName) state.garageName = parsed.garageName;
         if (typeof parsed.claimFee !== "undefined") state.claimFee = Number(parsed.claimFee) || 0;
         if (Array.isArray(parsed.vehicles)) state.vehicles = parsed.vehicles;

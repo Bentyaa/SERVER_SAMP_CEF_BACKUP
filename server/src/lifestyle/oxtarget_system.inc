@@ -360,6 +360,8 @@ stock OxTarget_RegisterDefaultModels()
         3.6, OXMODEL_KIND_OBJECT, 26);
     OxTarget_AddModel(2886, "KEYPAD PINTU", "world_button", "Buka / Tutup Pintu Keypad", "door",
         3.5, OXMODEL_KIND_OBJECT, 31);
+    OxTarget_AddModel(CRAFT_WORKBENCH_MODEL, "MEJA CRAFTING", "craft_open", "Buka Meja Crafting", "wrench",
+        3.8, OXMODEL_KIND_OBJECT, 38);
 
     // 6. NPC Dinamis (hitbox ped asli + pencocokan posisi terdekat — tanpa ring/pickup visual)
     OxTarget_AddModel(9, "LOKET PAYDAY BALAI KOTA", "open_payday", "Buka Loket Klaim Payday", "cash",
@@ -370,6 +372,10 @@ stock OxTarget_RegisterDefaultModels()
         4.5, OXMODEL_KIND_PED, 12);
     OxTarget_AddModel(274, "DOKTER RUMAH SAKIT", "world_berobat", "Berobat ke Dokter RS ($150)", "medical",
         4.5, OXMODEL_KIND_PED, 28);
+    OxTarget_AddModel(VEH_IMPOUND_NPC_SKIN, "LOKET IMPOUND SAPD", "impound_open", "Tebus Kendaraan Sitaan", "car",
+        4.5, OXMODEL_KIND_PED, 37);
+    OxTarget_AddModel(CARSTEAL_NPC_SKIN, "BROKER CAR STEAL", "carsteal_start", "Ambil Kontrak Car Steal", "car",
+        4.5, OXMODEL_KIND_PED, 39);
 
     printf("[OXTARGET] Registrasi Model ID selesai: %d model aktif untuk Native 3D Raycast.", gOxModelCount);
     return gOxModelCount;
@@ -1230,6 +1236,26 @@ static stock bool:OxTarget_MatchNativeHit(
                 }
                 return false;
             }
+            if (zCode == 37) // NPC Petugas Impound SAPD (skin 280)
+            {
+                if (pInt == 0 && pVw == 0 && OxTarget_Dist3D(VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z, ex, ey, ez) <= 3.5)
+                {
+                    outType = TARGET_TYPE_ZONE; outId = 37; outSubPart = 0;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                return false;
+            }
+            if (zCode == 39) // NPC Broker Car Steal LV (skin 115)
+            {
+                if (pInt == 0 && pVw == 0 && OxTarget_Dist3D(CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z, ex, ey, ez) <= 3.5)
+                {
+                    outType = TARGET_TYPE_ZONE; outId = 39; outSubPart = 0;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
+                }
+                return false;
+            }
             // Custom ped model terdaftar lewat OxTarget_AddModel(..., OXMODEL_KIND_PED, 0)
             outType = TARGET_TYPE_MODEL;
             outId = mSlot;
@@ -1405,6 +1431,17 @@ static stock bool:OxTarget_MatchNativeHit(
                     }
                     return false;
                 }
+                case 38: // Meja Kerja Crafting (model 2637)
+                {
+                    new bIdx = Craft_MatchWorkbenchHit(playerid, modelId, hx, hy, hz);
+                    if (bIdx != -1)
+                    {
+                        outType = TARGET_TYPE_ZONE; outId = 38; outSubPart = bIdx;
+                        outHitX = hx; outHitY = hy; outHitZ = hz;
+                        return true;
+                    }
+                    return false;
+                }
                 default: // Pure custom Model ID terdaftar via OxTarget_AddModel (zoneCode == 0)
                 {
                     outType = TARGET_TYPE_MODEL;
@@ -1443,6 +1480,15 @@ static stock bool:OxTarget_MatchNativeHit(
                 outType = TARGET_TYPE_ZONE;
                 outId = pZone;
                 outSubPart = pSub;
+                outHitX = hx; outHitY = hy; outHitZ = hz;
+                return true;
+            }
+            new cBench = Craft_MatchWorkbenchHit(playerid, modelId, hx, hy, hz);
+            if (cBench != -1)
+            {
+                outType = TARGET_TYPE_ZONE;
+                outId = 38;
+                outSubPart = cBench;
                 outHitX = hx; outHitY = hy; outHitZ = hz;
                 return true;
             }
@@ -1837,6 +1883,39 @@ static stock bool:OxTarget_ScanFallbackZones(
         }
     }
 
+    // Fase 2B Fallback: Loket Impound SAPD (37), Meja Kerja Crafting (38), Broker Car Steal (39)
+    if (pInt == 0 && pVw == 0)
+    {
+        if (GetPlayerDistanceFromPoint(playerid, VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z) <= 4.2
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z) <= (maxCamDist + 0.45)))
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z - 0.90, VEH_IMPOUND_NPC_Z + 0.95, 0.72, 4.2, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 37; bestSubPart = 0; bestX = VEH_IMPOUND_NPC_X; bestY = VEH_IMPOUND_NPC_Y; bestZ = VEH_IMPOUND_NPC_Z; }
+            }
+        }
+        for (new b = 0; b < CRAFT_MAX_BENCHES; b++)
+        {
+            if (GetPlayerDistanceFromPoint(playerid, gCraftBenches[b][cbX], gCraftBenches[b][cbY], gCraftBenches[b][cbZ]) > 3.6) continue;
+            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gCraftBenches[b][cbX], gCraftBenches[b][cbY], gCraftBenches[b][cbZ]) > (maxCamDist + 0.45)) continue;
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                gCraftBenches[b][cbX], gCraftBenches[b][cbY], gCraftBenches[b][cbZ] - 0.95, gCraftBenches[b][cbZ] + 0.75, 0.82, 3.6, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 38; bestSubPart = b; bestX = gCraftBenches[b][cbX]; bestY = gCraftBenches[b][cbY]; bestZ = gCraftBenches[b][cbZ]; }
+            }
+        }
+        if (GetPlayerDistanceFromPoint(playerid, CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z) <= 4.2
+            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z) <= (maxCamDist + 0.45)))
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z - 0.90, CARSTEAL_NPC_Z + 0.95, 0.72, 4.2, score))
+            {
+                if (score < bestScore) { bestType = TARGET_TYPE_ZONE; bestId = 39; bestSubPart = 0; bestX = CARSTEAL_NPC_X; bestY = CARSTEAL_NPC_Y; bestZ = CARSTEAL_NPC_Z; }
+            }
+        }
+    }
+
     if (bestType == TARGET_TYPE_NONE) return false;
     outType = bestType;
     outId = bestId;
@@ -1865,28 +1944,42 @@ static stock OxTarget_EmitTargetResult(
     new targetEmote = -1;
     new carryMode = 0;
     new bool:isDelivVan = false;
+    new bool:canModshopVeh = false;
+    new bool:canImpoundVeh = false;
+    new bool:isCarStealTarget = false;
+    new bool:canSellVehToPlayer = false;
 
     if (bestPid != INVALID_PLAYER_ID)
     {
         targetEmote = Radial_GetActiveEmoteIdx(bestPid);
         if (gOxCarryTarget[playerid] == bestPid) carryMode = 2;
         else if (gOxCarryTarget[playerid] == INVALID_PLAYER_ID && gOxCarryCarrier[playerid] == INVALID_PLAYER_ID && gOxCarryCarrier[bestPid] == INVALID_PLAYER_ID) carryMode = 1;
-        format(sig, sizeof(sig), "P:%d:%d:%d:%d:%d", bestPid, fid, onDuty ? 1 : 0, carryMode, targetEmote);
+        new nearOwnVid = Veh_FindNearestControllable(playerid, 8.0);
+        canSellVehToPlayer = (nearOwnVid != INVALID_VEHICLE_ID && gVehRuntime[nearOwnVid][vrActive] && gVehRuntime[nearOwnVid][vrType] == VEH_TYPE_OWNED);
+        format(sig, sizeof(sig), "P:%d:%d:%d:%d:%d:%d", bestPid, fid, onDuty ? 1 : 0, carryMode, targetEmote, canSellVehToPlayer ? 1 : 0);
     }
     else if (bestVid != INVALID_VEHICLE_ID)
     {
         isDelivVan = (gJobPlayer[playerid][jpDelivActive] && !gJobPlayer[playerid][jpDelivReturning]
             && bestVid == gJobPlayer[playerid][jpDelivVehId]);
+        new bool:isOwnedVeh = (gVehRuntime[bestVid][vrActive] && gVehRuntime[bestVid][vrType] == VEH_TYPE_OWNED);
+        canModshopVeh = (isOwnedVeh && VehMod_IsVehicleInModshopZone(bestVid, 9.5)
+            && ((gVehRuntime[bestVid][vrOwnerCharId] == gPlayer[playerid][pCharId]) || (onDuty && fid == FACTION_BENGKEL)));
+        canImpoundVeh = (isOwnedVeh && onDuty && fid == FACTION_SAPD);
+        isCarStealTarget = CarSteal_IsTargetVehicleForPlayer(playerid, bestVid);
+
         new eE, eL, eA, eD, eBon, eBoot, eObj;
         GetVehicleParamsEx(bestVid, eE, eL, eA, eD, eBon, eBoot, eObj);
         new dFL, dFR, dRL, dRR;
         GetVehicleParamsCarDoors(bestVid, dFL, dFR, dRL, dRR);
-        format(sig, sizeof(sig), "V:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d",
+        new extraFlags = (canModshopVeh ? 1 : 0) | (canImpoundVeh ? 2 : 0) | (isCarStealTarget ? 4 : 0);
+        format(sig, sizeof(sig), "V:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d",
             bestVid, bestSubPart, fid, onDuty ? 1 : 0,
             (eBon == 1) ? 1 : 0, (eBoot == 1) ? 1 : 0,
             (dFL == 1) ? 1 : 0, (dFR == 1) ? 1 : 0,
             ((dRL == 1) ? 2 : 0) + ((dRR == 1) ? 1 : 0),
-            isDelivVan ? (gJobPlayer[playerid][jpDelivCarrying] ? 2 : 1) : 0);
+            isDelivVan ? (gJobPlayer[playerid][jpDelivCarrying] ? 2 : 1) : 0,
+            extraFlags);
     }
     else if (zoneCode > 0)
     {
@@ -1975,6 +2068,10 @@ static stock OxTarget_EmitTargetResult(
         {
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_faction", "Kirim Tagihan Billing", "docs", bestPid, 6.0);
         }
+        if (canSellVehToPlayer)
+        {
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "veh_sell_hint", "Tawarkan Jual Kendaraan", "car", bestPid, 5.5);
+        }
     }
     else if (bestVid != INVALID_VEHICLE_ID)
     {
@@ -2057,6 +2154,18 @@ static stock OxTarget_EmitTargetResult(
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "deliv_carry_box",
                 gJobPlayer[playerid][jpDelivCarrying] ? "Taruh Kardus ke Van" : "Angkat Kardus Paket",
                 "bag", bestVid, 6.0);
+        }
+        if (canModshopVeh)
+        {
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "veh_modshop", "Modifikasi Kendaraan (Modshop)", "wrench", bestVid, 6.5);
+        }
+        if (canImpoundVeh)
+        {
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "veh_impound", "Sita ke Impound SAPD ($1.500)", "badge", bestVid, 6.0);
+        }
+        if (isCarStealTarget)
+        {
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "veh_cs_lockpick", "Bobol Kunci Kendaraan (Car Steal)", "lock", bestVid, 5.5);
         }
     }
     else if (modelSlot >= 0 && modelSlot < gOxModelCount && gOxModels[modelSlot][omUsed])
@@ -2277,6 +2386,34 @@ static stock OxTarget_EmitTargetResult(
                     OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Gudang", "docs", bestSubPart, 5.0);
                 }
             }
+            case 37: // Loket Impound SAPD (NPC skin 280)
+            {
+                format(title, sizeof(title), "LOKET IMPOUND SAPD");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "impound_open", "Tebus Kendaraan Sitaan", "car", 0, 5.0);
+            }
+            case 38: // Meja Kerja Crafting (3 lokasi fisik: Bengkel Legal vs Rakitan Ilegal)
+            {
+                if (bestSubPart >= 0 && bestSubPart < CRAFT_MAX_BENCHES)
+                {
+                    format(title, sizeof(title), "%s", gCraftBenches[bestSubPart][cbName]);
+                    if (gCraftBenches[bestSubPart][cbType] == CRAFT_BENCH_MECHANIC)
+                        OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "craft_open", "Buka Meja Kerja Bengkel", "wrench", bestSubPart, 4.2);
+                    else
+                        OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "craft_open", "Buka Meja Rakitan Ilegal", "wrench", bestSubPart, 4.2);
+                }
+                else
+                {
+                    format(title, sizeof(title), "MEJA CRAFTING");
+                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "craft_open", "Buka Meja Crafting", "wrench", bestSubPart, 4.2);
+                }
+            }
+            case 39: // Broker Pasar Gelap Car Steal (NPC skin 115)
+            {
+                format(title, sizeof(title), "BROKER CAR STEAL");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "carsteal_start", "Ambil Kontrak Car Steal", "car", 0, 5.0);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "carsteal_info", "Cek Status Kontrak", "docs", 0, 5.0);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "carsteal_tool", "Beli Kunci T ($1.000)", "lock", 0, 5.0);
+            }
         }
     }
 
@@ -2391,7 +2528,8 @@ static stock bool:OxTarget_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen] || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen] || gPlayer[playerid][pAdminPanelOpen]
         || gPlayer[playerid][pVehicleUiOpen] || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pWardrobeOpen]
-        || gPlayer[playerid][pVehCtrlOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pPropertyOpen]);
+        || gPlayer[playerid][pVehCtrlOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pPropertyOpen]
+        || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen]);
 }
 
 public OnOxTargetScanTick(playerid)
@@ -2790,6 +2928,23 @@ public OnTargetSelect(playerid, browserid, optionId)
     {
         return 1;
     }
+    // Fase 2B: Modshop, Impound, Car Steal, Jual P2P, & Crafting
+    if (!strcmp(action, "veh_modshop", true)) { Modshop_OpenForVehicle(playerid, targetId); return 1; }
+    if (!strcmp(action, "veh_impound", true)) { VehAdv_StartImpound(playerid, targetId, 1500, "Pelanggaran parkir / penyitaan SAPD"); return 1; }
+    if (!strcmp(action, "veh_cs_lockpick", true)) { CarSteal_StartLockpick(playerid, targetId); return 1; }
+    if (!strcmp(action, "veh_sell_hint", true))
+    {
+        new tName[MAX_PLAYER_NAME + 1], msg[160];
+        Player_GetRpName(targetId, tName, sizeof(tName));
+        format(msg, sizeof(msg), "Untuk menawarkan kendaraan Anda ke %s [ID %d], ketik: /sellveh %d [harga]", tName, targetId, targetId);
+        Hud_Notify(playerid, "info", "Jual Kendaraan P2P", msg, 5500);
+        return 1;
+    }
+    if (!strcmp(action, "impound_open", true)) { VehAdv_OpenImpoundUi(playerid); return 1; }
+    if (!strcmp(action, "craft_open", true)) { Craft_OpenUi(playerid, targetId); return 1; }
+    if (!strcmp(action, "carsteal_start", true)) { CarSteal_StartContract(playerid); return 1; }
+    if (!strcmp(action, "carsteal_info", true)) { CarSteal_ShowInfo(playerid); return 1; }
+    if (!strcmp(action, "carsteal_tool", true)) { CarSteal_BuyLockpick(playerid); return 1; }
     return 1;
 }
 

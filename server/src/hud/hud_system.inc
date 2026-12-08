@@ -261,6 +261,7 @@ public Hud_ShowHelpText(playerid, const key[], const text[])
         || gPlayer[playerid][pOxTargetFocused] || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pFactionUiOpen]
         || gPlayer[playerid][pPhoneOpen] || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen]
         || gPlayer[playerid][pDocsOpen] || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen]
+        || gPlayer[playerid][pPropertyOpen] || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen]
         || gPlayer[playerid][pPauseMenuOpen])
     {
         Hud_ForceHideHelpText(playerid);

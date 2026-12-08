@@ -34,9 +34,45 @@ stock Veh_UntrackActive(vid)
     }
 }
 
+stock Veh_ParseModJson(const jsonStr[], dest[])
+{
+    for (new i = 0; i < VEH_MOD_SLOTS; i++) dest[i] = 0;
+    if (jsonStr[0] == '\0') return;
+    new idx = 0, slot = 0, val = 0;
+    new bool:inNum = false;
+    while (jsonStr[idx] != '\0' && slot < VEH_MOD_SLOTS)
+    {
+        new ch = jsonStr[idx];
+        if (ch >= '0' && ch <= '9')
+        {
+            val = (val * 10) + (ch - '0');
+            inNum = true;
+        }
+        else if (inNum)
+        {
+            dest[slot++] = (val >= 1000 && val <= 1193) ? val : 0;
+            val = 0;
+            inNum = false;
+        }
+        idx++;
+    }
+    if (inNum && slot < VEH_MOD_SLOTS)
+    {
+        dest[slot] = (val >= 1000 && val <= 1193) ? val : 0;
+    }
+}
+
+stock Veh_FormatModJson(const mods[], dest[], len)
+{
+    format(dest, len, "[%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d]",
+        mods[0], mods[1], mods[2], mods[3], mods[4], mods[5], mods[6], mods[7],
+        mods[8], mods[9], mods[10], mods[11], mods[12], mods[13], mods[14], mods[15], mods[16]);
+}
+
 stock Veh_ClearRuntime(vid)
 {
     if (vid <= 0 || vid >= MAX_VEHICLES) return;
+    CallLocalFunction("VehMod_CleanupVehicleVisuals", "i", vid);
     Veh_UntrackActive(vid);
     gVehRuntime[vid][vrActive] = false;
     gVehRuntime[vid][vrType] = VEH_TYPE_NONE;
@@ -56,6 +92,13 @@ stock Veh_ClearRuntime(vid)
     gVehRuntime[vid][vrTrunkSlots] = 15;
     gVehRuntime[vid][vrTrunkWeightGram] = 30000;
     gVehRuntime[vid][vrRentalSecLeft] = 0;
+    gVehRuntime[vid][vrPaintjob] = 3;
+    gVehRuntime[vid][vrNeonColor] = 0;
+    gVehRuntime[vid][vrEngineUpgrade] = 0;
+    gVehRuntime[vid][vrBodyUpgrade] = 0;
+    gVehRuntime[vid][vrBodyArmorPool] = 0.0;
+    for (new m = 0; m < VEH_MOD_SLOTS; m++) gVehRuntime[vid][vrMods][m] = 0;
+    gVehRuntime[vid][vrCarStealOwnerPid] = INVALID_PLAYER_ID;
 }
 
 stock Veh_ResetPlayerCache(playerid)
@@ -113,8 +156,14 @@ stock Veh_ResetPlayerCache(playerid)
         gPlayerOwnedVeh[playerid][s][ovModel] = 0;
         gPlayerOwnedVeh[playerid][s][ovName][0] = '\0';
         gPlayerOwnedVeh[playerid][s][ovPlate][0] = '\0';
+        format(gPlayerOwnedVeh[playerid][s][ovPlateExpires], 32, "Permanen");
         gPlayerOwnedVeh[playerid][s][ovColor1] = 1;
         gPlayerOwnedVeh[playerid][s][ovColor2] = 1;
+        gPlayerOwnedVeh[playerid][s][ovPaintjob] = 3;
+        gPlayerOwnedVeh[playerid][s][ovNeonColor] = 0;
+        gPlayerOwnedVeh[playerid][s][ovEngineUpgrade] = 0;
+        gPlayerOwnedVeh[playerid][s][ovBodyUpgrade] = 0;
+        for (new m = 0; m < VEH_MOD_SLOTS; m++) gPlayerOwnedVeh[playerid][s][ovMods][m] = 0;
         gPlayerOwnedVeh[playerid][s][ovFuel] = 100;
         gPlayerOwnedVeh[playerid][s][ovHealth] = 1000.0;
         gPlayerOwnedVeh[playerid][s][ovPosX] = VEH_SHOWROOM_SPAWN_X;
@@ -127,6 +176,9 @@ stock Veh_ResetPlayerCache(playerid)
         gPlayerOwnedVeh[playerid][s][ovParkedGarageId] = 0;
         gPlayerOwnedVeh[playerid][s][ovInInsurance] = false;
         gPlayerOwnedVeh[playerid][s][ovInsuranceSlots] = 3;
+        gPlayerOwnedVeh[playerid][s][ovImpounded] = false;
+        gPlayerOwnedVeh[playerid][s][ovImpoundReason][0] = '\0';
+        gPlayerOwnedVeh[playerid][s][ovImpoundFee] = 0;
         gPlayerOwnedVeh[playerid][s][ovPurchasePrice] = 0;
         gPlayerOwnedVeh[playerid][s][ovTrunkSlots] = 15;
         gPlayerOwnedVeh[playerid][s][ovTrunkWeightGram] = 30000;
@@ -364,9 +416,10 @@ stock Veh_SpawnOwnedSlot(playerid, slotIdx, Float:x, Float:y, Float:z, Float:a, 
     {
         SetVehicleNumberPlate(vid, gPlayerOwnedVeh[playerid][slotIdx][ovPlate]);
     }
+    new Float:maxHp = (gPlayerOwnedVeh[playerid][slotIdx][ovEngineUpgrade] > 0) ? VEH_ENGINE_UPG_MAX_HP : 1000.0;
     new Float:hp = gPlayerOwnedVeh[playerid][slotIdx][ovHealth];
     if (hp < 350.0) hp = 350.0;
-    if (hp > 1000.0) hp = 1000.0;
+    if (hp > maxHp) hp = maxHp;
     SetVehicleHealth(vid, hp);
 
     Veh_ClearRuntime(vid);
@@ -387,6 +440,12 @@ stock Veh_SpawnOwnedSlot(playerid, slotIdx, Float:x, Float:y, Float:z, Float:a, 
     gVehRuntime[vid][vrBootOpen] = false;
     gVehRuntime[vid][vrTrunkSlots] = gPlayerOwnedVeh[playerid][slotIdx][ovTrunkSlots];
     gVehRuntime[vid][vrTrunkWeightGram] = gPlayerOwnedVeh[playerid][slotIdx][ovTrunkWeightGram];
+    gVehRuntime[vid][vrPaintjob] = gPlayerOwnedVeh[playerid][slotIdx][ovPaintjob];
+    gVehRuntime[vid][vrNeonColor] = gPlayerOwnedVeh[playerid][slotIdx][ovNeonColor];
+    gVehRuntime[vid][vrEngineUpgrade] = gPlayerOwnedVeh[playerid][slotIdx][ovEngineUpgrade];
+    gVehRuntime[vid][vrBodyUpgrade] = gPlayerOwnedVeh[playerid][slotIdx][ovBodyUpgrade];
+    gVehRuntime[vid][vrBodyArmorPool] = (gVehRuntime[vid][vrBodyUpgrade] > 0) ? VEH_BODY_UPG_ARMOR_MAX : 0.0;
+    for (new m = 0; m < VEH_MOD_SLOTS; m++) gVehRuntime[vid][vrMods][m] = gPlayerOwnedVeh[playerid][slotIdx][ovMods][m];
 
     Veh_ApplyParams(vid);
 
@@ -397,6 +456,8 @@ stock Veh_SpawnOwnedSlot(playerid, slotIdx, Float:x, Float:y, Float:z, Float:a, 
     gPlayerOwnedVeh[playerid][slotIdx][ovPosA] = a;
     gPlayerOwnedVeh[playerid][slotIdx][ovInterior] = interior;
     gPlayerOwnedVeh[playerid][slotIdx][ovVirtualWorld] = vw;
+
+    CallLocalFunction("VehMod_OnOwnedVehicleSpawned", "iii", vid, playerid, slotIdx);
     return vid;
 }
 
@@ -412,10 +473,11 @@ stock Veh_SaveOwnedRuntime(vid, bool:saveCoords = true)
         return 0;
     }
 
+    new Float:maxHp = (gVehRuntime[vid][vrEngineUpgrade] > 0) ? VEH_ENGINE_UPG_MAX_HP : 1000.0;
     new Float:hp = 1000.0;
     GetVehicleHealth(vid, hp);
     if (hp < 250.0) hp = 250.0;
-    if (hp > 1000.0) hp = 1000.0;
+    if (hp > maxHp) hp = maxHp;
 
     new pid = gVehRuntime[vid][vrOwnerPid];
     new slot = -1;
@@ -512,11 +574,14 @@ stock Veh_LoadPlayerOwned(playerid)
         return 0;
     }
 
-    new q[512];
+    new q[768];
     mysql_format(
         gDbHandle, q, sizeof(q),
-        "SELECT id, model, name, plate, color1, color2, fuel, health, pos_x, pos_y, pos_z, pos_a, interior, virtual_world, locked, " \
-        "COALESCE(parked_garage_id, 0) AS parked_gid, in_insurance, insurance_slots, purchase_price, trunk_slots, trunk_weight_gram " \
+        "SELECT id, model, name, plate, IF(plate_expires_at IS NULL, 'Permanen', DATE_FORMAT(plate_expires_at, '%%d %%b %%Y')) AS plate_exp, " \
+        "color1, color2, COALESCE(mod_json, '') AS mod_json, paintjob, neon_color, engine_upgrade, body_upgrade, " \
+        "fuel, health, pos_x, pos_y, pos_z, pos_a, interior, virtual_world, locked, " \
+        "COALESCE(parked_garage_id, 0) AS parked_gid, in_insurance, insurance_slots, " \
+        "is_impounded, impound_reason, impound_fee, purchase_price, trunk_slots, trunk_weight_gram " \
         "FROM vehicles WHERE owner_char_id=%d AND sold_at IS NULL ORDER BY id ASC LIMIT %d",
         gPlayer[playerid][pCharId], VEH_MAX_OWNED_PER_CHAR
     );
@@ -542,14 +607,22 @@ public OnPlayerOwnedVehiclesLoaded(playerid, seq)
 
     for (new r = 0; r < rows && r < VEH_MAX_OWNED_PER_CHAR; r++)
     {
-        new lockedInt = 0, insInt = 0;
+        new lockedInt = 0, insInt = 0, impInt = 0;
+        new modJsonBuf[256];
         gPlayerOwnedVeh[playerid][r][ovUsed] = true;
         cache_get_value_name_int(r, "id", gPlayerOwnedVeh[playerid][r][ovDbId]);
         cache_get_value_name_int(r, "model", gPlayerOwnedVeh[playerid][r][ovModel]);
         cache_get_value_name(r, "name", gPlayerOwnedVeh[playerid][r][ovName], 49);
         cache_get_value_name(r, "plate", gPlayerOwnedVeh[playerid][r][ovPlate], 17);
+        cache_get_value_name(r, "plate_exp", gPlayerOwnedVeh[playerid][r][ovPlateExpires], 32);
         cache_get_value_name_int(r, "color1", gPlayerOwnedVeh[playerid][r][ovColor1]);
         cache_get_value_name_int(r, "color2", gPlayerOwnedVeh[playerid][r][ovColor2]);
+        cache_get_value_name(r, "mod_json", modJsonBuf, sizeof(modJsonBuf));
+        Veh_ParseModJson(modJsonBuf, gPlayerOwnedVeh[playerid][r][ovMods]);
+        cache_get_value_name_int(r, "paintjob", gPlayerOwnedVeh[playerid][r][ovPaintjob]);
+        cache_get_value_name_int(r, "neon_color", gPlayerOwnedVeh[playerid][r][ovNeonColor]);
+        cache_get_value_name_int(r, "engine_upgrade", gPlayerOwnedVeh[playerid][r][ovEngineUpgrade]);
+        cache_get_value_name_int(r, "body_upgrade", gPlayerOwnedVeh[playerid][r][ovBodyUpgrade]);
         cache_get_value_name_int(r, "fuel", gPlayerOwnedVeh[playerid][r][ovFuel]);
         cache_get_value_name_float(r, "health", gPlayerOwnedVeh[playerid][r][ovHealth]);
         cache_get_value_name_float(r, "pos_x", gPlayerOwnedVeh[playerid][r][ovPosX]);
@@ -562,15 +635,21 @@ public OnPlayerOwnedVehiclesLoaded(playerid, seq)
         cache_get_value_name_int(r, "parked_gid", gPlayerOwnedVeh[playerid][r][ovParkedGarageId]);
         cache_get_value_name_int(r, "in_insurance", insInt);
         cache_get_value_name_int(r, "insurance_slots", gPlayerOwnedVeh[playerid][r][ovInsuranceSlots]);
+        cache_get_value_name_int(r, "is_impounded", impInt);
+        cache_get_value_name(r, "impound_reason", gPlayerOwnedVeh[playerid][r][ovImpoundReason], 161);
+        cache_get_value_name_int(r, "impound_fee", gPlayerOwnedVeh[playerid][r][ovImpoundFee]);
         cache_get_value_name_int(r, "purchase_price", gPlayerOwnedVeh[playerid][r][ovPurchasePrice]);
         cache_get_value_name_int(r, "trunk_slots", gPlayerOwnedVeh[playerid][r][ovTrunkSlots]);
         cache_get_value_name_int(r, "trunk_weight_gram", gPlayerOwnedVeh[playerid][r][ovTrunkWeightGram]);
         gPlayerOwnedVeh[playerid][r][ovLocked] = (lockedInt != 0);
         gPlayerOwnedVeh[playerid][r][ovInInsurance] = (insInt != 0);
+        gPlayerOwnedVeh[playerid][r][ovImpounded] = (impInt != 0);
         gPlayerOwnedVeh[playerid][r][ovSampVehId] = INVALID_VEHICLE_ID;
 
-        // Auto-spawn hanya kendaraan yang terparkir di luar garasi & tidak di asuransi
-        if (gPlayerOwnedVeh[playerid][r][ovParkedGarageId] == 0 && !gPlayerOwnedVeh[playerid][r][ovInInsurance])
+        // Auto-spawn hanya kendaraan yang terparkir di luar garasi, tidak di asuransi, & tidak disita SAPD
+        if (gPlayerOwnedVeh[playerid][r][ovParkedGarageId] == 0
+            && !gPlayerOwnedVeh[playerid][r][ovInInsurance]
+            && !gPlayerOwnedVeh[playerid][r][ovImpounded])
         {
             new vid = Veh_SpawnOwnedSlot(
                 playerid, r,
@@ -835,7 +914,14 @@ stock Veh_HandleVehicleDeath(vehicleid)
     }
     else if (vtype == VEH_TYPE_JOB)
     {
-        CallLocalFunction("Job_OnJobVehicleDestroyed", "i", vehicleid);
+        if (gVehRuntime[vehicleid][vrCarStealOwnerPid] != INVALID_PLAYER_ID)
+        {
+            CallLocalFunction("CarSteal_OnVehicleDestroyed", "i", vehicleid);
+        }
+        else
+        {
+            CallLocalFunction("Job_OnJobVehicleDestroyed", "i", vehicleid);
+        }
     }
 
     DestroyVehicle(vehicleid);
@@ -867,9 +953,10 @@ public bool:Veh_CanUseRepairKit(playerid)
         Hud_Notify(playerid, "warning", "Kotak Perkakas", "Berdirilah dalam jarak 4 meter dari kendaraan yang ingin diperbaiki.", 3800);
         return false;
     }
+    new Float:maxHp = (gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrEngineUpgrade] > 0) ? VEH_ENGINE_UPG_MAX_HP : 1000.0;
     new Float:hp = 1000.0;
     GetVehicleHealth(vid, hp);
-    if (hp >= 980.0)
+    if (hp >= (maxHp - 20.0))
     {
         Hud_Notify(playerid, "info", "Kotak Perkakas", "Kondisi kendaraan ini sudah prima (tidak perlu diperbaiki).", 3800);
         return false;
@@ -884,8 +971,13 @@ public Veh_ApplyRepairKit(playerid)
     {
         return 0;
     }
+    new Float:maxHp = (gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrEngineUpgrade] > 0) ? VEH_ENGINE_UPG_MAX_HP : 1000.0;
     RepairVehicle(vid);
-    SetVehicleHealth(vid, 1000.0);
+    SetVehicleHealth(vid, maxHp);
+    if (gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrBodyUpgrade] > 0)
+    {
+        gVehRuntime[vid][vrBodyArmorPool] = VEH_BODY_UPG_ARMOR_MAX;
+    }
     if (gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrType] == VEH_TYPE_OWNED)
     {
         Veh_SaveOwnedRuntime(vid, false);

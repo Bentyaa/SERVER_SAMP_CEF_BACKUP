@@ -594,8 +594,14 @@ public OnVehInsertedToDb(charId, model, color1, color2, price, trunkSlots, trunk
         gPlayerOwnedVeh[livePid][slot][ovModel] = model;
         format(gPlayerOwnedVeh[livePid][slot][ovName], 49, "%s", name);
         format(gPlayerOwnedVeh[livePid][slot][ovPlate], 17, "%s", plate);
+        format(gPlayerOwnedVeh[livePid][slot][ovPlateExpires], 32, "Permanen");
         gPlayerOwnedVeh[livePid][slot][ovColor1] = color1;
         gPlayerOwnedVeh[livePid][slot][ovColor2] = color2;
+        gPlayerOwnedVeh[livePid][slot][ovPaintjob] = 3;
+        gPlayerOwnedVeh[livePid][slot][ovNeonColor] = 0;
+        gPlayerOwnedVeh[livePid][slot][ovEngineUpgrade] = 0;
+        gPlayerOwnedVeh[livePid][slot][ovBodyUpgrade] = 0;
+        for (new m = 0; m < VEH_MOD_SLOTS; m++) gPlayerOwnedVeh[livePid][slot][ovMods][m] = 0;
         gPlayerOwnedVeh[livePid][slot][ovFuel] = 100;
         gPlayerOwnedVeh[livePid][slot][ovHealth] = 1000.0;
         gPlayerOwnedVeh[livePid][slot][ovPosX] = VEH_SHOWROOM_SPAWN_X;
@@ -608,6 +614,9 @@ public OnVehInsertedToDb(charId, model, color1, color2, price, trunkSlots, trunk
         gPlayerOwnedVeh[livePid][slot][ovParkedGarageId] = 0;
         gPlayerOwnedVeh[livePid][slot][ovInInsurance] = false;
         gPlayerOwnedVeh[livePid][slot][ovInsuranceSlots] = 3;
+        gPlayerOwnedVeh[livePid][slot][ovImpounded] = false;
+        gPlayerOwnedVeh[livePid][slot][ovImpoundReason][0] = '\0';
+        gPlayerOwnedVeh[livePid][slot][ovImpoundFee] = 0;
         gPlayerOwnedVeh[livePid][slot][ovPurchasePrice] = price;
         gPlayerOwnedVeh[livePid][slot][ovTrunkSlots] = trunkSlots;
         gPlayerOwnedVeh[livePid][slot][ovTrunkWeightGram] = trunkWeight;
@@ -649,6 +658,11 @@ stock bool:VehWorld_SellOwnedToState(playerid, vehDbId)
     if (gPlayerOwnedVeh[playerid][slot][ovInInsurance])
     {
         Veh_SendUiFeedback(playerid, false, "Tebus kendaraan dari asuransi terlebih dahulu sebelum menjualnya.");
+        return false;
+    }
+    if (gPlayerOwnedVeh[playerid][slot][ovImpounded])
+    {
+        Veh_SendUiFeedback(playerid, false, "Tebus kendaraan dari Impound SAPD terlebih dahulu sebelum menjualnya.");
         return false;
     }
 
@@ -843,6 +857,11 @@ stock bool:VehWorld_TakeFromGarage(playerid, garageIdx, vehDbId)
         Veh_SendUiFeedback(playerid, false, "Kendaraan ini berada di Kantor Asuransi (/asuransi).");
         return false;
     }
+    if (gPlayerOwnedVeh[playerid][slot][ovImpounded])
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan ini sedang disita (Impound SAPD). Tebus di Loket Impound Kantor Polisi.");
+        return false;
+    }
     if (gPlayerOwnedVeh[playerid][slot][ovSampVehId] != INVALID_VEHICLE_ID && IsValidVehicle(gPlayerOwnedVeh[playerid][slot][ovSampVehId]))
     {
         Veh_SendUiFeedback(playerid, false, "Kendaraan ini sedang aktif di jalan (bukan di dalam garasi).");
@@ -1011,6 +1030,11 @@ stock bool:VehWorld_TakeFromPrivateGarage(playerid, vehDbId)
     if (gPlayerOwnedVeh[playerid][slot][ovInInsurance])
     {
         Veh_SendUiFeedback(playerid, false, "Kendaraan ini berada di Kantor Asuransi (/asuransi).");
+        return false;
+    }
+    if (gPlayerOwnedVeh[playerid][slot][ovImpounded])
+    {
+        Veh_SendUiFeedback(playerid, false, "Kendaraan ini sedang disita (Impound SAPD). Tebus di Loket Impound Kantor Polisi.");
         return false;
     }
     if (gPlayerOwnedVeh[playerid][slot][ovSampVehId] != INVALID_VEHICLE_ID && IsValidVehicle(gPlayerOwnedVeh[playerid][slot][ovSampVehId]))

@@ -17,6 +17,10 @@ forward OnCefVehMyvAction(playerid, browserid, const actionStr[], vehDbId);
 forward OnCefVehRentalRent(playerid, browserid, modelId, const walletStr[]);
 forward OnCefVehRentalReturn(playerid, browserid);
 forward OnCefVehInsuranceClaim(playerid, browserid, vehDbId, const walletStr[]);
+forward OnCefVehSellOfferResp(playerid, browserid, accept, const walletStr[]);
+forward VehAdv_BuildSellOfferJson(playerid, dest[], len);
+forward VehAdv_HandleSellOfferResponse(playerid, bool:accept, const walletStr[]);
+forward VehAdv_ReleaseImpound(playerid, vehDbId, E_ECON_WALLET:wallet);
 
 static stock VehCef_CloseCompetingModals(playerid)
 {
@@ -33,6 +37,8 @@ static stock VehCef_CloseCompetingModals(playerid)
     if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
     if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
     if (gPlayer[playerid][pPropertyOpen]) CefBridge_CloseProperty(playerid);
+    if (gPlayer[playerid][pModshopOpen]) CefBridge_CloseModshop(playerid);
+    if (gPlayer[playerid][pCraftingOpen]) CefBridge_CloseCrafting(playerid);
 }
 
 stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
@@ -55,7 +61,7 @@ stock bool:VehCef_OpenMode(playerid, E_VEH_UI_MODE:mode, ctxIdx = -1)
     gVehPlayer[playerid][vpOpenRentalIdx] = (mode == VEH_UI_RENTAL) ? ctxIdx : -1;
     gVehPlayer[playerid][vpOpenInsIdx] = (mode == VEH_UI_INSURANCE) ? ctxIdx : -1;
 
-    if (mode == VEH_UI_GARAGE || mode == VEH_UI_INSURANCE)
+    if (mode == VEH_UI_GARAGE || mode == VEH_UI_INSURANCE || mode == VEH_UI_IMPOUND)
     {
         if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
         if (gPlayer[playerid][pGarageUiOpen])
@@ -124,13 +130,16 @@ public Veh_SendUiFeedback(playerid, bool:ok, const message[])
     if (gPlayer[playerid][pGarageUiOpen])
     {
         new fbTitle[24];
-        format(fbTitle, sizeof(fbTitle), (gVehPlayer[playerid][vpUiMode] == VEH_UI_INSURANCE) ? "Asuransi" : "Garasi");
-        Hud_SendToast(playerid, ok ? "success" : "error", fbTitle, message, 3600);
+        if (gVehPlayer[playerid][vpUiMode] == VEH_UI_INSURANCE) format(fbTitle, sizeof(fbTitle), "Asuransi");
+        else if (gVehPlayer[playerid][vpUiMode] == VEH_UI_IMPOUND) format(fbTitle, sizeof(fbTitle), "Impound SAPD");
+        else format(fbTitle, sizeof(fbTitle), "Garasi");
+        Hud_SendToast(playerid, ok ? "success" : "error", fbTitle, message, 3800);
         GarageUi_SendState(playerid);
     }
     else if (gPlayer[playerid][pVehicleUiOpen])
     {
         CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:feedback", CEF_BOOL(ok), CEF_STR(message));
+        Hud_Notify(playerid, ok ? "success" : "error", "Kendaraan", message, 4000);
     }
     else
     {
@@ -144,10 +153,46 @@ forward OnCefGarageClose(playerid, browserid);
 forward OnCefGarageTake(playerid, browserid, vehDbId);
 forward OnCefGarageStore(playerid, browserid, vehDbId);
 forward OnCefGarageClaim(playerid, browserid, vehDbId, const walletStr[]);
+forward OnCefGarageImpoundRelease(playerid, browserid, vehDbId, const walletStr[]);
 
 stock GarageUi_SendState(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pGarageUiOpen]) return;
+
+    // Mode Impound SAPD (Tebus kendaraan sitaan lewat UI Garasi 1017)
+    if (gVehPlayer[playerid][vpUiMode] == VEH_UI_IMPOUND)
+    {
+        new json[3072];
+        format(json, sizeof(json), "{\"mode\":\"impound\",\"garageId\":0,\"garageName\":\"LOKET IMPOUND SAPD\",\"claimFee\":0,\"vehicles\":[");
+        new bool:first = true;
+        for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
+        {
+            if (!gPlayerOwnedVeh[playerid][s][ovUsed] || !gPlayerOwnedVeh[playerid][s][ovImpounded]) continue;
+
+            new escMName[64], escPlate[32], escReason[200], item[448];
+            Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovName], escMName, sizeof(escMName));
+            Admin_JsonEscape(gPlayerOwnedVeh[playerid][s][ovPlate], escPlate, sizeof(escPlate));
+            new rawReason[161];
+            if (gPlayerOwnedVeh[playerid][s][ovImpoundReason][0] != '\0') format(rawReason, sizeof(rawReason), "%s", gPlayerOwnedVeh[playerid][s][ovImpoundReason]);
+            else format(rawReason, sizeof(rawReason), "Pelanggaran lalu lintas");
+            Admin_JsonEscape(rawReason, escReason, sizeof(escReason));
+            new fee = gPlayerOwnedVeh[playerid][s][ovImpoundFee];
+            if (fee < 0) fee = 0;
+
+            format(item, sizeof(item),
+                "%s{\"id\":%d,\"plate\":\"%s\",\"label\":\"%s\",\"fuel\":%d,\"engine\":100,\"body\":100,\"status\":\"impound\",\"impoundFee\":%d,\"impoundReason\":\"%s\",\"canRelease\":true}",
+                first ? "" : ",",
+                gPlayerOwnedVeh[playerid][s][ovDbId],
+                escPlate, escMName, gPlayerOwnedVeh[playerid][s][ovFuel],
+                fee, escReason);
+            if (strlen(json) + strlen(item) + 8 >= sizeof(json)) break;
+            strcat(json, item, sizeof(json));
+            first = false;
+        }
+        strcat(json, "]}", sizeof(json));
+        CEF_EmitEvent(playerid, BROWSER_ID_GARAGE, "garage:state", CEF_STR(json));
+        return;
+    }
 
     // Mode Asuransi Kendaraan (UI bergaya Garasi)
     if (gVehPlayer[playerid][vpUiMode] == VEH_UI_INSURANCE)
@@ -223,7 +268,7 @@ stock GarageUi_SendState(playerid)
     new bool:first = true;
     for (new s = 0; s < VEH_MAX_OWNED_PER_CHAR; s++)
     {
-        if (!gPlayerOwnedVeh[playerid][s][ovUsed] || gPlayerOwnedVeh[playerid][s][ovInInsurance]) continue;
+        if (!gPlayerOwnedVeh[playerid][s][ovUsed] || gPlayerOwnedVeh[playerid][s][ovInInsurance] || gPlayerOwnedVeh[playerid][s][ovImpounded]) continue;
 
         new bool:canTake = false, bool:canStore = false, bool:inOtherGarage = false;
         new statusStr[16] = "garage";
@@ -362,6 +407,15 @@ public OnCefGarageClaim(playerid, browserid, vehDbId, const walletStr[])
     return 1;
 }
 
+public OnCefGarageImpoundRelease(playerid, browserid, vehDbId, const walletStr[])
+{
+    if (browserid != BROWSER_ID_GARAGE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pGarageUiOpen]) return 1;
+    if (gVehPlayer[playerid][vpUiMode] != VEH_UI_IMPOUND) return 1;
+    new E_ECON_WALLET:wallet = (!strcmp(walletStr, "bank", true)) ? ECON_WALLET_BANK : ECON_WALLET_CASH;
+    VehAdv_ReleaseImpound(playerid, vehDbId, wallet);
+    return 1;
+}
+
 public Veh_SendUiState(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pVehicleUiOpen])
@@ -426,6 +480,12 @@ public Veh_SendUiState(playerid)
                 format(subtitle, sizeof(subtitle), "Tebus kendaraan yang rusak/hancur");
             }
         }
+        case VEH_UI_SELL_OFFER:
+        {
+            format(modeStr, sizeof(modeStr), "sell_offer");
+            format(title, sizeof(title), "PENAWARAN JUAL BELI KENDARAAN");
+            format(subtitle, sizeof(subtitle), "Periksa detail unit & harga sebelum menyetujui transfer atomik");
+        }
         default:
         {
             format(modeStr, sizeof(modeStr), "myv");
@@ -477,7 +537,12 @@ public Veh_SendUiState(playerid)
 
         new status[24], locLabel[64], escName[64], escPlate[32], escLoc[96];
         new bool:canStoreHere = false;
-        if (gPlayerOwnedVeh[playerid][s][ovInInsurance])
+        if (gPlayerOwnedVeh[playerid][s][ovImpounded])
+        {
+            format(status, sizeof(status), "impound");
+            format(locLabel, sizeof(locLabel), "Impound SAPD ($%d)", gPlayerOwnedVeh[playerid][s][ovImpoundFee]);
+        }
+        else if (gPlayerOwnedVeh[playerid][s][ovInInsurance])
         {
             format(status, sizeof(status), "insurance");
             format(locLabel, sizeof(locLabel), "Kantor Asuransi");
@@ -534,7 +599,18 @@ public Veh_SendUiState(playerid)
         }
     }
 
-    strcat(json, "]}", sizeof(json));
+    if (mode == VEH_UI_SELL_OFFER)
+    {
+        new offerJson[640];
+        VehAdv_BuildSellOfferJson(playerid, offerJson, sizeof(offerJson));
+        strcat(json, "],\"sellOffer\":", sizeof(json));
+        strcat(json, offerJson, sizeof(json));
+        strcat(json, "}", sizeof(json));
+    }
+    else
+    {
+        strcat(json, "]}", sizeof(json));
+    }
     CEF_EmitEvent(playerid, BROWSER_ID_VEHICLE, "veh:state", CEF_STR(json));
 
     // Katalog Showroom dikirim terpisah dalam potongan <= 16 item (< 2000 byte/chunk)
@@ -670,6 +746,12 @@ public OnCefVehMyvAction(playerid, browserid, const actionStr[], vehDbId)
 
     if (!strcmp(actionStr, "locate", true))
     {
+        if (gPlayerOwnedVeh[playerid][slot][ovImpounded])
+        {
+            Veh_SetGpsToPoint(playerid, VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z, "Loket Impound SAPD");
+            Veh_SendUiFeedback(playerid, true, "GPS diarahkan ke Loket Impound SAPD (Kantor Polisi Verona).");
+            return 1;
+        }
         if (gPlayerOwnedVeh[playerid][slot][ovInInsurance])
         {
             if (gInsuranceOfficeCount > 0)
@@ -760,5 +842,13 @@ public OnCefVehInsuranceClaim(playerid, browserid, vehDbId, const walletStr[])
     if (gVehPlayer[playerid][vpUiMode] != VEH_UI_INSURANCE) return 1;
     new E_ECON_WALLET:wallet = (!strcmp(walletStr, "bank", true)) ? ECON_WALLET_BANK : ECON_WALLET_CASH;
     VehWorld_ClaimInsurance(playerid, gVehPlayer[playerid][vpOpenInsIdx], vehDbId, wallet);
+    return 1;
+}
+
+public OnCefVehSellOfferResp(playerid, browserid, accept, const walletStr[])
+{
+    if (!VehCef_ValidateGate(playerid, browserid)) return 1;
+    if (gVehPlayer[playerid][vpUiMode] != VEH_UI_SELL_OFFER) return 1;
+    VehAdv_HandleSellOfferResponse(playerid, (accept != 0), walletStr);
     return 1;
 }

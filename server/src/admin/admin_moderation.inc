@@ -312,6 +312,7 @@ public OnAdminModSecondTick()
     CallLocalFunction("Faction_OnSecondTick", "");
     CallLocalFunction("Lifestyle_OnSecondTick", "");
     CallLocalFunction("Prop_OnSecondTick", "");
+    CallLocalFunction("CarSteal_OnSecondTick", "");
 
     static sReportTimeoutTick = 0;
     sReportTimeoutTick++;
