@@ -10,6 +10,7 @@ body {
   background: transparent !important;
   color: var(--ki-silver-light);
   font-family: var(--ki-font-body);
+  overflow: hidden;
 }
 
 .job-backdrop {
@@ -20,17 +21,33 @@ body {
   justify-content: center;
   padding: var(--ki-space-4);
   background: transparent;
+  overflow: hidden;
 }
 
 .job-shell {
   width: min(1020px, 95vw);
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
+/*
+ * Bingkai utama Disnaker dikunci di dalam viewport 16:9:
+ * header + banner + kolom isi tidak boleh pernah meluber ke HUD bawah.
+ * `transform: none` wajib untuk mencegah click-drop CEF OSR (`perspective`
+ * dari `.glass-card` merusak hit-testing container ber-overflow).
+ */
 .job-panel {
   padding: var(--ki-space-5) var(--ki-space-6);
   display: flex;
   flex-direction: column;
   gap: var(--ki-space-3);
+  max-height: 84vh;
+  min-height: 0;
+  overflow: hidden;
+  transform: none;
 }
 
 .job-header {
@@ -41,6 +58,7 @@ body {
   padding-bottom: var(--ki-space-3);
   border-bottom: 1px solid var(--ki-glass-border-subtle);
   flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 
 .job-brand {
@@ -119,6 +137,9 @@ body {
   font-weight: 500;
   border: 1px solid var(--ki-glass-border-subtle);
   background: rgba(var(--ki-navy-deep-rgb), 0.88);
+  /* Banner GPS/informasi TIDAK boleh mendorong kartu terakhir keluar bingkai. */
+  flex: 0 0 auto;
+  flex-shrink: 0;
 }
 
 .job-feedback.is-ok {
@@ -135,25 +156,41 @@ body {
   display: none !important;
 }
 
+/*
+ * Grid 2 kolom mengisi sisa tinggi panel (`flex: 1 1 auto`) dengan satu baris
+ * `minmax(0, 1fr)` supaya kedua kolom dapat scroll internal tanpa pernah
+ * mendorong bingkai kaca keluar layar 16:9.
+ */
 .job-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--ki-space-4);
-  min-height: 430px;
-  max-height: 68vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
+/*
+ * Kolom kiri (DAFTAR PEKERJAAN KOTA): header seksi tetap, hanya daftar kartu
+ * yang scroll. `transform: none` mencegah click-drop CEF OSR.
+ */
 .job-list-col {
   display: flex;
   flex-direction: column;
   gap: var(--ki-space-2);
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  transform: none;
 }
 
 .section-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
   font-size: var(--ki-text-xs);
   letter-spacing: 0.08em;
   font-weight: 700;
@@ -186,12 +223,20 @@ body {
   color: #bae6fd;
 }
 
+/*
+ * Daftar 8 kartu pekerjaan (plus tambahan Fase 3B/3C) scroll di dalam bingkai.
+ * `min-height: 0` + `flex: 1 1 auto` wajib agar flex-child benar-benar menyusut.
+ */
 .job-cards-list {
   display: flex;
   flex-direction: column;
   gap: var(--ki-space-2);
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  transform: none;
 }
 
 .job-card {
@@ -248,12 +293,20 @@ body {
   margin-top: 2px;
 }
 
+/*
+ * Kolom detail kanan scroll independen dengan `transform: none`
+ * (aturan anti click-drop CEF OSR untuk container ber-overflow).
+ */
 .job-side-col {
   display: flex;
   flex-direction: column;
   gap: var(--ki-space-3);
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  transform: none;
 }
 
 .side-card {

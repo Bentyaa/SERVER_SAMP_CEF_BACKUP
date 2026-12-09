@@ -520,6 +520,10 @@ stock Job_SetGpsTarget(playerid, targetCode)
         case 6: { x = JOB_DELIVERY_DEPOT_X; y = JOB_DELIVERY_DEPOT_Y; z = JOB_DELIVERY_DEPOT_Z; format(label, sizeof(label), "Depot Kurir Paket (Sidejob)"); }
         case 7: { x = 830.4180; y = -1196.4800; z = 16.9935; format(label, sizeof(label), "Pasar Hasil Tambang (#3)"); }
         case 8: { x = 863.1860; y = -1209.6700; z = 16.9935; format(label, sizeof(label), "Pasar Kayu Kemas (#6)"); }
+        case 9:  { x = SIDEJOB_FORKLIFT_DEPOT_X; y = SIDEJOB_FORKLIFT_DEPOT_Y; z = SIDEJOB_FORKLIFT_DEPOT_Z; format(label, sizeof(label), "Depot Forklift (Sidejob)"); }
+        case 10: { x = SIDEJOB_MOWING_DEPOT_X;   y = SIDEJOB_MOWING_DEPOT_Y;   z = SIDEJOB_MOWING_DEPOT_Z;   format(label, sizeof(label), "Verona Mower Park (Sidejob)"); }
+        case 11: { x = SIDEJOB_SWEEPER_DEPOT_X;  y = SIDEJOB_SWEEPER_DEPOT_Y;  z = SIDEJOB_SWEEPER_DEPOT_Z;  format(label, sizeof(label), "Depot Sweeper Kota (Sidejob)"); }
+        case 12: { x = SIDEJOB_TRASH_DEPOT_X;    y = SIDEJOB_TRASH_DEPOT_Y;    z = SIDEJOB_TRASH_DEPOT_Z;    format(label, sizeof(label), "Depot Trashmaster (Sidejob)"); }
         default:
         {
             Job_SendUiFeedback(playerid, false, "Tujuan GPS pekerjaan tidak dikenal.");
@@ -530,6 +534,11 @@ stock Job_SetGpsTarget(playerid, targetCode)
     if (gJobPlayer[playerid][jpDelivActive])
     {
         Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat misi Kurir Paket sedang berjalan.");
+        return 0;
+    }
+    if (gJobPlayer[playerid][jpSideActive])
+    {
+        Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat shift sidejob sedang berjalan.");
         return 0;
     }
 

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minigame — Kota Impian Roleplay</title>
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/components.css" />
+    <link rel="stylesheet" href="./minigame.css" />
+</head>
+
+<body>
+    <div id="mockBanner" class="mock-banner hidden">Mock Mode — Minigame (1028)</div>
+
+    <main class="mg-overlay" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
+        <section class="mg-panel glass-card glass-card--flat">
+            <header class="mg-header">
+                <div class="mg-header__left">
+                    <div class="mg-badges">
+                        <span id="mgModeBadge" class="mg-badge mg-badge--gold">TIMING BAR</span>
+                        <span id="mgCtxBadge" class="mg-badge mg-badge--silver">CTX 0</span>
+                    </div>
+                    <h1 id="mgTitle" class="ki-heading mg-title">MINIGAME</h1>
+                    <p id="mgSubtitle" class="mg-sub">Tekan SPASI atau klik saat indikator berada di zona emas.</p>
+                </div>
+                <button id="btnCloseMinigame" type="button" class="mg-close-btn" title="Tutup (ESC)"
+                    aria-label="Tutup Minigame">&times;</button>
+            </header>
+
+            <div id="mgFeedback" class="mg-feedback hidden" role="status" aria-live="polite"></div>
+
+            <!-- MODE: TIMING BAR (Fase 3A — Forklift) -->
+            <section id="viewTiming" class="mg-view" aria-label="Minigame Timing Bar">
+                <div class="mg-track-wrap">
+                    <div class="mg-track-labels">
+                        <span>TEKAN</span>
+                        <span>ZONA EMAS</span>
+                        <span>ZONA EMAS</span>
+                        <span>LEWAT</span>
+                    </div>
+                    <div id="mgTrack" class="mg-track ki-well" role="slider" aria-label="Indikator waktu"
+                        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                        <div id="mgZoneGood" class="mg-zone mg-zone--good"></div>
+                        <div id="mgZonePerfect" class="mg-zone mg-zone--perfect"></div>
+                        <div id="mgZoneGood2" class="mg-zone mg-zone--good"></div>
+                        <div id="mgNeedle" class="mg-needle"></div>
+                    </div>
+                    <p id="mgTimingHint" class="mg-hint">Indikator berjalan bolak-balik. Tekan saat berada di zona emas.
+                    </p>
+                </div>
+
+                <div class="mg-stat-strip">
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">SISA WAKTU</span>
+                        <strong id="mgTimeLeft" class="mg-stat-val">0.0s</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">TEKANAN</span>
+                        <strong id="mgAttempts" class="mg-stat-val">0</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">HASIL</span>
+                        <strong id="mgResultText" class="mg-stat-val">MENUNGGU</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODE: ELECTRIC WIRE (Skeleton Fase 3B) -->
+            <section id="viewWire" class="mg-view hidden" aria-label="Minigame Electric Wire">
+                <div class="mg-placeholder ki-well">
+                    <h2 class="mg-placeholder-title">ELECTRIC WIRE</h2>
+                    <p class="mg-placeholder-text">Modul ini disiapkan untuk Fase 3B (perakitan listrik). Fondasi mode,
+                        kerangka UI, dan alur hasil sudah tersedia.</p>
+                    <div id="mgWireSlots" class="mg-wire-slots"></div>
+                </div>
+            </section>
+
+            <!-- MODE: MIXER BAR (Skeleton Fase 3C) -->
+            <section id="viewMixer" class="mg-view hidden" aria-label="Minigame Mixer Bar">
+                <div class="mg-placeholder ki-well">
+                    <h2 class="mg-placeholder-title">MIXER BAR</h2>
+                    <p class="mg-placeholder-text">Modul ini disiapkan untuk Fase 3C (racikLarutan). Area tuang dan
+                        pengaduk sudah dialokasikan pada kerangka UI.</p>
+                    <div class="mg-mixer-track ki-well">
+                        <div id="mgMixerFill" class="mg-mixer-fill"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODE: FISHING TENSION (Skeleton Fase 3C) -->
+            <section id="viewFishing" class="mg-view hidden" aria-label="Minigame Fishing Tension">
+                <div class="mg-placeholder ki-well">
+                    <h2 class="mg-placeholder-title">FISHING TENSION</h2>
+                    <p class="mg-placeholder-text">Modul ini disiapkan untuk Fase 3C (memancing). Meter ketegangan sudah
+                        dialokasikan pada kerangka UI.</p>
+                    <div class="mg-tension-track ki-well">
+                        <div id="mgTensionFill" class="mg-tension-fill"></div>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="mg-footer">
+                <span id="mgFooterHint">Tekan ESC untuk menutup &middot; Hasil divalidasi ulang di sisi server</span>
+                <button id="mgActionBtn" type="button" class="ki-btn ki-btn--primary mg-action-btn">MULAI</button>
+            </footer>
+        </section>
+    </main>
+
+    <script type="module" src="./minigame.js"></script>
+</body>
+
+</html>

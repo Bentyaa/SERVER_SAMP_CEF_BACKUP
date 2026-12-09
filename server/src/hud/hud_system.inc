@@ -695,6 +695,30 @@ stock bool:Minimap_SetJobCheckpoint(playerid, Float:centreX, Float:centreY, Floa
     return ret;
 }
 
+stock bool:Minimap_ClearJobCheckpoint(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return false;
+    }
+
+    // Kanal kuning (rute kerja) dimatikan SEPENUHNYA tanpa menyentuh kanal ungu (pWpActive)
+    // supaya waypoint manual pemain yang sudah terpasang tidak ikut hilang.
+    if (!gPlayer[playerid][pJobCpActive])
+    {
+        return false;
+    }
+
+    DisablePlayerCheckpoint(playerid);
+    gPlayer[playerid][pJobCpActive] = false;
+    gPlayer[playerid][pJobCpKind] = 0;
+    gPlayer[playerid][pJobCpX] = 0.0;
+    gPlayer[playerid][pJobCpY] = 0.0;
+    gPlayer[playerid][pJobCpZ] = 0.0;
+    Hud_EmitMinimapJobCp(playerid);
+    return true;
+}
+
 stock bool:Minimap_DisablePlayerCheckpoint(playerid)
 {
     new bool:ret = DisablePlayerCheckpoint(playerid);
