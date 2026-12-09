@@ -3,6 +3,9 @@
 #endif
 #define _SRC_CEF_BRIDGE_INC
 
+forward OnCefMinigameUiReady(playerid, browserid);
+forward OnCefMinigameClose(playerid, browserid);
+forward OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value);
 forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
 forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
@@ -258,6 +261,11 @@ stock CefBridge_Init()
     CEF_RegisterEvent("craft:close", "OnCefCraftClose");
     CEF_RegisterEvent("craft:start", "OnCefCraftStart", Argument_Integer);
 
+    // Fondasi Minigame CEF (BROWSER_ID_MINIGAME = 1028 — Fase 3A/3B/3C)
+    CEF_RegisterEvent("minigame:ui_ready", "OnCefMinigameUiReady");
+    CEF_RegisterEvent("minigame:close", "OnCefMinigameClose");
+    CEF_RegisterEvent("minigame:result", "OnCefMinigameResult", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Float);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -286,6 +294,7 @@ stock bool:CefBridge_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pPropertyOpen]
         || gPlayer[playerid][pModshopOpen]
         || gPlayer[playerid][pCraftingOpen]
+        || gPlayer[playerid][pMinigameOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -1199,6 +1208,81 @@ public CefBridge_CloseCrafting(playerid)
     return 1;
 }
 
+// ============================================================================
+// MINIGAME CEF (BROWSER_ID_MINIGAME = 1028)
+// Fondasi reusable untuk Fase 3A (Forklift timing_bar), Fase 3B & 3C.
+// Mode dikirim sebagai integer: 0=timing_bar, 1=electric_wire, 2=mixer_bar, 3=fishing_tension.
+// ctxId dipakai server-side untuk memvalidasi konteks pemakaian (anti-abuse).
+// ============================================================================
+
+forward CefBridge_OpenMinigame(playerid, mode, ctxId);
+public CefBridge_OpenMinigame(playerid, mode, ctxId)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pMinigameOpen]) return 1;
+    if (mode < 0 || mode > 3) return 0;
+
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
+    CEF_CreateBrowser(playerid, BROWSER_ID_MINIGAME, CEF_URL_MINIGAME, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_MINIGAME, 66);
+    gPlayer[playerid][pMinigameOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+
+    // Kirim konfigurasi awal ke UI agar bisa langsung menampilkan mode yang diminta.
+    new payload[96];
+    format(payload, sizeof(payload), "{\"mode\":%d,\"ctxId\":%d}", mode, ctxId);
+    CEF_EmitEvent(playerid, BROWSER_ID_MINIGAME, "minigame:init", CEF_STR(payload));
+    return 1;
+}
+
+forward CefBridge_CloseMinigame(playerid);
+public CefBridge_CloseMinigame(playerid)
+{
+    if (!gPlayer[playerid][pMinigameOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_MINIGAME, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_MINIGAME);
+    gPlayer[playerid][pMinigameOpen] = false;
+    gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
+    CefBridge_SyncEscapeCapture(playerid);
+    // Selalu laporkan penutupan ke modul sidejob: melepas pembekuan kendaraan,
+    // membuka kunci checkpoint, dan memberi toast (0 silent close).
+    // Modul sidejob mengabaikan panggilan ini bila `minigame:result` sudah
+    // diproses lebih dulu (sesi dianggap bersih).
+    CallLocalFunction("SideJob_OnMinigameClosed", "i", playerid);
+    return 1;
+}
+
+public OnCefMinigameUiReady(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_MINIGAME) return 1;
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pMinigameOpen]) return 1;
+    // UI sudah siap: server kirim event "minigame:ready" agar UI mulai merender panel.
+    CEF_EmitEvent(playerid, BROWSER_ID_MINIGAME, "minigame:ready");
+    return 1;
+}
+
+public OnCefMinigameClose(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_MINIGAME) return 1;
+    CefBridge_CloseMinigame(playerid);
+    return 1;
+}
+
+public OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value)
+{
+    if (browserid != BROWSER_ID_MINIGAME) return 1;
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pMinigameOpen]) return 1;
+
+    // Semua hasil divalidasi ulang oleh modul sidejob (jenis shift, ctxId, dan status shift).
+    CallLocalFunction("OnSideJobMinigameResult", "iiiif",
+        playerid, mode, ctxId, success, value);
+
+    CefBridge_CloseMinigame(playerid);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
@@ -1221,6 +1305,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pCraftingOpen])
         {
             CefBridge_CloseCrafting(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pMinigameOpen])
+        {
+            CefBridge_CloseMinigame(playerid);
             return 1;
         }
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -1413,7 +1502,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
-            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pWardrobeOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
@@ -1436,7 +1525,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
-            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]

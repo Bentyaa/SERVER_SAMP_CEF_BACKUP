@@ -38,8 +38,120 @@
 
 #define JOB_DELIVERY_STOPS          5
 #define JOB_DELIVERY_REWARD         1000
-#define JOB_DELIVERY_COOLDOWN_SEC   180
+// Cooldown Kurir Paket DINONAKTIFKAN TOTAL (revisi 2026-12-09).
+#define JOB_DELIVERY_COOLDOWN_SEC   0
 #define JOB_DELIVERY_RETURN_SEC     90
+
+// ===========================================================================
+// FASE 3A — 4 SIDEJOB BEBAS (Forklift / Mowing / Sweeper / Trashmaster)
+// Semua Stanley inaugurated ulang bersih untuk open.mp (0 YSI, 0 easyDialog,
+// 0 mysql_query sinkron, 0 %s di mysql_format, 0 SendClientMessage mentah).
+// Upah dibayar atomik via Econ_Credit (Tunai) + anti-farm cooldown.
+// ===========================================================================
+
+// Model kendaraan & objek pendukung
+#define SIDEJOB_FORKLIFT_MODEL      530
+#define SIDEJOB_MOWING_MODEL        572
+#define SIDEJOB_SWEEPER_MODEL       574
+#define SIDEJOB_TRASHMASTER_MODEL   408
+#define SIDEJOB_PALLET_MODEL        2912
+#define SIDEJOB_GRASS_MODEL         14402
+#define SIDEJOB_FENCE_MODEL         970
+#define SIDEJOB_SIGN_MODEL          2662
+#define SIDEJOB_BIN_MODEL           1300
+#define SIDEJOB_CARRY_BOX_MODEL     1264
+
+// Skin NPC Foreman (4 skin unik, TIDAK dipakai skin starter warga)
+#define SIDEJOB_SKIN_FORKLIFT       87
+#define SIDEJOB_SKIN_MOWING         91
+#define SIDEJOB_SKIN_SWEEPER        132
+#define SIDEJOB_SKIN_TRASHMASTER    100
+
+// Forklift
+#define SIDEJOB_FORKLIFT_PALLETS    6
+#define SIDEJOB_FORKLIFT_PAY        1550
+// Cooldown DINONAKTIFKAN TOTAL (revisi pasca-uji in-game 2026-12-09):
+// pemain boleh langsung memulai shift sidejob lagi setelah selesai/batal.
+#define SIDEJOB_FORKLIFT_COOLDOWN   0
+#define SIDEJOB_FORKLIFT_PICK_MS    2500
+
+// Mowing
+#define SIDEJOB_MOWING_PAY_CLUMP    12
+#define SIDEJOB_MOWING_BONUS        300
+#define SIDEJOB_MOWING_COOLDOWN     0
+
+// Sweeper
+#define SIDEJOB_SWEEPER_ROUTE_COUNT 14
+#define SIDEJOB_SWEEPER_PAY_POINT   80
+#define SIDEJOB_SWEEPER_BONUS       100
+#define SIDEJOB_SWEEPER_COOLDOWN    0
+
+// Trashmaster
+#define SIDEJOB_TRASH_COUNT         25
+#define SIDEJOB_TRASH_PAY           2000
+#define SIDEJOB_TRASH_COOLDOWN      0
+
+#define SIDEJOB_DEPOT_SLOTS           4
+// Slot indeks array depot (0..3). Dipakai sebagai indeks array pls karena
+// indeks array tidak boleh bertipe enum (warning 213).
+#define SIDEJOB_SLOT_FORKLIFT        0
+#define SIDEJOB_SLOT_MOWING          1
+#define SIDEJOB_SLOT_SWEEPER         2
+#define SIDEJOB_SLOT_TRASHMASTER     3
+#define SIDEJOB_MINIGAME_MODE_TIMING_BAR 0
+#define SIDEJOB_MINIGAME_MODE_ELECTRIC_WIRE 1
+#define SIDEJOB_MINIGAME_MODE_MIXER_BAR 2
+#define SIDEJOB_MINIGAME_MODE_FISHING_TENSION 3
+
+// Radius checkpoint Trashmaster (badan truk 408 besar) — 6.0 m agar bisa
+// dilindas langsung dari dalam kabin.
+#define SIDEJOB_TRASH_CP_RADIUS     6.0
+// Radius checkpoint Sweeper (kendaraan sedang) & titik forklift.
+#define SIDEJOB_SWEEPER_CP_RADIUS   5.0
+#define SIDEJOB_FORKLIFT_CP_RADIUS  5.0
+
+//Umum
+#define SIDEJOB_EXIT_TIMEOUT_SEC    60
+#define SIDEJOB_MINIGAME_CTX_FORK   41
+
+// Koordinat Depot Sidejob (Titik NPC Foreman + Pickup + Map Icon)
+#define SIDEJOB_FORKLIFT_DEPOT_X    -1713.0000
+#define SIDEJOB_FORKLIFT_DEPOT_Y    -62.5000
+#define SIDEJOB_FORKLIFT_DEPOT_Z    3.3200
+#define SIDEJOB_FORKLIFT_VEH_X      -1716.9142
+#define SIDEJOB_FORKLIFT_VEH_Y      -60.3579
+#define SIDEJOB_FORKLIFT_VEH_Z      3.3186
+#define SIDEJOB_FORKLIFT_VEH_A      131.4505
+#define SIDEJOB_FORKLIFT_PICK_X     -1731.7854
+#define SIDEJOB_FORKLIFT_PICK_Y     216.6169
+#define SIDEJOB_FORKLIFT_PICK_Z     3.5547
+
+#define SIDEJOB_MOWING_DEPOT_X      2124.0000
+#define SIDEJOB_MOWING_DEPOT_Y      -1177.0000
+#define SIDEJOB_MOWING_DEPOT_Z      23.6100
+#define SIDEJOB_MOWING_VEH_X        2122.9150
+#define SIDEJOB_MOWING_VEH_Y        -1182.3804
+#define SIDEJOB_MOWING_VEH_Z        23.6142
+#define SIDEJOB_MOWING_VEH_A        92.6620
+
+#define SIDEJOB_SWEEPER_DEPOT_X     601.5000
+#define SIDEJOB_SWEEPER_DEPOT_Y      -1512.0000
+#define SIDEJOB_SWEEPER_DEPOT_Z     14.7900
+#define SIDEJOB_SWEEPER_VEH_X       599.8531
+#define SIDEJOB_SWEEPER_VEH_Y       -1506.0258
+#define SIDEJOB_SWEEPER_VEH_Z       14.7921
+#define SIDEJOB_SWEEPER_VEH_A       270.7113
+
+#define SIDEJOB_TRASH_DEPOT_X       1048.5000
+#define SIDEJOB_TRASH_DEPOT_Y       -288.5000
+#define SIDEJOB_TRASH_DEPOT_Z       74.4000
+#define SIDEJOB_TRASH_VEH_X         1045.1128
+#define SIDEJOB_TRASH_VEH_Y         -290.4416
+#define SIDEJOB_TRASH_VEH_Z         74.6314
+#define SIDEJOB_TRASH_VEH_A         181.0521
+#define SIDEJOB_TRASH_DUMP_X        1014.4263
+#define SIDEJOB_TRASH_DUMP_Y        -307.2356
+#define SIDEJOB_TRASH_DUMP_Z        74.0922
 
 #define JOB_MAX_PASAR_POINTS        16
 #define JOB_MAX_PASAR_PRICES        128
@@ -154,6 +266,16 @@ enum E_PASAR_PRICE
     prSellPrice
 };
 
+enum E_SIDEJOB_KIND
+{
+    SIDEJOB_NONE = 0,
+    SIDEJOB_FORKLIFT,
+    SIDEJOB_MOWING,
+    SIDEJOB_SWEEPER,
+    SIDEJOB_TRASHMASTER,
+    SIDEJOB_KIND_COUNT
+};
+
 enum E_JOB_PLAYER
 {
     jpSessionSeq,
@@ -185,7 +307,29 @@ enum E_JOB_PLAYER
     jpPendSellItemId,
     jpPendSellQty,
     jpPendSellTotal,
-    E_ECON_WALLET:jpPendSellWallet
+    E_ECON_WALLET:jpPendSellWallet,
+    // State Sidejob (Forklift / Mowing / Sweeper / Trashmaster)
+    bool:jpSideActive,
+    E_SIDEJOB_KIND:jpSideKind,
+    jpSideVehId,
+    jpSideStep,
+    jpSideCarry,
+    jpSideExitSec,
+    jpSideCooldownSec,
+    jpSideTimer,
+    jpSidePalletCount,
+    jpSideGrassCount,
+    jpSideRouteIdx,
+    jpSideProgress,
+    jpSideCtxId,
+    jpSideSeq,
+    // Kunci checkpoint selama minigame CEF terbuka (anti pemicu ganda) &
+    // penanda bahwa kendaraan shift sedang dibekukan untuk minigame.
+    bool:jpSideCpLocked,
+    bool:jpSideFrozen,
+    // Indeks titik bongkar Forklift aktif (0..2) — dipakai untuk memasang ulang
+    // rute ke titik yang SAMA saat minigame gagal / ditutup ESC.
+    jpSideDropIdx
 };
 
 // 23 titik batu tambang di Interior 10 (exact GM-HOPE-3.0 minerv2_functions.inc)
@@ -343,6 +487,13 @@ new STREAMER_TAG_3D_TEXT_LABEL:gDeliveryDepotLbl = STREAMER_TAG_3D_TEXT_LABEL:IN
 new STREAMER_TAG_PICKUP:gDeliveryDepotPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
 new STREAMER_TAG_MAP_ICON:gDeliveryIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
 
+// Depot Sidejob (index = E_SIDEJOB_KIND: 1..4)
+// CATATAN: dimensi memakai konstanta angka (bukan elemen enum) supaya tag indeks
+// array tetap polos dan kompilasi bebas warning 213.
+new STREAMER_TAG_3D_TEXT_LABEL:gSideJobDepotLbl[SIDEJOB_DEPOT_SLOTS];
+new STREAMER_TAG_PICKUP:gSideJobDepotPickup[SIDEJOB_DEPOT_SLOTS];
+new STREAMER_TAG_MAP_ICON:gSideJobDepotIcon[SIDEJOB_DEPOT_SLOTS];
+
 stock Job_GetName(jobId, dest[], len)
 {
     switch (jobId)
@@ -382,8 +533,31 @@ stock Job_CountOnlineDelivery()
     return cnt;
 }
 
+// Jumlah warga yang sedang menjalankan shift sidejob tertentu (untuk UI Disnaker)
+stock Job_CountOnlineSideJob(E_SIDEJOB_KIND:kind)
+{
+    if (kind <= SIDEJOB_NONE || kind >= SIDEJOB_KIND_COUNT) return 0;
+    new cnt = 0;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new p = gConnectedPlayers[idx];
+        if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn]
+            && gJobPlayer[p][jpSideActive] && gJobPlayer[p][jpSideKind] == kind)
+        {
+            cnt++;
+        }
+    }
+    return cnt;
+}
+
 // Forward declarations lintas-modul
 forward Job_SendUiState(playerid);
 forward Job_SendUiFeedback(playerid, bool:ok, const message[]);
 forward Job_OnJobVehicleDestroyed(vehicleid);
 forward Job_OnSecondTick();
+
+// Forward Sidejob Fase 3A (diimplementasikan di jobs/job_sidejobs.inc).
+// Wajib karena jobs/job_worker.inc di-include SEBELUM jobs/job_sidejobs.inc.
+forward SideJob_ResetPlayer(playerid);
+forward SideJob_CancelAll(playerid, bool:silent);
+forward SideJob_OnSecondTick();

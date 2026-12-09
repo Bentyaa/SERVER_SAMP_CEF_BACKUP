@@ -181,11 +181,12 @@ public Job_SendUiState(playerid)
     }
     strcat(bagJson, "]", sizeof(bagJson));
 
-    static payload[3200];
+    static payload[4096];
     format(payload, sizeof(payload),
         "{\"mode\":\"%s\",\"title\":\"%s\",\"subtitle\":\"%s\",\"cash\":%d,\"bank\":%d," \
         "\"jobId\":%d,\"jobName\":\"%s\",\"jobExp\":%d,\"hasKtp\":%s,\"ktpPrice\":%d," \
-        "\"online\":{\"miner\":%d,\"lumber\":%d,\"bus\":%d,\"delivery\":%d}," \
+        "\"online\":{\"miner\":%d,\"lumber\":%d,\"bus\":%d,\"delivery\":%d," \
+        "\"forklift\":%d,\"mowing\":%d,\"sweeper\":%d,\"trashmaster\":%d}," \
         "\"pasar\":{\"id\":%d,\"type\":%d,\"name\":\"%s\"},\"prices\":%s,\"bag\":%s}",
         modeStr, escTitle, escSub,
         gPlayer[playerid][pCash], gPlayer[playerid][pBank],
@@ -195,6 +196,10 @@ public Job_SendUiState(playerid)
         Job_CountOnlineByJob(JOB_LUMBERJACK),
         Job_CountOnlineByJob(JOB_BUS),
         Job_CountOnlineDelivery(),
+        Job_CountOnlineSideJob(SIDEJOB_FORKLIFT),
+        Job_CountOnlineSideJob(SIDEJOB_MOWING),
+        Job_CountOnlineSideJob(SIDEJOB_SWEEPER),
+        Job_CountOnlineSideJob(SIDEJOB_TRASHMASTER),
         pasarId, pasarType, escPasarName,
         pricesJson, bagJson
     );

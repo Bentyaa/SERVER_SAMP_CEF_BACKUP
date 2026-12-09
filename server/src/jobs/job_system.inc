@@ -10,6 +10,10 @@
 #include "jobs/job_disnaker_pasar.inc"
 #include "jobs/job_worker.inc"
 #include "jobs/job_cef.inc"
+// Sidejob Fase 3A (Forklift / Mowing / Sweeper / Trashmaster).
+// WAJIB setelah job_cef.inc (butuh Job_SendUiFeedback) dan sebelum lifestyle/oxtarget_system.inc
+// (ox_target memanggil SideJob_TryStart / SideJob_Stop).
+#include "jobs/job_sidejobs.inc"
 
 stock Job_InitAll()
 {
@@ -21,6 +25,7 @@ stock Job_InitAll()
         JobWorker_ResetPlayer(i);
     }
     JobWorld_LoadAllFromDb();
+    SideJob_InitAll();
 }
 
 stock Job_DestroyAll()
@@ -34,6 +39,7 @@ stock Job_DestroyAll()
         }
     }
     JobWorld_DestroyAll();
+    SideJob_DestroyAll();
 }
 
 stock Job_OnPlayerConnect(playerid)
@@ -57,12 +63,17 @@ stock Job_OnPlayerDeath(playerid)
 stock Job_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     JobWorker_OnPlayerStateChange(playerid, newstate, oldstate);
+    SideJob_OnPlayerStateChange(playerid, newstate, oldstate);
 }
 
 stock bool:Job_OnEnterCheckpoint(playerid)
 {
     if (!gPlayer[playerid][pLoggedIn]) return false;
     if (JobDelivery_OnEnterCP(playerid))
+    {
+        return true;
+    }
+    if (SideJob_OnEnterCheckpoint(playerid))
     {
         return true;
     }

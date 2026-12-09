@@ -15,7 +15,7 @@
 
 #define OXTARGET_MAX_PLAYER_OPTS    12
 #define OXTARGET_SCAN_INTERVAL_MS   80
-#define OXTARGET_MAX_WORLD_ACTORS   24
+#define OXTARGET_MAX_WORLD_ACTORS   40
 #define OXTARGET_MAX_HEAD_IDS       32
 #define OXTARGET_HEAD_ID_RANGE      30.0
 
@@ -383,6 +383,25 @@ stock OxTarget_RegisterDefaultModels()
     OxTarget_AddModel(CARSTEAL_NPC_SKIN, "BROKER CAR STEAL", "carsteal_start", "Ambil Kontrak Car Steal", "car",
         4.5, OXMODEL_KIND_PED, 39);
 
+    // 7. NPC Foreman Sidejob Fase 3A (2 opsi per NPC: Mulai Sidejob & Akhiri Shift).
+    //    Syarat 0 fork: opsi dibatasi 3 per model -> 2 opsi aman untuk setiap foreman.
+    OxTarget_AddModel(SIDEJOB_SKIN_FORKLIFT, "FOREMAN GUDANG (FORKLIFT)", "side_start_forklift",
+        "Mulai Sidejob Forklift", "wrench", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_FORKLIFT, "FOREMAN GUDANG (FORKLIFT)", "side_stop_forklift",
+        "Akhiri Shift Forklift", "cash", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_MOWING, "FOREMAN VERONA MOWER", "side_start_mowing",
+        "Mulai Sidejob Petani Rumput", "wrench", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_MOWING, "FOREMAN VERONA MOWER", "side_stop_mowing",
+        "Akhiri Shift Petani Rumput", "cash", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_SWEEPER, "FOREMAN SWEEPER KOTA", "side_start_sweeper",
+        "Mulai Sidejob Sweeper Kota", "wrench", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_SWEEPER, "FOREMAN SWEEPER KOTA", "side_stop_sweeper",
+        "Akhiri Shift Sweeper Kota", "cash", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_TRASHMASTER, "FOREMAN TRASHMASTER", "side_start_trashmaster",
+        "Mulai Sidejob Trashmaster", "wrench", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(SIDEJOB_SKIN_TRASHMASTER, "FOREMAN TRASHMASTER", "side_stop_trashmaster",
+        "Akhiri Shift Trashmaster", "cash", 4.5, OXMODEL_KIND_PED, 0);
+
     printf("[OXTARGET] Registrasi Model ID selesai: %d model aktif untuk Native 3D Raycast.", gOxModelCount);
     return gOxModelCount;
 }
@@ -486,6 +505,16 @@ public OxTarget_RebuildAreaMarkers()
     }
     OxTarget_AddWorldActor(274, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, 230.0, 0, 0);
     OxTarget_AddWorldActor(274, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, 180.0, WORLD_RS_INT_VW, WORLD_RS_INT_ID);
+
+    // NPC Foreman Sidejob Fase 3A (satu pereman per depot, skin berbeda agar mudah dibedakan)
+    OxTarget_AddWorldActor(SIDEJOB_SKIN_FORKLIFT,
+        SIDEJOB_FORKLIFT_DEPOT_X, SIDEJOB_FORKLIFT_DEPOT_Y, SIDEJOB_FORKLIFT_DEPOT_Z, 90.0, 0, 0);
+    OxTarget_AddWorldActor(SIDEJOB_SKIN_MOWING,
+        SIDEJOB_MOWING_DEPOT_X, SIDEJOB_MOWING_DEPOT_Y, SIDEJOB_MOWING_DEPOT_Z, 90.0, 0, 0);
+    OxTarget_AddWorldActor(SIDEJOB_SKIN_SWEEPER,
+        SIDEJOB_SWEEPER_DEPOT_X, SIDEJOB_SWEEPER_DEPOT_Y, SIDEJOB_SWEEPER_DEPOT_Z, 90.0, 0, 0);
+    OxTarget_AddWorldActor(SIDEJOB_SKIN_TRASHMASTER,
+        SIDEJOB_TRASH_DEPOT_X, SIDEJOB_TRASH_DEPOT_Y, SIDEJOB_TRASH_DEPOT_Z, 90.0, 0, 0);
 
     printf("[OXTARGET] Terpasang %d NPC layanan untuk bidikan Otot Mata (0 marker kerucut merah).", gOxWorldActorCount);
     return 1;
@@ -2908,6 +2937,14 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "lumber_chop", true)) { PC_EmulateCommand(playerid, "/tebang"); return 1; }
     if (!strcmp(action, "deliv_start", true)) { PC_EmulateCommand(playerid, "/mulaikurir"); return 1; }
     if (!strcmp(action, "deliv_carry_box", true)) { JobDelivery_ToggleCarryBox(playerid); return 1; }
+    if (!strcmp(action, "side_start_forklift", true)) { SideJob_TryStart(playerid, SIDEJOB_FORKLIFT); return 1; }
+    if (!strcmp(action, "side_start_mowing", true)) { SideJob_TryStart(playerid, SIDEJOB_MOWING); return 1; }
+    if (!strcmp(action, "side_start_sweeper", true)) { SideJob_TryStart(playerid, SIDEJOB_SWEEPER); return 1; }
+    if (!strcmp(action, "side_start_trashmaster", true)) { SideJob_TryStart(playerid, SIDEJOB_TRASHMASTER); return 1; }
+    if (!strcmp(action, "side_stop_forklift", true)) { SideJob_StopByKind(playerid, SIDEJOB_FORKLIFT); return 1; }
+    if (!strcmp(action, "side_stop_mowing", true)) { SideJob_StopByKind(playerid, SIDEJOB_MOWING); return 1; }
+    if (!strcmp(action, "side_stop_sweeper", true)) { SideJob_StopByKind(playerid, SIDEJOB_SWEEPER); return 1; }
+    if (!strcmp(action, "side_stop_trashmaster", true)) { SideJob_StopByKind(playerid, SIDEJOB_TRASHMASTER); return 1; }
     if (!strcmp(action, "crime_rob", true)) { PC_EmulateCommand(playerid, "/rampok"); return 1; }
     if (!strcmp(action, "crime_ladang", true)) { PC_EmulateCommand(playerid, "/panen"); return 1; }
     if (!strcmp(action, "crime_olah_kanabis", true)) { PC_EmulateCommand(playerid, "/olahkanabis"); return 1; }

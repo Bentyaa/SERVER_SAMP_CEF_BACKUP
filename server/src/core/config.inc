@@ -40,6 +40,7 @@
 #define CEF_URL_PROPERTY            "http://cef/rp_ui/pages/property/index.html"
 #define CEF_URL_MODSHOP             "http://cef/rp_ui/pages/modshop/index.html"
 #define CEF_URL_CRAFTING            "http://cef/rp_ui/pages/crafting/index.html"
+#define CEF_URL_MINIGAME            "http://cef/rp_ui/pages/minigame/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -68,6 +69,7 @@
 #define BROWSER_ID_PROPERTY         1024
 #define BROWSER_ID_MODSHOP          1025
 #define BROWSER_ID_CRAFTING         1026
+#define BROWSER_ID_MINIGAME         1028
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
 #define LOADING_SCREEN_DURATION_MS  3500

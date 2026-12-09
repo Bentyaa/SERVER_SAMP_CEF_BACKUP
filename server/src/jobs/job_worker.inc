@@ -96,6 +96,10 @@ stock JobWorker_ResetPlayer(playerid)
     for (new i = 0; i < JOB_MINER_STONE_COUNT; i++) gMinerNodeCd[playerid][i] = 0;
     for (new i = 0; i < JOB_LUMBER_TREE_COUNT; i++) gLumberNodeCd[playerid][i] = 0;
     for (new i = 0; i < JOB_DELIVERY_STOPS; i++) gDelivRouteIdx[playerid][i] = 0;
+
+    // Reset state sidejob (objek dinamis, palet, rute, handle streamer).
+    // CATATAN: cooldown sidejob TIDAK ikut di-reset di sini (anti reconnect-farming).
+    SideJob_ResetPlayer(playerid);
 }
 
 static stock JobWorker_DestroyJobVeh(vid)
@@ -164,6 +168,7 @@ stock JobDelivery_Cancel(playerid, const reason[], bool:silent = false)
 stock JobWorker_CancelAll(playerid, bool:silent = false)
 {
     JobWorker_StopWorkTimer(playerid, IsPlayerConnected(playerid));
+    SideJob_CancelAll(playerid, silent);
     JobBus_Cancel(playerid, "Pekerjaan Supir Bus dihentikan.", silent);
     JobDelivery_Cancel(playerid, "Sidejob Kurir Paket dihentikan.", silent);
 }
@@ -807,13 +812,8 @@ stock bool:JobDelivery_Start(playerid)
         Hud_Notify(playerid, "warning", "Kurir Paket", "Datangi Depot Kurir Paket terlebih dahulu (gunakan GPS di Disnaker).", 4000);
         return false;
     }
-    if (gJobPlayer[playerid][jpDelivCooldownSec] > 0)
-    {
-        new msg[96];
-        format(msg, sizeof(msg), "Tunggu %d detik sebelum memulai shift Kurir Paket berikutnya.", gJobPlayer[playerid][jpDelivCooldownSec]);
-        Hud_Notify(playerid, "warning", "Kurir Paket", msg, 3800);
-        return false;
-    }
+    // REVISI 2026-12-09: cooldown Kurir Paket dinonaktifkan total — pemain boleh
+    // langsung memulai shift berikutnya tanpa pesan "tunggu X detik".
 
     new vid = Veh_SpawnJobVehicle(
         playerid, 609,
@@ -921,7 +921,8 @@ stock bool:JobDelivery_OnEnterRaceCP(playerid)
 
     new seq = gJobPlayer[playerid][jpSessionSeq];
     JobDelivery_Cancel(playerid, "", true);
-    gJobPlayer[playerid][jpDelivCooldownSec] = JOB_DELIVERY_COOLDOWN_SEC;
+    // Cooldown nonaktif: nilai tetap 0 sehingga shift berikutnya bisa langsung mulai.
+    gJobPlayer[playerid][jpDelivCooldownSec] = 0;
 
     if (!Econ_Credit(playerid, ECON_WALLET_CASH, JOB_DELIVERY_REWARD, "job_delivery", "Kurir Paket Kota Impian", "Upah sidejob Kurir Paket selesai", "OnJobDeliveryPayDone", seq))
     {
@@ -1007,6 +1008,8 @@ stock JobWorker_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STAT
 
 public Job_OnSecondTick()
 {
+    SideJob_OnSecondTick();
+
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new p = gConnectedPlayers[idx];

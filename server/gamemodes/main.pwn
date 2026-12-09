@@ -475,6 +475,13 @@ public OnPlayerEnterRaceCheckpoint(playerid)
     return 1;
 }
 
+public OnPlayerLeaveDynamicArea(playerid, STREAMER_TAG_AREA:areaid)
+{
+    // Sidejob Petani Rumput (Fase 3A): keluar dari area dinamis rumput = mower memotong rumput.
+    SideJob_OnPlayerLeaveDynamicArea(playerid, areaid);
+    return 1;
+}
+
 public OnVehicleDeath(vehicleid, killerid)
 {
     FacP2C_CleanupVehicleVisuals(vehicleid);
