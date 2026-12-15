@@ -133,11 +133,9 @@ body {
   border: 1px solid var(--ki-border-right);
   border-top-color: var(--ki-border-top);
   border-left-color: var(--ki-border-left);
-  background: linear-gradient(
-    180deg,
-    rgba(var(--ki-navy-elevated-rgb), 0.88),
-    rgba(var(--ki-navy-surface-rgb), 0.80)
-  );
+  background: linear-gradient(180deg,
+      rgba(var(--ki-navy-elevated-rgb), 0.88),
+      rgba(var(--ki-navy-surface-rgb), 0.80));
   color: var(--ki-silver-light);
   font-size: 11.5px;
   font-weight: 600;
@@ -339,18 +337,14 @@ body {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(
-      90deg,
+    linear-gradient(90deg,
       rgba(var(--ki-navy-deep-rgb), 0.88) 0%,
       rgba(var(--ki-navy-deep-rgb), 0.62) 48%,
-      rgba(var(--ki-navy-deep-rgb), 0.45) 100%
-    ),
-    linear-gradient(
-      180deg,
+      rgba(var(--ki-navy-deep-rgb), 0.45) 100%),
+    linear-gradient(180deg,
       rgba(255, 255, 255, 0.08) 0%,
       transparent 30%,
-      rgba(var(--ki-navy-deep-rgb), 0.56) 100%
-    );
+      rgba(var(--ki-navy-deep-rgb), 0.56) 100%);
   box-shadow: inset 0 -10px 22px rgba(var(--ki-navy-deep-rgb), 0.62);
 }
 
@@ -494,6 +488,36 @@ body {
   flex-wrap: wrap;
 }
 
+/* Beranda — Kartu Download GTA Dasar (Mode B 1 tombol) */
+.home-download-card {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--ki-radius-sm);
+  background: rgba(var(--ki-navy-deep-rgb), 0.5);
+  border: 1px solid rgba(var(--ki-gold-rgb), 0.28);
+  box-shadow: inset 0 0 0 1px rgba(var(--ki-silver-light-rgb), 0.04);
+}
+
+.home-download-card[hidden] {
+  display: none;
+}
+
+.home-download-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.home-download-head .panel-sub {
+  margin: 4px 0 0;
+}
+
+.home-download-card .ki-progress {
+  margin: 10px 0;
+}
+
 .play-cta {
   flex: 1;
   min-width: 190px;
@@ -552,12 +576,10 @@ body {
   cursor: pointer;
   border-color: rgba(var(--ki-indigo-night-rgb), 0.72);
   border-top-color: rgba(var(--ki-gold-bright-rgb), 0.34);
-  background: linear-gradient(
-    155deg,
-    rgba(71, 82, 196, 0.52) 0%,
-    rgba(var(--ki-navy-elevated-rgb), 0.90) 64%,
-    rgba(var(--ki-navy-deep-rgb), 0.94) 100%
-  );
+  background: linear-gradient(155deg,
+      rgba(71, 82, 196, 0.52) 0%,
+      rgba(var(--ki-navy-elevated-rgb), 0.90) 64%,
+      rgba(var(--ki-navy-deep-rgb), 0.94) 100%);
 }
 
 .discord-icon {
@@ -680,7 +702,7 @@ body {
   font-size: 12.5px;
 }
 
-.info-row > label {
+.info-row>label {
   width: 148px;
   flex: none;
   color: var(--ki-silver-muted);
@@ -733,7 +755,9 @@ body {
 }
 
 @keyframes kiSpin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .players-wrap {
@@ -758,16 +782,19 @@ body {
   top: 0;
   z-index: 2;
   padding: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(var(--ki-navy-elevated-rgb), 0.98),
-    rgba(var(--ki-navy-base-rgb), 0.98)
-  );
+  background: linear-gradient(180deg,
+      rgba(var(--ki-navy-elevated-rgb), 0.98),
+      rgba(var(--ki-navy-base-rgb), 0.98));
   border-bottom: 1px solid rgba(var(--ki-gold-bright-rgb), 0.22);
 }
 
-.pl-tbl th.col-id { width: 92px; }
-.pl-tbl th.col-ping { width: 124px; }
+.pl-tbl th.col-id {
+  width: 92px;
+}
+
+.pl-tbl th.col-ping {
+  width: 124px;
+}
 
 .pl-sort {
   width: 100%;
@@ -786,9 +813,17 @@ body {
   cursor: pointer;
 }
 
-.pl-tbl th.col-ping .pl-sort { justify-content: flex-end; }
-.pl-sort:hover { color: var(--ki-silver-light); }
-.pl-sort.is-active { color: var(--ki-gold-bright); }
+.pl-tbl th.col-ping .pl-sort {
+  justify-content: flex-end;
+}
+
+.pl-sort:hover {
+  color: var(--ki-silver-light);
+}
+
+.pl-sort.is-active {
+  color: var(--ki-gold-bright);
+}
 
 .pl-tbl tbody tr {
   height: 38px;
@@ -841,9 +876,20 @@ body {
   border: 1px solid rgba(var(--ki-silver-light-rgb), 0.16);
 }
 
-.pl-ping-badge.good { color: var(--ki-status-success); border-color: rgba(var(--ki-status-success-rgb), 0.42); }
-.pl-ping-badge.warn { color: var(--ki-gold-bright); border-color: rgba(var(--ki-gold-bright-rgb), 0.46); }
-.pl-ping-badge.bad { color: var(--ki-status-danger); border-color: rgba(var(--ki-status-danger-rgb), 0.48); }
+.pl-ping-badge.good {
+  color: var(--ki-status-success);
+  border-color: rgba(var(--ki-status-success-rgb), 0.42);
+}
+
+.pl-ping-badge.warn {
+  color: var(--ki-gold-bright);
+  border-color: rgba(var(--ki-gold-bright-rgb), 0.46);
+}
+
+.pl-ping-badge.bad {
+  color: var(--ki-status-danger);
+  border-color: rgba(var(--ki-status-danger-rgb), 0.48);
+}
 
 .pl-pdot {
   width: 6px;
@@ -859,7 +905,9 @@ body {
   gap: 8px;
 }
 
-.pl-skel[hidden] { display: none; }
+.pl-skel[hidden] {
+  display: none;
+}
 
 .pl-skel-row {
   display: grid;
@@ -877,15 +925,37 @@ body {
   animation: kiSkelPulse 1.3s ease-in-out infinite;
 }
 
-.pl-skel .sk-id { width: 42px; }
-.pl-skel .sk-name { width: 58%; }
-.pl-skel .sk-name.w2 { width: 42%; }
-.pl-skel .sk-name.w3 { width: 72%; }
-.pl-skel .sk-ping { width: 62px; justify-self: end; }
+.pl-skel .sk-id {
+  width: 42px;
+}
+
+.pl-skel .sk-name {
+  width: 58%;
+}
+
+.pl-skel .sk-name.w2 {
+  width: 42%;
+}
+
+.pl-skel .sk-name.w3 {
+  width: 72%;
+}
+
+.pl-skel .sk-ping {
+  width: 62px;
+  justify-self: end;
+}
 
 @keyframes kiSkelPulse {
-  0%, 100% { opacity: 0.42; }
-  50% { opacity: 0.92; }
+
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+
+  50% {
+    opacity: 0.92;
+  }
 }
 
 .pl-state {
@@ -900,10 +970,25 @@ body {
   gap: 8px;
 }
 
-.pl-state[hidden] { display: none; }
-.pl-state-title { font-size: 16px; color: var(--ki-silver-light); }
-.pl-error .pl-state-title { color: var(--ki-status-danger); }
-.pl-state-sub { max-width: 460px; font-size: 12px; line-height: 1.55; color: var(--ki-silver-muted); }
+.pl-state[hidden] {
+  display: none;
+}
+
+.pl-state-title {
+  font-size: 16px;
+  color: var(--ki-silver-light);
+}
+
+.pl-error .pl-state-title {
+  color: var(--ki-status-danger);
+}
+
+.pl-state-sub {
+  max-width: 460px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ki-silver-muted);
+}
 
 /* Settings Form Grid */
 .settings-grid {
@@ -914,6 +999,20 @@ body {
 
 .settings-span-2 {
   grid-column: span 2;
+}
+
+/* --------------------------------------------------------------------------
+ * Build Player vs Developer (feature Cargo `dev-tools`)
+ *
+ * Elemen bertanda `data-dev-only` (6 bagian konfigurasi infrastruktur +
+ * panel Developer) disembunyikan SEPENUHNYA pada build Player: tidak
+ * dirender, tidak menempati grid, dan inputnya tidak dapat diedit.
+ *
+ * Scope dikunci ke `body.ki-player-build` -> build Developer TETAP
+ * menampilkan seluruh bagian tersebut.
+ * ------------------------------------------------------------------------ */
+body.ki-player-build [data-dev-only] {
+  display: none !important;
 }
 
 .row-host-port {
@@ -928,8 +1027,95 @@ body {
   gap: 8px;
 }
 
-.ki-hint.ok { color: var(--ki-status-success); }
-.ki-hint.err { color: var(--ki-status-danger); }
+/* --------------------------------------------------------------------------
+ * Mode Switch (Mode A "local" vs Mode B "server") — 0 blur, recessed well
+ * -------------------------------------------------------------------------- */
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mode-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--ki-line-soft, rgba(255, 255, 255, 0.08));
+  border-radius: var(--ki-radius-sm);
+  background: var(--ki-navy-deep, rgba(6, 12, 26, 0.55));
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.mode-card:hover {
+  border-color: rgba(var(--ki-gold-bright-rgb), 0.36);
+  transform: translateY(-1px);
+}
+
+.mode-card input {
+  margin: 2px 0 0;
+  accent-color: var(--ki-gold-bright, #f0c850);
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.mode-card:has(input:checked) {
+  border-color: rgba(var(--ki-gold-bright-rgb), 0.72);
+  box-shadow: 0 0 0 1px rgba(var(--ki-gold-bright-rgb), 0.28) inset;
+}
+
+.mode-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mode-card__body b {
+  font-family: var(--ki-font-heading, "Barlow Condensed", sans-serif);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--ki-silver, #d7dde8);
+}
+
+.mode-card:has(input:checked) .mode-card__body b {
+  color: var(--ki-gold-bright, #f0c850);
+}
+
+.mode-card__body small {
+  font-size: var(--ki-text-xs, 11px);
+  line-height: 1.5;
+  color: var(--ki-silver-muted, #8d97ab);
+}
+
+.mode-card:focus-within {
+  box-shadow: var(--ki-focus-ring);
+}
+
+/* Panel Mode B (unduhan GTA dasar) */
+#baseGamePanel {
+  margin-top: 14px;
+}
+
+#baseGamePanel[hidden] {
+  display: none;
+}
+
+#baseGameSourceText {
+  word-break: break-all;
+}
+
+.ki-hint.ok {
+  color: var(--ki-status-success);
+}
+
+.ki-hint.err {
+  color: var(--ki-status-danger);
+}
 
 /* Focus accessibility */
 .pill-btn:focus-visible,
@@ -948,6 +1134,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .pill-btn,
   .gear-btn,
   .gear-btn svg,
@@ -955,10 +1142,12 @@ body {
   .progress-bar-fill {
     transition: none !important;
   }
+
   .players-refresh.is-loading .pl-ricon,
   .pl-skel .sk {
     animation: none !important;
   }
+
   .pill-btn:hover,
   .gear-btn:hover,
   .gear-btn:hover svg,

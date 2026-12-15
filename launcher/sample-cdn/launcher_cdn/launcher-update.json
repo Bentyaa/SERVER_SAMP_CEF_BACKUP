@@ -1,0 +1,24 @@
+{
+    "launcher_update": {
+        "version": "0.1.1",
+        "url": "https://www.mediafire.com/file/o2x3nwmsketa6fb/Kota+Impian+RP+Launcher_0.1.1_x64-setup.exe/file",
+        "size_bytes": 6347963,
+        "sha256": "65969395401d76324876c6f6072847fa7ffe15c19b90a2f5ccfd36e1b7363abb"
+    },
+    "remote_config": {
+        "base_game": {
+            "filename": "KotaImpian_GTA_Base.zip",
+            "url": "https://www.mediafire.com/file/ztf8atb7sammadm/KotaImpian_GTA_Base.zip/file",
+            "size_bytes": 1241969325,
+            "sha256": "e6aa2f03095316d4bb49e971ac0af6bb97e3f1b7e532747b00568825b6e69f61"
+        },
+        "manifest_url": "",
+        "launcher_update_url": "",
+        "news_feed_url": "",
+        "discord_url": "",
+        "server": {
+            "host": "31.58.143.154",
+            "port": 7022
+        }
+    }
+}

@@ -220,6 +220,25 @@ where
         let dest_path = target_dir.join(&rel);
         let expected_hash = entry.sha256.to_ascii_lowercase();
 
+        // Hindari ASI loader ganda: lewati dinput8.dll bila vorbisFile.dll + vorbisHooked.dll sudah aktif
+        if entry.path.eq_ignore_ascii_case("dinput8.dll")
+            && target_dir.join("vorbisFile.dll").is_file()
+            && target_dir.join("vorbisHooked.dll").is_file()
+        {
+            verified_existing += 1;
+            on_progress(SyncProgressEvent {
+                phase: "verified".to_string(),
+                file: entry.path.clone(),
+                current,
+                total: total_files,
+                percent: compute_percent(current, total_files),
+                message: format!(
+                    "Melewati dinput8.dll ({current}/{total_files}): ASI Loader vorbisFile.dll sudah aktif"
+                ),
+            });
+            continue;
+        }
+
         // Cek file lokal terlebih dahulu
         if dest_path.is_file() {
             if let Ok(local_hash) = compute_sha256(&dest_path) {
@@ -562,6 +581,54 @@ mod tests {
         assert_eq!(last.percent, 100);
         assert_eq!(last.current, 2);
         assert_eq!(last.total, 2);
+
+        let _ = fs::remove_dir_all(&base_tmp);
+    }
+
+    #[test]
+    fn skips_dinput8_when_vorbis_asi_loader_present() {
+        let base_tmp = std::env::temp_dir().join(format!(
+            "nrp_updater_vorbis_skip_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_tmp).unwrap();
+        fs::write(base_tmp.join("vorbisFile.dll"), b"VORBIS_LOADER").unwrap();
+        fs::write(base_tmp.join("vorbisHooked.dll"), b"VORBIS_HOOKED").unwrap();
+
+        let asi_bytes = b"VALID_CEF_ASI".to_vec();
+        let base_url = spawn_test_http_server(vec![
+            ("/files/cef.asi".to_string(), asi_bytes.clone()),
+        ]);
+
+        let manifest = Manifest {
+            schema_version: 1,
+            version: "1.4.2".to_string(),
+            client_target: "0.3.DL-R1".to_string(),
+            generated_at: "2026-12-15T00:00:00Z".to_string(),
+            files: vec![
+                ManifestFile {
+                    path: "dinput8.dll".to_string(),
+                    url: format!("{base_url}/files/dinput8.dll"),
+                    size: 123,
+                    sha256: "a".repeat(64),
+                },
+                ManifestFile {
+                    path: "cef.asi".to_string(),
+                    url: format!("{base_url}/files/cef.asi"),
+                    size: asi_bytes.len() as u64,
+                    sha256: sha256_bytes(&asi_bytes),
+                },
+            ],
+        };
+
+        let report = sync_from_manifest(&base_tmp, &manifest).expect("sync ok");
+        assert_eq!(report.downloaded, 1);
+        assert_eq!(report.verified_existing, 1);
+        assert!(!base_tmp.join("dinput8.dll").exists());
+        assert!(base_tmp.join("cef.asi").is_file());
 
         let _ = fs::remove_dir_all(&base_tmp);
     }

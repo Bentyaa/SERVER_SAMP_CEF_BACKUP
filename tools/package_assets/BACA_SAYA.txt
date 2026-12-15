@@ -1,0 +1,73 @@
+============================================================
+ BACA SAYA - KIRP CLIENT PATCH 0.3.DL-R1 + CEF (v2)
+ Kota Impian Roleplay (SA-MP 0.3.DL-R1 + CEF produksi 8022)
+ Kompatibel penuh dengan ENBSeries, ReShade, Modloader & CLEO
+============================================================
+
+ISI PAKET INI
+------------------------------------------------------------
+Root ZIP (4 file):
+- PASANG_KOMPONEN_KIRP.bat  : Jalankan ini untuk memasang patch
+- PASANG_KOMPONEN_KIRP.ps1  : Skrip pemasang & pemulih cerdas
+- PULIHKAN_MOD_ASLI.bat     : Kembalikan mod & file asli 1-klik
+- BACA_SAYA.txt             : Panduan ini
+
+Folder _kirp_payload\ (otomatis dipasang oleh skrip):
+- Inti game & SA-MP 0.3.DL-R1 : gta_sa.exe, samp.exe, samp.dll,
+  samp.saa, sampaux3.ttf, sampgui.png, mouse.png
+- ASI loader resmi            : vorbis.dll, vorbisFile.dll,
+  vorbisHooked.dll
+- Komponen CEF produksi       : cef.asi + folder cef\ lengkap
+
+============================================================
+ LANGKAH PEMASANGAN
+============================================================
+
+LANGKAH 1 - EKSTRAK PAKET
+  1. Ekstrak seluruh isi KIRP_Client_Patch_03DL_CEF.zip ke folder
+     utama GTA San Andreas Anda (folder yang berisi gta_sa.exe).
+     (Catatan: file GTA asli Anda belum tertimpa saat ekstrak,
+      karena file inti berada aman di dalam folder _kirp_payload\.)
+
+LANGKAH 2 - JALANKAN PEMASANG CERDAS (SEKALI SAJA)
+  1. Klik dua kali PASANG_KOMPONEN_KIRP.bat di folder GTA Anda.
+  2. Skrip akan otomatis:
+     a) Menutup proses gta_sa.exe / samp.exe / renderer.exe yang
+        masih berjalan agar tidak ada file terkunci.
+     b) Mem-backup file inti asli Anda ke _kirp_backup\original_core\
+        sebelum memasang SA-MP 0.3.DL-R1 + CEF dari _kirp_payload\.
+     c) MEMPERTAHANKAN ENBSeries, ReShade, modloader, CLEO, dan
+        mod .asi aman 100% AKTIF.
+     d) Memindahkan HANYA plugin khusus SA-MP 0.3.7 yang pasti crash
+        di 0.3.DL-R1 (mis. SAMPFUNCS, anticrasher037, sampvoice,
+        SAMP-GPS, crashes.asi, V_HUD, dinput8.dll) ke:
+          _kirp_backup\disabled_mods\
+     e) Memperbaiki path cache rusak di ReShade.ini (bila ada) dan
+        memperbarui Registry HKCU:\Software\SAMP\gta_sa_exe.
+
+LANGKAH 3 - MASUK KE SERVER
+  1. Buka Launcher Kota Impian RP (atau samp.exe 0.3.DL-R1).
+  2. Arahkan folder GTA ke folder GTA Anda tadi.
+  3. Klik MAIN SEKARANG.
+
+============================================================
+ CARA MENGEMBALIKAN MOD ASLI (1-KLIK)
+============================================================
+  Bila suatu saat ingin mengembalikan folder GTA ke kondisi persis
+  sebelum pemasangan patch KIRP (misal untuk bermain di server
+  SA-MP 0.3.7 lain):
+  -> Cukup klik dua kali PULIHKAN_MOD_ASLI.bat.
+  Seluruh file inti, plugin, ReShade.ini, dan Registry akan
+  dikembalikan otomatis dari _kirp_backup\.
+
+============================================================
+ VERIFIKASI CEPAT (opsional)
+============================================================
+  Buka Command Prompt di folder GTA, lalu ketik:
+    certutil -hashfile cef\client.dll SHA256
+  Hasil yang benar (harus sama persis):
+    34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156
+
+============================================================
+ Selamat bermain di Kota Impian Roleplay!
+============================================================
