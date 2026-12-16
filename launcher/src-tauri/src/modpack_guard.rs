@@ -1,7 +1,50 @@
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+// SampVoice Plus 1.8.0, manual x86 build for DL-R1 (legacy v11).
+const VOICE_HASH: &str = "9CBB01DE9B9EE72CD081100D73129AAB090061AABA922D998CB206437F1F17F1";
+const SAMPVOICE_03DL_WHITELIST_SHA256: &[&str] = &[VOICE_HASH];
+const VOICE_PLUGIN: &[u8] = include_bytes!("../voice/sampvoice.asi");
+
+pub fn ensure_plugins(dir: &Path) -> Result<(), String> {
+    for (name, expected) in [
+        ("cef.asi", "057F9E267AD1BB492AB23E04C1869075B1EDEF482A7D2B2823AD6FF8B66359E7"),
+        ("cef/client.dll", "34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156"),
+        ("cef/renderer.exe", "A23769438413951C11B693FE07BA166F8B1FF6C14B5F11386609556A5DA2F778"),
+    ] {
+        if sha256_uppercase_hex(&dir.join(name)).as_deref() != Some(expected) {
+            return Err(format!("{name} tidak cocok dengan paket CEF EVOSTATE. Jalankan sinkronisasi klien."));
+        }
+    }
+    if !dir.join("bass.dll").is_file() {
+        return Err("bass.dll SA-MP tidak ditemukan.".into());
+    }
+    install_voice(dir)
+}
+
+fn install_voice(dir: &Path) -> Result<(), String> {
+    use std::io::Write;
+    let path = dir.join("sampvoice.asi");
+    if !path.exists() {
+        if hex::encode_upper(Sha256::digest(VOICE_PLUGIN)) != VOICE_HASH {
+            return Err("Checksum SampVoice internal salah.".into());
+        }
+        let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&path)
+            .map_err(|e| format!("Gagal memasang SampVoice: {e}"))?;
+        if let Err(e) = file.write_all(VOICE_PLUGIN).and_then(|_| file.sync_all()) {
+            drop(file);
+            let _ = fs::remove_file(&path);
+            return Err(format!("Gagal menyimpan SampVoice: {e}"));
+        }
+    }
+    if !is_whitelisted_sampvoice_03dl(dir, SAMPVOICE_03DL_WHITELIST_SHA256) {
+        return Err("SampVoice tidak cocok. Jalankan perbaikan kompatibilitas modpack.".into());
+    }
+    Ok(())
+}
 
 const BLACKLIST_FILES: &[(&str, &str)] = &[
     ("SAMPFUNCS.asi", "Plugin khusus SA-MP 0.3.7 (crash di 0.3.DL-R1)"),
@@ -126,11 +169,41 @@ fn reshade_needs_cache_fix(dir: &Path) -> Option<String> {
     None
 }
 
+fn sha256_uppercase_hex(path: &Path) -> Option<String> {
+    let bytes = fs::read(path).ok()?;
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    Some(hex::encode(hasher.finalize()).to_ascii_uppercase())
+}
+
+pub fn is_whitelisted_sampvoice_03dl(dir: &Path, whitelist: &[&str]) -> bool {
+    if whitelist.is_empty() {
+        return false;
+    }
+    let sv_asi = dir.join("sampvoice.asi");
+    if !sv_asi.is_file() {
+        return false;
+    }
+    if let Some(hash) = sha256_uppercase_hex(&sv_asi) {
+        whitelist.iter().any(|w| w.trim().eq_ignore_ascii_case(&hash))
+    } else {
+        false
+    }
+}
+
 fn find_conflicts(dir: &Path) -> Vec<QuarantineItem> {
+    find_conflicts_with_whitelist(dir, SAMPVOICE_03DL_WHITELIST_SHA256)
+}
+
+fn find_conflicts_with_whitelist(dir: &Path, sv_whitelist: &[&str]) -> Vec<QuarantineItem> {
     let mut items = Vec::new();
     let ts = now_epoch_string();
+    let allow_sampvoice_03dl = is_whitelisted_sampvoice_03dl(dir, sv_whitelist);
 
     for &(rel, reason) in BLACKLIST_FILES {
+        if rel.eq_ignore_ascii_case("sampvoice.asi") && allow_sampvoice_03dl {
+            continue;
+        }
         // dinput8.dll hanya dikarantina bila vorbisFile.dll + vorbisHooked.dll sudah ada
         if rel.eq_ignore_ascii_case("dinput8.dll") {
             if !(dir.join("vorbisFile.dll").is_file() && dir.join("vorbisHooked.dll").is_file()) {
@@ -420,6 +493,39 @@ mod tests {
         let restored_ini = fs::read_to_string(tmp.join("ReShade.ini")).unwrap();
         assert!(restored_ini.contains("NonExistentAuthorXYZ"));
         assert!(!tmp.join("_kirp_backup").exists());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn sampvoice_03dl_whitelist_preserves_verified_and_quarantines_037() {
+        let tmp = std::env::temp_dir().join(format!(
+            "kirp_sv03dl_whitelist_test_{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&tmp).unwrap();
+
+        let sv_bytes = b"SAMPVOICE_03DL_VERIFIED_MOCK";
+        fs::write(tmp.join("sampvoice.asi"), sv_bytes).unwrap();
+        let sv_hash = sha256_uppercase_hex(&tmp.join("sampvoice.asi")).unwrap();
+
+        assert!(install_voice(&tmp).is_err());
+        assert_eq!(fs::read(tmp.join("sampvoice.asi")).unwrap(), sv_bytes);
+        fs::remove_file(tmp.join("sampvoice.asi")).unwrap();
+        install_voice(&tmp).unwrap();
+        install_voice(&tmp).unwrap();
+        assert!(!find_conflicts(&tmp).iter().any(|i| i.relative_path == "sampvoice.asi"));
+        fs::write(tmp.join("sampvoice.asi"), sv_bytes).unwrap();
+        assert!(is_whitelisted_sampvoice_03dl(&tmp, &[sv_hash.as_str()]));
+        let c2 = find_conflicts_with_whitelist(&tmp, &[sv_hash.as_str()]);
+        assert!(!c2.iter().any(|i| i.relative_path.eq_ignore_ascii_case("sampvoice.asi")));
+
+        // 3. Hash 0.3.7-R1 / tidak cocok -> tetap dikarantina
+        let c3 = find_conflicts_with_whitelist(&tmp, &["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]);
+        assert!(c3.iter().any(|i| i.relative_path.eq_ignore_ascii_case("sampvoice.asi")));
 
         let _ = fs::remove_dir_all(&tmp);
     }

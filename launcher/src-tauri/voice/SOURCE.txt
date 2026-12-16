@@ -1,0 +1,3 @@
+SampVoice Plus v1.8.0 (MPL-2.0)
+Unmodified manual client from https://github.com/Walter-Correa/SampVoice-Plus/releases/tag/v1.8.0
+Source: https://github.com/Walter-Correa/SampVoice-Plus/tree/v1.8.0

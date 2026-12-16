@@ -18,10 +18,19 @@ pub const GTA_SOURCE_MODE_SERVER: &str = "server";
 /// Folder tujuan default Mode B (instalasi kosong).
 pub const DEFAULT_SERVER_INSTALL_DIR: &str = r"D:\Games\KotaImpianRP";
 
-/// Server produksi Kota Impian Roleplay (SampRyzen / Pterodactyl).
+/// Server produksi EVOSTATE ROLEPLAY (Azure Indonesia Central).
 /// Port SA-MP = 7022, port jaringan CEF = 8022 (Extra / helper `cef_port`).
-pub const DEFAULT_SERVER_HOST: &str = "31.58.143.154";
+pub const DEFAULT_SERVER_HOST: &str = "play.novastate.my.id";
 pub const DEFAULT_SERVER_PORT: u16 = 7022;
+
+// Cache lama dan metadata Worker sebelum migrasi Azure.
+fn is_legacy_server(host: &str, port: u16) -> bool {
+    match host.trim() {
+        "31.58.143.154" => matches!(port, 7022 | 17721),
+        DEFAULT_SERVER_HOST => port == 17721,
+        _ => false,
+    }
+}
 
 /// Endpoint bootstrap tunggal untuk seluruh konfigurasi infrastruktur.
 ///
@@ -153,7 +162,7 @@ impl Default for BaseGameConfig {
 ///     "launcher_update_url": "https://.../launcher-update.json",
 ///     "news_feed_url": "https://.../news.json",
 ///     "discord_url": "https://discord.gg/...",
-///     "server": { "host": "31.58.143.154", "port": 7022 }
+///     "server": { "host": "play.novastate.my.id", "port": 7022 }
 ///   }
 /// }
 /// ```
@@ -279,7 +288,11 @@ pub fn apply_remote_config(cfg: &mut LauncherConfig, remote: &RemoteConfig) -> b
     }
 
     // 6. Alamat server (host & port).
-    if let Some(server) = &remote.server {
+    if let Some(server) = remote
+        .server
+        .as_ref()
+        .filter(|s| !is_legacy_server(&s.host, s.port))
+    {
         if !server.host.trim().is_empty() && server.host != cfg.server_host {
             cfg.server_host = server.host.clone();
             changed = true;
@@ -300,6 +313,10 @@ impl LauncherConfig {
     /// (yang belum punya paket GTA dasar / host / folder tujuan) otomatis
     /// mendapat nilai Mode B tanpa perlu input manual dari pemain.
     pub fn apply_defaults(&mut self) {
+        if is_legacy_server(&self.server_host, self.server_port) {
+            self.server_host = DEFAULT_SERVER_HOST.to_string();
+            self.server_port = DEFAULT_SERVER_PORT;
+        }
         if self.server_host.trim().is_empty() {
             self.server_host = DEFAULT_SERVER_HOST.to_string();
         }
@@ -467,11 +484,31 @@ mod tests {
     }
 
     #[test]
+    fn legacy_endpoints_migrate_without_reverting_from_worker() {
+        for (host, port) in [("31.58.143.154", 7022), (DEFAULT_SERVER_HOST, 17721)] {
+            let mut cfg = LauncherConfig {
+                server_host: host.into(),
+                server_port: port,
+                ..Default::default()
+            };
+            cfg.apply_defaults();
+            let remote = RemoteConfig {
+                server: Some(RemoteServerConfig { host: host.into(), port }),
+                ..Default::default()
+            };
+            apply_remote_config(&mut cfg, &remote);
+            assert_eq!(cfg.server_host, "play.novastate.my.id");
+            assert_eq!(cfg.server_port, 7022);
+        }
+        assert!(!is_legacy_server("localhost", 17721));
+    }
+
+    #[test]
     fn default_config_embeds_mode_b_defaults() {
         let cfg = LauncherConfig::default();
 
         // Server produksi tertanam.
-        assert_eq!(cfg.server_host, "31.58.143.154");
+        assert_eq!(cfg.server_host, "play.novastate.my.id");
         assert_eq!(cfg.server_port, 7022);
 
         // Mode B tertanam (folder tujuan + paket GTA dasar).
@@ -700,7 +737,7 @@ mod tests {
                 "launcher_update_url": "https://example.invalid/launcher-update.json",
                 "news_feed_url": "https://example.invalid/news.json",
                 "discord_url": "https://discord.gg/kotaimpian",
-                "server": { "host": "31.58.143.154", "port": 7022 }
+                "server": { "host": "play.novastate.my.id", "port": 7022 }
               }
             }"#,
         )
@@ -723,7 +760,7 @@ mod tests {
         assert_eq!(remote.news_feed_url, "https://example.invalid/news.json");
         assert_eq!(remote.discord_url, "https://discord.gg/kotaimpian");
         let server = remote.server.expect("blok server harus terbaca");
-        assert_eq!(server.host, "31.58.143.154");
+        assert_eq!(server.host, "play.novastate.my.id");
         assert_eq!(server.port, 7022);
     }
 
@@ -785,7 +822,7 @@ mod tests {
                 "launcher_update_url": "https://cdn.invalid/launcher-update.json",
                 "news_feed_url": "https://cdn.invalid/news.json",
                 "discord_url": "https://discord.gg/kotaimpian",
-                "server": { "host": "31.58.143.154", "port": 7022 }
+                "server": { "host": "play.novastate.my.id", "port": 7022 }
               }
             }"#,
         )
@@ -794,7 +831,7 @@ mod tests {
         let remote = parse_remote_config(&doc).unwrap();
         assert!(apply_remote_config(&mut cfg, &remote), "Perubahan harus terdeteksi");
 
-        assert_eq!(cfg.server_host, "31.58.143.154");
+        assert_eq!(cfg.server_host, "play.novastate.my.id");
         assert_eq!(cfg.server_port, 7022);
         assert_eq!(cfg.manifest_url, "https://cdn.invalid/manifest.json");
         assert_eq!(cfg.news_url, "https://cdn.invalid/news.json");
@@ -876,7 +913,7 @@ mod tests {
 
         cfg.apply_defaults();
 
-        assert_eq!(cfg.server_host, "31.58.143.154");
+        assert_eq!(cfg.server_host, "play.novastate.my.id");
         assert_eq!(cfg.server_port, 7022);
         assert_eq!(cfg.base_game.filename, "KotaImpian_GTA_Base.zip");
         assert_eq!(

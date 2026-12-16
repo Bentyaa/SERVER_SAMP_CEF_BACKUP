@@ -15,8 +15,8 @@ const getCurrentWindow = window.__TAURI__?.window?.getCurrentWindow;
 const DISCORD_STORAGE_KEY = "ki_launcher_discord_url";
 const DEFAULT_DISCORD_PLACEHOLDER = "https://discord.gg/kotaimpian-placeholder";
 
-// Server produksi Kota Impian Roleplay (SampRyzen / Pterodactyl).
-const DEFAULT_SERVER_HOST = "31.58.143.154";
+// Server produksi EVOSTATE ROLEPLAY (Azure Indonesia Central).
+const DEFAULT_SERVER_HOST = "play.novastate.my.id";
 const DEFAULT_SERVER_PORT = 7022;
 
 // Mode sumber GTA: "local" (Mode A) atau "server" (Mode B).

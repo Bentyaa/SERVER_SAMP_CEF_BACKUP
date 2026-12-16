@@ -584,6 +584,11 @@ async fn sync_client_files(
 
 #[tauri::command]
 fn launch_game(gta_path: String, host: String, port: u16, nickname: String) -> Result<String, String> {
+    let validation = gta::validate_gta_folder(&gta_path);
+    if !validation.valid {
+        return Err(validation.message);
+    }
+    modpack_guard::ensure_plugins(Path::new(&gta_path))?;
     gta::launch_game_method_a(&gta_path, &host, port, &nickname)
 }
 

@@ -1,0 +1,73 @@
+import { createHash } from "node:crypto";
+import { readFileSync, mkdirSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const cdn = join(root, "../sample-cdn");
+const origin = "https://launcher-update.bentyaa.workers.dev";
+const target = join(root, "public");
+const game = resolve(process.argv[2] || ".");
+const read = name => JSON.parse(readFileSync(join(cdn, name), "utf8"));
+const info = read("launcher-update.json");
+const manifest = read("manifest.json");
+assert.deepEqual(info, read("launcher_cdn/launcher-update.json"));
+assert.deepEqual(info.launcher_update, manifest.launcher_update);
+assert.deepEqual(info.runtime, manifest.runtime);
+assert.equal(info.remote_config.manifest_url, origin + "/manifest.json");
+assert.deepEqual(info.remote_config.server, {host:"play.novastate.my.id",port:7022});
+assert.deepEqual(info.remote_config.fallback_server, {host:"70.153.25.19",port:7022});
+assert.equal(manifest.version, "1.4.1.0");
+assert.equal(info.runtime.sampvoice.version, "1.8.0");
+assert.equal(info.launcher_update.version, "0.1.1");
+const assets = new Map();
+function verify(bytes, meta) {
+  assert.equal(bytes.length, meta.size ?? meta.size_bytes);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), meta.sha256);
+}
+const voice = readFileSync(join(root, "../src-tauri/voice/sampvoice.asi"));
+verify(voice, info.runtime.sampvoice);
+const setup = "EVOSTATE-Voice-1.8.0-Launcher-0.1.1-setup.exe";
+const exe = readFileSync(join(root, "../release", setup));
+verify(exe, info.launcher_update);
+assert.ok(readFileSync(join(root, "../src-tauri/target/release/kota-impian-rp-launcher.exe")).includes(voice));
+assert.equal(info.launcher_update.url, origin + "/download/" + setup);
+assets.set("download/" + setup, exe);
+for (const name of ["launcher-update.json","manifest.json"]) {
+  assets.set(name, readFileSync(join(cdn,name)));
+}
+const expected = new Set(["cef.asi","dinput8.dll", ...[
+  "client.dll","renderer.exe","chrome_elf.dll","d3dcompiler_47.dll","icudtl.dat",
+  "resources.pak","v8_context_snapshot.bin","vk_swiftshader.dll","vk_swiftshader_icd.json",
+  "vulkan-1.dll","chrome_100_percent.pak","chrome_200_percent.pak"
+].map(n => "cef/" + n)]);
+for (const file of manifest.files) {
+  assert.ok(expected.delete(file.path), file.path);
+  const path = "runtime/" + manifest.version + "/" + file.path;
+  assert.equal(file.url, origin + "/" + path);
+  let source = join(game,file.path);
+  if (file.path === "dinput8.dll" && !existsSync(source)) {
+    source = join(game,"_kirp_backup/disabled_mods/dinput8.dll");
+  }
+  const bytes = readFileSync(source);
+  verify(bytes,file);
+  assets.set(path,bytes);
+}
+assert.equal(expected.size,0);
+assets.set("_headers", Buffer.from("/*.json\n  Cache-Control: no-cache, must-revalidate\n/download/*\n  Content-Disposition: attachment\n  Cache-Control: no-cache\n"));
+function checkDirectory(dir, prefix="") {
+  for (const entry of readdirSync(dir,{withFileTypes:true})) {
+    const key = prefix + entry.name;
+    if (entry.isDirectory()) checkDirectory(join(dir, entry.name),key + "/");
+    else assert.ok(entry.isFile() && assets.has(key), "Unexpected file: " + key);
+  }
+}
+if (existsSync(target)) checkDirectory(target);
+for (const [key,bytes] of assets) {
+  assert.ok(bytes.length <= 25*1024*1024, key);
+  const dest = join(target,key);
+  mkdirSync(dirname(dest),{recursive:true});
+  writeFileSync(dest,bytes);
+}
+console.log("Verified", assets.size - 1, "public files");

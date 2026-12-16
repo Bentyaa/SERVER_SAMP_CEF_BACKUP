@@ -24,6 +24,7 @@
     }
   },
   "bundle": {
+    "resources": ["voice/LICENSE", "voice/THIRD-PARTY-NOTICES.txt", "voice/SOURCE.txt"],
     "active": true,
     "targets": [
       "nsis"
@@ -36,7 +37,7 @@
     ],
     "publisher": "Bent009",
     "shortDescription": "Launcher Kota Impian Roleplay",
-    "longDescription": "Launcher resmi Kota Impian Roleplay (SA-MP 0.3.DL-R1 / open.mp + omp-cef). Terhubung otomatis ke 31.58.143.154:7022 dengan verifikasi integritas SHA-256 untuk runtime CEF.",
+    "longDescription": "Launcher resmi Kota Impian Roleplay (SA-MP 0.3.DL-R1 / open.mp + omp-cef). Terhubung otomatis ke play.novastate.my.id:7022 dengan verifikasi integritas SHA-256 untuk runtime CEF.",
     "copyright": "Copyright (c) 2026 Kota Impian Roleplay",
     "windows": {
       "nsis": {

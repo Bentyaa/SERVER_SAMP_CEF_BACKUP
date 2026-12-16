@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "1.4.1-kotaimpian",
+  "version": "1.4.1.0",
   "client_target": "0.3.DL-R1",
-  "generated_at": "2026-12-11T12:26:30.000Z",
+  "generated_at": "2026-12-17T00:00:00+07:00",
   "base_game": {
     "filename": "KotaImpian_GTA_Base.zip",
     "url": "https://www.mediafire.com/file/ztf8atb7sammadm/KotaImpian_GTA_Base.zip/file",
@@ -10,95 +10,108 @@
     "sha256": "e6aa2f03095316d4bb49e971ac0af6bb97e3f1b7e532747b00568825b6e69f61"
   },
   "launcher_update": {
-    "version": "0.1.0",
-    "url": "https://www.mediafire.com/file/ID_INSTALLER/Kota_Impian_RP_Launcher_setup.exe/file",
-    "size_bytes": 0,
-    "sha256": ""
+    "version": "0.1.1",
+    "url": "https://launcher-update.bentyaa.workers.dev/download/EVOSTATE-Voice-1.8.0-Launcher-0.1.1-setup.exe",
+    "size_bytes": 7502269,
+    "sha256": "6e9b6c113fc37eb23b04409ca722969c649e8dd74acc5693c763912916898a2e"
   },
   "files": [
     {
       "path": "cef.asi",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef.asi",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef.asi",
       "size": 104960,
       "sha256": "057f9e267ad1bb492ab23e04c1869075b1edef482a7d2b2823ad6ff8b66359e7"
     },
     {
       "path": "dinput8.dll",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/dinput8.dll",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/dinput8.dll",
       "size": 2811104,
       "sha256": "9223bc8eb76e7a5c896806fbfb0433b1a29a36123c8d3034e76a820ceb858780"
     },
     {
       "path": "cef/client.dll",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/client.dll",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/client.dll",
       "size": 3058688,
       "sha256": "34af7fdac5d3a3c4899e75e4cdaaa170b9eb62a2d8b73593d305140249f86156"
     },
     {
       "path": "cef/renderer.exe",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/renderer.exe",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/renderer.exe",
       "size": 804864,
       "sha256": "a23769438413951c11b693fe07ba166f8b1ff6c14b5f11386609556a5da2f778"
     },
     {
       "path": "cef/chrome_elf.dll",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/chrome_elf.dll",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/chrome_elf.dll",
       "size": 1706496,
       "sha256": "138b24e3932ac3c7f5b5be1a7cad8a6e1a3678a4bce87a7c8b463eebcac609cb"
     },
     {
       "path": "cef/d3dcompiler_47.dll",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/d3dcompiler_47.dll",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/d3dcompiler_47.dll",
       "size": 4151240,
       "sha256": "613b88f67c1ac392e1e4a3e0c982e1da9c7bf5557fb25ba3ff3033f9dd3b8a39"
     },
     {
       "path": "cef/icudtl.dat",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/icudtl.dat",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/icudtl.dat",
       "size": 10824576,
       "sha256": "e1ed8f674bb8449731b79cae956042da59f9ecbd37c8d3f86586a22b4836e5b2"
     },
     {
       "path": "cef/resources.pak",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/resources.pak",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/resources.pak",
       "size": 25587330,
       "sha256": "41e5405bf2bb9e2522e8b34e47c425e5a70e6c37a894f506b9c67ffda7289d15"
     },
     {
       "path": "cef/v8_context_snapshot.bin",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/v8_context_snapshot.bin",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/v8_context_snapshot.bin",
       "size": 699748,
       "sha256": "1272ab6fd95b70bc40d3feb67a9ed0d2cfee6a0e90d8efae7f401ef393c72c46"
     },
     {
       "path": "cef/vk_swiftshader.dll",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/vk_swiftshader.dll",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/vk_swiftshader.dll",
       "size": 4877824,
       "sha256": "0696ec98a3168fe46ebda7e84b749b57167a84a4cf206c71a725540fce59bdc1"
     },
     {
       "path": "cef/vk_swiftshader_icd.json",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/vk_swiftshader_icd.json",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/vk_swiftshader_icd.json",
       "size": 106,
       "sha256": "32d83ff113fef532a9f97e0d2831f8656628ab1c99e9060f0332b1532839afd9"
     },
     {
       "path": "cef/vulkan-1.dll",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/vulkan-1.dll",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/vulkan-1.dll",
       "size": 890368,
       "sha256": "a5bc044f6759e9f30776533c4ded09089c8d4e768137146f248969b32c6291b5"
     },
     {
       "path": "cef/chrome_100_percent.pak",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/chrome_100_percent.pak",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/chrome_100_percent.pak",
       "size": 577319,
       "sha256": "e62b8d7aa7f7d918b39a7892a7994ec3c5821f1baa35583358d0a687efe5bfd2"
     },
     {
       "path": "cef/chrome_200_percent.pak",
-      "url": "https://raw.githubusercontent.com/Bent009/gta-clean-cef/main/cef/chrome_200_percent.pak",
+      "url": "https://launcher-update.bentyaa.workers.dev/runtime/1.4.1.0/cef/chrome_200_percent.pak",
       "size": 934849,
       "sha256": "1afd6b7b0f0c2e13e0ffde37358044b46286d8a674103ff81b925bfcb15a0463"
     }
-  ]
+  ],
+  "runtime": {
+    "cef": {
+      "version": "1.4.1.0",
+      "manifest_url": "https://launcher-update.bentyaa.workers.dev/manifest.json"
+    },
+    "sampvoice": {
+      "version": "1.8.0",
+      "delivery": "bundled",
+      "path": "sampvoice.asi",
+      "size_bytes": 2268672,
+      "sha256": "9cbb01de9b9ee72cd081100d73129aab090061aaba922d998cb206437f1f17f1"
+    }
+  }
 }

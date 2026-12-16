@@ -1,24 +1,41 @@
 {
-    "launcher_update": {
-        "version": "0.1.1",
-        "url": "https://www.mediafire.com/file/o2x3nwmsketa6fb/Kota+Impian+RP+Launcher_0.1.1_x64-setup.exe/file",
-        "size_bytes": 6347963,
-        "sha256": "65969395401d76324876c6f6072847fa7ffe15c19b90a2f5ccfd36e1b7363abb"
+  "launcher_update": {
+    "version": "0.1.1",
+    "url": "https://launcher-update.bentyaa.workers.dev/download/EVOSTATE-Voice-1.8.0-Launcher-0.1.1-setup.exe",
+    "size_bytes": 7502269,
+    "sha256": "6e9b6c113fc37eb23b04409ca722969c649e8dd74acc5693c763912916898a2e"
+  },
+  "remote_config": {
+    "base_game": {
+      "filename": "KotaImpian_GTA_Base.zip",
+      "url": "https://www.mediafire.com/file/ztf8atb7sammadm/KotaImpian_GTA_Base.zip/file",
+      "size_bytes": 1241969325,
+      "sha256": "e6aa2f03095316d4bb49e971ac0af6bb97e3f1b7e532747b00568825b6e69f61"
     },
-    "remote_config": {
-        "base_game": {
-            "filename": "KotaImpian_GTA_Base.zip",
-            "url": "https://www.mediafire.com/file/ztf8atb7sammadm/KotaImpian_GTA_Base.zip/file",
-            "size_bytes": 1241969325,
-            "sha256": "e6aa2f03095316d4bb49e971ac0af6bb97e3f1b7e532747b00568825b6e69f61"
-        },
-        "manifest_url": "",
-        "launcher_update_url": "",
-        "news_feed_url": "",
-        "discord_url": "",
-        "server": {
-            "host": "31.58.143.154",
-            "port": 7022
-        }
+    "manifest_url": "https://launcher-update.bentyaa.workers.dev/manifest.json",
+    "launcher_update_url": "https://launcher-update.bentyaa.workers.dev/launcher-update.json",
+    "news_feed_url": "",
+    "discord_url": "",
+    "server": {
+      "host": "play.novastate.my.id",
+      "port": 7022
+    },
+    "fallback_server": {
+      "host": "70.153.25.19",
+      "port": 7022
     }
+  },
+  "runtime": {
+    "cef": {
+      "version": "1.4.1.0",
+      "manifest_url": "https://launcher-update.bentyaa.workers.dev/manifest.json"
+    },
+    "sampvoice": {
+      "version": "1.8.0",
+      "delivery": "bundled",
+      "path": "sampvoice.asi",
+      "size_bytes": 2268672,
+      "sha256": "9cbb01de9b9ee72cd081100d73129aab090061aaba922d998cb206437f1f17f1"
+    }
+  }
 }

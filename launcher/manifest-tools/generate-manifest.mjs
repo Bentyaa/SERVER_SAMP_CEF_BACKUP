@@ -54,16 +54,11 @@ export const DEFAULT_BASE_GAME = {
 /**
  * Metadata pembaruan Launcher (self-update) — blok `launcher_update`.
  *
- * Sengaja TIDAK bergantung pada akun GitHub `Bent009` yang sedang ditinjau:
- * sumber installer memakai halaman MediaFire dan dapat ditimpa penuh lewat
- * argumen `--launcher-update-url` / `--launcher-update-version`.
+ * Sumber yang sama dengan Worker agar checksum tidak tertinggal.
  */
-export const DEFAULT_LAUNCHER_UPDATE = {
-  version: "0.1.0",
-  url: "https://www.mediafire.com/file/ID_INSTALLER/Kota_Impian_RP_Launcher_setup.exe/file",
-  size_bytes: 0,
-  sha256: "",
-};
+export const DEFAULT_LAUNCHER_UPDATE = JSON.parse(
+  fs.readFileSync(new URL("../sample-cdn/launcher-update.json", import.meta.url), "utf8")
+).launcher_update;
 
 export function generateManifest({
   inputDir,
@@ -129,8 +124,8 @@ if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, "/")}` || proc
     ...DEFAULT_LAUNCHER_UPDATE,
     version: getArg("--launcher-update-version", DEFAULT_LAUNCHER_UPDATE.version),
     url: getArg("--launcher-update-url", DEFAULT_LAUNCHER_UPDATE.url),
-    size_bytes: Number(getArg("--launcher-update-size", "0")) || 0,
-    sha256: getArg("--launcher-update-sha256", ""),
+    size_bytes: Number(getArg("--launcher-update-size", String(DEFAULT_LAUNCHER_UPDATE.size_bytes))) || 0,
+    sha256: getArg("--launcher-update-sha256", DEFAULT_LAUNCHER_UPDATE.sha256),
   };
 
   if (!inputDir) {
