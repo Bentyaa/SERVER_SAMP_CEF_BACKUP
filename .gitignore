@@ -51,7 +51,18 @@ server/scriptfiles/secrets.ini
 # Database backups & SQL dumps (only track migrations inside server/sql/)
 backups/
 *.sql
-!server/sql/*.sql
+!server/sql/[0-9][0-9][0-9]_*.sql
+*backup*.sql
+*dump*.sql
+*.sql.*
+*.sql~
+*.dump
+*.pem.*
+*.key.*
+.wrangler/
+/launcher/worker/public/
+/launcher/worker/.stage-*/
+/$l
 
 # Paket deployment Linux (biner .so, arsip zip, dump SQL) - jangan masuk Git.
 # WAJIB pakai "/" di depan -> hanya folder PAKET di root yang diabaikan,
