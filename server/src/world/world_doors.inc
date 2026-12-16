@@ -146,7 +146,7 @@ static stock WorldDoors_RefreshVisuals(idx)
         gWorldDoors[idx][wdLocked] ? " {EF4444}[TERKUNCI]" : ""
     );
     gWorldDoors[idx][wdExtPickup] = CreateDynamicPickup(
-        modelId, 23,
+        modelId, 1,
         gWorldDoors[idx][wdExtX], gWorldDoors[idx][wdExtY], gWorldDoors[idx][wdExtZ],
         gWorldDoors[idx][wdExtVw], gWorldDoors[idx][wdExtInt], -1, 45.0
     );
@@ -161,7 +161,7 @@ static stock WorldDoors_RefreshVisuals(idx)
     {
         format(lbl, sizeof(lbl), "{F59E0B}%s\n{CBD5E1}Pintu Keluar", gWorldDoors[idx][wdName]);
         gWorldDoors[idx][wdIntPickup] = CreateDynamicPickup(
-            modelId, 23,
+            modelId, 1,
             gWorldDoors[idx][wdIntX], gWorldDoors[idx][wdIntY], gWorldDoors[idx][wdIntZ],
             gWorldDoors[idx][wdIntVw], gWorldDoors[idx][wdIntInt], -1, 45.0
         );

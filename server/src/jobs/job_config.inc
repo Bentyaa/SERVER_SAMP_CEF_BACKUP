@@ -11,7 +11,18 @@
 #define JOB_MINER                   1
 #define JOB_LUMBERJACK              2
 #define JOB_BUS                     3
-#define JOB_MAX_ID                  3
+#define JOB_BUTCHER                 4
+#define JOB_SAWIT                   5
+#define JOB_OILMAN                  6
+#define JOB_HAULING                 7
+#define JOB_TAILOR                  8
+#define JOB_MILKER                  9
+#define JOB_FARMER                  10
+#define JOB_FISHERMAN               11
+#define JOB_RECYCLER                12
+#define JOB_MIXER                   13
+#define JOB_ELECTRICIAN             14
+#define JOB_MAX_ID                  14
 
 #define JOB_ITEM_BATU_KOTOR         9
 #define JOB_ITEM_BATU_BERSIH        10
@@ -19,6 +30,186 @@
 #define JOB_ITEM_EMAS               12
 #define JOB_ITEM_KAYU_LOG           13
 #define JOB_ITEM_KAYU_KEMAS         14
+
+// Item Komoditas Fase 3B-1 (sinkron 1:1 dengan 015 & 020 SQL)
+#define JOB_ITEM_TANDAN_SAWIT       56
+#define JOB_ITEM_MINYAK_SAWIT       57
+#define JOB_ITEM_AYAM_HIDUP         59
+#define JOB_ITEM_AYAM_POTONG        60
+#define JOB_ITEM_AYAM_KEMAS         61
+#define JOB_ITEM_BULU_AYAM          62
+#define JOB_ITEM_SUSU_SEGAR         63
+#define JOB_ITEM_SUSU_MURNI         64
+#define JOB_ITEM_SUSU_OLAHAN        65
+#define JOB_ITEM_MINYAK_MENTAH      74
+#define JOB_ITEM_PETROL_OLAHAN      75
+#define JOB_ITEM_GAS_TABUNG         76
+#define JOB_ITEM_BENANG             77
+#define JOB_ITEM_KAIN               78
+#define JOB_ITEM_PAKAIAN_JADI       79
+
+// Item Komoditas Fase 3C (sinkron 1:1 dengan 021 SQL)
+#define JOB_ITEM_BIBIT_PADI         50
+#define JOB_ITEM_BIBIT_CABE         51
+#define JOB_ITEM_BIBIT_TEBU         52
+#define JOB_ITEM_PADI               53
+#define JOB_ITEM_CABE               54
+#define JOB_ITEM_TEBU               55
+#define JOB_ITEM_SAMPAH_MAKANAN     58
+#define JOB_ITEM_PANCINGAN          68
+#define JOB_ITEM_UMPAN_IKAN         69
+#define JOB_ITEM_IKAN_LAUT          70
+#define JOB_ITEM_IKAN_TAWAR         71
+#define JOB_ITEM_IKAN_HIU           72
+#define JOB_ITEM_PENYU              73
+#define JOB_ITEM_BOTOL_BEKAS        81
+#define JOB_ITEM_PLASTIK_BEKAS      82
+#define JOB_ITEM_KACA_BEKAS         83
+#define JOB_ITEM_KARET_MENTAH       84
+#define JOB_ITEM_BETON_CAMPURAN     111
+
+// ===========================================================================
+// FASE 3C — KONSTANTA 5 PEKERJAAN DB & MINI-GAME KHUSUS
+// ===========================================================================
+#define JOB3C_MAX_WEEDS             128
+#define JOB3C_MAX_TRASH             96
+#define JOB3C_MAX_SOCKETS           24
+#define JOB3C_ELECTRIC_MAX_GROUPS   16
+#define JOB3C_ELECTRIC_MAX_MEMBERS  4
+
+// Konteks validasi server-side Minigame CEF (1028)
+#define JOB3C_MG_CTX_ELECTRIC       51
+#define JOB3C_MG_CTX_MIXER          52
+#define JOB3C_MG_CTX_FISHING        53
+
+// Skin NPC unik Fase 3C (tidak bertabrakan dengan NPC/Sidejob/Hauling lain)
+#define JOB3C_SKIN_FARMER           158
+#define JOB3C_SKIN_FISHER           35
+#define JOB3C_SKIN_RECYCLER         260
+#define JOB3C_SKIN_MIXER            27
+#define JOB3C_SKIN_ELECTRIC         16
+
+// Koordinat Titik Utama 5 Pekerjaan Fase 3C
+#define JOB3C_FARMER_SEED_X         -547.7806
+#define JOB3C_FARMER_SEED_Y         -185.1288
+#define JOB3C_FARMER_SEED_Z         78.4063
+#define JOB3C_FARMER_LUMBUNG_X      -376.1269
+#define JOB3C_FARMER_LUMBUNG_Y      -1439.9231
+#define JOB3C_FARMER_LUMBUNG_Z      25.7266
+
+#define JOB3C_FISHER_PIER_X         111.3999
+#define JOB3C_FISHER_PIER_Y         -1895.6553
+#define JOB3C_FISHER_PIER_Z         2.9408
+#define JOB3C_FISHER_BOAT_X         117.5000
+#define JOB3C_FISHER_BOAT_Y         -1914.2000
+#define JOB3C_FISHER_BOAT_Z         0.3500
+#define JOB3C_FISHER_SEA_X          352.4596
+#define JOB3C_FISHER_SEA_Y          -2669.7722
+#define JOB3C_FISHER_SEA_Z          0.1000
+
+#define JOB3C_RECYCLER_HQ_X         26.6877
+#define JOB3C_RECYCLER_HQ_Y         1372.1544
+#define JOB3C_RECYCLER_HQ_Z         9.2719
+
+#define JOB3C_MIXER_HQ_X            641.2187
+#define JOB3C_MIXER_HQ_Y            1238.3390
+#define JOB3C_MIXER_HQ_Z            11.6796
+#define JOB3C_MIXER_TRUCK_X         626.5000
+#define JOB3C_MIXER_TRUCK_Y         1239.0000
+#define JOB3C_MIXER_TRUCK_Z         11.7100
+#define JOB3C_MIXER_TRUCK_A         90.0000
+#define JOB3C_MIXER_DEST_X          -2374.4529
+#define JOB3C_MIXER_DEST_Y          2369.3938
+#define JOB3C_MIXER_DEST_Z          4.4273
+#define JOB3C_MIXER_RETURN_X        590.0992
+#define JOB3C_MIXER_RETURN_Y        1243.8767
+#define JOB3C_MIXER_RETURN_Z        11.7188
+#define JOB3C_MIXER_TRUCK_MODEL     524
+
+#define JOB3C_ELECTRIC_HQ_X         -2520.9807
+#define JOB3C_ELECTRIC_HQ_Y         -624.4470
+#define JOB3C_ELECTRIC_HQ_Z         132.7828
+#define JOB3C_ELECTRIC_VAN_X        -2512.5000
+#define JOB3C_ELECTRIC_VAN_Y        -616.0000
+#define JOB3C_ELECTRIC_VAN_Z        132.5600
+#define JOB3C_ELECTRIC_VAN_A        90.0000
+#define JOB3C_ELECTRIC_VAN_MODEL    552
+
+// Kode Zona ox_target Fase 3C (TARGET_TYPE_ZONE: 58..64)
+#define OXZONE_FARMER_WEED          58
+#define OXZONE_FARMER_LUMBUNG       59
+#define OXZONE_RECYCLER_TRASH       60
+#define OXZONE_RECYCLER_PROC        61
+#define OXZONE_MIXER_PLANT          62
+#define OXZONE_FISHER_SPOT          63
+#define OXZONE_ELECTRIC_SOCKET      64
+
+// ===========================================================================
+// FASE 3B-1 — KONSTANTA 6 PEKERJAAN UTAMA
+// ===========================================================================
+#define JOB_MAIN_NODE_COOLDOWN_SEC  12
+#define JOB_BUTCHER_CHICKEN_MODEL   19078
+#define JOB_BUTCHER_CHICKEN_COUNT   10
+#define JOB_BUTCHER_CUT_COUNT       4
+#define JOB_BUTCHER_PACK_COUNT      6
+#define JOB_BUTCHER_FARM_X          1537.7798
+#define JOB_BUTCHER_FARM_Y          14.9313
+#define JOB_BUTCHER_FARM_Z          24.1406
+#define JOB_BUTCHER_FACTORY_X       1928.8500
+#define JOB_BUTCHER_FACTORY_Y       142.3000
+#define JOB_BUTCHER_FACTORY_Z       37.3512
+
+#define JOB_SAWIT_TREE_COUNT        16
+#define JOB_SAWIT_PROC_COUNT        2
+#define JOB_SAWIT_HQ_X              1544.1804
+#define JOB_SAWIT_HQ_Y              -30.9015
+#define JOB_SAWIT_HQ_Z              21.2890
+
+#define JOB_OIL_WELL_COUNT          4
+#define JOB_OIL_WELL_HUB_X          485.7500
+#define JOB_OIL_WELL_HUB_Y          1294.3000
+#define JOB_OIL_WELL_HUB_Z          10.2000
+#define JOB_OIL_REFINERY_X          486.6990
+#define JOB_OIL_REFINERY_Y          1534.5759
+#define JOB_OIL_REFINERY_Z          1.0032
+#define JOB_OIL_MIXING_X            281.4789
+#define JOB_OIL_MIXING_Y            1342.7750
+#define JOB_OIL_MIXING_Z            10.5859
+
+#define JOB_HAULING_NPC_SKIN        133
+#define JOB_HAULING_TRUCK_MODEL     515
+#define JOB_HAULING_TRAILER_FUEL    584
+#define JOB_HAULING_TRAILER_CARGO   450
+#define JOB_HAULING_ROUTE_COUNT     6
+#define JOB_HAULING_CP_RADIUS       6.5
+#define JOB_HAULING_EXIT_SEC        90
+#define JOB_HAULING_DETACH_SEC      35
+#define JOB_HAULING_FOREMAN_X       -1677.9747
+#define JOB_HAULING_FOREMAN_Y       33.3353
+#define JOB_HAULING_FOREMAN_Z       3.5547
+#define JOB_HAULING_FOREMAN_A       135.0000
+#define JOB_HAULING_SPAWN_X         -1703.6500
+#define JOB_HAULING_SPAWN_Y         15.3500
+#define JOB_HAULING_SPAWN_Z         4.1600
+#define JOB_HAULING_SPAWN_A         313.9400
+#define JOB_HAULING_RETURN_X        -1547.1716
+#define JOB_HAULING_RETURN_Y        125.6070
+#define JOB_HAULING_RETURN_Z        3.5547
+
+#define JOB_TAILOR_SPIN_COUNT       4
+#define JOB_TAILOR_SEW_COUNT        7
+#define JOB_TAILOR_ENTRY_X          2348.7112
+#define JOB_TAILOR_ENTRY_Y          -82.1600
+#define JOB_TAILOR_ENTRY_Z          26.3359
+
+#define JOB_MILKER_COW_MODEL        19833
+#define JOB_MILKER_COW_COUNT        7
+#define JOB_MILKER_HQ_X             300.2218
+#define JOB_MILKER_HQ_Y             1141.0870
+#define JOB_MILKER_HQ_Z             9.1375
+#define JOB_MILKER_PROC_X           313.2670
+#define JOB_MILKER_PROC_Y           1146.6887
+#define JOB_MILKER_PROC_Z           9.1375
 
 #define JOB_KTP_PRICE               1500
 #define JOB_WORK_DURATION_MS        3500
@@ -501,7 +692,18 @@ stock Job_GetName(jobId, dest[], len)
         case JOB_MINER:      format(dest, len, "Penambang");
         case JOB_LUMBERJACK: format(dest, len, "Tukang Kayu");
         case JOB_BUS:        format(dest, len, "Supir Bus");
-        default:             format(dest, len, "Pengangguran");
+        case JOB_BUTCHER:    format(dest, len, "Pabrik Ayam");
+        case JOB_SAWIT:      format(dest, len, "Perkebunan Sawit");
+        case JOB_OILMAN:     format(dest, len, "Pekerja Minyak");
+        case JOB_HAULING:    format(dest, len, "Truk Kargo");
+        case JOB_TAILOR:      format(dest, len, "Penjahit");
+        case JOB_MILKER:      format(dest, len, "Peternak Susu");
+        case JOB_FARMER:      format(dest, len, "Petani");
+        case JOB_FISHERMAN:   format(dest, len, "Nelayan");
+        case JOB_RECYCLER:    format(dest, len, "Recycler Daur Ulang");
+        case JOB_MIXER:       format(dest, len, "Mixer Beton");
+        case JOB_ELECTRICIAN: format(dest, len, "Teknisi Listrik");
+        default:              format(dest, len, "Pengangguran");
     }
 }
 
@@ -561,3 +763,33 @@ forward Job_OnSecondTick();
 forward SideJob_ResetPlayer(playerid);
 forward SideJob_CancelAll(playerid, bool:silent);
 forward SideJob_OnSecondTick();
+
+// Forward Pekerjaan Utama Fase 3B-1 (diimplementasikan di jobs/job_main_batch1.inc).
+forward JobMain_InitWorld();
+forward JobMain_DestroyWorld();
+forward JobMain_ResetPlayer(playerid);
+forward JobMain_CancelHauling(playerid, bool:silent);
+forward JobMain_OnSecondTick();
+forward JobMain_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate);
+forward bool:JobMain_OnEnterCheckpoint(playerid);
+forward bool:JobMain_OnVehicleDestroyed(vehicleid);
+forward bool:JobMain_MatchChickenHit(Float:hx, Float:hy, Float:hz, &outIdx);
+forward bool:JobMain_MatchSawitModelHit(Float:hx, Float:hy, Float:hz, Float:ex, Float:ey, Float:ez, &outIdx);
+forward bool:JobMain_MatchCowHit(Float:hx, Float:hy, Float:hz, &outIdx);
+forward bool:JobMain_MatchSurfaceHit(playerid, pInt, pVw, Float:hx, Float:hy, Float:hz, &outZone, &outSub);
+forward bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh);
+
+// Forward Pekerjaan DB & Mini-Game Fase 3C (diimplementasikan di jobs/job_db_minigames.inc)
+forward Job3C_InitWorld();
+forward Job3C_DestroyWorld();
+forward Job3C_ResetPlayer(playerid);
+forward Job3C_CancelAll(playerid, bool:silent);
+forward Job3C_OnSecondTick();
+forward Job3C_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate);
+forward bool:Job3C_OnEnterCheckpoint(playerid);
+forward bool:Job3C_OnVehicleDestroyed(vehicleid);
+forward OnJob3CMinigameResult(playerid, mode, ctxId, success, Float:value);
+forward Job3C_OnMinigameClosed(playerid);
+forward bool:Job3C_MatchModelHit(playerid, pInt, pVw, modelId, Float:hx, Float:hy, Float:hz, &outZone, &outSub);
+forward bool:Job3C_MatchSurfaceHit(playerid, pInt, pVw, Float:hx, Float:hy, Float:hz, &outZone, &outSub);
+forward bool:Job3C_CheckHelpText(playerid, pInt, pVw, bool:inVeh);

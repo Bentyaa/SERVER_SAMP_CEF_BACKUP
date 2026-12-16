@@ -6,6 +6,9 @@
 forward OnCefMinigameUiReady(playerid, browserid);
 forward OnCefMinigameClose(playerid, browserid);
 forward OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value);
+forward OnCefRadioUiReady(playerid, browserid);
+forward OnCefRadioClose(playerid, browserid);
+forward OnCefRadioAction(playerid, browserid, const action[], value);
 forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
 forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
@@ -266,6 +269,11 @@ stock CefBridge_Init()
     CEF_RegisterEvent("minigame:close", "OnCefMinigameClose");
     CEF_RegisterEvent("minigame:result", "OnCefMinigameResult", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Float);
 
+    // Radio HT & Voice CEF (BROWSER_ID_RADIO = 1029 — Fase 5)
+    CEF_RegisterEvent("radio:ui_ready", "OnCefRadioUiReady");
+    CEF_RegisterEvent("radio:close", "OnCefRadioClose");
+    CEF_RegisterEvent("radio:action", "OnCefRadioAction", Argument_String, Argument_Integer);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
@@ -295,6 +303,7 @@ stock bool:CefBridge_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pModshopOpen]
         || gPlayer[playerid][pCraftingOpen]
         || gPlayer[playerid][pMinigameOpen]
+        || gPlayer[playerid][pRadioOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
         || gPlayer[playerid][pInvOpen]
@@ -1251,6 +1260,7 @@ public CefBridge_CloseMinigame(playerid)
     // Modul sidejob mengabaikan panggilan ini bila `minigame:result` sudah
     // diproses lebih dulu (sesi dianggap bersih).
     CallLocalFunction("SideJob_OnMinigameClosed", "i", playerid);
+    CallLocalFunction("Job3C_OnMinigameClosed", "i", playerid);
     return 1;
 }
 
@@ -1278,8 +1288,65 @@ public OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:valu
     // Semua hasil divalidasi ulang oleh modul sidejob (jenis shift, ctxId, dan status shift).
     CallLocalFunction("OnSideJobMinigameResult", "iiiif",
         playerid, mode, ctxId, success, value);
+    CallLocalFunction("OnJob3CMinigameResult", "iiiif",
+        playerid, mode, ctxId, success, value);
 
     CefBridge_CloseMinigame(playerid);
+    return 1;
+}
+
+// ============================================================================
+// RADIO HT & VOICE CEF (BROWSER_ID_RADIO = 1029 — Fase 5)
+// ============================================================================
+
+forward CefBridge_OpenRadio(playerid);
+public CefBridge_OpenRadio(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pRadioOpen]) return 1;
+
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
+    CEF_CreateBrowser(playerid, BROWSER_ID_RADIO, CEF_URL_RADIO, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_RADIO, 67);
+    gPlayer[playerid][pRadioOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseRadio(playerid);
+public CefBridge_CloseRadio(playerid)
+{
+    if (!gPlayer[playerid][pRadioOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_RADIO, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_RADIO);
+    gPlayer[playerid][pRadioOpen] = false;
+    gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+public OnCefRadioUiReady(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_RADIO) return 1;
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pRadioOpen]) return 1;
+    CallLocalFunction("Voice_SendRadioUiState", "i", playerid);
+    return 1;
+}
+
+public OnCefRadioClose(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_RADIO) return 1;
+    CefBridge_CloseRadio(playerid);
+    return 1;
+}
+
+public OnCefRadioAction(playerid, browserid, const action[], value)
+{
+    if (browserid != BROWSER_ID_RADIO) return 1;
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pRadioOpen]) return 1;
+    CallLocalFunction("Voice_OnRadioUiAction", "isi", playerid, action, value);
     return 1;
 }
 
@@ -1310,6 +1377,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pMinigameOpen])
         {
             CefBridge_CloseMinigame(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pRadioOpen])
+        {
+            CefBridge_CloseRadio(playerid);
             return 1;
         }
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -1502,7 +1574,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
-            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen] || gPlayer[playerid][pRadioOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pWardrobeOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
@@ -1525,7 +1597,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
-            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen] || gPlayer[playerid][pRadioOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]

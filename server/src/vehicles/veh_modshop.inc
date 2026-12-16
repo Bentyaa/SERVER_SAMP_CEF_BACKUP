@@ -579,7 +579,7 @@ stock VehMod_AttachObjectSlot(vid, idx, bool:updateStreamer = true)
     }
     else if (gVehAttachObj[vid][idx][voType] == 1 && gVehAttachObj[vid][idx][voColorArgb] != 0)
     {
-        SetDynamicObjectMaterial(obj, 0, -1, "none", "none", gVehAttachObj[vid][idx][voColorArgb]);
+        SetDynamicObjectMaterial(obj, 0, 0, "none", "none", gVehAttachObj[vid][idx][voColorArgb]);
     }
 
     AttachDynamicObjectToVehicle(obj, vid,

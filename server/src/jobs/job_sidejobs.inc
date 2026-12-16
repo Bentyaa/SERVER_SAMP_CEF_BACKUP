@@ -431,7 +431,7 @@ stock SideJob_InitAll()
         "{F5C842}[FOREMAN GUDANG]\n{FFFFFF}Sidejob Forklift - 6 Palet - Upah $1.550");
     gSideJobDepotLbl[SIDEJOB_SLOT_FORKLIFT] = CreateDynamic3DTextLabel(
         label, 0xFFFFFFFF, dx, dy, dz + 0.6, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
-    gSideJobDepotPickup[SIDEJOB_SLOT_FORKLIFT] = CreateDynamicPickup(1239, 23, dx, dy, dz, 0, 0);
+    gSideJobDepotPickup[SIDEJOB_SLOT_FORKLIFT] = CreateDynamicPickup(1239, 1, dx, dy, dz, 0, 0);
     gSideJobDepotIcon[SIDEJOB_SLOT_FORKLIFT] = CreateDynamicMapIcon(dx, dy, dz, 56, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     // 2. Mowing
@@ -440,7 +440,7 @@ stock SideJob_InitAll()
         "{22C55E}[FOREMAN VERONA MOWER]\n{FFFFFF}Sidejob Petani Rumput - 107 Rumpun - Upah $1.584");
     gSideJobDepotLbl[SIDEJOB_SLOT_MOWING] = CreateDynamic3DTextLabel(
         label, 0xFFFFFFFF, dx, dy, dz + 0.6, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
-    gSideJobDepotPickup[SIDEJOB_SLOT_MOWING] = CreateDynamicPickup(1239, 23, dx, dy, dz, 0, 0);
+    gSideJobDepotPickup[SIDEJOB_SLOT_MOWING] = CreateDynamicPickup(1239, 1, dx, dy, dz, 0, 0);
     gSideJobDepotIcon[SIDEJOB_SLOT_MOWING] = CreateDynamicMapIcon(dx, dy, dz, 56, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     // 3. Sweeper
@@ -449,7 +449,7 @@ stock SideJob_InitAll()
         "{38BDF8}[FOREMAN SWEEPER KOTA]\n{FFFFFF}Sidejob Sweeper - 14 Titik Rute - Upah $1.140");
     gSideJobDepotLbl[SIDEJOB_SLOT_SWEEPER] = CreateDynamic3DTextLabel(
         label, 0xFFFFFFFF, dx, dy, dz + 0.6, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
-    gSideJobDepotPickup[SIDEJOB_SLOT_SWEEPER] = CreateDynamicPickup(1239, 23, dx, dy, dz, 0, 0);
+    gSideJobDepotPickup[SIDEJOB_SLOT_SWEEPER] = CreateDynamicPickup(1239, 1, dx, dy, dz, 0, 0);
     gSideJobDepotIcon[SIDEJOB_SLOT_SWEEPER] = CreateDynamicMapIcon(dx, dy, dz, 56, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     // 4. Trashmaster
@@ -458,7 +458,7 @@ stock SideJob_InitAll()
         "{A855F7}[FOREMAN TRASHMASTER]\n{FFFFFF}Sidejob Sampah - 25 Container - Upah $2.000");
     gSideJobDepotLbl[SIDEJOB_SLOT_TRASHMASTER] = CreateDynamic3DTextLabel(
         label, 0xFFFFFFFF, dx, dy, dz + 0.6, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
-    gSideJobDepotPickup[SIDEJOB_SLOT_TRASHMASTER] = CreateDynamicPickup(1239, 23, dx, dy, dz, 0, 0);
+    gSideJobDepotPickup[SIDEJOB_SLOT_TRASHMASTER] = CreateDynamicPickup(1239, 1, dx, dy, dz, 0, 0);
     gSideJobDepotIcon[SIDEJOB_SLOT_TRASHMASTER] = CreateDynamicMapIcon(dx, dy, dz, 56, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     printf("[SIDEJOB] 4 Depot Sidejob terpasang (Forklift / Mowing / Sweeper / Trashmaster).");

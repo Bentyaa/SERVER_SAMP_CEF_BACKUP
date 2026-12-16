@@ -92,9 +92,9 @@ test("M4-02 — struktur CEF UI pages/job: transparan, 1 .glass-card, 0 backdrop
 });
 
 test("M4-03 — logika parser, validasi jual Pasar, perhitungan pendapatan, dan renderer bebas XSS", () => {
-  // 5 entri lama (miner, lumber, bus, delivery, none) + 4 sidejob Fase 3A
-  // (forklift, mowing, sweeper, trashmaster) = 9 entri.
-  assert.equal(JOB_CATALOG.length, 9);
+  // 5 entri awal + 4 sidejob Fase 3A + 6 pekerjaan utama Fase 3B-1
+  // + 5 pekerjaan DB & mini-game Fase 3C = 20 entri.
+  assert.equal(JOB_CATALOG.length, 20);
   assert.equal(formatUsd(1500), "$1.500");
   assert.equal(formatUsd(0), "$0");
 
@@ -114,7 +114,10 @@ test("M4-03 — logika parser, validasi jual Pasar, perhitungan pendapatan, dan 
     jobExp: 12,
     hasKtp: true,
     ktpPrice: 1500,
-    online: { miner: 2, lumber: 1, bus: 0, delivery: 1, forklift: 3, mowing: 0, sweeper: 1, trashmaster: 2 },
+    online: {
+      miner: 2, lumber: 1, bus: 0, butcher: 4, sawit: 2, oilman: 3, hauling: 5, tailor: 1, milker: 2,
+      delivery: 1, forklift: 3, mowing: 0, sweeper: 1, trashmaster: 2,
+    },
     pasar: { id: 3, type: 2, name: "Pasar Hasil Tambang" },
     prices: [{ itemId: 11, name: "Besi Olahan", price: 140 }],
     bag: [{ slot: 2, itemId: 11, name: "Besi Olahan", qty: 5, price: 140 }],
@@ -123,6 +126,9 @@ test("M4-03 — logika parser, validasi jual Pasar, perhitungan pendapatan, dan 
   assert.equal(parsed.hasKtp, true);
   assert.equal(parsed.bag.length, 1);
   assert.equal(parsed.online.forklift, 3);
+  assert.equal(parsed.online.butcher, 4);
+  assert.equal(parsed.online.hauling, 5);
+  assert.equal(parsed.online.milker, 2);
   assert.equal(parsed.online.trashmaster, 2);
   assert.equal(parsed.online.sweeper, 1);
   assert.equal(parsed.online.mowing, 0);
@@ -158,6 +164,9 @@ test("M4-04 — verifikasi statis Pawn modul jobs: 0 %s SQL, 0 mysql_query sinkr
     "server/src/jobs/job_disnaker_pasar.inc",
     "server/src/jobs/job_worker.inc",
     "server/src/jobs/job_cef.inc",
+    "server/src/jobs/job_sidejobs.inc",
+    "server/src/jobs/job_main_batch1.inc",
+    "server/src/jobs/job_db_minigames.inc",
     "server/src/jobs/job_system.inc",
   ];
   for (const rel of jobFiles) {

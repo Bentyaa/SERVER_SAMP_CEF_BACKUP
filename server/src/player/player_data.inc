@@ -60,6 +60,7 @@ enum E_PLAYER_DATA
     bool:pModshopOpen,
     bool:pCraftingOpen,
     bool:pMinigameOpen,
+    bool:pRadioOpen,
     bool:pNativePauseArmed,
     pNativePauseTick,
     pLastPlayerUpdateTick,

@@ -148,6 +148,44 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(25, "card_hunt",     "Kartu Lisensi Berburu",      "document", 1, 10, "",                 1581, "Kartu lisensi berburu resmi Pemerintah. Gunakan untuk memperlihatkan.", false, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(26, "jerigen_kosong","Jerigen Kosong",             "tool",     3, 500, "",                1650, "Jerigen kosong. Isi di mesin pompa SPBU melalui Otot Mata.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(27, "jerigen_bensin","Jerigen Bensin",             "tool",     3, 2500, "",               1650, "Jerigen berisi BBM darurat (+40% BBM ke kendaraan terdekat).", true, true, 0.0, 0.0, 0, 0, 0);
+
+    // Fallback Komoditas Fase 3B-1 (6 Pekerjaan Utama — sinkron 1:1 dengan 015 & 020 SQL)
+    Inv_RegisterCatalogItem(56, "tandan_sawit",  "Tandan Buah Sawit",  "material",   20, 600, "",            1463,  "Buah kelapa sawit segar hasil perkebunan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(57, "minyak_sawit",  "Minyak Sawit Kemas", "material",   20, 450, "",            1650,  "Hasil olahan kelapa sawit siap jual di Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(59, "ayam_hidup",    "Ayam Hidup",         "material",   15, 650, "",            16776, "Ayam hidup dari peternakan. Bawa ke tempat potong ayam.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(60, "ayam_potong",   "Ayam Potong",        "material",   20, 450, "venison.png", 2804,  "Daging ayam potongan siap dikemas atau dimasak.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(61, "ayam_kemas",    "Ayam Kemas",         "material",   20, 400, "paperbag.png",2768,  "Ayam kemasan higienis siap jual di Pasar Kota.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(62, "bulu_ayam",     "Bulu Ayam",          "material",   30, 100, "",            19517, "Hasil sampingan pemotongan ayam untuk bahan kerajinan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(63, "susu_fresh",    "Susu Segar",         "material",   20, 400, "water.png",   19569, "Susu mentah hasil perahan sapi peternakan.", true, true, 0.0, 0.0, 0, 20, 0);
+    Inv_RegisterCatalogItem(64, "susu_murni",    "Susu Murni",         "consumable", 20, 350, "water.png",   19570, "Susu murni pasteurisasi siap minum atau olah.", true, true, 5.0, 0.0, 5, 35, 5);
+    Inv_RegisterCatalogItem(65, "susu_olahan",   "Susu Olahan Kemas",  "consumable", 20, 350, "water.png",   19570, "Produk susu olahan siap jual di Pasar Kota.", true, true, 8.0, 0.0, 10, 40, 8);
+    Inv_RegisterCatalogItem(74, "pure_oil",      "Minyak Mentah",      "material",   20, 600, "",            3632,  "Minyak bumi mentah dari sumur kilang Oilman.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(75, "petrol",        "Petrol Olahan",      "material",   20, 450, "",            19621, "Hasil penyulingan minyak siap jual di Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(76, "gas_tabung",    "Tabung Gas Industri","material",   15, 700, "",            1650,  "Tabung gas hasil kilang untuk Pasar Gas Kota.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(77, "benang",        "Gulungan Benang",    "material",   30, 120, "",            1902,  "Bahan dasar benang untuk pekerjaan Penjahit.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(78, "kain",          "Lembaran Kain",      "material",   25, 250, "",            11747, "Kain hasil pintalan siap dijahit menjadi pakaian.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(79, "pakaian_jadi",  "Pakaian Jadi",       "material",   20, 350, "paperbag.png",2399,  "Pakaian hasil jahitan siap jual di Pasar Tekstil.", true, true, 0.0, 0.0, 0, 0, 0);
+
+    // Fallback Komoditas Fase 3C (Petani, Nelayan, Recycler, Mixer — sinkron 1:1 dengan 021 SQL)
+    Inv_RegisterCatalogItem(50, "bibit_padi",    "Bibit Padi",            "material", 30,  100, "",              2663,  "Bibit padi siap tanam di lahan pertanian.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(51, "bibit_cabe",    "Bibit Cabe",            "material", 30,  100, "",              2663,  "Bibit cabai siap tanam di lahan pertanian.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(52, "bibit_tebu",    "Bibit Tebu",            "material", 30,  100, "",              2663,  "Bibit tebu siap tanam di lahan pertanian.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(53, "padi",          "Padi Panen",            "material", 25,  300, "",               804,  "Hasil panen padi. Setor ke Lumbung atau jual di Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(54, "cabe",          "Cabai Segar",           "material", 25,  200, "",              2253,  "Hasil panen cabai segar untuk Lumbung atau Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(55, "tebu",          "Batang Tebu",           "material", 25,  350, "",               806,  "Hasil panen tebu untuk Lumbung atau Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(58, "sampah_makanan","Sampah Makanan",        "material", 25,  200, "garbage.png",   2840,  "Limbah organik untuk didaur ulang.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(68, "pancingan",     "Alat Pancing",          "tool",      2,  800, "",             18632,  "Joran pancing lengkap untuk memancing di laut/danau.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(69, "umpan_ikan",    "Umpan Pancing",         "material", 50,   40, "",              1603,  "Umpan pancing untuk menangkap ikan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(70, "ikan_laut",     "Ikan Laut Segar",       "material", 20,  400, "",             19630,  "Hasil tangkapan ikan laut siap jual di Pasar Ikan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(71, "ikan_tawar",    "Ikan Air Tawar",        "material", 20,  350, "",              1599,  "Hasil pancingan air tawar untuk Pasar Ikan.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(72, "ikan_hiu",      "Ikan Hiu",              "illegal",   5, 1800, "",              1608,  "Tangkapan satwa laut langka bernilai tinggi.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(73, "penyu",         "Penyu Langka",          "illegal",   5, 1500, "",              1609,  "Satwa laut langka dilindungi.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(81, "botol_bekas",   "Botol Bekas",           "material", 30,  150, "garbage.png",  19570,  "Rongsokan botol untuk didaur ulang di Recycler.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(82, "plastik_bekas", "Plastik Daur Ulang",    "material", 30,  150, "garbage.png",   1264,  "Bahan plastik olahan hasil mesin daur ulang.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(83, "kaca_bekas",    "Kaca Daur Ulang",       "material", 30,  200, "scrapmetal.png",1649,  "Material kaca hasil daur ulang untuk Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(84, "karet_mentah",  "Karet Mentah",          "material", 30,  220, "scrapmetal.png",1316,  "Bahan karet hasil daur ulang untuk Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
+    Inv_RegisterCatalogItem(111,"beton_campuran","Adonan Beton Siap Cor", "material", 20,  500, "scrapmetal.png",2912,  "Adonan beton mutu tinggi hasil racikan Batching Plant Mixer.", true, true, 0.0, 0.0, 0, 0, 0);
+
     Inv_RegisterCatalogItem(INV_ITEM_RED_MONEY, "red_money", "Uang Kotor (RedMoney)", "illegal", 10000000, 0, "black_money.png", 1212, "Uang hasil tindak kriminal ilegal. Cuci di lokasi rahasia (/cuciuang).", true, true, 0.0, 0.0, 0, 0, 0);
 }
 

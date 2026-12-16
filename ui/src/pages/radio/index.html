@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radio HT — Kota Impian Roleplay</title>
+  <link rel="stylesheet" href="../../shared/theme.css">
+  <link rel="stylesheet" href="./radio.css">
+</head>
+<body>
+  <main class="radio-shell" role="dialog" aria-label="Radio HT Kota Impian Roleplay">
+    <div class="radio-antenna" aria-hidden="true"></div>
+    <section class="radio-body">
+      <header class="radio-head">
+        <div>
+          <span class="radio-brand">KIRP-HT PRO</span>
+          <span class="radio-status-badge" id="radioStatusBadge">OFF</span>
+        </div>
+        <button type="button" class="radio-close-btn" id="btnCloseRadio" title="Tutup (ESC)">✕</button>
+      </header>
+
+      <div class="radio-screen" id="radioScreen">
+        <div class="radio-screen-top">
+          <span id="radioModeLabel">NORMAL (15m)</span>
+          <span id="radioMembersLabel">0 TERHUBUNG</span>
+        </div>
+        <div class="radio-freq-readout">
+          <strong id="radioFreqDisplay">---</strong>
+          <span class="radio-mhz">MHz</span>
+        </div>
+        <div class="radio-screen-foot">
+          <span id="radioMuteLabel">MIC AKTIF</span>
+          <span id="radioPluginLabel">MODE FALLBACK</span>
+        </div>
+      </div>
+
+      <div class="radio-input-row">
+        <input
+          type="number"
+          id="radioFreqInput"
+          class="radio-input"
+          min="1"
+          max="999"
+          placeholder="Frekuensi 1–999"
+          aria-label="Frekuensi Radio MHz"
+        >
+        <button type="button" class="radio-btn radio-btn--primary" id="btnTuneFreq">Hubungkan</button>
+      </div>
+
+      <div class="radio-controls-grid">
+        <button type="button" class="radio-btn radio-btn--power" id="btnTogglePower">Daya: OFF</button>
+        <button type="button" class="radio-btn" id="btnToggleMute">Bisukan Mic</button>
+        <button type="button" class="radio-btn" id="btnDisconnectFreq">Putuskan</button>
+      </div>
+
+      <div class="radio-section-label">JARAK SUARA LOKAL (PTT: B | RADIO: N)</div>
+      <div class="radio-range-grid">
+        <button type="button" class="radio-chip" data-range="0" id="btnRangeWhisper">Bisik 5m</button>
+        <button type="button" class="radio-chip is-active" data-range="1" id="btnRangeNormal">Normal 15m</button>
+        <button type="button" class="radio-chip" data-range="2" id="btnRangeShout">Teriak 35m</button>
+      </div>
+
+      <div class="radio-section-label">KANAL CEPAT (101–108 TERENKRIPSI FAKSI)</div>
+      <div class="radio-presets-grid">
+        <button type="button" class="radio-preset" data-freq="1">1 MHz • Umum</button>
+        <button type="button" class="radio-preset" data-freq="101">101 • SAPD</button>
+        <button type="button" class="radio-preset" data-freq="102">102 • EMS</button>
+        <button type="button" class="radio-preset" data-freq="103">103 • Pemda</button>
+        <button type="button" class="radio-preset" data-freq="104">104 • Bengkel</button>
+        <button type="button" class="radio-preset" data-freq="105">105 • Pedagang</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./radio.js"></script>
+</body>
+</html>

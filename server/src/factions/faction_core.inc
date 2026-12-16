@@ -136,7 +136,7 @@ stock FactionCore_LoadFromDb()
         0xFFFFFFFF, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z + 0.6, 14.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
-    gCompStorePickup = CreateDynamicPickup(1239, 23, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z, 0, 0);
+    gCompStorePickup = CreateDynamicPickup(1239, 1, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z, 0, 0);
 
     gFederalJailLbl = CreateDynamic3DTextLabel(
         "{38BDF8}[PENJARA FEDERAL KOTA IMPIAN]\n{FFFFFF}Area Tugas SAPD",
@@ -159,7 +159,7 @@ stock FactionCore_LoadFromDb()
         0xFFFFFFFF, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z + 0.6, 12.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
-    gBlackMarketPickup = CreateDynamicPickup(1274, 23, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z, 0, 0);
+    gBlackMarketPickup = CreateDynamicPickup(1274, 1, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z, 0, 0);
 
     if (!Db_IsConnected())
     {
@@ -218,7 +218,7 @@ public OnFactionsLoaded()
             lbl, 0xFFFFFFFF, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ] + 0.5, 14.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gFactions[fid][fdDutyPickup] = CreateDynamicPickup(1275, 23, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ], 0, 0);
+        gFactions[fid][fdDutyPickup] = CreateDynamicPickup(1275, 1, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ], 0, 0);
 
         format(lbl, sizeof(lbl), "{F5C842}[BRANKAS · %s]\n{FFFFFF}Penyimpanan Terpadu Faksi",
             gFactions[fid][fdTag]);
@@ -226,7 +226,7 @@ public OnFactionsLoaded()
             lbl, 0xFFFFFFFF, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ] + 0.5, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gFactions[fid][fdBrankasPickup] = CreateDynamicPickup(1274, 23, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ], 0, 0);
+        gFactions[fid][fdBrankasPickup] = CreateDynamicPickup(1274, 1, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ], 0, 0);
 
         format(lbl, sizeof(lbl), "{38BDF8}[GARASI DINAS · %s]\n{FFFFFF}Kendaraan Operasional Faksi",
             gFactions[fid][fdTag]);
@@ -234,7 +234,7 @@ public OnFactionsLoaded()
             lbl, 0xFFFFFFFF, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ] + 0.5, 14.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gFactions[fid][fdGaragePickup] = CreateDynamicPickup(1239, 23, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ], 0, 0);
+        gFactions[fid][fdGaragePickup] = CreateDynamicPickup(1239, 1, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ], 0, 0);
 
         new iconId = 58;
         switch (fid)

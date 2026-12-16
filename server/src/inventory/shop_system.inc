@@ -203,7 +203,7 @@ stock Shop_SpawnPoint(dbId, const code[], const label[], const sType[], Float:x,
     new text[144];
     format(text, sizeof(text), "{E7C48B}[TOKO #%d]\n{FFFFFF}%s", dbId, gShops[idx][shLabel]);
     gShops[idx][shLabelId] = CreateDynamic3DTextLabel(text, 0xE7C48BFF, x, y, z + 0.45, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, vw, interior);
-    gShops[idx][shPickupId] = CreateDynamicPickup(pickupModel, 23, x, y, z, vw, interior, -1, 50.0);
+    gShops[idx][shPickupId] = CreateDynamicPickup(pickupModel, 1, x, y, z, vw, interior, -1, 50.0);
     gShops[idx][shMapIconId] = CreateDynamicMapIcon(x, y, z, mapIconType, 0, vw, interior, -1, 300.0, MAPICON_LOCAL);
     return 1;
 }

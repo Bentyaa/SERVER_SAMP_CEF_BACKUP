@@ -64,7 +64,7 @@ function createFakeDocRejectingInnerHtml() {
   return { createElement: (tag) => makeNode(tag) };
 }
 
-test("M7-01 — migrasi 008_lifestyle.sql idempoten, 6 Toko Baju + 3 Toko Aksesoris, 0 DELETE, 0 HOPE, 16 Custom Skin 0.3.DL", () => {
+test("M7-01 — migrasi 008_lifestyle.sql idempoten, 6 Toko Baju + 3 Toko Aksesoris, 0 DELETE, 0 HOPE, 14 Custom Skin 0.3.DL", () => {
   const sql = fs.readFileSync(path.join(REPO_ROOT, "server/sql/008_lifestyle.sql"), "utf8");
   assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS phone_number"), "Kolom characters.phone_number wajib idempoten");
   assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS hide_weapons"), "Kolom characters.hide_weapons wajib idempoten");
@@ -76,7 +76,8 @@ test("M7-01 — migrasi 008_lifestyle.sql idempoten, 6 Toko Baju + 3 Toko Akseso
   assert.equal(/\bHOPE\s+INDO\b/i.test(sql), false, "Nama server lama tidak boleh tersisa di SQL 008");
 
   const artCfg = fs.readFileSync(path.join(REPO_ROOT, "server/models/artconfig.txt"), "utf8");
-  assert.equal((artCfg.match(/AddCharModel\(/g) || []).length, 16, "artconfig.txt wajib mendaftarkan 16 custom skin 0.3.DL");
+  assert.doesNotMatch(artCfg, /20002|20008/);
+  assert.equal((artCfg.match(/AddCharModel\(/g) || []).length, 14, "artconfig.txt wajib mendaftarkan 14 custom skin 0.3.DL");
 });
 
 test("M7-02 — struktur 3 halaman CEF (phone, wardrobe, radial): transparan, tepat 1 .glass-card, 0 backdrop-filter di CSS, 0 innerHTML, 0 <select>, ESC", () => {
@@ -94,7 +95,7 @@ test("M7-02 — struktur 3 halaman CEF (phone, wardrobe, radial): transparan, te
   }
 });
 
-test("M7-03 — logika Smartphone, Wardrobe (16 Custom Skin 0.3.DL + 12 Toys), Radial (32 Emotes) & renderer bebas XSS", () => {
+test("M7-03 — logika Smartphone, Wardrobe (14 Custom Skin 0.3.DL + 12 Toys), Radial (32 Emotes) & renderer bebas XSS", () => {
   const fakeDoc = createFakeDocRejectingInnerHtml();
   const xss = '<img src=x onerror="alert(7)">';
 
@@ -108,9 +109,12 @@ test("M7-03 — logika Smartphone, Wardrobe (16 Custom Skin 0.3.DL + 12 Toys), R
   assert.equal(postEl.children[1].textContent, xss);
 
   // Wardrobe & Toys
-  assert.equal(SKIN_CATALOG.filter((s) => s.cat === "custom").length, 16, "Wajib ada 16 custom skin 0.3.DL");
+  assert.equal(SKIN_CATALOG.filter((s) => s.cat === "custom").length, 14, "Wajib ada 14 custom skin 0.3.DL");
   assert.equal(TOY_CATALOG.length, 12, "Wajib ada 12 preset aksesoris");
   assert.equal(isValidSkinId(20001), true);
+  for (const id of [20002, 20008]) {
+    assert.equal(isValidSkinId(id), false);
+  }
   assert.equal(isValidSkinId(20016), true);
   assert.equal(isValidSkinId(74), false);
   assert.equal(isValidSkinId(99999), false);

@@ -222,6 +222,14 @@ stock HudHelp_CheckPlayer(playerid)
             Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Depot Kurir Paket");
             return 1;
         }
+        if (JobMain_CheckHelpText(playerid, pInt, pVw, inVeh))
+        {
+            return 1;
+        }
+        if (Job3C_CheckHelpText(playerid, pInt, pVw, inVeh))
+        {
+            return 1;
+        }
         if (gJobPlayer[playerid][jpDelivActive] && !gJobPlayer[playerid][jpDelivReturning])
         {
             new vid = gJobPlayer[playerid][jpDelivVehId];

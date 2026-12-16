@@ -44,7 +44,7 @@ static stock JobWorker_StopWorkTimer(playerid, bool:clearAnim = true)
     Hud_StopProgress(playerid, true);
 }
 
-static stock JobWorker_AddExp(playerid, amount)
+stock JobWorker_AddExp(playerid, amount)
 {
     if (!IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] <= 0 || amount <= 0) return;
     gPlayer[playerid][pJobExp] += amount;
@@ -100,6 +100,8 @@ stock JobWorker_ResetPlayer(playerid)
     // Reset state sidejob (objek dinamis, palet, rute, handle streamer).
     // CATATAN: cooldown sidejob TIDAK ikut di-reset di sini (anti reconnect-farming).
     SideJob_ResetPlayer(playerid);
+    JobMain_ResetPlayer(playerid);
+    Job3C_ResetPlayer(playerid);
 }
 
 static stock JobWorker_DestroyJobVeh(vid)
@@ -169,6 +171,8 @@ stock JobWorker_CancelAll(playerid, bool:silent = false)
 {
     JobWorker_StopWorkTimer(playerid, IsPlayerConnected(playerid));
     SideJob_CancelAll(playerid, silent);
+    JobMain_CancelHauling(playerid, silent);
+    Job3C_CancelAll(playerid, silent);
     JobBus_Cancel(playerid, "Pekerjaan Supir Bus dihentikan.", silent);
     JobDelivery_Cancel(playerid, "Sidejob Kurir Paket dihentikan.", silent);
 }
@@ -950,6 +954,14 @@ public OnJobDeliveryPayDone(charId, playerid, ok, extraArg)
 // =========================================================================
 public Job_OnJobVehicleDestroyed(vehicleid)
 {
+    if (JobMain_OnVehicleDestroyed(vehicleid))
+    {
+        return 1;
+    }
+    if (Job3C_OnVehicleDestroyed(vehicleid))
+    {
+        return 1;
+    }
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new p = gConnectedPlayers[idx];
@@ -1009,6 +1021,8 @@ stock JobWorker_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STAT
 public Job_OnSecondTick()
 {
     SideJob_OnSecondTick();
+    JobMain_OnSecondTick();
+    Job3C_OnSecondTick();
 
     for (new idx = 0; idx < gConnectedCount; idx++)
     {

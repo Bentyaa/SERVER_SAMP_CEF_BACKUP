@@ -185,7 +185,9 @@ public Job_SendUiState(playerid)
     format(payload, sizeof(payload),
         "{\"mode\":\"%s\",\"title\":\"%s\",\"subtitle\":\"%s\",\"cash\":%d,\"bank\":%d," \
         "\"jobId\":%d,\"jobName\":\"%s\",\"jobExp\":%d,\"hasKtp\":%s,\"ktpPrice\":%d," \
-        "\"online\":{\"miner\":%d,\"lumber\":%d,\"bus\":%d,\"delivery\":%d," \
+        "\"online\":{\"miner\":%d,\"lumber\":%d,\"bus\":%d,\"butcher\":%d,\"sawit\":%d," \
+        "\"oilman\":%d,\"hauling\":%d,\"tailor\":%d,\"milker\":%d,\"farmer\":%d," \
+        "\"fisher\":%d,\"recycler\":%d,\"mixer\":%d,\"electric\":%d,\"delivery\":%d," \
         "\"forklift\":%d,\"mowing\":%d,\"sweeper\":%d,\"trashmaster\":%d}," \
         "\"pasar\":{\"id\":%d,\"type\":%d,\"name\":\"%s\"},\"prices\":%s,\"bag\":%s}",
         modeStr, escTitle, escSub,
@@ -195,6 +197,17 @@ public Job_SendUiState(playerid)
         Job_CountOnlineByJob(JOB_MINER),
         Job_CountOnlineByJob(JOB_LUMBERJACK),
         Job_CountOnlineByJob(JOB_BUS),
+        Job_CountOnlineByJob(JOB_BUTCHER),
+        Job_CountOnlineByJob(JOB_SAWIT),
+        Job_CountOnlineByJob(JOB_OILMAN),
+        Job_CountOnlineByJob(JOB_HAULING),
+        Job_CountOnlineByJob(JOB_TAILOR),
+        Job_CountOnlineByJob(JOB_MILKER),
+        Job_CountOnlineByJob(JOB_FARMER),
+        Job_CountOnlineByJob(JOB_FISHERMAN),
+        Job_CountOnlineByJob(JOB_RECYCLER),
+        Job_CountOnlineByJob(JOB_MIXER),
+        Job_CountOnlineByJob(JOB_ELECTRICIAN),
         Job_CountOnlineDelivery(),
         Job_CountOnlineSideJob(SIDEJOB_FORKLIFT),
         Job_CountOnlineSideJob(SIDEJOB_MOWING),

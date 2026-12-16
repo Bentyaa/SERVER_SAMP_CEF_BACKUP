@@ -14,6 +14,10 @@
 // WAJIB setelah job_cef.inc (butuh Job_SendUiFeedback) dan sebelum lifestyle/oxtarget_system.inc
 // (ox_target memanggil SideJob_TryStart / SideJob_Stop).
 #include "jobs/job_sidejobs.inc"
+// Pekerjaan Utama Fase 3B-1 (Pabrik Ayam, Sawit, Oilman, Truk Kargo, Penjahit, Peternak Susu).
+#include "jobs/job_main_batch1.inc"
+// Pekerjaan DB & Mini-Game Fase 3C (Petani, Nelayan, Recycler, Mixer, Teknisi Listrik).
+#include "jobs/job_db_minigames.inc"
 
 stock Job_InitAll()
 {
@@ -26,6 +30,8 @@ stock Job_InitAll()
     }
     JobWorld_LoadAllFromDb();
     SideJob_InitAll();
+    JobMain_InitWorld();
+    Job3C_InitWorld();
 }
 
 stock Job_DestroyAll()
@@ -40,6 +46,8 @@ stock Job_DestroyAll()
     }
     JobWorld_DestroyAll();
     SideJob_DestroyAll();
+    JobMain_DestroyWorld();
+    Job3C_DestroyWorld();
 }
 
 stock Job_OnPlayerConnect(playerid)
@@ -64,6 +72,8 @@ stock Job_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:olds
 {
     JobWorker_OnPlayerStateChange(playerid, newstate, oldstate);
     SideJob_OnPlayerStateChange(playerid, newstate, oldstate);
+    JobMain_OnPlayerStateChange(playerid, newstate, oldstate);
+    Job3C_OnPlayerStateChange(playerid, newstate, oldstate);
 }
 
 stock bool:Job_OnEnterCheckpoint(playerid)
@@ -74,6 +84,14 @@ stock bool:Job_OnEnterCheckpoint(playerid)
         return true;
     }
     if (SideJob_OnEnterCheckpoint(playerid))
+    {
+        return true;
+    }
+    if (JobMain_OnEnterCheckpoint(playerid))
+    {
+        return true;
+    }
+    if (Job3C_OnEnterCheckpoint(playerid))
     {
         return true;
     }
@@ -449,12 +467,15 @@ CMD:jobstats(playerid, const params[])
         Hud_Notify(playerid, "error", "Akses Ditolak", "Minimal Helper (Level 1).", 3500);
         return 1;
     }
-    new msg[192];
+    static msg[256];
     format(msg, sizeof(msg),
-        "Pasar: %d kios | Tarif: %d item | Online -> Penambang: %d | Kayu: %d | Bus: %d | Kurir: %d",
+        "Pasar:%d Tarif:%d | Tambang:%d Kayu:%d Bus:%d Ayam:%d Sawit:%d Oil:%d Kargo:%d Tailor:%d Susu:%d | Kurir:%d",
         gPasarPointCount, gPasarPriceCount,
         Job_CountOnlineByJob(JOB_MINER), Job_CountOnlineByJob(JOB_LUMBERJACK),
-        Job_CountOnlineByJob(JOB_BUS), Job_CountOnlineDelivery());
+        Job_CountOnlineByJob(JOB_BUS), Job_CountOnlineByJob(JOB_BUTCHER),
+        Job_CountOnlineByJob(JOB_SAWIT), Job_CountOnlineByJob(JOB_OILMAN),
+        Job_CountOnlineByJob(JOB_HAULING), Job_CountOnlineByJob(JOB_TAILOR),
+        Job_CountOnlineByJob(JOB_MILKER), Job_CountOnlineDelivery());
     Hud_Notify(playerid, "info", "Status Pekerjaan & Pasar", msg, 6000);
     return 1;
 }

@@ -2247,6 +2247,27 @@ import {
     onCef('hud:progressStart', (label, dur, canCancel) => startProgress(label, dur, canCancel));
     onCef('hud:progressEnd', (cancelled) => endProgress(cancelled));
     onCef('hud:helpText', (show, key, text) => showHelpText(show, key, text));
+    onCef('hud:voiceState', (rawJson) => {
+        try {
+            const st = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+            const pill = document.getElementById('kirp-voice-pill');
+            const rangeEl = document.getElementById('kirp-voice-range');
+            const radioEl = document.getElementById('kirp-voice-radio');
+            if (!pill || !rangeEl || !radioEl || !st) return;
+            pill.classList.remove('hidden');
+            pill.classList.toggle('is-muted', Boolean(st.muted));
+            pill.classList.toggle('is-talking', Boolean(st.talking) && !st.muted);
+            rangeEl.textContent = st.muted ? 'Mic Muted' : String(st.rangeLabel || 'Normal (15m)');
+            if (st.radioOn && Number(st.freq) > 0) {
+                radioEl.textContent = `HT ${Number(st.freq)} MHz`;
+                radioEl.classList.remove('hidden');
+            } else {
+                radioEl.classList.add('hidden');
+            }
+        } catch {
+            // Abaikan JSON voiceState cacat
+        }
+    });
     onCef('hud:idCard', (rawJson) => showIdCard(rawJson));
     onCef('hud:hotbarData', (rawPayload) => updateHotbarData(rawPayload));
     onCef('hud:hotbarToggle', () => { if (hotbarVisible) hideHotbarNow(); else showHotbarAutoHide(0); });

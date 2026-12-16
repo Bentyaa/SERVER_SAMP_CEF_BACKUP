@@ -164,7 +164,7 @@ stock JobWorld_SpawnStaticJobPoints()
         0xFFFFFFFF, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z + 0.5, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
-    gDisnakerPickup = CreateDynamicPickup(1239, 23, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 0, 0);
+    gDisnakerPickup = CreateDynamicPickup(1239, 1, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 0, 0);
     gDisnakerIcon = CreateDynamicMapIcon(JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 56, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     // 2. Penambang: 23 batu interior 10 + sungai cuci + 3 tungku lebur
@@ -230,7 +230,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusDepotCoords[i][0], gBusDepotCoords[i][1], gBusDepotCoords[i][2] + 0.6, 14.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusDepotPickup[i] = CreateDynamicPickup(1239, 23, gBusDepotCoords[i][0], gBusDepotCoords[i][1], gBusDepotCoords[i][2], 0, 0);
+        gBusDepotPickup[i] = CreateDynamicPickup(1239, 1, gBusDepotCoords[i][0], gBusDepotCoords[i][1], gBusDepotCoords[i][2], 0, 0);
     }
     gBusIcon = CreateDynamicMapIcon(gBusDepotCoords[0][0], gBusDepotCoords[0][1], gBusDepotCoords[0][2], 61, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
@@ -242,7 +242,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 23, gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2], 0, 0);
+        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 1, gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2], 0, 0);
         hIdx++;
     }
     for (new i = 0; i < 6; i++)
@@ -252,7 +252,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 23, gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2], 0, 0);
+        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 1, gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2], 0, 0);
         hIdx++;
     }
     for (new i = 0; i < 4; i++)
@@ -262,7 +262,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 23, gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2], 0, 0);
+        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 1, gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2], 0, 0);
         hIdx++;
     }
 
@@ -272,7 +272,7 @@ stock JobWorld_SpawnStaticJobPoints()
         0xFFFFFFFF, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z + 0.6, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
-    gDeliveryDepotPickup = CreateDynamicPickup(1239, 23, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 0, 0);
+    gDeliveryDepotPickup = CreateDynamicPickup(1239, 1, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 0, 0);
     gDeliveryIcon = CreateDynamicMapIcon(JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 51, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     // 6. Ikon Radar Pasar Hub & Pasar Gas
@@ -329,7 +329,7 @@ public OnPasarPointsLoaded()
             gPasarPoints[idx][ppVirtualWorld], gPasarPoints[idx][ppInterior]
         );
         gPasarPoints[idx][ppPickup] = CreateDynamicPickup(
-            1274, 23,
+            1274, 1,
             gPasarPoints[idx][ppPosX], gPasarPoints[idx][ppPosY], gPasarPoints[idx][ppPosZ],
             gPasarPoints[idx][ppVirtualWorld], gPasarPoints[idx][ppInterior]
         );
@@ -409,11 +409,13 @@ stock bool:Job_SelectPlayerJob(playerid, newJobId)
         return false;
     }
 
-    // Hentikan kerja Bus jika mengganti pekerjaan dari Supir Bus
+    // Hentikan kerja Bus / Kargo jika mengganti pekerjaan aktif
     if (gJobPlayer[playerid][jpBusActive])
     {
         CallLocalFunction("JobBus_CancelBySwitch", "i", playerid);
     }
+    JobMain_CancelHauling(playerid, false);
+    Job3C_CancelAll(playerid, false);
 
     gPlayer[playerid][pJobId] = newJobId;
     if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
@@ -524,6 +526,29 @@ stock Job_SetGpsTarget(playerid, targetCode)
         case 10: { x = SIDEJOB_MOWING_DEPOT_X;   y = SIDEJOB_MOWING_DEPOT_Y;   z = SIDEJOB_MOWING_DEPOT_Z;   format(label, sizeof(label), "Verona Mower Park (Sidejob)"); }
         case 11: { x = SIDEJOB_SWEEPER_DEPOT_X;  y = SIDEJOB_SWEEPER_DEPOT_Y;  z = SIDEJOB_SWEEPER_DEPOT_Z;  format(label, sizeof(label), "Depot Sweeper Kota (Sidejob)"); }
         case 12: { x = SIDEJOB_TRASH_DEPOT_X;    y = SIDEJOB_TRASH_DEPOT_Y;    z = SIDEJOB_TRASH_DEPOT_Z;    format(label, sizeof(label), "Depot Trashmaster (Sidejob)"); }
+        // Fase 3B-1: GPS 6 Pekerjaan Utama & Kios Pasar Komoditas
+        case 13: { x = JOB_BUTCHER_FARM_X;       y = JOB_BUTCHER_FARM_Y;       z = JOB_BUTCHER_FARM_Z;       format(label, sizeof(label), "Peternakan Kandang Ayam"); }
+        case 14: { x = JOB_BUTCHER_FACTORY_X;    y = JOB_BUTCHER_FACTORY_Y;    z = JOB_BUTCHER_FACTORY_Z;    format(label, sizeof(label), "Pabrik Potong & Kemas Ayam"); }
+        case 15: { x = 834.4920;                 y = -1187.6400;               z = 16.9935;                  format(label, sizeof(label), "Pasar Ayam Kemas (#4)"); }
+        case 16: { x = JOB_SAWIT_HQ_X;           y = JOB_SAWIT_HQ_Y;           z = JOB_SAWIT_HQ_Z;           format(label, sizeof(label), "Perkebunan & Pengolahan Sawit"); }
+        case 17: { x = 829.0550;                 y = -1211.2800;               z = 16.9935;                  format(label, sizeof(label), "Pasar Hasil Daur & Sawit (#2)"); }
+        case 18: { x = JOB_OIL_WELL_HUB_X;       y = JOB_OIL_WELL_HUB_Y;       z = JOB_OIL_WELL_HUB_Z;       format(label, sizeof(label), "Ladang Sumur Minyak Oilman"); }
+        case 19: { x = JOB_OIL_REFINERY_X;       y = JOB_OIL_REFINERY_Y;       z = JOB_OIL_REFINERY_Z;       format(label, sizeof(label), "Penyulingan Minyak Mentah"); }
+        case 20: { x = JOB_OIL_MIXING_X;         y = JOB_OIL_MIXING_Y;         z = JOB_OIL_MIXING_Z;         format(label, sizeof(label), "Kilang Tabung Gas Industri"); }
+        case 21: { x = 1929.9400;                y = -1776.3300;               z = 13.5469;                  format(label, sizeof(label), "Pasar Gas Kota Idlewood (#7)"); }
+        case 22: { x = JOB_HAULING_FOREMAN_X;    y = JOB_HAULING_FOREMAN_Y;    z = JOB_HAULING_FOREMAN_Z;    format(label, sizeof(label), "Dermaga Truk Kargo Easter Basin"); }
+        case 23: { x = JOB_TAILOR_ENTRY_X;       y = JOB_TAILOR_ENTRY_Y;       z = JOB_TAILOR_ENTRY_Z;       format(label, sizeof(label), "Workshop Penjahit Palomino Creek"); }
+        case 24: { x = 848.2660;                 y = -1210.2900;               z = 16.9935;                  format(label, sizeof(label), "Pasar Pakaian Tekstil (#1)"); }
+        case 25: { x = JOB_MILKER_HQ_X;          y = JOB_MILKER_HQ_Y;          z = JOB_MILKER_HQ_Z;          format(label, sizeof(label), "Peternakan Susu Blueberry Acres"); }
+        case 26: { x = 850.7960;                 y = -1187.6400;               z = 16.9935;                  format(label, sizeof(label), "Pasar Susu Olahan (#5)"); }
+        // Fase 3C: GPS 5 Pekerjaan DB & Mini-Game Khusus
+        case 27: { x = JOB3C_FARMER_SEED_X;      y = JOB3C_FARMER_SEED_Y;      z = JOB3C_FARMER_SEED_Z;      format(label, sizeof(label), "Toko Bibit Pertanian"); }
+        case 28: { x = JOB3C_FARMER_LUMBUNG_X;   y = JOB3C_FARMER_LUMBUNG_Y;   z = JOB3C_FARMER_LUMBUNG_Z;   format(label, sizeof(label), "Lumbung & Ladang Flint County"); }
+        case 29: { x = JOB3C_FISHER_PIER_X;      y = JOB3C_FISHER_PIER_Y;      z = JOB3C_FISHER_PIER_Z;      format(label, sizeof(label), "Dermaga Nelayan"); }
+        case 30: { x = 850.8890;                 y = -1200.9100;               z = 16.9935;                  format(label, sizeof(label), "Pasar Ikan Nelayan (#8)"); }
+        case 31: { x = JOB3C_RECYCLER_HQ_X;      y = JOB3C_RECYCLER_HQ_Y;      z = JOB3C_RECYCLER_HQ_Z;      format(label, sizeof(label), "Pusat Daur Ulang Recycler"); }
+        case 32: { x = JOB3C_MIXER_HQ_X;         y = JOB3C_MIXER_HQ_Y;         z = JOB3C_MIXER_HQ_Z;         format(label, sizeof(label), "Batching Plant Mixer Beton"); }
+        case 33: { x = JOB3C_ELECTRIC_HQ_X;      y = JOB3C_ELECTRIC_HQ_Y;      z = JOB3C_ELECTRIC_HQ_Z;      format(label, sizeof(label), "Markas Teknisi Listrik PLN"); }
         default:
         {
             Job_SendUiFeedback(playerid, false, "Tujuan GPS pekerjaan tidak dikenal.");
@@ -539,6 +564,11 @@ stock Job_SetGpsTarget(playerid, targetCode)
     if (gJobPlayer[playerid][jpSideActive])
     {
         Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat shift sidejob sedang berjalan.");
+        return 0;
+    }
+    if (CallLocalFunction("JobHauling_IsActivePub", "i", playerid))
+    {
+        Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat kontrak Truk Kargo sedang berjalan.");
         return 0;
     }
 

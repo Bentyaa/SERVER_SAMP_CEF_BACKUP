@@ -197,7 +197,7 @@ if (typeof document !== "undefined") {
     const isFoc = isVisible && (focused === true || focused === 1 || focused === "1" || focused === "true");
     rootEl.classList.toggle("is-focused", isFoc);
     if (closeHintEl) {
-      closeHintEl.textContent = isFoc ? "Klik opsi atau tekan ESC untuk batal" : "Klik Kanan untuk memilih opsi";
+      closeHintEl.textContent = isFoc ? "Klik opsi atau tekan ESC untuk batal" : "Klik Kiri untuk memilih opsi";
     }
   });
 
