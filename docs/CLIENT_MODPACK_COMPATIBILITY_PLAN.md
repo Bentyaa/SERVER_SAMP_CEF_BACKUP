@@ -14,7 +14,7 @@ Dari audit biner (PE header, RVA, string table, opcode CLEO), log runtime (`Docu
 1. **Bug Fatal Patch v1 — `samp.exe` Tidak Disertakan (`0xc0000005` di `samp.dll_unloaded+0x000fff7d`):**
    - Paket `KIRP_Client_Patch_03DL_CEF.zip` v1 menimpa `samp.dll` menjadi versi **`0.3.DL-R1`** (`1.466.368 B`, PE Timestamp `0x5a6a3130`), tetapi **lupa menyertakan `samp.exe`**!
    - Akibatnya, 4 dari 5 modpack pemain masih memakai `samp.exe` bawaan **`0.3.7-R1`** (`412.672 B` UPX, SHA-256 `F7C4372C8545...`). Ketika `samp.exe` `0.3.7-R1` menyuntikkan `samp.dll` `0.3.DL-R1` ke dalam `gta_sa.exe`, handshake versi injeksi gagal, thread injektor membongkar `samp.dll`, dan instruksi pasca-`FreeLibrary` menabrak memori yang sudah di-unmap tepat di **`samp.dll_unloaded` offset `0x000fff7d`** (`Exception 0xc0000005`) sebelum jendela `gta_sa.exe` sempat dibuat!
-   - Selain itu, pemanggilan CLI manual `samp.exe -h 31.58.143.154:7022` menggunakan sintaks argumen `gta_sa.exe` (bukan sintaks `samp.exe` yang mengharapkan `samp.exe 31.58.143.154:7022`), sehingga pada beberapa versi `samp.exe` argumen `-h` membuat UI browser server terbuka atau gagal parse host.
+   - Selain itu, pemanggilan CLI manual `samp.exe -h play.novastate.my.id:7022` menggunakan sintaks argumen `gta_sa.exe` (bukan sintaks `samp.exe` yang mengharapkan `samp.exe play.novastate.my.id:7022`), sehingga pada beberapa versi `samp.exe` argumen `-h` membuat UI browser server terbuka atau gagal parse host.
 2. **Akar Masalah ENBSeries (`d3d9.dll` / `enbseries.asi`) & ReShade (`d3d9.dll`) vs `omp-cef` (`RenderManager`):**
    - `RenderManager::Initialize()` di `D:\omp-cef-custom\src\client\core\rendering\render_manager.cpp` berjalan di background thread (`AppInitializationThread`) saat `DllMain` dan langsung memanggil `CreateDummyDevice()` (`16x16`, hidden layered toolwindow `-32000,-32000`, lalu `dummy->Release()`) untuk mencuri pointer vtable `IDirect3DDevice9`.
    - Pada **ENBSeries (`0.306` / `0.430`)**, pemanggilan `IDirect3D9::CreateDevice` **pertama** dianggap sebagai pembuatan device utama GTA:SA (menginisialisasi state global shader, hook internal, & window subclass pada dummy window), lalu ketika `dummy->Release()` dipanggil dan dummy HWND dihancurkan, pipeline ENB rusak/hang atau device wrapper asli GTA:SA memiliki **COM wrapper vtable berbeda** dari dummy device sehingga `hkPresent` pada alamat lama tidak lagi terpanggil atau crash.
@@ -256,7 +256,7 @@ Dari audit `D:\gta\ENB JGRP\enblocal.ini` & `D:\gta\MODPACK ENB GANGSTER\enbloca
 
 ## 3. Diagnosis Forensik Kegagalan Launch Tanpa Jendela Game pada `MODPACK FS JUDE V4`
 
-Mengapa pada `D:\gta\MODPACK FS JUDE V4\GTA PVT 4 FS (R1)` — bahkan setelah seluruh `.asi` non-CEF dipindahkan ke `_kirp_backup\disabled_mods\` — pemanggilan `samp.exe -h 31.58.143.154:7022` gagal memunculkan jendela `gta_sa.exe` dan tidak menulis satu baris pun ke `cef\client.log`?
+Mengapa pada `D:\gta\MODPACK FS JUDE V4\GTA PVT 4 FS (R1)` — bahkan setelah seluruh `.asi` non-CEF dipindahkan ke `_kirp_backup\disabled_mods\` — pemanggilan `samp.exe -h play.novastate.my.id:7022` gagal memunculkan jendela `gta_sa.exe` dan tidak menulis satu baris pun ke `cef\client.log`?
 
 Berdasarkan bukti nyata di disk, Registry, dan Windows Event Log, terdapat **3 faktor beruntun** (dengan Faktor #1 sebagai penyebab kematian instan proses):
 
@@ -277,8 +277,8 @@ Fault offset              : 0x000fff7d
 ### Faktor #2: Sintaks Argumen CLI `samp.exe` (`<host>:<port>` vs `-h <host>:<port>`)
 - Pemeriksaan string table `D:\gta\GTA SAMP ORI\samp.exe` (offset `0xE86D0` & `0xE9894`) membuktikan bahwa:
   - Flag `-c -n <nick> -h <host> -p <port>` adalah flag internal yang **diteruskan oleh `samp.exe` ke `gta_sa.exe`**, **BUKAN** flag input untuk `samp.exe`!
-  - `samp.exe` sendiri mem-parsing argumen pertamanya (`ParamStr(1)`) sebagai **`<host>:<port>`** atau **`samp://<host>:<port>`** (persis seperti yang dilakukan `launcher\src-tauri\src\gta.rs` baris 149–151: `Command::new(&samp_exe).arg("31.58.143.154:7022")`).
-  - Memanggil `samp.exe -h 31.58.143.154:7022` membuat `ParamStr(1)` bernilai `"-h"` (tanpa titik dua), sehingga `samp.exe` menganggap IP target adalah string `"-h"` atau gagal meluncurkan koneksi langsung!
+  - `samp.exe` sendiri mem-parsing argumen pertamanya (`ParamStr(1)`) sebagai **`<host>:<port>`** atau **`samp://<host>:<port>`** (persis seperti yang dilakukan `launcher\src-tauri\src\gta.rs` baris 149–151: `Command::new(&samp_exe).arg("play.novastate.my.id:7022")`).
+  - Memanggil `samp.exe -h play.novastate.my.id:7022` membuat `ParamStr(1)` bernilai `"-h"` (tanpa titik dua), sehingga `samp.exe` menganggap IP target adalah string `"-h"` atau gagal meluncurkan koneksi langsung!
 
 ### Faktor #3: Struktur Folder Bersarang (`MODPACK FS JUDE V4\GTA PVT 4 FS (R1)`) & Varian `vorbisFile.dll` / `gta_sa.exe`
 1. **Struktur Bersarang:** Folder luar `D:\gta\MODPACK FS JUDE V4` **bukan** folder GTA, melainkan wadah berisi 2 instalasi GTA terpisah (`GTA PVT 4 FS (R1)` dan `GTA PVT 4 FS (DL)`) plus `DI BACA!!.txt`. Jika pemain mengekstrak ZIP di `D:\gta\MODPACK FS JUDE V4\`, patch tidak mengenai `gta_sa.exe`. Skrip pemasang baru wajib mendeteksi subfolder bila `gta_sa.exe` berada 1 tingkat di bawahnya dan memberi pilihan/peringatan tegas!
