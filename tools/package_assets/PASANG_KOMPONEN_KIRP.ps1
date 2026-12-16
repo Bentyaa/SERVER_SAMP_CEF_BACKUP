@@ -9,7 +9,10 @@ param(
     [string]$GtaDir = $PSScriptRoot,
     [switch]$Restore,
     [switch]$NoPause,
-    [string]$ExpectedClientHash = '34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156'
+    [string]$ExpectedClientHash = '34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156',
+    # Daftar SHA-256 (uppercase) untuk sampvoice.asi khusus 0.3.DL-R1 yang terverifikasi aman.
+    # sampvoice.asi versi 0.3.7-R1 atau tanpa bassopus.dll tetap dikarantina otomatis.
+    [string[]]$AllowedSampVoice03dlSha256 = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,6 +60,28 @@ function Stop-GameProcesses {
 function Get-Sha256 {
     param([string]$Path)
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToUpperInvariant()
+}
+
+function Test-IsWhitelistedSampVoice03dl {
+    param(
+        [string]$RootDir,
+        [string[]]$AllowedHashes
+    )
+    if ($null -eq $AllowedHashes -or $AllowedHashes.Count -eq 0) { return $false }
+    $svAsi = Join-Path $RootDir 'sampvoice.asi'
+    $bassOpus = Join-Path $RootDir 'bassopus.dll'
+    if (-not (Test-Path -LiteralPath $svAsi -PathType Leaf)) { return $false }
+    if (-not (Test-Path -LiteralPath $bassOpus -PathType Leaf)) { return $false }
+    try {
+        $hash = Get-Sha256 $svAsi
+        foreach ($h in $AllowedHashes) {
+            if (-not [string]::IsNullOrWhiteSpace($h) -and ($h.Trim().ToUpperInvariant() -eq $hash)) {
+                return $true
+            }
+        }
+    }
+    catch {}
+    return $false
 }
 
 function Ensure-Dir {
@@ -501,8 +526,16 @@ function Invoke-InstallMode {
 
     $newQuarantineCount = 0
 
+    $sampVoice03dlAllowed = Test-IsWhitelistedSampVoice03dl -RootDir $GtaDir -AllowedHashes $AllowedSampVoice03dlSha256
+    if ($sampVoice03dlAllowed) {
+        Write-Keep "sampvoice.asi (0.3.DL-R1 terverifikasi SHA-256 + bassopus.dll) -> DIPERTAHANKAN AKTIF."
+    }
+
     foreach ($kv in $blacklistFiles.GetEnumerator()) {
         $rel = $kv.Key
+        if ($sampVoice03dlAllowed -and ($rel -ieq 'sampvoice.asi')) {
+            continue
+        }
         $full = Join-Path $GtaDir $rel
         if (Test-Path -LiteralPath $full -PathType Leaf) {
             $dst = Join-Path $BackupMods $rel
@@ -537,6 +570,7 @@ function Invoke-InstallMode {
 
     # Heuristik aman: cek file .asi lain di root (kecuali cef.asi, modloader.asi, CLEO.asi, enbseries.asi)
     $protectedAsi = @('cef.asi', 'modloader.asi', 'cleo.asi', 'enbseries.asi')
+    if ($sampVoice03dlAllowed) { $protectedAsi += 'sampvoice.asi' }
     $rootAsis = @(Get-ChildItem -LiteralPath $GtaDir -Filter '*.asi' -File -ErrorAction SilentlyContinue)
     foreach ($asi in $rootAsis) {
         if ($protectedAsi -contains $asi.Name.ToLowerInvariant()) { continue }

@@ -69,6 +69,10 @@ try {
         'vorbis.dll', 'vorbisFile.dll', 'vorbisHooked.dll', 'cef.asi',
         'cef/client.dll', 'cef/renderer.exe', 'cef/libcef.dll'
     )
+    if ($files | Where-Object { $_.FullName -eq '_kirp_payload/sampvoice.asi' }) {
+        $core += 'sampvoice.asi'
+        $core += 'bassopus.dll'
+    }
     foreach ($c in $core) {
         $zipEntryName = "_kirp_payload/$c"
         $e = $files | Where-Object { $_.FullName -eq $zipEntryName }

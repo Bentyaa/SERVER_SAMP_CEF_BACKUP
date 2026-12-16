@@ -20,7 +20,8 @@ param(
     [string]$OutDir = 'D:\SERVER_SAMP_CEF\dist-share',
     [string]$ZipName = 'KIRP_Client_Patch_03DL_CEF.zip',
     [string]$AssetDir = 'D:\SERVER_SAMP_CEF\tools\package_assets',
-    [string]$ExpectedHash = '34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156'
+    [string]$ExpectedHash = '34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156',
+    [string[]]$AllowedSampVoice03dlSha256 = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,6 +64,22 @@ $coreFiles = @(
     'vorbisHooked.dll',
     'cef.asi'
 )
+# Opsional: sertakan klien SampVoice 0.3.DL-R1 (sampvoice.asi + bassopus.dll) hanya bila SHA-256 terverifikasi.
+if ($AllowedSampVoice03dlSha256.Count -gt 0) {
+    $svPath = Join-Path $Source 'sampvoice.asi'
+    $boPath = Join-Path $Source 'bassopus.dll'
+    if ((Test-Path -LiteralPath $svPath -PathType Leaf) -and (Test-Path -LiteralPath $boPath -PathType Leaf)) {
+        $svHash = Get-Sha256 $svPath
+        if ($AllowedSampVoice03dlSha256 -contains $svHash) {
+            $coreFiles += 'sampvoice.asi'
+            $coreFiles += 'bassopus.dll'
+            Write-Ok "Klien SampVoice 0.3.DL-R1 terverifikasi ($($svHash.Substring(0,16))...) + bassopus.dll akan dibundel."
+        }
+        else {
+            Write-Warn "sampvoice.asi ditemukan tetapi SHA-256 ($svHash) tidak masuk whitelist 0.3.DL-R1 — dilewati."
+        }
+    }
+}
 $missing = @()
 foreach ($f in $coreFiles) {
     $p = Join-Path $Source $f
