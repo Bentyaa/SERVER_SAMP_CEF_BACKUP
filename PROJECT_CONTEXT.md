@@ -219,6 +219,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "D:\SERVER_SAMP_CEF\tools\de
 
 ## 5. Status Terakhir & Changelog Ringkas
 
+- **2026-12-18 00:19 WIB | Azure live.** Commit d1650c2 pada origin/feat/ui-chat-modshop-inv-shop-locker. Main tidak di-merge. Backup terverifikasi /opt/evostate/backup/ui-20261217T142637Z/quiesced/ (nova.sql.gz, live.tar, SHA256SUMS). Nol pemain ketika stop. Migrasi nova 022, 023, 024 selesai, 2/2 saldo cocok, 0 selisih dan 0 stack storage lama. Willowfield dan Fort Carson aktif. main.amx dan seluruh rp_ui sesuai paket, config.json, db.ini serta komponen/plugin .so lolos perbandingan hash.
+- **Startup Azure.** evostate-samp, mariadb dan evostate-bot aktif, bot tetap PID yang sama. Journal dan log 0 Error/QueryError, rp_ui.pak 302 file, 14/14 skin, ox_target 87 model dan 15 NPC, 15 toko/78 produk. UDP 7022/7023/8022 serta TCP 7025 aktif. Tidak ada rollback. Client.dll dan renderer.exe tidak dibangun ulang.
+
 - **2026-12-17 | F2 dan persiapan rilis.** Branch feat/ui-chat-modshop-inv-shop-locker, Pawn -O1 0 error/warning, npm run build 302 file offline, 140/140 tes, Chromium simulasi fokus Amount dan penutupan F2 lulus. main.amx SHA-256 bd9caa503d68e3e4b8f361eac994a93290ec6fbbc28a73e5d86c857f006cc94e. Build diabaikan Git sesuai konvensi. Backup awal Azure /opt/evostate/backup/ui-20261217T142637Z. Restore dump 73 tabel dan simulasi 022-024 berhasil di schema sementara. Item #111 belum terdaftar pada katalog produksi meskipun tabel job 021 ada.
 
 - **2026-12-17 21:00 WIB | EVOSTATE lokal, feat/ui-chat-modshop-inv-shop-locker.** MariaDB samp_cef_rp 127.0.0.1:3306 sudah sampai 024. Total cash 4 karakter cocok, Bent_Cassano 399045 di slot 8. Backup D:/EVOSTATE-local-backups/rev-20261217-204438/ (data/ 796 hash cocok, samp_cef_rp.sql 74 tabel). Dump pertama gagal saat membaca businesses, InnoDB short read OS 203/403. Restart sementara --innodb-use-native-aio=0 --innodb-flush-method=normal, my.ini tetap. Akun migrasi sementara dan schema uji dihapus.
@@ -281,6 +284,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "D:\SERVER_SAMP_CEF\tools\de
 - **Verifikasi Lintas 5 Modpack (2026-12-15):** Siklus penuh `PASANG -> verifikasi hash/ENB/karantina/ReShade.ini -> PULIHKAN_MOD_ASLI.bat` lulus 100% pada salinan uji `ENB JGRP`, `GTA Laike Gangster v2`, `MODPACK ENB GANGSTER`, `MODPACK FS JUDE V4\GTA PVT 4 FS (R1)`, `Modpack Gangster Low`, + tes deteksi subfolder induk, dengan Registry & 5 folder sampel asli di `D:\gta` tetap bersih.
 
 ### Changelog Ringkas
+
+- **2026-12-18 | Rilis produksi d1650c2.** Build server/gamemodes/main.amx dan server/scriptfiles/cef/rp_ui, migrasi server/sql/022_locker_rentals.sql, 023_cash_lockers.sql dan 024_container_moves.sql. Restore awal diuji di schema sementara dan backup final diambil saat game berhenti. Git tetap mengabaikan biner dan output build.
 
 - **2026-12-17 | F2 kontekstual.** server/src/{cef/cef_bridge,vehicles/veh_core,inventory/storage_system}.inc, ui/src/pages/{inventory/inventory,loading/loading}.js dan ui/tests/inventory.test.mjs. F2 membuka Tas di luar kendaraan atau memakai pemeriksaan pemilik /glovebox di dalam kendaraan. Callback memeriksa ulang sesi, kendaraan dan modal. inv:toggle_request meminta CEF menutup panel jika tidak mengetik, drag atau memakai submodal.
 
