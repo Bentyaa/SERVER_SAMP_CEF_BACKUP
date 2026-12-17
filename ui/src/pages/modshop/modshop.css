@@ -12,6 +12,9 @@ body {
   pointer-events: none;
 }
 
+#orbitViewport { position: fixed; inset: 0; pointer-events: auto; cursor: grab; }
+#orbitViewport:active { cursor: grabbing; }
+
 .ms-cam-dock {
   position: fixed;
   left: 22px;

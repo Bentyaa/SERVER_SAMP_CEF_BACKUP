@@ -128,7 +128,7 @@ test("PROP-02 — Helper validasi, 6 preset rumah, dan renderer pure-DOM tahan X
   assert.equal(formatUsd(10000), "$10.000");
   assert.equal(formatUsd(1250000), "$1.250.000");
   assert.equal(HOUSE_PRESETS.length, 6);
-  assert.equal(Object.keys(PROP_TYPE_META).length, 4);
+  assert.equal(Object.keys(PROP_TYPE_META).length, 3);
 
   assert.equal(validatePropertyName("ab").ok, false);
   assert.equal(validatePropertyName("x".repeat(49)).ok, false);
@@ -141,12 +141,10 @@ test("PROP-02 — Helper validasi, 6 preset rumah, dan renderer pure-DOM tahan X
   const sampleList = [
     { type: "house", id: 1, name: "Rumah A" },
     { type: "rusun", id: 2, name: "Rusun East LS #2" },
-    { type: "gudang", id: 1, name: "Gudang Willowfield" },
     { type: "garage", id: 1, name: "Garasi Pribadi #1" },
   ];
-  assert.equal(filterMyProperties(sampleList, "all").length, 4);
+  assert.equal(filterMyProperties(sampleList, "all").length, 3);
   assert.equal(filterMyProperties(sampleList, "rusun").length, 1);
-  assert.equal(filterMyProperties(sampleList, "gudang")[0].name, "Gudang Willowfield");
 
   const fakeDoc = { createElement: (t) => createFakeElement(t) };
   const xss = '<img src=x onerror="alert(1)"><script>pwn()</script>';
@@ -300,53 +298,7 @@ test("PROP-03 — Interaksi controller CEF: Detail Rumah, Kunci Tamu, 2-Klik Jua
   rentBtn.dispatch("click");
   assert.deepEqual(bridge.emitted.at(-1), ["prop:action", "buy", "rusun", 2, "bank"]);
 
-  // 2b. State Detail Gudang disewa oleh pemain (akses langsung di gerbang luar tanpa interior)
-  assert.equal(PROP_TYPE_META.gudang.hasInterior, false, "Gudang tidak memiliki interior");
-  assert.equal(PROP_TYPE_META.gudang.hasLock, false, "Gudang tidak memiliki kunci pintu");
-  bridge.simulateServerEvent("prop:state", JSON.stringify({
-    mode: "detail",
-    cash: 2000,
-    bank: 40000,
-    renovFee: 2500,
-    detail: {
-      type: "gudang",
-      id: 1,
-      name: "Gudang Willowfield",
-      owned: true,
-      ownerName: "Bent_Cassano",
-      isOwner: true,
-      hasKey: false,
-      locked: false,
-      isInside: false,
-      isNear: true,
-      price: 10000,
-      sellRefund: 0,
-      rentRemSec: 86400 * 29,
-      rentText: "29 hari 0 jam",
-      vaultSlots: 30,
-      vaultKg: 300,
-      garageUsed: 0,
-      garageMax: 0,
-      housePreset: 0,
-      x: 2075.63,
-      y: -2033.33,
-      z: 13.55,
-      keys: [],
-    },
-    myProperties: [],
-  }));
-  assert.equal(elMap.propLockBadge.textContent, "DISEWA");
-  assert.equal(elMap.btnSettingsOpenStorage.disabled, false, "Buka Gudang aktif langsung di gerbang luar");
-  const openGudangBtn = elMap.detPrimaryActions.children.find((b) => /Buka Gudang/i.test(b.textContent));
-  assert.ok(openGudangBtn, "Tombol Buka Gudang wajib tersedia langsung di gerbang luar untuk penyewa");
-  openGudangBtn.dispatch("click");
-  assert.deepEqual(bridge.emitted.at(-1), ["prop:action", "open_vault", "gudang", 1, ""]);
-  assert.equal(
-    elMap.detPrimaryActions.children.some((b) => /Masuk|Kunci/i.test(b.textContent)),
-    false,
-    "Gudang tidak boleh menampilkan tombol Masuk interior maupun Kunci Pintu"
-  );
-
+  assert.equal(PROP_TYPE_META.gudang, undefined);
   // 3. State Mode Properti Saya (/properti) + Pasang GPS
   bridge.simulateServerEvent("prop:state", JSON.stringify({
     mode: "mylist",
@@ -354,7 +306,7 @@ test("PROP-03 — Interaksi controller CEF: Detail Rumah, Kunci Tamu, 2-Klik Jua
     bank: 40000,
     detail: null,
     myProperties: [
-      { type: "gudang", id: 1, name: "Gudang Willowfield", role: "tenant", locked: false, price: 10000, rentText: "29 hari 23 jam", x: 2075.63, y: -2033.33, z: 13.55 },
+      { type: "rusun", id: 1, name: "Rusun East LS", role: "tenant", locked: false, price: 10000, rentText: "29 hari 23 jam", x: 2075.63, y: -2033.33, z: 13.55 },
     ],
   }));
   assert.equal(elMap.viewMyList.classList.contains("hidden"), false);
@@ -362,7 +314,7 @@ test("PROP-03 — Interaksi controller CEF: Detail Rumah, Kunci Tamu, 2-Klik Jua
   const firstCard = elMap.myPropertiesGrid.children[0];
   const btnGps = firstCard.children[3].children[0];
   btnGps.dispatch("click");
-  assert.deepEqual(bridge.emitted.at(-1), ["prop:action", "gps", "gudang", 1, ""]);
+  assert.deepEqual(bridge.emitted.at(-1), ["prop:action", "gps", "rusun", 1, ""]);
 
   // 4. ESC menutup panel
   for (const fn of docListeners.get("keydown") || []) {
@@ -464,7 +416,7 @@ test("PROP-04 — Audit Statis Pawn Properti: 0 %s SQL, buffer aman, 0 gettime/m
     "properti", "kunciprop", "customint",
     "addhouse", "edithouse", "deletehouse", "gotohouse",
     "addrusun", "editrusun", "gotorusun",
-    "addgudang", "editgudang", "gotogudang",
+
     "addgarage", "editgarage", "gotopgarage",
   ]) {
     assert.ok(new RegExp(`^CMD:${cmd}\\s*\\(`, "m").test(cmdsInc), `Command /${cmd} wajib ada di prop_cmds.inc`);
@@ -502,9 +454,8 @@ test("PROP-04 — Audit Statis Pawn Properti: 0 %s SQL, buffer aman, 0 gettime/m
   const houseEnterMatch = houseInc.match(/stock\s+bool:PropHouse_Enter[\s\S]*?return true;\s*\}/);
   assert.ok(houseEnterMatch && !houseEnterMatch[0].includes("Econ_HasAdminLevel"), "PropHouse_Enter wajib blokir ketat tanpa admin bypass");
 
-  // 2. Gudang: akses langsung di gerbang luar (0 PropGudang_Enter/Exit/ToggleLock, zone 36 ox_target)
-  assert.equal(/PropGudang_Enter|PropGudang_Exit|PropGudang_ToggleLock/.test(gudangInc), false, "Gudang tidak boleh punya teleport interior / kunci pintu");
-  assert.ok(ox.includes("case 36:") && ox.includes('"Sewa Gudang"') && ox.includes('"Buka Gudang"') && ox.includes('"Kelola Sewa Gudang"') && ox.includes('"Info Gudang"'));
+  assert.doesNotMatch(cmdsInc, /^CMD:(add|edit|goto)gudang/m);
+  assert.doesNotMatch(ox, /Sewa Gudang|Buka Gudang|Info Gudang/);
 
   // 3. /properti HANYA membuka PropCef_OpenMyList (tidak pernah membuka detail properti sekitar)
   const cmdPropMatch = cmdsInc.match(/CMD:properti\s*\([\s\S]*?\n\}/);
@@ -518,24 +469,24 @@ test("PROP-04 — Audit Statis Pawn Properti: 0 %s SQL, buffer aman, 0 gettime/m
     "PropCef_SendFeedback wajib selalu mengirim Hud_Notify toast selain prop:feedback");
   const econDbInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/economy/economy_db.inc"), "utf8");
   assert.ok(econDbInc.includes("Prop_OnEconDbErrorRecovery"), "economy_db.inc wajib memanggil Prop_OnEconDbErrorRecovery");
-  assert.ok(help.includes("bidik Pintu Rusun") && help.includes("bidik Gerbang Gudang") && help.includes("bidik Lemari Brankas"),
+  assert.ok(help.includes("bidik Pintu Rusun") && help.includes("bidik Loker Penyimpanan") && help.includes("bidik Lemari Brankas"),
     "hud_helptext.inc wajib memakai petunjuk bidik Pintu/Gerbang/Lemari (bukan Keypad)");
   assert.equal(/bidik Keypad Unit Rusun|bidik Keypad Gudang|bidik Keypad Rumah/.test(help), false, "hud_helptext.inc bebas teks Keypad untuk Rusun/Rumah/Gudang");
 });
 
-test("PROP-05 — Sinkronisasi map-data.js: Kompleks Rusun East LS, 2 Gudang Sewa, & bebas tumpang tindih Garasi Timur", () => {
+test("PROP-05 — Sinkronisasi map-data.js: Kompleks Rusun East LS, 2 Loker, & bebas tumpang tindih Garasi Timur", () => {
   assert.ok(BLIP_TYPES.rusun && BLIP_TYPES.rusun.paths.length > 0, "BLIP_TYPES.rusun wajib memiliki ikon SVG");
-  assert.ok(BLIP_TYPES.gudang && BLIP_TYPES.gudang.paths.length > 0, "BLIP_TYPES.gudang wajib memiliki ikon SVG");
+  assert.ok(BLIP_TYPES.locker && BLIP_TYPES.locker.paths.length > 0, "BLIP_TYPES.locker wajib memiliki ikon SVG");
   assert.equal(BLIP_TYPES.atm, undefined, "ATM tetap tidak boleh muncul di peta");
   assert.ok(BLIP_CATEGORIES.some((c) => c.key === "property"), "Kategori Properti wajib ada di Legend");
 
   const rusun = CITY_LANDMARKS.find((l) => l.id === "rusun_east_ls");
-  const gdWillow = CITY_LANDMARKS.find((l) => l.id === "gudang_willowfield");
-  const gdFc = CITY_LANDMARKS.find((l) => l.id === "gudang_fort_carson");
+  const gdWillow = CITY_LANDMARKS.find((l) => l.id === "locker_willowfield");
+  const gdFc = CITY_LANDMARKS.find((l) => l.id === "locker_fort_carson");
   const garasiTimur = CITY_LANDMARKS.find((l) => l.id === "garasi_timur");
 
   assert.ok(rusun && rusun.type === "rusun" && Math.abs(rusun.x - 2221.0) < 1 && Math.abs(rusun.y - (-1177.5)) < 1);
-  assert.ok(gdWillow && gdWillow.type === "gudang" && Math.abs(gdWillow.x - 2075.63) < 0.1 && Math.abs(gdWillow.y - (-2033.33)) < 0.1);
-  assert.ok(gdFc && gdFc.type === "gudang" && Math.abs(gdFc.x - (-134.59)) < 0.1 && Math.abs(gdFc.y - 1116.69) < 0.1);
+  assert.ok(gdWillow && gdWillow.type === "locker" && Math.abs(gdWillow.x - 2075.63) < 0.1 && Math.abs(gdWillow.y - (-2033.33)) < 0.1);
+  assert.ok(gdFc && gdFc.type === "locker" && Math.abs(gdFc.x - (-134.59)) < 0.1 && Math.abs(gdFc.y - 1116.69) < 0.1);
   assert.equal(garasiTimur?.subCluster, true, "Garasi Umum Timur wajib subCluster: true agar tidak menumpuk dengan Kompleks Rusun East LS");
 });

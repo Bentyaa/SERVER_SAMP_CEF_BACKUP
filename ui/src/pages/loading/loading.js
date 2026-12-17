@@ -61,7 +61,7 @@ const KEYBIND_ITEMS = Object.freeze([
   { key: "T", label: "Buka Chatlog & Perintah" },
   { key: "ESC", label: "Buka Pause Menu & Peta" },
   { key: "F1", label: "Radial Menu Kota" },
-  { key: "F2", label: "Tas / Inventory" },
+  { key: "F2", label: "Tas / Glovebox" },
   { key: "F3", label: "Emote & Animasi RP" },
   { key: "TAB", label: "Hotbar Cepat 1–5" },
   { key: "M", label: "Buka Smartphone" },
@@ -83,7 +83,7 @@ const PLAYLIST = Object.freeze([
 
 const PHRASES = Object.freeze([
   "Mulai petualangan baru Anda di Kota Impian Roleplay.",
-  "Tekan F2 untuk membuka Tas dan /hudsettings untuk memilih HUD Default atau GTA VI.",
+  "F2 membuka tas saat berjalan kaki atau Glovebox di kendaraan milik Anda.",
   "Tekan ESC saat bermain untuk membuka Pause Menu, Peta Kota, dan Pengaturan.",
   "Hormati sesama warga dan jaga kualitas Roleplay di seluruh wilayah kota.",
 ]);

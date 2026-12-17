@@ -383,7 +383,7 @@ test("TUFF-06 — Backend Pawn Minimap: radar native OFF, ALS hook Checkpoint/Ra
     "Pause_PushState wajib menyertakan mapStyle & kedua kanal jobCpActive + wpActive");
 });
 
-test("TUFF-07 — Audit & Perapian Loker: objek fisik 19918 grounded, relokasi otomatis Pershing Square, bebas #0", () => {
+test("TUFF-07 — Audit & Perapian Loker: objek fisik 19918 grounded, relokasi ke bekas gudang, bebas #0", () => {
   const storageInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/inventory/storage_system.inc"), "utf8");
   const oxTarget = fs.readFileSync(path.join(REPO_ROOT, "server/src/lifestyle/oxtarget_system.inc"), "utf8");
   const sql003b = fs.readFileSync(path.join(REPO_ROOT, "server/sql/003b_inventory_storage_shop.sql"), "utf8");
@@ -392,8 +392,9 @@ test("TUFF-07 — Audit & Perapian Loker: objek fisik 19918 grounded, relokasi o
   assert.ok(storageInc.includes("STORAGE_LOCKER_OBJECT_MODEL 19918"), "Loker wajib memakai objek fisik lemari logam 19918");
   assert.ok(storageInc.includes("CreateDynamicObject(") && storageInc.includes("z - 0.98"),
     "Objek fisik loker wajib menapak di lantai (z - 0.98)");
-  assert.ok(storageInc.includes("1471.1500") && storageInc.includes("-1798.5000") && storageInc.includes("13.6628"),
-    "Loker Pershing Square wajib dipindah rapi ke dalam lobi Balai Kota");
+  const migration = fs.readFileSync(path.join(REPO_ROOT, "server/sql/023_cash_lockers.sql"),"utf8");
+  assert.match(migration,/g.pos_x,g.pos_y,g.pos_z,g.ext_interior,g.ext_vw FROM gudangs/);
+  assert.doesNotMatch(storageInc,/needsRelocate|Loker Bersama Balai Kota/);
   assert.ok(storageInc.includes("displayId = (dbId > 0) ? dbId : (idx + 1)"),
     "Label loker wajib mencegah [LOKER #0]");
   assert.ok(oxTarget.includes("OxTarget_AddModel(19918,"), "ox_target wajib mendaftarkan model fisik 19918");

@@ -186,6 +186,7 @@ stock Inv_InitCatalogDefaults()
     Inv_RegisterCatalogItem(84, "karet_mentah",  "Karet Mentah",          "material", 30,  220, "scrapmetal.png",1316,  "Bahan karet hasil daur ulang untuk Pasar.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(111,"beton_campuran","Adonan Beton Siap Cor", "material", 20,  500, "scrapmetal.png",2912,  "Adonan beton mutu tinggi hasil racikan Batching Plant Mixer.", true, true, 0.0, 0.0, 0, 0, 0);
 
+    Inv_RegisterCatalogItem(INV_ITEM_CASH, "cash", "Uang Tunai", "currency", 1000000000, 0, "money.png", 1212, "Uang tunai yang dibawa karakter.", true, true, 0.0, 0.0, 0, 0, 0);
     Inv_RegisterCatalogItem(INV_ITEM_RED_MONEY, "red_money", "Uang Kotor (RedMoney)", "illegal", 10000000, 0, "black_money.png", 1212, "Uang hasil tindak kriminal ilegal. Cuci di lokasi rahasia (/cuciuang).", true, true, 0.0, 0.0, 0, 0, 0);
 }
 
@@ -288,7 +289,7 @@ public OnInvCatalogLoaded()
 
 stock Inv_SendCatalogToCef(playerid)
 {
-    if (!gPlayer[playerid][pInvOpen])
+    if (!Inv_HasPanel(playerid))
     {
         return 0;
     }
@@ -331,7 +332,7 @@ stock Inv_SendCatalogToCef(playerid)
         new needLen = strlen(entry) + (payload[0] == '\0' ? 0 : 1);
         if (payload[0] != '\0' && (strlen(payload) + needLen + 4) >= sizeof(payload))
         {
-            CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(false), CEF_STR(payload));
+            CEF_EmitEvent(playerid, Inv_Browser(playerid), "inv:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(false), CEF_STR(payload));
             isFirst = false;
             payload[0] = '\0';
         }
@@ -343,6 +344,6 @@ stock Inv_SendCatalogToCef(playerid)
         strcat(payload, entry, sizeof(payload));
     }
 
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(true), CEF_STR(payload));
+    CEF_EmitEvent(playerid, Inv_Browser(playerid), "inv:catalog_chunk", CEF_BOOL(isFirst), CEF_BOOL(true), CEF_STR(payload));
     return 1;
 }

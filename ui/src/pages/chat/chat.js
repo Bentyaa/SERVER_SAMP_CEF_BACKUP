@@ -24,7 +24,6 @@ if (typeof document !== "undefined") {
   let historyIndex = -1;
   let draftInput = "";
   let activeChannel = "all";
-  let autoFadeEnabled = true;
   let isFocused = false;
   let fadeTimer = null;
 
@@ -43,7 +42,7 @@ if (typeof document !== "undefined") {
   function resetFadeTimer() {
     clearTimeout(fadeTimer);
     wrapper.classList.remove("faded");
-    if (autoFadeEnabled && !isFocused) {
+    if (!isFocused) {
       fadeTimer = setTimeout(() => {
         if (!isFocused) wrapper.classList.add("faded");
       }, 14000);
@@ -59,7 +58,6 @@ if (typeof document !== "undefined") {
       justOpenedAt = Date.now();
       wrapper.style.display = "";
       wrapper.style.visibility = "visible";
-      wrapper.style.opacity = "1";
       wrapper.classList.remove("passive", "faded");
       void wrapper.offsetHeight;
       clearTimeout(fadeTimer);
@@ -222,15 +220,6 @@ if (typeof document !== "undefined") {
     renderFeed();
   });
 
-  document.getElementById("btnToggleFade").addEventListener("click", () => {
-    autoFadeEnabled = !autoFadeEnabled;
-    if (!autoFadeEnabled) {
-      clearTimeout(fadeTimer);
-      wrapper.classList.remove("faded");
-    } else {
-      resetFadeTimer();
-    }
-  });
 
   document.getElementById("btnSendMsg").addEventListener("click", submitChat);
   inputEl.addEventListener("input", () => {
@@ -296,5 +285,6 @@ if (typeof document !== "undefined") {
 
   window.addEventListener("contextmenu", (e) => e.preventDefault());
 
+  resetFadeTimer();
   emitCef("chat:ui_ready");
 }

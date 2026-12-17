@@ -10,7 +10,7 @@
 
 stock DiscordLog_Enqueue(const channelKey[], const title[], const body[], const colorHex[] = "#38BDF8", actorUserId = 0, actorCharId = 0)
 {
-    if (!Db_IsConnected()) return 0;
+    if (gDisableDiscordLogs || !Db_IsConnected()) return 0;
 
     new query[1024];
     if (actorUserId > 0 && actorCharId > 0)

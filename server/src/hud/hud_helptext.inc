@@ -403,7 +403,7 @@ stock HudHelp_CheckPlayer(playerid)
         }
     }
 
-    // 7. Properti Terpadu: Rumah, Rusun, Gerbang Gudang, Interior Exit/Brankas, & Garasi Pribadi (Otot Mata ALT)
+    // 7. Properti Terpadu: Rumah, Rusun, Interior Exit/Brankas, & Garasi Pribadi (Otot Mata ALT)
     if (!inVeh)
     {
         if (pVw >= PROP_VW_RUSUN_BASE)
@@ -453,15 +453,6 @@ stock HudHelp_CheckPlayer(playerid)
             if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropRusuns[i][prExtX], gPropRusuns[i][prExtY], gPropRusuns[i][prExtZ]))
             {
                 Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Rusun");
-                return 1;
-            }
-        }
-        for (new i = 0; i < PROP_MAX_GUDANGS; i++)
-        {
-            if (!gPropGudangs[i][pgdActive] || gPropGudangs[i][pgdExtInt] != pInt || gPropGudangs[i][pgdExtVw] != pVw) continue;
-            if (IsPlayerInRangeOfPoint(playerid, 3.2, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]))
-            {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Gerbang Gudang");
                 return 1;
             }
         }

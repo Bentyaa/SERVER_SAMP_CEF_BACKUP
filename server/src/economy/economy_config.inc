@@ -309,6 +309,7 @@ stock Econ_SyncPlayerMoney(playerid, cash, bank, paydayAccrued = -1)
         return 0;
     }
 
+    if (cash != gPlayer[playerid][pCash]) CallLocalFunction("Inv_LoadFromDb", "i", playerid);
     gPlayer[playerid][pCash] = cash;
     gPlayer[playerid][pBank] = bank;
     if (paydayAccrued >= 0)

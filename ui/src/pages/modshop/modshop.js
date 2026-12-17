@@ -973,6 +973,7 @@ export function initModshopPage({ doc = document, win = window, bridge } = {}) {
     );
   });
 
+  bindOrbit(doc.getElementById("orbitViewport"), dir => b.emitCef("modshop:camera", dir));
   const camBtns = doc.querySelectorAll ? doc.querySelectorAll("button[data-cam]") : [];
   for (const cb of camBtns) {
     cb.addEventListener("click", () => {
@@ -1028,4 +1029,44 @@ export function initModshopPage({ doc = document, win = window, bridge } = {}) {
 
 if (typeof document !== "undefined" && document.getElementById("msVehTitle")) {
   initModshopPage();
+}
+
+export function bindOrbit(view, send) {
+  if (!view) return;
+  const win = view.ownerDocument?.defaultView || view;
+  let last, mask, pan, dx = 0, dy = 0, zoom = 0, timer;
+  function flush() {
+    clearTimeout(timer);
+    timer = null;
+    if (dx || dy || zoom) send([pan ? 'pan' : 'drag', Math.round(dx), Math.round(dy), zoom].join('|'));
+    dx = dy = zoom = 0;
+  }
+  function queue() {
+    timer ??= setTimeout(flush, 20);
+  }
+  view.addEventListener('contextmenu', e => e.preventDefault());
+  view.addEventListener('mousedown', e => {
+    if (![0, 1, 2].includes(e.button)) return;
+    e.preventDefault?.();
+    flush();
+    mask = [1, 4, 2][e.button];
+    pan = e.button !== 0 || e.shiftKey;
+    last = e;
+  });
+  win.addEventListener('mousemove', e => {
+    if (!(e.buttons & mask)) last = null;
+    if (!last) return;
+    dx += e.clientX - last.clientX;
+    dy += e.clientY - last.clientY;
+    last = e;
+    queue();
+  });
+  for (const event of ['mouseup', 'blur', 'mouseleave']) {
+    win.addEventListener(event, () => { last = null; });
+  }
+  view.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom += Math.sign(e.deltaY);
+    queue();
+  }, { passive: false });
 }

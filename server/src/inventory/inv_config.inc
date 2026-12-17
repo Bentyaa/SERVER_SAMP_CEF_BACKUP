@@ -7,19 +7,19 @@
 // state transaksi per-pemain, dan helper rollback/recovery inventory.
 
 #define INV_MAX_SLOTS               MAX_INVENTORY_SLOTS
-#define INV_MAX_WEIGHT_GRAM         20000
-#define INV_MAX_SLOT_QTY            10000000
+#define INV_MAX_WEIGHT_GRAM         85000
+#define INV_MAX_SLOT_QTY            1000000000
 #define INV_MAX_CATALOG             MAX_ITEM_CATALOG
 #define INV_INTERACT_RANGE          2.5
 #define INV_GIVE_RANGE              3.0
 
 #define INV_DROP_EXPIRE_MIN         30
-#define INV_MAX_DROPS_PER_CHAR      10
+#define INV_MAX_DROPS_PER_CHAR      50
 #define INV_MAX_DROPPED             256
 #define INV_DROP_CLEANUP_MS         60000
 
 #define INV_MAX_STORAGES            128
-#define INV_STORAGE_MAX_SLOTS       30
+#define INV_STORAGE_MAX_SLOTS       50
 #define INV_MAX_SHOPS               64
 #define INV_MAX_SHOP_ITEMS          512
 #define INV_SHOP_MAX_QTY_PER_BUY    ECON_SHOP_MAX_QTY
@@ -35,11 +35,10 @@
 #define INV_RS_USE                  12
 #define INV_RS_CLEAR                9
 #define INV_RS_MOVE                 20
-#define INV_RS_DROP                 20
-#define INV_RS_PICKUP               19
-#define INV_RS_GIVE                 22
-#define INV_RS_STORAGE_DEPOSIT      23
-#define INV_RS_STORAGE_WITHDRAW     23
+#define INV_RS_PICKUP               24
+#define INV_RS_GIVE                 23
+#define INV_RS_STORAGE_DEPOSIT      24
+#define INV_RS_STORAGE_WITHDRAW     24
 #define INV_RS_ADMIN_GRANT          17
 #define INV_RS_JOB_GRANT            17
 #define INV_RS_JOB_CONSUME          13
@@ -51,11 +50,13 @@
 #define INV_ITEM_CARD_HUNT          25
 #define INV_ITEM_JERIGEN_KOSONG     26
 #define INV_ITEM_JERIGEN_BENSIN     27
+#define INV_ITEM_CASH               112
 #define INV_ITEM_RED_MONEY          110
 
 enum E_INV_PLAYER
 {
     invSessionSeq,
+    bool:invHasSnapshot,
     bool:invTxBusy,
     invLastMoveTick,
     invLastUseTick,
@@ -64,8 +65,11 @@ enum E_INV_PLAYER
     invLastStorageTick,
     invLastShopTick,
     invNearbyTickCount,
+    invLockerId,
+    invLockerUntil,
+    bool:invLockerOffer,
     invOpenStorageId,
-    bool:invOpenStorageIsPersonal,
+    invGloveboxDbId,
     invOpenStorageAnchorIdx,
     invOpenStorageVehId,
     invOpenStorageFactionId,
@@ -90,6 +94,16 @@ forward Inv_SyncIdentityCards(playerid);
 forward Inv_GrantCardItem(playerid, itemId);
 forward Inv_ToggleTasHotkey(playerid);
 
+stock Inv_Browser(playerid)
+{
+    return gPlayer[playerid][pShopOpen] ? BROWSER_ID_SHOP : BROWSER_ID_INVENTORY;
+}
+
+stock bool:Inv_HasPanel(playerid)
+{
+    return gPlayer[playerid][pInvOpen] || gPlayer[playerid][pShopOpen];
+}
+
 stock bool:Inv_IsTxBusy(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS)
@@ -102,6 +116,7 @@ stock bool:Inv_IsTxBusy(playerid)
 stock Inv_ResetTxPlayerState(playerid)
 {
     gInvPlayer[playerid][invSessionSeq]++;
+    gInvPlayer[playerid][invHasSnapshot] = false;
     gInvPlayer[playerid][invTxBusy] = false;
     gInvPlayer[playerid][invLastMoveTick] = 0;
     gInvPlayer[playerid][invLastUseTick] = 0;
@@ -111,7 +126,10 @@ stock Inv_ResetTxPlayerState(playerid)
     gInvPlayer[playerid][invLastShopTick] = 0;
     gInvPlayer[playerid][invNearbyTickCount] = 0;
     gInvPlayer[playerid][invOpenStorageId] = 0;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invLockerId] = 0;
+    gInvPlayer[playerid][invLockerUntil] = 0;
+    gInvPlayer[playerid][invLockerOffer] = false;
+    gInvPlayer[playerid][invGloveboxDbId] = 0;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;

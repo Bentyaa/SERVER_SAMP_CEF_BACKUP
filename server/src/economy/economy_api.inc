@@ -31,7 +31,9 @@ stock bool:Econ_Charge(
     const counterparty[],
     const reason[],
     const onDoneCb[] = "",
-    extraArg = 0
+    extraArg = 0,
+    lockerId = 0,
+    rentalDays = 0
 )
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
@@ -74,8 +76,31 @@ stock bool:Econ_Charge(
     new seq = gEconPlayer[playerid][epSessionSeq];
     gEconPlayer[playerid][epTxBusy] = true;
 
-    new query[2048];
-    if (wallet == ECON_WALLET_CASH)
+    static query[3072];
+    if (lockerId > 0)
+    {
+        mysql_format(gEconDbHandle, query, sizeof(query),
+            "ROLLBACK;START TRANSACTION;" \
+            "UPDATE characters SET cash = cash - %d WHERE id = %d AND cash >= %d AND EXISTS (SELECT 1 FROM storages WHERE id=%d AND owner_type='shared_locker');" \
+            "SET @ok = ROW_COUNT();" \
+            "INSERT INTO bank_transactions (tx_type, wallet, owner_char_id, from_char_id, to_char_id, amount, fee, balance_after, counterparty_name, note) " \
+            "SELECT '%e', 'cash', id, id, NULL, %d, 0, cash, '%e', '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+            "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) " \
+            "SELECT 'economy', '%e', NULLIF(%d, 0), id, NULL, NULL, '%e' FROM characters WHERE id = %d AND @ok = 1;" \
+            "INSERT INTO locker_rentals(locker_id,character_id,expires_at) SELECT %d,%d,NOW()+INTERVAL %d HOUR FROM DUAL WHERE @ok=1 " \
+            "ON DUPLICATE KEY UPDATE expires_at=GREATEST(COALESCE(expires_at,NOW()),NOW())+INTERVAL %d HOUR;" \
+            "INSERT INTO storages(owner_type,owner_id,label,max_slots,max_weight_gram) SELECT 'rental',id,'Locker',50,150000 FROM locker_rentals WHERE locker_id=%d AND character_id=%d AND @ok=1 " \
+            "ON DUPLICATE KEY UPDATE owner_id=VALUES(owner_id);" \
+            "COMMIT;" \
+            "SELECT @ok AS ok, cash, bank, payday_accrued FROM characters WHERE id = %d;",
+            amount, charId, amount, lockerId,
+            cleanType, amount, cleanCounter, cleanReason, charId,
+            cleanType, userId, summary, charId,
+            lockerId, charId, rentalDays * 24, rentalDays * 24, lockerId, charId,
+            charId
+        );
+    }
+    else if (wallet == ECON_WALLET_CASH)
     {
         mysql_format(gEconDbHandle, query, sizeof(query),
             "ROLLBACK;START TRANSACTION;" \
@@ -112,8 +137,8 @@ stock bool:Econ_Charge(
         );
     }
 
-    mysql_tquery(gEconDbHandle, query, "OnEconApiMutateDone", "iiiiis",
-        charId, playerid, seq, ECON_ACT_API_CHARGE, extraArg, onDoneCb);
+    mysql_tquery(gEconDbHandle, query, "OnEconApiMutateDone", "iiiiisi",
+        charId, playerid, seq, ECON_ACT_API_CHARGE, extraArg, onDoneCb, lockerId);
     return true;
 }
 
@@ -206,17 +231,17 @@ stock bool:Econ_Credit(
         );
     }
 
-    mysql_tquery(gEconDbHandle, query, "OnEconApiMutateDone", "iiiiis",
-        charId, playerid, seq, ECON_ACT_API_CREDIT, extraArg, onDoneCb);
+    mysql_tquery(gEconDbHandle, query, "OnEconApiMutateDone", "iiiiisi",
+        charId, playerid, seq, ECON_ACT_API_CREDIT, extraArg, onDoneCb, 0);
     return true;
 }
 
-forward OnEconApiMutateDone(charId, origPlayerId, seq, actionCode, extraArg, const onDoneCb[]);
-public OnEconApiMutateDone(charId, origPlayerId, seq, actionCode, extraArg, const onDoneCb[])
+forward OnEconApiMutateDone(charId, origPlayerId, seq, actionCode, extraArg, const onDoneCb[], lockerId);
+public OnEconApiMutateDone(charId, origPlayerId, seq, actionCode, extraArg, const onDoneCb[], lockerId)
 {
     new resolvedPid = Econ_FindOnlineByCharId(charId);
 
-    if (!Econ_AssertResultSet("OnEconApiMutateDone", ECON_RS_API_MUTATE))
+    if (!Econ_AssertResultSet("OnEconApiMutateDone", ECON_RS_API_MUTATE + (lockerId > 0 ? 2 : 0)))
     {
         Econ_IssueRollback(origPlayerId, seq, actionCode, "Transaksi dibatalkan karena kesalahan database.");
         if (onDoneCb[0] != '\0')

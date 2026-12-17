@@ -358,7 +358,9 @@ public Shop_SendState(playerid)
         );
         if (strlen(itemsPayload) + strlen(entry) + 4 >= sizeof(itemsPayload))
         {
-            break;
+            // Keep the entire catalogue below the per-event CEF limit.
+            CEF_EmitEvent(playerid, BROWSER_ID_SHOP, "shop:chunk", CEF_STR(itemsPayload));
+            itemsPayload[0] = '\0';
         }
         strcat(itemsPayload, entry, sizeof(itemsPayload));
     }
@@ -408,6 +410,11 @@ public OnCefShopUiReady(playerid, browserid)
         Shop_Close(playerid);
         return 1;
     }
+    new rpName[MAX_PLAYER_NAME + 1];
+    Player_GetRpName(playerid, rpName, sizeof(rpName));
+    CEF_EmitEvent(playerid, browserid, "inv:player_meta", CEF_STR(rpName));
+    Inv_SendCatalogToCef(playerid);
+    Inv_SyncToCef(playerid);
     Shop_SendState(playerid);
     return 1;
 }
@@ -423,8 +430,8 @@ public OnCefShopClose(playerid, browserid)
     return 1;
 }
 
-forward OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walletMode[]);
-public OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walletMode[])
+forward OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walletMode[], requestedSlot);
+public OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walletMode[], requestedSlot)
 {
     if (browserid != BROWSER_ID_SHOP || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pShopOpen])
     {
@@ -517,11 +524,12 @@ public OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walle
     }
     if (Inv_CalcPlayerWeight(playerid) + (qty * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_SHOP, "shop:result", CEF_BOOL(false), CEF_STR("Tas Anda tidak muat menampung berat barang ini (batas 20,00 kg)."));
+        CEF_EmitEvent(playerid, BROWSER_ID_SHOP, "shop:result", CEF_BOOL(false), CEF_STR("Tas Anda tidak muat menampung berat barang ini (batas 85,00 kg)."));
         return 1;
     }
 
-    new dstSlot = Inv_PickBestSlotForItem(playerid, itemId, qty);
+    if (requestedSlot < -1 || requestedSlot >= INV_MAX_SLOTS) return 1;
+    new dstSlot = requestedSlot == -1 ? Inv_PickBestSlotForItem(playerid, itemId, qty) : requestedSlot;
     if (dstSlot == -1)
     {
         CEF_EmitEvent(playerid, BROWSER_ID_SHOP, "shop:result", CEF_BOOL(false), CEF_STR("Tas penuh atau tumpukan slot sudah maksimal."));
@@ -550,7 +558,7 @@ public OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walle
         dstSlot,
         INV_MAX_WEIGHT_GRAM,
         "OnShopBuyDone",
-        itemIdx
+        itemIdx * (INV_SHOP_MAX_QTY_PER_BUY + 1) + qty
     ))
     {
         gInvPlayer[playerid][invTxBusy] = false;
@@ -559,10 +567,12 @@ public OnCefShopBuy(playerid, browserid, shopItemId, const qtyStr[], const walle
     return 1;
 }
 
-forward OnShopBuyDone(charId, resolvedPid, ok, reasonCode, newStock, shopItemIdx);
-public OnShopBuyDone(charId, resolvedPid, ok, reasonCode, newStock, shopItemIdx)
+forward OnShopBuyDone(charId, resolvedPid, ok, reasonCode, newStock, purchase);
+public OnShopBuyDone(charId, resolvedPid, ok, reasonCode, newStock, purchase)
 {
     #pragma unused charId
+    new shopItemIdx = purchase / (INV_SHOP_MAX_QTY_PER_BUY + 1);
+    new qty = purchase % (INV_SHOP_MAX_QTY_PER_BUY + 1);
     new affectedShopId = 0;
     if (shopItemIdx >= 0 && shopItemIdx < INV_MAX_SHOP_ITEMS && gShopItems[shopItemIdx][siActive])
     {
@@ -583,7 +593,7 @@ public OnShopBuyDone(charId, resolvedPid, ok, reasonCode, newStock, shopItemIdx)
             if (shopItemIdx >= 0 && shopItemIdx < INV_MAX_SHOP_ITEMS)
             {
                 new itemId = gShopItems[shopItemIdx][siItemId];
-                format(msg, sizeof(msg), "Berhasil membeli %s. Barang masuk ke tas Anda.", gItemCatalog[itemId][eItemName]);
+                format(msg, sizeof(msg), "Purchased %d %s for $%d", qty, gItemCatalog[itemId][eItemName], qty * gShopItems[shopItemIdx][siPrice]);
             }
             else
             {

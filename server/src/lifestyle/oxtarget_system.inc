@@ -180,10 +180,6 @@ static STREAMER_TAG_ACTOR:gOxWorldActors[OXTARGET_MAX_WORLD_ACTORS] = { STREAMER
 static gOxWorldActorCount = 0;
 
 // State Give Cash (Otot Mata -> input jumlah CEF -> Econ_Charge / Econ_Credit)
-static gOxCashTargetPid[MAX_PLAYERS] = { INVALID_PLAYER_ID, ... };
-static gOxCashTargetCharId[MAX_PLAYERS] = { 0, ... };
-static gOxCashAmount[MAX_PLAYERS] = { 0, ... };
-static bool:gOxCashBusy[MAX_PLAYERS] = { false, ... };
 
 // State Carry Person (Gendong / Turunkan Warga)
 static gOxCarryTarget[MAX_PLAYERS] = { INVALID_PLAYER_ID, ... };
@@ -201,7 +197,6 @@ forward OnOxTargetRaycastHit(playerid, browserid, const payload[]);
 forward OnTargetSelect(playerid, browserid, optionId);
 forward OnTargetClose(playerid, browserid);
 forward OnTargetGiveCash(playerid, browserid, targetId, amount);
-forward OnOxGiveCashCharged(charId, playerid, ok, extraArg);
 forward OnOxCarrySyncTick(carrierid);
 forward OxTarget_ForceClose(playerid);
 forward OxTarget_IsActivePublic(playerid);
@@ -350,7 +345,7 @@ stock OxTarget_RegisterDefaultModels()
         4.5, OXMODEL_KIND_OBJECT, 21);
 
     // 5. Objek Kriminal, Loker Penyimpanan & Keypad Pintu
-    OxTarget_AddModel(19918, "LOKER PENYIMPANAN", "loker_open", "Buka Loker Penyimpanan", "bag",
+    OxTarget_AddModel(19918, "LOKER PENYIMPANAN", "loker_open", "Open Stash", "bag",
         3.5, OXMODEL_KIND_OBJECT, 13);
     OxTarget_AddModel(2332, "BRANKAS PERAMPOKAN", "crime_rob", "Bobol Brankas Toko", "lock",
         3.6, OXMODEL_KIND_OBJECT, 23);
@@ -923,10 +918,6 @@ stock OxTarget_OnPlayerDisconnect(playerid)
     OxTarget_ClearVerifiedAnchors(playerid);
     gNativeRay[playerid][nrHasClient] = false;
     gNativeRay[playerid][nrLastTick] = 0;
-    gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
-    gOxCashTargetCharId[playerid] = 0;
-    gOxCashAmount[playerid] = 0;
-    gOxCashBusy[playerid] = false;
     OxTarget_ResetState(playerid);
     gTargetState[playerid][ptReopenCooldownTick] = 0;
     return 1;
@@ -2045,22 +2036,6 @@ static stock bool:OxTarget_ScanFallbackZones(
             }
         }
     }
-    // Gudang Sewa: HANYA gerbang luar (zone 36), tanpa interior teleport
-    for (new i = 0; i < PROP_MAX_GUDANGS; i++)
-    {
-        if (!gPropGudangs[i][pgdActive]) continue;
-        if (gPropGudangs[i][pgdExtInt] == pInt && gPropGudangs[i][pgdExtVw] == pVw
-            && GetPlayerDistanceFromPoint(playerid, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]) <= 4.0
-            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]) <= (maxCamDist + 0.60)))
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY],
-                gPropGudangs[i][pgdPosZ] - 0.95, gPropGudangs[i][pgdPosZ] + 1.65, 1.15, 4.0, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 36; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_GUDANG, i); bestX = gPropGudangs[i][pgdPosX]; bestY = gPropGudangs[i][pgdPosY]; bestZ = gPropGudangs[i][pgdPosZ]; }
-            }
-        }
-    }
     for (new i = 0; i < PROP_MAX_GARAGES; i++)
     {
         if (!gPropGarages[i][pgrActive]) continue;
@@ -2624,7 +2599,7 @@ static stock OxTarget_EmitTargetResult(
             }
             case 4: { format(title, sizeof(title), "SHOWROOM KENDARAAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_showroom", "Buka Showroom", "car", 0, 5.5); }
             case 5: { format(title, sizeof(title), "GARASI UMUM"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_garage", "Buka Garasi Umum", "car", 0, 6.5); }
-            case 6: { format(title, sizeof(title), "TOKO / WARUNG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_shop", "Belanja di Toko", "shop", 0, 4.5); }
+            case 6: { format(title, sizeof(title), "TOKO / WARUNG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_shop", "Open Shop", "shop", 0, 4.5); }
             case 7: { format(title, sizeof(title), "PANEL DUTY FAKSI"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_faction", "Buka Panel Duty", "badge", 0, 5.0); }
             case 8: { format(title, sizeof(title), "DISNAKER KOTA IMPIAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_disnaker", "Buka Panel Disnaker & KTP", "docs", 0, 5.0); }
             case 9: { format(title, sizeof(title), "BATU TAMBANG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_mine", "Gali Batu Tambang", "wrench", 0, 3.8); }
@@ -2643,8 +2618,7 @@ static stock OxTarget_EmitTargetResult(
                     format(title, sizeof(title), "LOKER: %s", gStorages[bestSubPart][stLabel]);
                 else
                     format(title, sizeof(title), "LOKER PENYIMPANAN");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_loker_priv", "Buka Loker Pribadi", "bag", 0, 4.0);
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_loker_pub", "Buka Loker Umum", "trunk", 0, 4.0);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_loker_pub", "Open Stash", "trunk", 0, 4.0);
             }
             case 14:
             {
@@ -2779,26 +2753,6 @@ static stock OxTarget_EmitTargetResult(
                 else
                 {
                     OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Garasi Pribadi", "docs", bestSubPart, 5.0);
-                }
-            }
-            case 36: // Gerbang Eksterior Gudang Sewa (Akses Langsung Tanpa Interior)
-            {
-                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
-                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
-                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
-                Prop_GetDisplayTitle(pType, pIdx, title, sizeof(title));
-                if (!pOwned)
-                {
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Sewa Gudang", "docs", bestSubPart, 5.0);
-                }
-                else if (pAuth)
-                {
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_vault", "Buka Gudang", "bag", bestSubPart, 5.0);
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Kelola Sewa Gudang", "docs", bestSubPart, 5.0);
-                }
-                else
-                {
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Gudang", "docs", bestSubPart, 5.0);
                 }
             }
             case 37: // Loket Impound SAPD (NPC skin 280)
@@ -3277,7 +3231,7 @@ public OnTargetSelect(playerid, browserid, optionId)
     // Kasus khusus: prompt input jumlah uang (pertahankan fokus browser oxtarget)
     if (!strcmp(action, "give_cash_prompt", true))
     {
-        if (gOxCashBusy[playerid] || gEconPlayer[playerid][epTxBusy])
+        if (gEconPlayer[playerid][epTxBusy])
         {
             OxTarget_ForceClose(playerid);
             Hud_Notify(playerid, "warning", "Berikan Uang", "Transaksi ekonomi sebelumnya masih diproses.", 3000);
@@ -3310,8 +3264,7 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "miner_mine", true)) { PC_EmulateCommand(playerid, "/tambang"); return 1; }
     if (!strcmp(action, "miner_lebur", true)) { PC_EmulateCommand(playerid, "/lebur"); return 1; }
     if (!strcmp(action, "open_insurance", true)) { PC_EmulateCommand(playerid, "/asuransi"); return 1; }
-    if (!strcmp(action, "open_loker_pub", true)) { PC_EmulateCommand(playerid, "/loker"); return 1; }
-    if (!strcmp(action, "open_loker_priv", true)) { PC_EmulateCommand(playerid, "/loker pribadi"); return 1; }
+    if (!strcmp(action, "open_loker_pub", true) || !strcmp(action, "loker_open", true)) { PC_EmulateCommand(playerid, "/loker"); return 1; }
     if (!strcmp(action, "open_pasar", true)) { PC_EmulateCommand(playerid, "/pasar"); return 1; }
     if (!strcmp(action, "lumber_proc", true)) { PC_EmulateCommand(playerid, "/kemaskayu"); return 1; }
     if (!strcmp(action, "open_brankas", true)) { PC_EmulateCommand(playerid, "/brankas"); return 1; }
@@ -3587,98 +3540,13 @@ public OnTargetGiveCash(playerid, browserid, targetId, amount)
         Hud_Notify(playerid, "warning", "Berikan Uang", "Target terlalu jauh (maksimal 4.5 meter).", 3000);
         return 1;
     }
-    if (gOxCashBusy[playerid] || gEconPlayer[playerid][epTxBusy] || gEconPlayer[targetId][epTxBusy])
+    if (gEconPlayer[playerid][epTxBusy] || gEconPlayer[targetId][epTxBusy])
     {
         Hud_Notify(playerid, "warning", "Berikan Uang", "Transaksi ekonomi sedang berlangsung, coba sesaat lagi.", 3000);
         return 1;
     }
 
-    new tName[MAX_PLAYER_NAME + 1];
-    Player_GetRpName(targetId, tName, sizeof(tName));
-
-    gOxCashBusy[playerid] = true;
-    gOxCashTargetPid[playerid] = targetId;
-    gOxCashTargetCharId[playerid] = gPlayer[targetId][pCharId];
-    gOxCashAmount[playerid] = amount;
-
-    if (!Econ_Charge(playerid, ECON_WALLET_CASH, amount, "give_cash", tName,
-        "Berikan uang tunai (Otot Mata)", "OnOxGiveCashCharged", targetId))
-    {
-        gOxCashBusy[playerid] = false;
-        gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
-        gOxCashTargetCharId[playerid] = 0;
-        gOxCashAmount[playerid] = 0;
-        Hud_Notify(playerid, "error", "Berikan Uang", "Gagal memproses transaksi uang tunai.", 3200);
-    }
-    return 1;
-}
-
-public OnOxGiveCashCharged(charId, playerid, ok, extraArg)
-{
-    #pragma unused charId
-    if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
-
-    new targetId = gOxCashTargetPid[playerid];
-    new targetCharId = gOxCashTargetCharId[playerid];
-    new amount = gOxCashAmount[playerid];
-    gOxCashBusy[playerid] = false;
-    gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
-    gOxCashTargetCharId[playerid] = 0;
-    gOxCashAmount[playerid] = 0;
-
-    if (!ok || amount <= 0)
-    {
-        if (IsPlayerConnected(playerid))
-        {
-            Hud_Notify(playerid, "error", "Berikan Uang", "Transaksi gagal atau saldo tunai tidak mencukupi.", 3200);
-        }
-        return 1;
-    }
-
-    new gName[MAX_PLAYER_NAME + 1];
-    if (IsPlayerConnected(playerid)) Player_GetRpName(playerid, gName, sizeof(gName));
-    else format(gName, sizeof(gName), "Warga");
-
-    if (targetId != extraArg || targetId < 0 || targetId >= MAX_PLAYERS
-        || !IsPlayerConnected(targetId) || !gPlayer[targetId][pLoggedIn]
-        || gPlayer[targetId][pCharId] != targetCharId)
-    {
-        // Target disconnect tepat saat debit berlangsung -> refund aman ke pengirim
-        if (IsPlayerConnected(playerid))
-        {
-            Econ_Credit(playerid, ECON_WALLET_CASH, amount, "give_cash_refund", "Sistem Kota", "Refund target keluar saat transfer tunai");
-            Hud_Notify(playerid, "warning", "Berikan Uang", "Target keluar sebelum uang diterima; dana dikembalikan.", 3600);
-        }
-        return 1;
-    }
-
-    if (!Econ_Credit(targetId, ECON_WALLET_CASH, amount, "recv_cash", gName, "Terima uang tunai (Otot Mata)"))
-    {
-        if (IsPlayerConnected(playerid))
-        {
-            Econ_Credit(playerid, ECON_WALLET_CASH, amount, "give_cash_refund", "Sistem Kota", "Refund gagal kredit target");
-            Hud_Notify(playerid, "error", "Berikan Uang", "Gagal menyerahkan dana ke penerima; uang dikembalikan.", 3600);
-        }
-        return 1;
-    }
-
-    new tName[MAX_PLAYER_NAME + 1], msg[144];
-    Player_GetRpName(targetId, tName, sizeof(tName));
-
-    if (IsPlayerConnected(playerid))
-    {
-        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && !gPlayer[playerid][pKnockedDown])
-        {
-            ApplyAnimation(playerid, "DEALER", "shop_pay", 4.1, false, false, false, false, 0, SYNC_ALL);
-        }
-        format(msg, sizeof(msg), "Anda memberikan uang tunai $%d kepada %s.", amount, tName);
-        Hud_Notify(playerid, "success", "Berikan Uang", msg, 3600);
-        format(msg, sizeof(msg), "* %s menyerahkan sejumlah uang tunai kepada %s.", gName, tName);
-        ChatUi_PushRange(playerid, 14.0, "local", "purple", gName, "RP", msg);
-    }
-
-    format(msg, sizeof(msg), "Anda menerima uang tunai $%d dari %s.", amount, gName);
-    Hud_Notify(targetId, "success", "Terima Uang", msg, 3600);
+    Econ_GiveCash(playerid, targetId, amount);
     return 1;
 }
 

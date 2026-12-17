@@ -1,6 +1,6 @@
 /**
  * Manajemen Properti Terpadu (BROWSER_ID_PROPERTY = 1024) — Kota Impian Roleplay
- * Mendukung Rumah, Rusun, Gudang, & Garasi Pribadi (Mode Detail & Properti Saya).
+ * Mendukung Rumah, Rusun, & Garasi Pribadi (Mode Detail & Properti Saya).
  * Invarian: 0 innerHTML / insertAdjacentHTML, 0 <select>, 0 window.confirm, 100% XSS-safe.
  */
 import { emitCef, onCef, isCefRuntime } from "../../bridge/cef-bridge.js";
@@ -24,17 +24,6 @@ export const PROP_TYPE_META = Object.freeze({
     isRent: true,
     hasInterior: true,
     hasLock: true,
-    hasKeys: false,
-    hasVault: true,
-    isGarage: false,
-  },
-  gudang: {
-    label: "GUDANG SEWA",
-    shortLabel: "Gudang",
-    badgeClass: "prop-badge--gudang",
-    isRent: true,
-    hasInterior: false,
-    hasLock: false,
     hasKeys: false,
     hasVault: true,
     isGarage: false,
@@ -461,7 +450,7 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
           ? `${det.garageUsed} / ${det.garageMax} Unit Tersimpan`
           : `Kapasitas Maks ${det.garageMax} Unit`;
       } else {
-        el.detCapLabel.textContent = det.type === "gudang" ? "PENYIMPANAN GUDANG" : "BRANKAS PENYIMPANAN";
+        el.detCapLabel.textContent = "BRANKAS PENYIMPANAN";
         el.detCapVal.textContent = `${det.vaultSlots} Slot · ${det.vaultKg} kg`;
       }
     }
@@ -537,17 +526,6 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
         }
       }
 
-      // Akses Langsung Penyimpanan Gudang dari Gerbang Luar (tanpa interior)
-      if (det.type === "gudang" && det.owned && det.isOwner && det.isNear) {
-        appendActionButton(
-          el.detPrimaryActions,
-          `Buka Gudang (${det.vaultSlots} Slot / ${det.vaultKg} kg)`,
-          "primary",
-          () => emitPropAction("open_vault", det.type, det.id, ""),
-          { full: true }
-        );
-      }
-
       if (meta.isGarage && det.owned && det.isNear && (det.isOwner || !det.locked)) {
         appendActionButton(
           el.detPrimaryActions,
@@ -617,15 +595,6 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
         el.setStorageDesc.textContent = `Kapasitas ${det.garageMax} kendaraan terhubung langsung dengan UI Garasi Kota Impian.`;
         el.btnSettingsOpenStorage.textContent = "Buka Garasi";
         el.btnSettingsOpenStorage.disabled = !(det.owned && det.isNear && (det.isOwner || !det.locked));
-      } else if (det.type === "gudang") {
-        el.setStorageTitle.textContent = `PENYIMPANAN GUDANG (${det.vaultSlots} SLOT / ${det.vaultKg} KG)`;
-        el.setStorageDesc.textContent = det.owned && det.isOwner && det.isNear
-          ? "Anda berada di gerbang gudang. Tekan tombol untuk langsung membuka penyimpanan gudang."
-          : det.owned && det.isOwner
-            ? "Dekati gerbang luar gudang ini lalu tahan ALT (Otot Mata) untuk membuka penyimpanan."
-            : "Sewa gudang ini terlebih dahulu untuk mengakses penyimpanan langsung dari gerbang luar.";
-        el.btnSettingsOpenStorage.textContent = "Buka Gudang";
-        el.btnSettingsOpenStorage.disabled = !(det.owned && det.isOwner && det.isNear);
       } else {
         el.setStorageTitle.textContent = `BRANKAS (${det.vaultSlots} SLOT / ${det.vaultKg} KG)`;
         el.setStorageDesc.textContent = det.isInside
@@ -692,7 +661,7 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
     }
     if (el.propTitle) el.propTitle.textContent = "PROPERTI SAYA";
     if (el.propSubtitle) {
-      el.propSubtitle.textContent = "Daftar Rumah, Rusun, Gudang, & Garasi Pribadi yang Anda miliki, sewa, atau miliki kunci tamunya.";
+      el.propSubtitle.textContent = "Daftar Rumah, Rusun, & Garasi Pribadi yang Anda miliki, sewa, atau miliki kunci tamunya.";
     }
     if (el.btnSwitchMyList) {
       el.btnSwitchMyList.classList.add("hidden");
@@ -709,7 +678,7 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
         const empty = doc.createElement("div");
         empty.className = "prop-empty";
         empty.textContent = state.myProperties.length === 0
-          ? "Anda belum memiliki atau menyewa properti. Kunjungi Kompleks Rusun East LS, Gudang Sewa, atau Rumah Dijual dan tahan ALT (Otot Mata) pada pintu / gerbang."
+          ? "Anda belum memiliki atau menyewa properti. Kunjungi Kompleks Rusun East LS, atau Rumah Dijual dan tahan ALT (Otot Mata) pada pintu / gerbang."
           : "Tidak ada properti pada kategori filter ini.";
         el.myPropertiesGrid.appendChild(empty);
       } else {

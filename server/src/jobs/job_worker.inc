@@ -225,7 +225,7 @@ stock bool:JobMiner_TryMine(playerid, bool:silentIfOutside = false)
     }
     if (Inv_CalcPlayerWeight(playerid) + (2 * gItemCatalog[JOB_ITEM_BATU_KOTOR][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 20,00 kg). Cuci/jual barang terlebih dahulu.", 4000);
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 85,00 kg). Cuci/jual barang terlebih dahulu.", 4000);
         return true;
     }
 
@@ -363,7 +363,7 @@ stock bool:JobLumber_TryChop(playerid)
     }
     if (Inv_CalcPlayerWeight(playerid) + (2 * gItemCatalog[JOB_ITEM_KAYU_LOG][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 20,00 kg). Kemas/jual kayu terlebih dahulu.", 4000);
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 85,00 kg). Kemas/jual kayu terlebih dahulu.", 4000);
         return true;
     }
 

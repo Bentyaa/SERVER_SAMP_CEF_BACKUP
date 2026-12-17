@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   computeShopBuyState,
+  purchaseQuantity,
   formatUsd,
   parseShopItemsPayload,
   resolveShopIconPath,
@@ -59,4 +60,9 @@ test("audit statis shop: 0 innerHTML & 0 backdrop-filter di shop.css (hanya 1 bl
   const cssText = fs.readFileSync(path.join(__dirname, "../src/pages/shop/shop.css"), "utf8");
   assert.equal(/\.innerHTML\s*=/.test(jsText), false, "shop.js tidak boleh memakai innerHTML");
   assert.equal(/backdrop-filter\s*:/i.test(cssText), false, "shop.css tidak boleh menambah backdrop-filter di kartu");
+});
+
+test("Amount blank or zero purchases exactly one", () => {
+  for (const n of ["",0,"0",undefined]) assert.equal(purchaseQuantity(n),1);
+  assert.equal(purchaseQuantity("12"),12);
 });

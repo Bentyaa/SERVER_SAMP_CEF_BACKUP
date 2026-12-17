@@ -50,7 +50,7 @@ stock Prop_InitAll()
 
     PropHouse_LoadFromDb();
     PropRusun_LoadFromDb();
-    PropGudang_LoadFromDb();
+    // 023 routes former warehouse entrances through Storage_InitFromDb.
     PropGarage_LoadFromDb();
 }
 

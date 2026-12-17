@@ -572,7 +572,7 @@ static stock bool:JobMain_HasWeightRoom(playerid, addItemId, addQty, subItemId =
     new subWeight = (subItemId > 0) ? (subQty * gItemCatalog[subItemId][eItemWeightGram]) : 0;
     if (curWeight - subWeight + addWeight > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "warning", "Tas Penuh", "Kapasitas berat tas tidak mencukupi (maks 20,00 kg). Jual/olah isi tas terlebih dahulu.", 4000);
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Kapasitas berat tas tidak mencukupi (maks 85,00 kg). Jual/olah isi tas terlebih dahulu.", 4000);
         return false;
     }
     return true;

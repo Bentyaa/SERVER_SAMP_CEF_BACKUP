@@ -55,3 +55,32 @@ test("cef-bridge meneruskan ke globalThis.cef saat runtime CEF aktif", () => {
     delete globalThis.cef;
   }
 });
+
+test("Chat idle hides the entire wrapper, focus cancels the timer, new messages restart it", async (t) => {
+  const {readFileSync} = await import("node:fs");
+  const css = readFileSync(new URL("../src/pages/chat/chat.css",import.meta.url),"utf8");
+  assert.match(css,/\.chat-wrapper\.faded\s*\{\s*opacity:\s*0;/);
+  const classes = new Set();
+  const element = {
+    style:{},value:"",focus(){},blur(){},addEventListener(){},appendChild(){},append(){},
+    classList:{add:x=>classes.add(x),remove:(...xs)=>xs.forEach(x=>classes.delete(x)),toggle(){}},
+  };
+  const doc = {getElementById:()=>element,createElement:()=>element,querySelectorAll:()=>[]};
+  const prev = {requestAnimationFrame:globalThis.requestAnimationFrame,document:globalThis.document,window:globalThis.window,cef:globalThis.cef};
+  const events={};
+  t.mock.timers.enable({apis:["setTimeout"]});
+  try {
+    Object.assign(globalThis,{requestAnimationFrame:fn=>fn(),document:doc,window:element,cef:{on:(k,f)=>events[k]=f,emit(){}}});
+    await import("../src/pages/chat/chat.js");
+    t.mock.timers.tick(14000);
+    assert.ok(classes.has("faded"));
+    events["chat:push"]("all","default","Test","","message");
+    assert.ok(!classes.has("faded"));
+    events["chat:focus"](1);
+    t.mock.timers.tick(15000);
+    assert.ok(!classes.has("faded"));
+    events["chat:focus"](0);
+    t.mock.timers.tick(14000);
+    assert.ok(classes.has("faded"));
+  } finally { Object.assign(globalThis,prev); }
+});

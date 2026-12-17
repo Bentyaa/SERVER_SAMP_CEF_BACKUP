@@ -2,6 +2,7 @@
  * HUD Kota Impian Roleplay — Full Tuff HUD (Default) + GTA VI HUD Style (Utuh) + GF-UI Overlays
  * 100% Vanilla ES Module, 0 innerHTML, 0 backdrop-filter, 0 animasi infinite, bridge omp-cef.
  */
+import { showItemDelta } from '../../shared/item-delta.js';
 import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 import {
     BLIP_TYPES,
@@ -2269,6 +2270,9 @@ import {
         }
     });
     onCef('hud:idCard', (rawJson) => showIdCard(rawJson));
+    onCef('hud:item_delta', (label, icon, code, n) => {
+        showItemDelta({ label, image: resolveHotbarIconSrc(icon, code) }, Number(n));
+    });
     onCef('hud:hotbarData', (rawPayload) => updateHotbarData(rawPayload));
     onCef('hud:hotbarToggle', () => { if (hotbarVisible) hideHotbarNow(); else showHotbarAutoHide(0); });
     onCef('hud:hotbarPulse', (slotNum) => showHotbarAutoHide(parseInt(slotNum, 10) || 0));

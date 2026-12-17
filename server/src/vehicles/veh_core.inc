@@ -1277,6 +1277,31 @@ CMD:park(playerid, const params[])
 }
 alias:park("parkir")
 
+forward Storage_OpenGlovebox(playerid, vehDbId, vid);
+forward Veh_CanUseGlovebox(playerid, vehDbId, vid);
+public Veh_CanUseGlovebox(playerid, vehDbId, vid)
+{
+    return vid > 0 && vid < MAX_VEHICLES && GetPlayerVehicleID(playerid) == vid
+        && gVehRuntime[vid][vrActive] && gVehRuntime[vid][vrType] == VEH_TYPE_OWNED
+        && gVehRuntime[vid][vrDbId] == vehDbId && gVehRuntime[vid][vrOwnerCharId] == gPlayer[playerid][pCharId];
+}
+
+CMD:glovebox(playerid, const params[])
+{
+    #pragma unused params
+    return Veh_OpenGlovebox(playerid);
+}
+
+public Veh_OpenGlovebox(playerid)
+{
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pCefReady] || gPlayer[playerid][pKnockedDown]) return 1;
+    new vid = GetPlayerVehicleID(playerid);
+    if (vid > 0 && vid < MAX_VEHICLES && Veh_CanUseGlovebox(playerid, gVehRuntime[vid][vrDbId], vid))
+        Storage_OpenGlovebox(playerid, gVehRuntime[vid][vrDbId], vid);
+    else Hud_Notify(playerid,"warning","Glovebox","Masuk ke kendaraan milik Anda.",3500);
+    return 1;
+}
+
 CMD:bagasi(playerid, const params[])
 {
     #pragma unused params

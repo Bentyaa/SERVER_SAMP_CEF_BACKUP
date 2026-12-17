@@ -320,8 +320,8 @@ export const BLIP_TYPES = Object.freeze({
     minimapRange: 1400,
     paths: ["M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16h-6v-4h-4v4H4zm4-13v2h2V8H8zm6 0v2h2V8h-2zM8 12v2h2v-2H8zm6 0v2h2v-2h-2z"],
   },
-  gudang: {
-    label: "Gudang Sewa",
+  locker: {
+    label: "Loker",
     category: "property",
     bg: "#7c3aed",
     fg: "#ffffff",
@@ -343,7 +343,7 @@ export const CITY_LANDMARKS = Object.freeze([
     type: "gov",
     name: "Balai Kota & Disnaker",
     area: "Pershing Square, LS",
-    desc: "Pusat pendaftaran kerja (Disnaker), pembuatan KTP, Loket Klaim Payday, & Loker Bersama.",
+    desc: "Pusat pendaftaran kerja (Disnaker), pembuatan KTP, Loket Klaim Payday.",
     x: 1480.42,
     y: -1803.13,
     major: true,
@@ -1255,7 +1255,7 @@ export const CITY_LANDMARKS = Object.freeze([
     major: true,
   },
 
-  // === Properti, Rusun & Gudang Sewa ===
+  // === Properti, Rusun & Loker ===
   {
     id: "rusun_east_ls",
     type: "rusun",
@@ -1267,21 +1267,21 @@ export const CITY_LANDMARKS = Object.freeze([
     major: true,
   },
   {
-    id: "gudang_willowfield",
-    type: "gudang",
-    name: "Gudang Sewa Willowfield",
+    id: "locker_willowfield",
+    type: "locker",
+    name: "Loker Willowfield",
     area: "Willowfield, LS",
-    desc: "Gudang penyimpanan berkapasitas besar (30 slot / 300 kg) untuk stok barang & logistik warga.",
+    desc: "Loker, 50 slot / 150 kg. $500 per 24 jam.",
     x: 2075.63,
     y: -2033.33,
     major: true,
   },
   {
-    id: "gudang_fort_carson",
-    type: "gudang",
-    name: "Gudang Sewa Fort Carson",
+    id: "locker_fort_carson",
+    type: "locker",
+    name: "Loker Fort Carson",
     area: "Fort Carson / Bone County",
-    desc: "Gudang sewa kapasitas besar (30 slot / 300 kg) untuk kebutuhan logistik wilayah Utara & Las Venturas.",
+    desc: "Loker, 50 slot / 150 kg. $500 per 24 jam.",
     x: -134.59,
     y: 1116.69,
     major: true,

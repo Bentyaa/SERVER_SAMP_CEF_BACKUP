@@ -13,6 +13,7 @@ forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
 forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
 forward Inv_ToggleTasHotkey(playerid);
+forward Veh_OpenGlovebox(playerid);
 forward bool:Veh_ToggleEngine(playerid);
 forward Veh_ToggleLockHotkey(playerid);
 forward bool:Phone_ToggleHotkey(playerid);
@@ -52,12 +53,14 @@ stock CefBridge_Init()
     CEF_RegisterEvent("inv:ui_ready", "OnCefInvUiReady");
     CEF_RegisterEvent("inv:use", "OnCefInvUse", Argument_Integer);
     CEF_RegisterEvent("inv:move", "OnCefInvMove", Argument_Integer, Argument_Integer, Argument_Integer);
-    CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer);
-    CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer);
+    CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:right_move", "OnCefInvRightMove", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:req_nearby_players", "OnCefInvReqNearbyPlayers");
     CEF_RegisterEvent("inv:give", "OnCefInvGive", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:storage_deposit", "OnCefInvStorageDeposit", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:storage_withdraw", "OnCefInvStorageWithdraw", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:rent", "OnCefLockerRent", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:close", "OnCefInvClose");
 
     // Credits UI
@@ -76,7 +79,7 @@ stock CefBridge_Init()
 
     // Warung & Toko CEF (Irisan 2 / BROWSER_ID_SHOP = 1007)
     CEF_RegisterEvent("shop:ui_ready", "OnCefShopUiReady");
-    CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String);
+    CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String, Argument_Integer);
     CEF_RegisterEvent("shop:close", "OnCefShopClose");
 
     // Admin Panel /tx (Irisan 2 & 3 / BROWSER_ID_ADMIN = 1008)
@@ -280,7 +283,7 @@ stock CefBridge_Init()
 static gLastChatF6KeyTick[MAX_PLAYERS];
 static bool:gPrevAnyModalOpen[MAX_PLAYERS];
 
-stock bool:CefBridge_IsAnyModalOpen(playerid)
+stock bool:CefBridge_IsAnyModalOpen(playerid, bool:ignoreInventory = false)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return false;
     return (gPlayer[playerid][pAdminPanelOpen]
@@ -306,7 +309,7 @@ stock bool:CefBridge_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pRadioOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
-        || gPlayer[playerid][pInvOpen]
+        || (!ignoreInventory && gPlayer[playerid][pInvOpen])
         || gPlayer[playerid][pCreditsOpen]
         || gPlayer[playerid][pHudSettingsOpen]);
 }
@@ -404,7 +407,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
         CEF_EnableKey(playerid, 0xA2, true);
         CEF_EnableKey(playerid, 0x11, true);
-        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, T=Chatlog, TAB=Hotbar, E=Interaksi Cepat, X=Turunkan Gendong, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
+        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas/Glovebox, F3=Emote, T=Chatlog, TAB=Hotbar, E=Interaksi Cepat, X=Turunkan Gendong, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
         CEF_EnableKey(playerid, 0x70, true); // F1
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
@@ -1499,10 +1502,17 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
     }
     else if (key == 0x71 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
     {
-        // F2 -> Toggle Tas Inventory
+        // F2 uses the same ownership check as /glovebox. The focused UI decides whether it can close.
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]) return 1;
-        Inv_ToggleTasHotkey(playerid);
+        if (!gPlayer[playerid][pCefReady] || gPlayer[playerid][pKnockedDown] || GetPlayerDialogID(playerid) != INVALID_DIALOG_ID
+            || CefBridge_IsAnyModalOpen(playerid, true)) return 1;
+        if (gPlayer[playerid][pInvOpen])
+            CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:toggle_request");
+        else if (IsPlayerInAnyVehicle(playerid))
+            Veh_OpenGlovebox(playerid);
+        else
+            Inv_ToggleTasHotkey(playerid);
         return 1;
     }
     else if (key == 0x75 && down && !repeat && IsPlayerConnected(playerid))

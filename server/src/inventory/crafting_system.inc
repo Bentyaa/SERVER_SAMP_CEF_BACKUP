@@ -363,7 +363,7 @@ static stock bool:Craft_ValidateAndPlan(
     new outWeight = outQty * gItemCatalog[outItem][eItemWeightGram];
     if ((curWeight - ingWeightTotal + outWeight) > INV_MAX_WEIGHT_GRAM)
     {
-        format(errMsg, errLen, "Tas akan melebihi batas berat 20,00 kg setelah perakitan.");
+        format(errMsg, errLen, "Tas akan melebihi batas berat 85,00 kg setelah perakitan.");
         return false;
     }
 

@@ -26,7 +26,9 @@ stock Wardrobe_RegisterCustomSkins()
     new registered = 0;
     for (new i = 0; i < LIFE_CUSTOM_SKIN_COUNT; i++)
     {
-        if (AddCharModel(gCustomSkins[i][csBaseId], gCustomSkins[i][csNewId], gCustomSkins[i][csDff], gCustomSkins[i][csTxd]))
+        // open.mp may have already loaded the skin from models/artconfig.txt.
+        if (IsValidCustomModel(gCustomSkins[i][csNewId])
+            || AddCharModel(gCustomSkins[i][csBaseId], gCustomSkins[i][csNewId], gCustomSkins[i][csDff], gCustomSkins[i][csTxd]))
         {
             registered++;
         }

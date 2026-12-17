@@ -4,7 +4,7 @@
 #define _SRC_INVENTORY_STORAGE_SYSTEM_INC
 
 // Sistem Penyimpanan Terpadu (`storages` & `storage_items`):
-//   - ENUM final: personal_locker, shared_locker, vehicle, property, faction.
+//   - shared_locker is a location. Each lease has a separate rental storage.
 //   - Urutan kunci InnoDB TETAP di Deposit maupun Withdraw:
 //       storages -> characters -> character_inventory -> storage_items (bebas deadlock).
 //   - 0 %s, 0 ON DUPLICATE KEY UPDATE, buffer query static, multi-viewer broadcast.
@@ -215,47 +215,6 @@ public OnStoragesLoaded()
         cache_get_value_name_int(r, "virtual_world", vw);
 
         new Float:rotZ = 0.0;
-        new bool:needsRelocate = false;
-
-        // Relokasi otomatis titik loker lama yang melayang / berada di area terbuka ke dinding bangunan yang rapi
-        if (interior == 0 && vw == 0 && floatabs(x - 1484.2) < 4.0 && floatabs(y - (-1744.5)) < 4.0)
-        {
-            // Loker Pershing Square: pindahkan dari plaza terbuka ke dinding kiri dalam Lobi Balai Kota
-            x = 1471.1500;
-            y = -1798.5000;
-            z = 13.6628;
-            rotZ = 90.0;
-            format(label, sizeof(label), "Loker Bersama Balai Kota");
-            needsRelocate = true;
-        }
-        else if (interior == 0 && vw == 0 && floatabs(x - 1718.5) < 4.0 && floatabs(y - (-1910.2)) < 4.0)
-        {
-            // Loker Unity Station: pindahkan dari area terbuka ke pinggir dinding kanopi Stasiun Unity
-            x = 1754.2000;
-            y = -1899.6000;
-            z = 13.5665;
-            rotZ = 270.0;
-            format(label, sizeof(label), "Loker Bersama Unity Station");
-            needsRelocate = true;
-        }
-        else if (interior == 0 && vw == 0 && floatabs(x - 1471.15) < 1.5 && floatabs(y - (-1798.50)) < 1.5)
-        {
-            rotZ = 90.0;
-        }
-        else if (interior == 0 && vw == 0 && floatabs(x - 1754.20) < 1.5 && floatabs(y - (-1899.60)) < 1.5)
-        {
-            rotZ = 270.0;
-        }
-
-        if (needsRelocate && dbId > 0 && Db_IsConnected())
-        {
-            new uq[256];
-            mysql_format(gDbHandle, uq, sizeof(uq),
-                "UPDATE storages SET label='%e', pos_x=%f, pos_y=%f, pos_z=%f WHERE id=%d AND owner_type='shared_locker'",
-                label, x, y, z, dbId);
-            mysql_tquery(gDbHandle, uq);
-        }
-
         if (Storage_SpawnPoint(dbId, ownerId, label, maxSlots, maxWeight, x, y, z, interior, vw, rotZ))
         {
             count++;
@@ -265,11 +224,13 @@ public OnStoragesLoaded()
     return 1;
 }
 
+forward Veh_CanUseGlovebox(playerid, vehDbId, vid);
 forward Veh_OnTrunkClosed(vehicleid);
 
 stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
 {
     new vehId = gInvPlayer[playerid][invOpenStorageVehId];
+    if (gInvPlayer[playerid][invGloveboxDbId]) return Veh_CanUseGlovebox(playerid, gInvPlayer[playerid][invGloveboxDbId], vehId) != 0;
     if (vehId > 0 && vehId < MAX_VEHICLES)
     {
         if (!IsValidVehicle(vehId) || GetVehicleVirtualWorld(vehId) != GetPlayerVirtualWorld(playerid))
@@ -314,9 +275,12 @@ stock bool:Storage_IsPlayerWithinOpenAnchor(playerid)
 
 public Storage_CloseForPlayer(playerid)
 {
-    new prevVehId = gInvPlayer[playerid][invOpenStorageVehId];
+    new prevVehId = gInvPlayer[playerid][invGloveboxDbId] ? 0 : gInvPlayer[playerid][invOpenStorageVehId];
+    gInvPlayer[playerid][invGloveboxDbId] = 0;
     gInvPlayer[playerid][invOpenStorageId] = 0;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    gInvPlayer[playerid][invLockerId] = 0;
+    gInvPlayer[playerid][invLockerUntil] = 0;
+    gInvPlayer[playerid][invLockerOffer] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
@@ -369,10 +333,11 @@ public Storage_BroadcastRefresh(storageId)
     {
         return 0;
     }
-    new q[160];
+    new q[384];
     mysql_format(
         gDbHandle, q, sizeof(q),
-        "SELECT slot, item_id, quantity FROM storage_items WHERE storage_id=%d ORDER BY slot ASC",
+        "SELECT si.slot,si.item_id,si.quantity FROM storage_items si JOIN storages s ON s.id=si.storage_id " \
+        "WHERE si.storage_id=%d AND (s.owner_type<>'rental' OR EXISTS (SELECT 1 FROM locker_rentals r WHERE r.id=s.owner_id AND r.expires_at>NOW())) ORDER BY si.slot ASC",
         storageId
     );
     mysql_tquery(gDbHandle, q, "OnStorageItemsFetched", "i", storageId);
@@ -383,7 +348,7 @@ forward OnStorageItemsFetched(storageId);
 public OnStorageItemsFetched(storageId)
 {
     new rows = cache_num_rows();
-    static slotsPayload[2560];
+    static slotsPayload[4096];
     new entry[96];
     slotsPayload[0] = '\0';
 
@@ -422,7 +387,7 @@ public OnStorageItemsFetched(storageId)
         {
             continue;
         }
-        if (gInvPlayer[i][invOpenStorageId] != storageId)
+        if (gInvPlayer[i][invOpenStorageId] != storageId || (gInvPlayer[i][invLockerId] && gettime() >= gInvPlayer[i][invLockerUntil]))
         {
             continue;
         }
@@ -526,39 +491,40 @@ stock bool:Storage_Deposit(playerid, invSlot, dstStSlot, amount)
     gInvPlayer[playerid][invTxBusy] = true;
     new enqueueTick = Econ_TxTrackStart();
 
-    static q[3584];
+    static q[4608];
     new MySQL:tx = Econ_GetTxHandle();
     mysql_format(tx, q, sizeof(q),
         "ROLLBACK;START TRANSACTION;" \
         "SET @st_max_slots=0,@st_max_weight=0,@char_lock=NULL,@s_item=NULL,@s_qty=0,@item_weight=0,@max_stack=0,@storable=0,@st_cur_weight=0,@dst_item=NULL,@dst_qty=0,@can_move=0,@del_ok=0,@upd_src_ok=0,@src_ok=0,@ins_dst_ok=0,@upd_dst_ok=0,@ok=0,@reason=0;" \
-        "SELECT max_slots,max_weight_gram INTO @st_max_slots,@st_max_weight FROM storages WHERE id=%d FOR UPDATE;" \
+        "SELECT max_slots,max_weight_gram INTO @st_max_slots,@st_max_weight FROM storages s WHERE s.id=%d AND (s.owner_type<>'rental' OR EXISTS (SELECT 1 FROM locker_rentals r WHERE r.id=s.owner_id AND r.character_id=%d AND r.locker_id=%d AND r.expires_at>NOW())) FOR UPDATE;" \
         "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
         "SELECT ci.item_id,ci.quantity,i.weight_gram,i.max_stack,i.storable INTO @s_item,@s_qty,@item_weight,@max_stack,@storable FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
         "SELECT COALESCE(SUM(si.quantity*it.weight_gram),0) INTO @st_cur_weight FROM storage_items si JOIN items it ON it.id=si.item_id WHERE si.storage_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM storage_items WHERE storage_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_move=IF(@st_max_slots>0 AND %d>=0 AND %d<@st_max_slots AND @s_item IS NOT NULL AND @s_item=%d AND @storable=1 AND @s_qty>=%d AND (@st_cur_weight+(%d*@item_weight))<=@st_max_weight AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
+        "SET @can_move=IF(@st_max_slots>0 AND %d>=0 AND %d<@st_max_slots AND @s_item IS NOT NULL AND @s_item=%d AND @storable=1 AND @s_qty>=%d AND (@st_cur_weight+(%d*@item_weight))<=@st_max_weight AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,1000000000)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,1000000000))),1,0);" \
         "SET @reason=IF(@can_move=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF(@storable=0,2,IF((@st_cur_weight+(%d*@item_weight))>@st_max_weight,3,4))));" \
         "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity=%d AND @can_move=1;" \
         "SET @del_ok=ROW_COUNT();" \
         "UPDATE character_inventory SET quantity=quantity-%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity>%d AND @can_move=1 AND @del_ok=0;" \
         "SET @upd_src_ok=ROW_COUNT();" \
         "SET @src_ok=@del_ok+@upd_src_ok;" \
-        "INSERT INTO storage_items (storage_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,10000000);" \
+        "INSERT INTO storage_items (storage_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,1000000000);" \
         "SET @ins_dst_ok=ROW_COUNT();" \
-        "UPDATE storage_items SET quantity=quantity+%d WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
+        "UPDATE storage_items SET quantity=quantity+%d WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,1000000000);" \
         "SET @upd_dst_ok=ROW_COUNT();" \
         "SET @ok=IF(@src_ok=1 AND (@ins_dst_ok+@upd_dst_ok)=1,1,0);" \
+        "CALL Econ_InventoryCash(@char_lock,-%d,0,@s_item,@ok);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','storage_deposit',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
         "COMMIT;" \
         "SELECT @ok AS ok,@reason AS reason;",
-        storageId, charId, charId, invSlot, storageId, storageId, targetSlot,
+        storageId, charId, gInvPlayer[playerid][invLockerId], charId, charId, invSlot, storageId, storageId, targetSlot,
         targetSlot, targetSlot, itemId, amount, amount, amount, amount,
         itemId, amount, amount,
         charId, invSlot, itemId, amount,
         amount, charId, invSlot, itemId, amount,
         storageId, targetSlot, amount, amount,
         amount, storageId, targetSlot, amount,
-        userId, charId, summary
+        amount, userId, charId, summary
     );
 
     mysql_tquery(tx, q, "OnStorageDepositDone", "iiiii", charId, playerid, seq, enqueueTick, storageId);
@@ -681,7 +647,7 @@ stock bool:Storage_Withdraw(playerid, stSlot, dstInvSlot, amount)
     }
     if (Inv_CalcPlayerWeight(playerid) + (amount * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Inv_SendFeedback(playerid, false, "Tas Anda terlalu berat (batas 20,00 kg).");
+        Inv_SendFeedback(playerid, false, "Tas Anda terlalu berat (batas 85,00 kg).");
         return false;
     }
 
@@ -696,39 +662,40 @@ stock bool:Storage_Withdraw(playerid, stSlot, dstInvSlot, amount)
     gInvPlayer[playerid][invTxBusy] = true;
     new enqueueTick = Econ_TxTrackStart();
 
-    static q[3584];
+    static q[4608];
     new MySQL:tx = Econ_GetTxHandle();
     mysql_format(tx, q, sizeof(q),
         "ROLLBACK;START TRANSACTION;" \
         "SET @st_lock=NULL,@char_lock=NULL,@cur_weight=0,@dst_item=NULL,@dst_qty=0,@s_item=NULL,@s_qty=0,@item_weight=0,@max_stack=0,@can_move=0,@del_ok=0,@upd_src_ok=0,@src_ok=0,@ins_dst_ok=0,@upd_dst_ok=0,@ok=0,@reason=0;" \
-        "SELECT id INTO @st_lock FROM storages WHERE id=%d FOR UPDATE;" \
+        "SELECT id INTO @st_lock FROM storages s WHERE s.id=%d AND (s.owner_type<>'rental' OR EXISTS (SELECT 1 FROM locker_rentals r WHERE r.id=s.owner_id AND r.character_id=%d AND r.locker_id=%d AND r.expires_at>NOW())) FOR UPDATE;" \
         "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
         "SELECT si.item_id,si.quantity,i.weight_gram,i.max_stack INTO @s_item,@s_qty,@item_weight,@max_stack FROM storage_items si JOIN items i ON i.id=si.item_id WHERE si.storage_id=%d AND si.slot=%d FOR UPDATE;" \
-        "SET @can_move=IF(@st_lock IS NOT NULL AND %d>=0 AND %d<%d AND @s_item IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
+        "SET @can_move=IF((@s_item<>112 OR (SELECT cash FROM characters WHERE id=@char_lock)+%d<=1000000000) AND @st_lock IS NOT NULL AND %d>=0 AND %d<%d AND @s_item IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,1000000000)) OR (@dst_item=@s_item AND (@dst_qty+%d)<=LEAST(@max_stack,1000000000))),1,0);" \
         "SET @reason=IF(@can_move=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
         "DELETE FROM storage_items WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity=%d AND @can_move=1;" \
         "SET @del_ok=ROW_COUNT();" \
         "UPDATE storage_items SET quantity=quantity-%d WHERE storage_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity>%d AND @can_move=1 AND @del_ok=0;" \
         "SET @upd_src_ok=ROW_COUNT();" \
         "SET @src_ok=@del_ok+@upd_src_ok;" \
-        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,10000000);" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @src_ok=1 AND @dst_item IS NULL AND @s_item IS NOT NULL AND %d<=LEAST(@max_stack,1000000000);" \
         "SET @ins_dst_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@dst_qty AND @src_ok=1 AND @ins_dst_ok=0 AND @dst_item=@s_item AND (quantity+%d)<=LEAST(@max_stack,1000000000);" \
         "SET @upd_dst_ok=ROW_COUNT();" \
         "SET @ok=IF(@src_ok=1 AND (@ins_dst_ok+@upd_dst_ok)=1,1,0);" \
+        "CALL Econ_InventoryCash(@char_lock,+%d,0,@s_item,@ok);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','storage_withdraw',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
         "COMMIT;" \
         "SELECT @ok AS ok,@reason AS reason;",
-        storageId, charId, charId, charId, targetSlot, storageId, stSlot,
-        targetSlot, targetSlot, INV_MAX_SLOTS, itemId, amount, amount, INV_MAX_WEIGHT_GRAM, amount, amount,
+        storageId, charId, gInvPlayer[playerid][invLockerId], charId, charId, charId, targetSlot, storageId, stSlot,
+        amount, targetSlot, targetSlot, INV_MAX_SLOTS, itemId, amount, amount, INV_MAX_WEIGHT_GRAM, amount, amount,
         itemId, amount, amount, INV_MAX_WEIGHT_GRAM,
         storageId, stSlot, itemId, amount,
         amount, storageId, stSlot, itemId, amount,
         charId, targetSlot, amount, amount,
         amount, charId, targetSlot, amount,
-        userId, charId, summary
+        amount, userId, charId, summary
     );
 
     mysql_tquery(tx, q, "OnStorageWithdrawDone", "iiiii", charId, playerid, seq, enqueueTick, storageId);
@@ -782,69 +749,23 @@ public OnStorageWithdrawDone(charId, origPid, seq, enqueueTick, storageId)
 }
 
 // =========================================================================
-// Membuka Loker Bersama / Pribadi & Perintah Admin Loker
-// =========================================================================
-forward OnPersonalLockerEnsured(playerid, seq, anchorIdx);
-public OnPersonalLockerEnsured(playerid, seq, anchorIdx)
+forward Storage_OpenGlovebox(playerid, vehDbId, vid);
+public Storage_OpenGlovebox(playerid, vehDbId, vid)
 {
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
-    {
-        return 1;
-    }
-    new q[192];
-    mysql_format(
-        gDbHandle, q, sizeof(q),
-        "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='personal_locker' AND owner_id=%d LIMIT 1",
-        gPlayer[playerid][pCharId]
-    );
-    mysql_tquery(gDbHandle, q, "OnPersonalLockerLoaded", "iii", playerid, seq, anchorIdx);
+    if (!Db_IsConnected() || !Veh_CanUseGlovebox(playerid, vehDbId, vid)) return 0;
+    new q[224];
+    mysql_format(gDbHandle,q,sizeof(q),"INSERT IGNORE INTO storages(owner_type,owner_id,label,max_slots,max_weight_gram) VALUES ('glovebox',%d,'Glovebox',50,5000)",vehDbId);
+    mysql_tquery(gDbHandle,q,"OnGloveEnsured","iiii",playerid,gInvPlayer[playerid][invSessionSeq],vehDbId,vid);
     return 1;
 }
 
-forward OnPersonalLockerLoaded(playerid, seq, anchorIdx);
-public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
+forward OnGloveEnsured(playerid,seq,vehDbId,vid);
+public OnGloveEnsured(playerid,seq,vehDbId,vid)
 {
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
-    {
-        return 1;
-    }
-    if (cache_num_rows() <= 0)
-    {
-        Hud_Notify(playerid, "error", "Loker", "Gagal membuka loker pribadi Anda.", 3800);
-        return 1;
-    }
-
-    new dbId = 0, maxSlots = 20, maxWeight = 50000;
-    new label[49];
-    cache_get_value_name_int(0, "id", dbId);
-    cache_get_value_name(0, "label", label, sizeof(label));
-    cache_get_value_name_int(0, "max_slots", maxSlots);
-    cache_get_value_name_int(0, "max_weight_gram", maxWeight);
-
-    Storage_ClearPlayerCache(playerid);
-    gInvPlayer[playerid][invOpenStorageId] = dbId;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = true;
-    gInvPlayer[playerid][invOpenStorageAnchorIdx] = anchorIdx;
-    format(gPlayerStorageLabel[playerid], 49, "%s", label);
-    gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
-    gPlayerStorageMaxWeight[playerid] = maxWeight;
-
-    if (!gPlayer[playerid][pInvOpen])
-    {
-        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
-        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
-        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
-        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
-        if (gPlayer[playerid][pVehicleUiOpen]) CefBridge_CloseVehicle(playerid);
-        if (gPlayer[playerid][pJobUiOpen]) CefBridge_CloseJob(playerid);
-        if (gPlayer[playerid][pFactionUiOpen]) CefBridge_CloseFaction(playerid);
-        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
-        CefBridge_OpenInventory(playerid);
-    }
-    else
-    {
-        Storage_BroadcastRefresh(dbId);
-    }
+    if (seq != gInvPlayer[playerid][invSessionSeq] || !Veh_CanUseGlovebox(playerid,vehDbId,vid)) return 1;
+    new q[160];
+    mysql_format(gDbHandle,q,sizeof(q),"SELECT id,label,max_slots,max_weight_gram FROM storages WHERE owner_type='glovebox' AND owner_id=%d",vehDbId);
+    mysql_tquery(gDbHandle,q,"OnVehicleTrunkLoaded","iiii",playerid,seq,vid,vehDbId);
     return 1;
 }
 
@@ -852,7 +773,7 @@ public OnPersonalLockerLoaded(playerid, seq, anchorIdx)
 // Bagasi Kendaraan Terpadu (`owner_type = 'vehicle'`, reuse UI Inventory 2-kolom)
 // =========================================================================
 forward OnVehicleTrunkEnsured(playerid, seq, vehDbId, sampVehId);
-forward OnVehicleTrunkLoaded(playerid, seq, sampVehId);
+forward OnVehicleTrunkLoaded(playerid, seq, sampVehId, gloveDbId);
 
 forward Storage_OpenVehicleTrunk(playerid, vehDbId, sampVehId, const label[], maxSlots, maxWeight);
 public Storage_OpenVehicleTrunk(playerid, vehDbId, sampVehId, const label[], maxSlots, maxWeight)
@@ -864,7 +785,8 @@ public Storage_OpenVehicleTrunk(playerid, vehDbId, sampVehId, const label[], max
     new cleanLabel[49];
     Inv_SanitizeText(label, cleanLabel, sizeof(cleanLabel));
     if (cleanLabel[0] == '\0') format(cleanLabel, sizeof(cleanLabel), "Bagasi Kendaraan");
-    new clampedSlots = (maxSlots < 1) ? 15 : ((maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots);
+    #pragma unused maxSlots
+    new clampedSlots = INV_STORAGE_MAX_SLOTS;
     new clampedWeight = (maxWeight < 1000) ? 30000 : maxWeight;
 
     new q[384];
@@ -889,11 +811,11 @@ public OnVehicleTrunkEnsured(playerid, seq, vehDbId, sampVehId)
         "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='vehicle' AND owner_id=%d LIMIT 1",
         vehDbId
     );
-    mysql_tquery(gDbHandle, q, "OnVehicleTrunkLoaded", "iii", playerid, seq, sampVehId);
+    mysql_tquery(gDbHandle, q, "OnVehicleTrunkLoaded", "iiii", playerid, seq, sampVehId, 0);
     return 1;
 }
 
-public OnVehicleTrunkLoaded(playerid, seq, sampVehId)
+public OnVehicleTrunkLoaded(playerid, seq, sampVehId, gloveDbId)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gInvPlayer[playerid][invSessionSeq] != seq)
     {
@@ -902,10 +824,14 @@ public OnVehicleTrunkLoaded(playerid, seq, sampVehId)
     if (cache_num_rows() <= 0)
     {
         Hud_Notify(playerid, "error", "Bagasi", "Gagal membuka bagasi kendaraan.", 3800);
-        Veh_OnTrunkClosed(sampVehId);
+        if (!gloveDbId) Veh_OnTrunkClosed(sampVehId);
         return 1;
     }
 
+    // Chat or another modal may have opened while the storage lookup was pending.
+    if (gloveDbId && (!Veh_CanUseGlovebox(playerid,gloveDbId,sampVehId) || !gPlayer[playerid][pSpawned]
+        || gPlayer[playerid][pKnockedDown] || CEF_IsChatInputOpen(playerid) || CefBridge_IsAnyModalOpen(playerid)
+        || GetPlayerDialogID(playerid) != INVALID_DIALOG_ID)) return 1;
     new dbId = 0, maxSlots = 15, maxWeight = 30000;
     new label[49];
     cache_get_value_name_int(0, "id", dbId);
@@ -913,10 +839,10 @@ public OnVehicleTrunkLoaded(playerid, seq, sampVehId)
     cache_get_value_name_int(0, "max_slots", maxSlots);
     cache_get_value_name_int(0, "max_weight_gram", maxWeight);
 
-    Storage_ClearPlayerCache(playerid);
+    Storage_CloseForPlayer(playerid);
     gInvPlayer[playerid][invOpenStorageId] = dbId;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
+    gInvPlayer[playerid][invGloveboxDbId] = gloveDbId;
     gInvPlayer[playerid][invOpenStorageVehId] = sampVehId;
     format(gPlayerStorageLabel[playerid], 49, "%s", label);
     gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
@@ -961,7 +887,7 @@ public Storage_OpenFactionVault(playerid, factionId, const label[])
     new q[384];
     mysql_format(
         gDbHandle, q, sizeof(q),
-        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('faction', %d, '%e', 25, 200000)",
+        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('faction', %d, '%e', 50, 200000)",
         factionId, cleanLabel
     );
     mysql_tquery(gDbHandle, q, "OnFactionVaultEnsured", "iii", playerid, gInvPlayer[playerid][invSessionSeq], factionId);
@@ -1003,9 +929,8 @@ public OnFactionVaultLoaded(playerid, seq, factionId)
     cache_get_value_name_int(0, "max_slots", maxSlots);
     cache_get_value_name_int(0, "max_weight_gram", maxWeight);
 
-    Storage_ClearPlayerCache(playerid);
+    Storage_CloseForPlayer(playerid);
     gInvPlayer[playerid][invOpenStorageId] = dbId;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = factionId;
@@ -1055,7 +980,7 @@ public Storage_OpenFamilyVault(playerid, familyId, const label[])
     new q[384];
     mysql_format(
         gDbHandle, q, sizeof(q),
-        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('family', %d, '%e', 25, 250000)",
+        "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('family', %d, '%e', 50, 250000)",
         familyId, cleanLabel
     );
     mysql_tquery(gDbHandle, q, "OnFamilyVaultEnsured", "iii", playerid, gInvPlayer[playerid][invSessionSeq], familyId);
@@ -1097,9 +1022,8 @@ public OnFamilyVaultLoaded(playerid, seq, familyId)
     cache_get_value_name_int(0, "max_slots", maxSlots);
     cache_get_value_name_int(0, "max_weight_gram", maxWeight);
 
-    Storage_ClearPlayerCache(playerid);
+    Storage_CloseForPlayer(playerid);
     gInvPlayer[playerid][invOpenStorageId] = dbId;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
@@ -1130,7 +1054,7 @@ public OnFamilyVaultLoaded(playerid, seq, familyId)
 }
 
 // =========================================================================
-// Brankas Properti Terpadu (`owner_type` = 'house' | 'rusun' | 'gudang')
+// Brankas Properti Terpadu (`owner_type` = 'house' | 'rusun')
 // =========================================================================
 forward OnPropertyVaultEnsured(playerid, seq, propType, propDbId);
 forward OnPropertyVaultLoaded(playerid, seq, propType, propDbId);
@@ -1147,7 +1071,7 @@ public Storage_OpenPropertyVault(playerid, propType, propDbId, const label[], ma
         Hud_Notify(playerid, "error", "Brankas Properti", "Koneksi database sedang tidak aktif.", 3600);
         return 0;
     }
-    if (propDbId <= 0 || propType < 1 || propType > 3)
+    if (propDbId <= 0 || propType < 1 || propType > 2)
     {
         Hud_Notify(playerid, "error", "Brankas Properti", "Identitas penyimpanan properti tidak valid.", 3600);
         return 0;
@@ -1156,7 +1080,8 @@ public Storage_OpenPropertyVault(playerid, propType, propDbId, const label[], ma
     new cleanLabel[49];
     Inv_SanitizeText(label, cleanLabel, sizeof(cleanLabel));
     if (cleanLabel[0] == '\0') format(cleanLabel, sizeof(cleanLabel), "Brankas Properti");
-    new clampedSlots = (maxSlots < 1) ? 20 : ((maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots);
+    #pragma unused maxSlots
+    new clampedSlots = INV_STORAGE_MAX_SLOTS;
     new clampedWeight = (maxWeight < 1000) ? 80000 : maxWeight;
 
     new q[384];
@@ -1168,9 +1093,7 @@ public Storage_OpenPropertyVault(playerid, propType, propDbId, const label[], ma
         case 2: mysql_format(gDbHandle, q, sizeof(q),
             "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('rusun', %d, '%e', %d, %d)",
             propDbId, cleanLabel, clampedSlots, clampedWeight);
-        default: mysql_format(gDbHandle, q, sizeof(q),
-            "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('gudang', %d, '%e', %d, %d)",
-            propDbId, cleanLabel, clampedSlots, clampedWeight);
+        default: return 0;
     }
     mysql_tquery(gDbHandle, q, "OnPropertyVaultEnsured", "iiii", playerid, gInvPlayer[playerid][invSessionSeq], propType, propDbId);
     return 1;
@@ -1189,8 +1112,7 @@ public OnPropertyVaultEnsured(playerid, seq, propType, propDbId)
             "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='house' AND owner_id=%d LIMIT 1", propDbId);
         case 2: mysql_format(gDbHandle, q, sizeof(q),
             "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='rusun' AND owner_id=%d LIMIT 1", propDbId);
-        default: mysql_format(gDbHandle, q, sizeof(q),
-            "SELECT id, label, max_slots, max_weight_gram FROM storages WHERE owner_type='gudang' AND owner_id=%d LIMIT 1", propDbId);
+        default: return 0;
     }
     mysql_tquery(gDbHandle, q, "OnPropertyVaultLoaded", "iiii", playerid, seq, propType, propDbId);
     return 1;
@@ -1217,22 +1139,14 @@ public OnPropertyVaultLoaded(playerid, seq, propType, propDbId)
 
     CallLocalFunction("Prop_OnStorageLinked", "iii", propType, propDbId, dbId);
 
-    Storage_ClearPlayerCache(playerid);
+    Storage_CloseForPlayer(playerid);
     gInvPlayer[playerid][invOpenStorageId] = dbId;
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = -1;
     gInvPlayer[playerid][invOpenStorageVehId] = 0;
     gInvPlayer[playerid][invOpenStorageFactionId] = 0;
     gInvPlayer[playerid][invOpenStoragePropType] = propType;
     gInvPlayer[playerid][invOpenStoragePropDbId] = propDbId;
-    if (propType == 3 && strfind(label, "Gudang Gudang ", true) == 0)
-    {
-        format(gPlayerStorageLabel[playerid], 49, "%s", label[7]);
-    }
-    else
-    {
-        format(gPlayerStorageLabel[playerid], 49, "%s", label);
-    }
+    format(gPlayerStorageLabel[playerid], 49, "%s", label);
     gPlayerStorageMaxSlots[playerid] = (maxSlots > INV_STORAGE_MAX_SLOTS) ? INV_STORAGE_MAX_SLOTS : maxSlots;
     gPlayerStorageMaxWeight[playerid] = maxWeight;
 
@@ -1252,6 +1166,87 @@ public OnPropertyVaultLoaded(playerid, seq, propType, propDbId)
     else
     {
         Storage_BroadcastRefresh(dbId);
+    }
+    return 1;
+}
+
+// Shared physical anchor, one storage per lease. The DB clock gates both transfers.
+#define LOCKER_DAY_PRICE 500
+#define LOCKER_MAX_DAYS 365
+
+stock bool:Locker_AtAnchor(playerid, lockerId)
+{
+    new idx = gInvPlayer[playerid][invOpenStorageAnchorIdx];
+    return (lockerId > 0 && gInvPlayer[playerid][invLockerId] == lockerId
+        && gPlayer[playerid][pInvOpen] && gPlayer[playerid][pLoggedIn]
+        && !gPlayer[playerid][pKnockedDown] && !IsPlayerInAnyVehicle(playerid)
+        && Storage_IsPlayerWithinOpenAnchor(playerid) && gStorages[idx][stDbId] == lockerId);
+}
+
+stock Locker_Check(playerid)
+{
+    new lockerId = gInvPlayer[playerid][invLockerId];
+    if (!Locker_AtAnchor(playerid, lockerId)) return 0;
+    new q[384];
+    mysql_format(gDbHandle, q, sizeof(q),
+        "SELECT s.id,TIMESTAMPDIFF(SECOND,NOW(),r.expires_at) AS ttl FROM locker_rentals r JOIN storages s ON s.owner_type='rental' AND s.owner_id=r.id WHERE r.locker_id=%d AND r.character_id=%d AND r.expires_at>NOW()",
+        lockerId, gPlayer[playerid][pCharId]);
+    mysql_tquery(gDbHandle, q, "OnLockerChecked", "iii", playerid, gInvPlayer[playerid][invSessionSeq], lockerId);
+    return 1;
+}
+
+forward OnLockerChecked(playerid, seq, lockerId);
+public OnLockerChecked(playerid, seq, lockerId)
+{
+    if (!IsPlayerConnected(playerid) || gInvPlayer[playerid][invSessionSeq] != seq || !Locker_AtAnchor(playerid, lockerId)) return 1;
+    new idx = gInvPlayer[playerid][invOpenStorageAnchorIdx];
+    if (!cache_num_rows() || gInvPlayer[playerid][invLockerOffer])
+    {
+        gInvPlayer[playerid][invLockerOffer] = true;
+        CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:rent_offer", CEF_STR(gStorages[idx][stLabel]), CEF_INT(LOCKER_DAY_PRICE), CEF_INT(LOCKER_MAX_DAYS), CEF_INT(lockerId));
+        return 1;
+    }
+    new storageId, ttl;
+    cache_get_value_name_int(0, "id", storageId);
+    cache_get_value_name_int(0, "ttl", ttl);
+    gInvPlayer[playerid][invLockerOffer] = false;
+    gInvPlayer[playerid][invLockerUntil] = gettime() + ttl;
+    gInvPlayer[playerid][invOpenStorageId] = storageId;
+    gPlayerStorageMaxSlots[playerid] = 50;
+    gPlayerStorageMaxWeight[playerid] = 150000;
+    format(gPlayerStorageLabel[playerid], 49, "LOCKER - %s", gStorages[idx][stLabel]);
+    Storage_BroadcastRefresh(storageId);
+    return 1;
+}
+
+forward OnCefLockerRent(playerid, browserid, lockerId, days);
+public OnCefLockerRent(playerid, browserid, lockerId, days)
+{
+    if (browserid != BROWSER_ID_INVENTORY || days < 1 || days > LOCKER_MAX_DAYS
+        || !gInvPlayer[playerid][invLockerOffer] || !Locker_AtAnchor(playerid, lockerId)) return 1;
+    if (Inv_IsTxBusy(playerid)) return Inv_SendFeedback(playerid, false, "Tunggu transaksi sebelumnya.");
+    gInvPlayer[playerid][invLockerOffer] = false;
+    new note[64];
+    format(note, sizeof(note), "Loker #%d, %d hari", lockerId, days);
+    Econ_Charge(playerid, ECON_WALLET_CASH, days * LOCKER_DAY_PRICE, "locker_rent", "Locker", note,
+        "OnLockerCharged", lockerId, lockerId, days);
+    return 1;
+}
+
+forward OnLockerCharged(charId, playerid, ok, lockerId);
+public OnLockerCharged(charId, playerid, ok, lockerId)
+{
+    if (playerid == INVALID_PLAYER_ID || !IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] != charId) return 1;
+    if (!ok)
+    {
+        if (Locker_AtAnchor(playerid, lockerId)) gInvPlayer[playerid][invLockerOffer] = true;
+        Inv_SendFeedback(playerid, false, "Sewa gagal. Periksa saldo tunai.");
+        return 1;
+    }
+    if (Locker_AtAnchor(playerid, lockerId))
+    {
+        Inv_SyncToCef(playerid);
+        Locker_Check(playerid);
     }
     return 1;
 }
@@ -1281,42 +1276,20 @@ CMD:loker(playerid, const params[])
         return 1;
     }
 
-    if (params[0] != '\0' && (!strcmp(params, "pribadi", true) || !strcmp(params, "personal", true)))
-    {
-        new q[224];
-        mysql_format(
-            gDbHandle, q, sizeof(q),
-            "INSERT IGNORE INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram) VALUES ('personal_locker', %d, 'Loker Pribadi', 20, 50000)",
-            gPlayer[playerid][pCharId]
-        );
-        mysql_tquery(gDbHandle, q, "OnPersonalLockerEnsured", "iii", playerid, gInvPlayer[playerid][invSessionSeq], idx);
-        return 1;
-    }
-
-    Storage_ClearPlayerCache(playerid);
-    gInvPlayer[playerid][invOpenStorageId] = gStorages[idx][stDbId];
-    gInvPlayer[playerid][invOpenStorageIsPersonal] = false;
+    Storage_CloseForPlayer(playerid);
     gInvPlayer[playerid][invOpenStorageAnchorIdx] = idx;
-    format(gPlayerStorageLabel[playerid], 49, "%s", gStorages[idx][stLabel]);
-    gPlayerStorageMaxSlots[playerid] = gStorages[idx][stMaxSlots];
-    gPlayerStorageMaxWeight[playerid] = gStorages[idx][stMaxWeightGram];
-
-    if (!gPlayer[playerid][pInvOpen])
-    {
-        if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
-        if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
-        if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
-        if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
-        if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
-        CefBridge_OpenInventory(playerid);
-    }
-    else
-    {
-        Storage_BroadcastRefresh(gStorages[idx][stDbId]);
-    }
+    gInvPlayer[playerid][invLockerId] = gStorages[idx][stDbId];
+    gInvPlayer[playerid][invLockerOffer] = params[0] != 0 && !strcmp(params, "perpanjang", true);
+    if (gPlayer[playerid][pShopOpen]) Shop_Close(playerid);
+    if (gPlayer[playerid][pBankOpen]) Bank_Close(playerid);
+    if (gPlayer[playerid][pAdminPanelOpen]) CefBridge_CloseAdmin(playerid);
+    if (gPlayer[playerid][pTicketOpen]) CefBridge_CloseTicket(playerid);
+    if (gPlayer[playerid][pCreditsOpen]) CefBridge_CloseCredits(playerid);
+    if (gPlayer[playerid][pInvOpen]) Locker_Check(playerid);
+    else CefBridge_OpenInventory(playerid);
     return 1;
 }
-alias:loker("storage", "stash")
+alias:loker("storage", "stash", "gudang")
 
 CMD:addstorage(playerid, const params[])
 {
@@ -1331,17 +1304,16 @@ CMD:addstorage(playerid, const params[])
         return 1;
     }
 
-    new modeStr[16], rawLabel[49];
-    if (sscanf(params, "s[16]s[49]", modeStr, rawLabel))
+    new rawLabel[49];
+    if (sscanf(params, "s[49]", rawLabel))
     {
-        Hud_Notify(playerid, "info", "Penggunaan /addstorage", "/addstorage [shared] [nama loker]", 4200);
+        Hud_Notify(playerid, "info", "Penggunaan /addstorage", "/addstorage [nama lokasi]", 4200);
         return 1;
     }
-    if (strcmp(modeStr, "shared", true) != 0)
-    {
-        Hud_Notify(playerid, "error", "Admin Loker", "Titik stasioner hanya mendukung tipe 'shared' (loker pribadi otomatis lewat /loker pribadi).", 4500);
-        return 1;
-    }
+    if (strfind(rawLabel, "shared ", true) == 0) strdel(rawLabel, 0, 7);
+    while (strfind(rawLabel,"loker ",true)==0 || strfind(rawLabel,"locker ",true)==0
+        || strfind(rawLabel,"bersama ",true)==0 || strfind(rawLabel,"gudang ",true)==0)
+        strdel(rawLabel,0,strfind(rawLabel," ")+1);
 
     new cleanLabel[49];
     Inv_SanitizeText(rawLabel, cleanLabel, sizeof(cleanLabel));
@@ -1360,7 +1332,7 @@ CMD:addstorage(playerid, const params[])
     new q[384];
     mysql_format(
         gDbHandle, q, sizeof(q),
-        "INSERT INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram, pos_x, pos_y, pos_z, interior, virtual_world, created_by_user_id) VALUES ('shared_locker', %d, '%e', 20, 50000, %f, %f, %f, %d, %d, NULLIF(%d, 0))",
+        "INSERT INTO storages (owner_type, owner_id, label, max_slots, max_weight_gram, pos_x, pos_y, pos_z, interior, virtual_world, created_by_user_id) VALUES ('shared_locker', %d, '%e', 50, 150000, %f, %f, %f, %d, %d, NULLIF(%d, 0))",
         ownerId, cleanLabel, x, y, z, interior, vw, gPlayer[playerid][pUserId]
     );
     mysql_tquery(gDbHandle, q, "OnAdminAddStorageDone", "iiisfffii",
@@ -1380,16 +1352,16 @@ public OnAdminAddStorageDone(playerid, seq, ownerId, const label[], Float:x, Flo
         }
         return 1;
     }
-    Storage_SpawnPoint(newId, ownerId, label, 20, 50000, x, y, z, interior, vw);
+    Storage_SpawnPoint(newId, ownerId, label, 50, 150000, x, y, z, interior, vw);
 
     new summary[144];
-    format(summary, sizeof(summary), "Menambah loker bersama #%d '%s' di (%.1f, %.1f, %.1f)", newId, label, x, y, z);
+    format(summary, sizeof(summary), "Menambah loker #%d '%s' di (%.1f, %.1f, %.1f)", newId, label, x, y, z);
     Db_AuditLog("admin", "addstorage", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
 
     if (IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq)
     {
         new msg[128];
-        format(msg, sizeof(msg), "Loker bersama #%d '%s' berhasil dibuat.", newId, label);
+        format(msg, sizeof(msg), "Loker #%d '%s' berhasil dibuat.", newId, label);
         Hud_Notify(playerid, "success", "Admin Loker", msg, 4000);
     }
     return 1;
@@ -1415,21 +1387,32 @@ CMD:delstorage(playerid, const params[])
         return 1;
     }
 
-    // Tutup UI pemain yang sedang membuka loker ini
+    new q[320];
+    mysql_format(gDbHandle, q, sizeof(q), "DELETE FROM storages WHERE id=%d AND owner_type='shared_locker' AND NOT EXISTS (SELECT 1 FROM locker_rentals WHERE locker_id=%d) AND NOT EXISTS (SELECT 1 FROM storage_items WHERE storage_id=%d)", storageId, storageId, storageId);
+    mysql_tquery(gDbHandle, q, "OnLockerDeleted", "iii", playerid, gInvPlayer[playerid][invSessionSeq], storageId);
+    return 1;
+}
+
+forward OnLockerDeleted(playerid, seq, storageId);
+public OnLockerDeleted(playerid, seq, storageId)
+{
+    new idx = Storage_FindIndexByDbId(storageId);
+    if (idx < 0) return 1;
+    new bool:online = IsPlayerConnected(playerid) && gInvPlayer[playerid][invSessionSeq] == seq;
+    if (cache_affected_rows() != 1)
+    {
+        if (online) Hud_Notify(playerid, "error", "Loker", "Lokasi tidak dapat dihapus bila pernah disewa.", 3500);
+        return 1;
+    }
     for (new c = 0; c < gConnectedCount; c++)
     {
         new p = gConnectedPlayers[c];
-        if (IsPlayerConnected(p) && gInvPlayer[p][invOpenStorageId] == storageId)
+        if (gInvPlayer[p][invOpenStorageAnchorIdx] == idx)
         {
             Storage_CloseForPlayer(p);
             CefBridge_CloseInventory(p);
         }
     }
-
-    new q[128];
-    mysql_format(gDbHandle, q, sizeof(q), "DELETE FROM storages WHERE id=%d AND owner_type='shared_locker'", storageId);
-    mysql_tquery(gDbHandle, q);
-
     if (IsValidDynamicObject(gStorages[idx][stObjId]))
     {
         DestroyDynamicObject(gStorages[idx][stObjId]);
@@ -1443,10 +1426,11 @@ CMD:delstorage(playerid, const params[])
     gStorages[idx][stObjId] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
     gStorages[idx][stLabelId] = Text3D:0;
 
+    if (!online) return 1;
     new summary[128], msg[128];
-    format(summary, sizeof(summary), "Menghapus loker bersama #%d", storageId);
+    format(summary, sizeof(summary), "Menghapus loker #%d", storageId);
     Db_AuditLog("admin", "delstorage", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
-    format(msg, sizeof(msg), "Loker bersama #%d telah dihapus.", storageId);
+    format(msg, sizeof(msg), "Loker #%d telah dihapus.", storageId);
     Hud_Notify(playerid, "success", "Admin Loker", msg, 4000);
     return 1;
 }
