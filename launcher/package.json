@@ -1,6 +1,6 @@
 {
     "name": "kota-impian-rp-launcher",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "private": true,
     "description": "Launcher Windows Tauri v2 untuk server open.mp Kota Impian Roleplay (play.novastate.my.id:7022)",
     "type": "module",

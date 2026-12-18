@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pilih Karakter — Kota Impian Roleplay</title>
+  <title>Pilih Karakter — EVOSTATE ROLEPLAY</title>
   <link rel="stylesheet" href="../../shared/theme.css" />
   <link rel="stylesheet" href="../../shared/components.css" />
   <link rel="stylesheet" href="./charselect.css" />
@@ -17,20 +17,27 @@
       <header class="cs-header">
         <div class="cs-brand-row">
           <div class="cs-logo-wrap">
-            <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+            <strong>EV</strong>
           </div>
           <div>
-            <span class="badge ki-badge ki-badge--gold">MULTI-KARAKTER • ROLEPLAY</span>
+            <span class="badge ki-badge ki-badge--gold">EVOSTATE ROLEPLAY</span>
             <h1 class="ki-heading ki-heading--gold">Pilih Karakter Anda</h1>
-            <p id="accountSubtitle">Akun: - • Maksimal 3 slot karakter</p>
+            <p id="accountSubtitle">Memuat profil…</p>
           </div>
         </div>
-        <button id="logoutBtn" class="btn-ghost ki-btn ki-btn--ghost ki-btn--sm" type="button">Ganti Akun</button>
+        <button id="logoutBtn" class="btn-ghost ki-btn ki-btn--ghost ki-btn--sm" type="button">Keluar</button>
       </header>
 
       <div id="statusBox" class="status-box hidden" role="alert"></div>
 
-      <!-- Tampilan Daftar Slot Karakter -->
+      <div id="spawnView" class="hidden">
+        <h2>Pilih lokasi masuk</h2>
+        <p>Jika sedang terluka, ditahan atau berada di interior, lokasi tersimpan tetap berlaku.</p>
+        <button type="button" data-spawn="0">Lokasi terakhir</button>
+        <button type="button" data-spawn="1">Bandara Los Santos</button>
+        <button type="button" data-spawn="2">Pershing Square</button>
+        <button type="button" id="cancelSpawn">Kembali</button>
+      </div>
       <div id="listView" class="cs-list-view">
         <div id="slotGrid" class="slot-grid"></div>
       </div>

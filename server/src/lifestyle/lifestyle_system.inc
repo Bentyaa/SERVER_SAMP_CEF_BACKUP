@@ -123,6 +123,6 @@ public Lifestyle_WardrobeHotkey(playerid)
 stock bool:Lifestyle_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
     #pragma unused playerid, newkeys, oldkeys
-    // Akses Toko Baju / Toko Aksesoris telah dipindahkan dari ALT ke tombol E (0x45 -> Lifestyle_WardrobeHotkey)
+    // Akses Toko Baju / Toko Aksesoris telah dipindahkan dari ALT + RMB ke tombol E (0x45 -> Lifestyle_WardrobeHotkey)
     return false;
 }

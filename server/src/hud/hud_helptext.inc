@@ -53,7 +53,7 @@ stock HudHelp_CheckPlayer(playerid)
     // 1. Kendaraan: Showroom, Garasi Umum, SPBU, Rental, Asuransi
     if (pInt == 0 && pVw == 0 && IsPlayerInRangeOfPoint(playerid, 4.5, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Showroom Kendaraan");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Showroom Kendaraan");
         return 1;
     }
 
@@ -76,8 +76,8 @@ stock HudHelp_CheckPlayer(playerid)
         if (gFuelStations[i][fsInterior] == pInt && gFuelStations[i][fsVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, rad, gFuelStations[i][fsPosX], gFuelStations[i][fsPosY], gFuelStations[i][fsPosZ]))
         {
-            if (inVeh) Hud_ShowHelpText(playerid, "ALT", "Matikan mesin [CTRL], turun & bidik Pompa SPBU (Otot Mata)");
-            else Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pompa SPBU");
+            if (inVeh) Hud_ShowHelpText(playerid, "ALT+RMB", "Matikan mesin [CTRL], turun & bidik Pompa SPBU (Otot Mata)");
+            else Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pompa SPBU");
             return 1;
         }
     }
@@ -88,7 +88,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gVehRentals[i][rpInterior] == pInt && gVehRentals[i][rpVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 4.5, gVehRentals[i][rpPosX], gVehRentals[i][rpPosY], gVehRentals[i][rpPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik NPC Rental Kendaraan");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik NPC Rental Kendaraan");
             return 1;
         }
     }
@@ -99,7 +99,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gInsuranceOffices[i][ioInterior] == pInt && gInsuranceOffices[i][ioVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 4.5, gInsuranceOffices[i][ioPosX], gInsuranceOffices[i][ioPosY], gInsuranceOffices[i][ioPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik NPC Asuransi Kendaraan");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik NPC Asuransi Kendaraan");
             return 1;
         }
     }
@@ -107,12 +107,12 @@ stock HudHelp_CheckPlayer(playerid)
     // 2. Ekonomi & Inventory: Kantor Bank, Loket Payday, ATM, Warung/Toko/Apotek, Loker Penyimpanan
     if (Atm_IsPlayerNearBankBranch(playerid, 4.0))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Teller Kantor Bank");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Teller Kantor Bank");
         return 1;
     }
     if (Atm_IsPlayerNearPaydayPoint(playerid, 4.0))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Loket Klaim Payday");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Loket Klaim Payday");
         return 1;
     }
     for (new i = 0; i < ECON_MAX_ATMS; i++)
@@ -121,7 +121,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gAtms[i][atmInterior] == pInt && gAtms[i][atmVw] == pVw
             && IsPlayerInRangeOfPoint(playerid, 3.0, gAtms[i][atmX], gAtms[i][atmY], gAtms[i][atmZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Mesin ATM");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Mesin ATM");
             return 1;
         }
     }
@@ -132,7 +132,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gShops[i][shInterior] == pInt && gShops[i][shVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 3.5, gShops[i][shPosX], gShops[i][shPosY], gShops[i][shPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Belanja di Toko");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Belanja di Toko");
             return 1;
         }
     }
@@ -143,7 +143,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gStorages[i][stInterior] == pInt && gStorages[i][stVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 3.5, gStorages[i][stPosX], gStorages[i][stPosY], gStorages[i][stPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Loker Penyimpanan");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Loker Penyimpanan");
             return 1;
         }
     }
@@ -151,7 +151,7 @@ stock HudHelp_CheckPlayer(playerid)
     // 3. Pekerjaan: Disnaker, Pasar, Penambang, Tukang Kayu, Terminal Bus (E), Cuci Batu (E), Depot & Van Kurir
     if (pInt == 0 && pVw == 0 && IsPlayerInRangeOfPoint(playerid, 4.5, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Panel Disnaker & KTP");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Panel Disnaker & KTP");
         return 1;
     }
 
@@ -161,7 +161,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gPasarPoints[i][ppInterior] == pInt && gPasarPoints[i][ppVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 4.0, gPasarPoints[i][ppPosX], gPasarPoints[i][ppPosY], gPasarPoints[i][ppPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Kios Pasar");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Kios Pasar");
             return 1;
         }
     }
@@ -172,7 +172,7 @@ stock HudHelp_CheckPlayer(playerid)
         {
             if (IsPlayerInRangeOfPoint(playerid, 2.8, gMinerStoneCoords[i][0], gMinerStoneCoords[i][1], gMinerStoneCoords[i][2]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Batu Tambang");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Batu Tambang");
                 return 1;
             }
         }
@@ -189,7 +189,7 @@ stock HudHelp_CheckPlayer(playerid)
         {
             if (IsPlayerInRangeOfPoint(playerid, 3.2, gMinerLeburCoords[i][0], gMinerLeburCoords[i][1], gMinerLeburCoords[i][2]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Lebur 2x Batu Bersih");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Lebur 2x Batu Bersih");
                 return 1;
             }
         }
@@ -197,7 +197,7 @@ stock HudHelp_CheckPlayer(playerid)
         {
             if (IsPlayerInRangeOfPoint(playerid, 3.8, gLumberTreeCoords[i][0], gLumberTreeCoords[i][1], gLumberTreeCoords[i][2]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pohon Kayu");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pohon Kayu");
                 return 1;
             }
         }
@@ -205,7 +205,7 @@ stock HudHelp_CheckPlayer(playerid)
         {
             if (IsPlayerInRangeOfPoint(playerid, 3.5, gLumberProcCoords[i][0], gLumberProcCoords[i][1], gLumberProcCoords[i][2]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pengolahan Kayu");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pengolahan Kayu");
                 return 1;
             }
         }
@@ -219,7 +219,7 @@ stock HudHelp_CheckPlayer(playerid)
         }
         if (IsPlayerInRangeOfPoint(playerid, 4.5, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Depot Kurir Paket");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Depot Kurir Paket");
             return 1;
         }
         if (JobMain_CheckHelpText(playerid, pInt, pVw, inVeh))
@@ -239,9 +239,9 @@ stock HudHelp_CheckPlayer(playerid)
                 GetVehiclePos(vid, vx, vy, vz);
                 if (IsPlayerInRangeOfPoint(playerid, 4.8, vx, vy, vz))
                 {
-                    Hud_ShowHelpText(playerid, "ALT", gJobPlayer[playerid][jpDelivCarrying]
-                        ? "Tahan ALT (Otot Mata) bidik Van untuk Taruh Kardus"
-                        : "Tahan ALT (Otot Mata) bidik Van untuk Angkat Kardus");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", gJobPlayer[playerid][jpDelivCarrying]
+                        ? "Bidik Van untuk Taruh Kardus"
+                        : "Bidik Van untuk Angkat Kardus");
                     return 1;
                 }
             }
@@ -256,12 +256,12 @@ stock HudHelp_CheckPlayer(playerid)
             if (!gFactions[fid][fdActive]) continue;
             if (IsPlayerInRangeOfPoint(playerid, 4.0, gFactions[fid][fdDutyX], gFactions[fid][fdDutyY], gFactions[fid][fdDutyZ]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) untuk Panel Duty Faksi");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Interaksi Panel Duty Faksi");
                 return 1;
             }
             if (IsPlayerInRangeOfPoint(playerid, 3.8, gFactions[fid][fdBrankasX], gFactions[fid][fdBrankasY], gFactions[fid][fdBrankasZ]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Brankas Faksi");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Brankas Faksi");
                 return 1;
             }
             if (IsPlayerInRangeOfPoint(playerid, 4.5, gFactions[fid][fdGarageX], gFactions[fid][fdGarageY], gFactions[fid][fdGarageZ]))
@@ -272,22 +272,22 @@ stock HudHelp_CheckPlayer(playerid)
         }
         if (IsPlayerInRangeOfPoint(playerid, 4.5, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Toko Komponen Bengkel");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Toko Komponen Bengkel");
             return 1;
         }
         if (IsPlayerInRangeOfPoint(playerid, 4.5, CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pengolahan Kanabis");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pengolahan Kanabis");
             return 1;
         }
         if (IsPlayerInRangeOfPoint(playerid, 4.5, CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Mixer Uranium");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Mixer Uranium");
             return 1;
         }
         if (IsPlayerInRangeOfPoint(playerid, 4.5, CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pengepul Pasar Gelap");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pengepul Pasar Gelap");
             return 1;
         }
     }
@@ -298,7 +298,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gRobberyNodes[i][cnInterior] == pInt && gRobberyNodes[i][cnVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 3.0, gRobberyNodes[i][cnPosX], gRobberyNodes[i][cnPosY], gRobberyNodes[i][cnPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Brankas Toko");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Brankas Toko");
             return 1;
         }
     }
@@ -308,7 +308,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gLadangNodes[i][cnInterior] == pInt && gLadangNodes[i][cnVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 2.8, gLadangNodes[i][cnPosX], gLadangNodes[i][cnPosY], gLadangNodes[i][cnPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Tanaman Kanabis");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Tanaman Kanabis");
             return 1;
         }
     }
@@ -318,7 +318,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gUraniumNodes[i][cnInterior] == pInt && gUraniumNodes[i][cnVirtualWorld] == pVw
             && IsPlayerInRangeOfPoint(playerid, 2.8, gUraniumNodes[i][cnPosX], gUraniumNodes[i][cnPosY], gUraniumNodes[i][cnPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Bijih Uranium");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Bijih Uranium");
             return 1;
         }
     }
@@ -349,7 +349,7 @@ stock HudHelp_CheckPlayer(playerid)
     if ((pInt == 0 && pVw == 0 && IsPlayerInRangeOfPoint(playerid, 4.0, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z))
         || (pInt == WORLD_RS_INT_ID && pVw == WORLD_RS_INT_VW && IsPlayerInRangeOfPoint(playerid, 4.0, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z)))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik NPC Dokter RS ($150)");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik NPC Dokter RS ($150)");
         return 1;
     }
 
@@ -369,7 +369,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (gWorldButtons[i][wbInterior] == pInt && gWorldButtons[i][wbVw] == pVw
             && IsPlayerInRangeOfPoint(playerid, 2.8, gWorldButtons[i][wbBtnX], gWorldButtons[i][wbBtnY], gWorldButtons[i][wbBtnZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu / Keypad");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu / Keypad");
             return 1;
         }
     }
@@ -380,14 +380,14 @@ stock HudHelp_CheckPlayer(playerid)
         if (gWorldDoors[i][wdExtInt] == pInt && gWorldDoors[i][wdExtVw] == pVw
             && IsPlayerInRangeOfPoint(playerid, 2.8, gWorldDoors[i][wdExtX], gWorldDoors[i][wdExtY], gWorldDoors[i][wdExtZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu untuk Masuk");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu untuk Masuk");
             return 1;
         }
         if ((gWorldDoors[i][wdIntX] != 0.0 || gWorldDoors[i][wdIntY] != 0.0 || gWorldDoors[i][wdIntZ] != 0.0)
             && gWorldDoors[i][wdIntInt] == pInt && gWorldDoors[i][wdIntVw] == pVw
             && IsPlayerInRangeOfPoint(playerid, 2.8, gWorldDoors[i][wdIntX], gWorldDoors[i][wdIntY], gWorldDoors[i][wdIntZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu untuk Keluar");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu untuk Keluar");
             return 1;
         }
     }
@@ -403,7 +403,7 @@ stock HudHelp_CheckPlayer(playerid)
         }
     }
 
-    // 7. Properti Terpadu: Rumah, Rusun, Interior Exit/Brankas, & Garasi Pribadi (Otot Mata ALT)
+    // 7. Properti Terpadu: Rumah, Rusun, Interior Exit/Brankas, & Garasi Pribadi (Otot Mata ALT + RMB)
     if (!inVeh)
     {
         if (pVw >= PROP_VW_RUSUN_BASE)
@@ -413,12 +413,12 @@ stock HudHelp_CheckPlayer(playerid)
                 if (!gPropHouses[i][phActive] || gPropHouses[i][phIntInt] != pInt || gPropHouses[i][phIntVw] != pVw) continue;
                 if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropHouses[i][phIntX], gPropHouses[i][phIntY], gPropHouses[i][phIntZ]))
                 {
-                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Keluar atau /keluar");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu Keluar atau /keluar");
                     return 1;
                 }
                 if (IsPlayerInRangeOfPoint(playerid, 2.6, gPropHouses[i][phSafeX], gPropHouses[i][phSafeY], gPropHouses[i][phSafeZ]))
                 {
-                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Brankas Rumah");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Brankas Rumah");
                     return 1;
                 }
             }
@@ -427,12 +427,12 @@ stock HudHelp_CheckPlayer(playerid)
                 if (!gPropRusuns[i][prActive] || gPropRusuns[i][prIntInt] != pInt || gPropRusuns[i][prIntVw] != pVw) continue;
                 if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropRusuns[i][prIntX], gPropRusuns[i][prIntY], gPropRusuns[i][prIntZ]))
                 {
-                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Keluar atau /keluar");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu Keluar atau /keluar");
                     return 1;
                 }
                 if (IsPlayerInRangeOfPoint(playerid, 2.8, PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y, PROP_RUSUN_SAFE_Z))
                 {
-                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Lemari Brankas");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Lemari Brankas");
                     return 1;
                 }
             }
@@ -443,7 +443,7 @@ stock HudHelp_CheckPlayer(playerid)
             if (!gPropHouses[i][phActive] || gPropHouses[i][phExtInt] != pInt || gPropHouses[i][phExtVw] != pVw) continue;
             if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropHouses[i][phExtX], gPropHouses[i][phExtY], gPropHouses[i][phExtZ]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Rumah");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu Rumah");
                 return 1;
             }
         }
@@ -452,7 +452,7 @@ stock HudHelp_CheckPlayer(playerid)
             if (!gPropRusuns[i][prActive] || gPropRusuns[i][prExtInt] != pInt || gPropRusuns[i][prExtVw] != pVw) continue;
             if (IsPlayerInRangeOfPoint(playerid, 2.4, gPropRusuns[i][prExtX], gPropRusuns[i][prExtY], gPropRusuns[i][prExtZ]))
             {
-                Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pintu Rusun");
+                Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pintu Rusun");
                 return 1;
             }
         }
@@ -463,7 +463,7 @@ stock HudHelp_CheckPlayer(playerid)
         if (!gPropGarages[i][pgrActive] || gPropGarages[i][pgrInterior] != pInt || gPropGarages[i][pgrVw] != pVw) continue;
         if (IsPlayerInRangeOfPoint(playerid, 3.0, gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY], gPropGarages[i][pgrPosZ]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Garasi Pribadi");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Garasi Pribadi");
             return 1;
         }
     }
@@ -473,7 +473,7 @@ stock HudHelp_CheckPlayer(playerid)
     {
         if (VehAdv_IsNearImpoundLot(playerid, 4.5))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Petugas Impound SAPD atau /tebusimpound");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Petugas Impound SAPD atau /tebusimpound");
             return 1;
         }
         if (!inVeh)
@@ -482,22 +482,22 @@ stock HudHelp_CheckPlayer(playerid)
             if (cBench != -1)
             {
                 if (gCraftBenches[cBench][cbType] == CRAFT_BENCH_MECHANIC)
-                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Meja Kerja Bengkel (Legal) atau /crafting");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Meja Kerja Bengkel (Legal) atau /crafting");
                 else
-                    Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Meja Rakitan Ilegal atau /crafting");
+                    Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Meja Rakitan Ilegal atau /crafting");
                 return 1;
             }
         }
         if (!inVeh && CarSteal_IsNearBroker(playerid, 4.5))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Broker Car Steal atau /carsteal");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Broker Car Steal atau /carsteal");
             return 1;
         }
         if (VehMod_IsPlayerInModshopZone(playerid, 6.5))
         {
-            Hud_ShowHelpText(playerid, "ALT", inVeh
+            Hud_ShowHelpText(playerid, "ALT+RMB", inVeh
                 ? "Ketik /modif untuk membuka Modshop Kendaraan"
-                : "Tahan ALT bidik kendaraan atau ketik /modif");
+                : "Bidik kendaraan atau ketik /modif");
             return 1;
         }
     }

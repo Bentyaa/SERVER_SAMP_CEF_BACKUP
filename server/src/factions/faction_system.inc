@@ -143,6 +143,9 @@ stock bool:Faction_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     // Hanya Berburu (Hunting 22 titik) yang tetap mempertahankan mekanisme lama (ALT / /buru).
     if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
     {
+        if (AdminNoClip_IsActive(playerid) || CefBridge_IsAnyModalOpen(playerid) || CEF_IsChatInputOpen(playerid)
+            || GetPlayerDialogID(playerid) != INVALID_DIALOG_ID || _:GetPlayerWeapon(playerid) != 0
+            || OxTarget_IsActivePublic(playerid)) return false;
         if (Crime_TryHunting(playerid)) return true;
     }
     return false;
@@ -237,7 +240,7 @@ CMD:rampok(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!Crime_TryRobbery(playerid))
     {
-        Hud_Notify(playerid, "info", "Perampokan", "Dekati salah satu dari 11 Brankas Toko lalu tekan ALT atau /rampok.", 4000);
+        Hud_Notify(playerid, "info", "Perampokan", "Dekati salah satu dari 11 Brankas Toko lalu tahan ALT lalu klik kanan atau /rampok.", 4000);
     }
     return 1;
 }
@@ -248,7 +251,7 @@ CMD:panen(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!Crime_TryLadang(playerid))
     {
-        Hud_Notify(playerid, "info", "Ladang Kanabis", "Dekati tanaman di Ladang Kanabis (24 titik) lalu tekan ALT atau /panen.", 4000);
+        Hud_Notify(playerid, "info", "Ladang Kanabis", "Dekati tanaman di Ladang Kanabis (24 titik) lalu tahan ALT lalu klik kanan atau /panen.", 4000);
     }
     return 1;
 }
@@ -259,7 +262,7 @@ CMD:olahkanabis(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!Crime_TryOlahKanabis(playerid))
     {
-        Hud_Notify(playerid, "info", "Olah Kanabis", "Datangi pos pengolahan Kanabis dengan 2x Daun Kanabis lalu tekan ALT atau /olahkanabis.", 4000);
+        Hud_Notify(playerid, "info", "Olah Kanabis", "Datangi pos pengolahan Kanabis dengan 2x Daun Kanabis lalu tahan ALT lalu klik kanan atau /olahkanabis.", 4000);
     }
     return 1;
 }
@@ -270,7 +273,7 @@ CMD:ambiluranium(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!Crime_TryUranium(playerid))
     {
-        Hud_Notify(playerid, "info", "Uranium", "Dekati titik Bijih Uranium (31 titik) lalu tekan ALT atau /ambiluranium.", 4000);
+        Hud_Notify(playerid, "info", "Uranium", "Dekati titik Bijih Uranium (31 titik) lalu tahan ALT lalu klik kanan atau /ambiluranium.", 4000);
     }
     return 1;
 }
@@ -281,7 +284,7 @@ CMD:olahuranium(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!Crime_TryOlahUranium(playerid))
     {
-        Hud_Notify(playerid, "info", "Mixer Uranium", "Datangi Mixer Uranium dengan 2x Bijih Uranium lalu tekan ALT atau /olahuranium.", 4000);
+        Hud_Notify(playerid, "info", "Mixer Uranium", "Datangi Mixer Uranium dengan 2x Bijih Uranium lalu tahan ALT lalu klik kanan atau /olahuranium.", 4000);
     }
     return 1;
 }

@@ -1,6 +1,6 @@
 [package]
 name = "kota-impian-rp-launcher"
-version = "0.1.1"
+version = "0.1.2"
 description = "Desktop Launcher Windows (Tauri v2) untuk server open.mp + omp-cef"
 edition = "2021"
 
@@ -20,6 +20,8 @@ dev-tools = []
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+getrandom = "0.4"
+tokio = { version = "1", features = ["net", "io-util", "time"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
@@ -30,4 +32,5 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 zip = { version = "9", default-features = false, features = ["deflate", "bzip2", "time"] }
 
 [target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_Pipes", "Win32_System_Threading"] }
 winreg = "0.55"

@@ -16,7 +16,7 @@ CMD:properti(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
 
-    // /properti HANYA membuka daftar "Properti Saya" (info/kelola properti di lokasi wajib via Otot Mata ALT)
+    // /properti HANYA membuka daftar "Properti Saya" (info/kelola properti di lokasi wajib via Otot Mata ALT + RMB)
     PropCef_OpenMyList(playerid);
     return 1;
 }

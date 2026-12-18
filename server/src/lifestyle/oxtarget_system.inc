@@ -6,11 +6,11 @@
 // Sistem Otot Mata / ox_target SA-MP CEF (BROWSER_ID_OXTARGET = 1022)
 // Arsitektur Native 3D Collision Raycast (CWorld::ProcessLineOfSight di client.dll) + Model Registry (ala ox_target:addModel):
 //   - Overlay CEF permanen non-focused saat masuk kota (dibuka di CefBridge_OpenHud).
-//   - Tahan Left ALT (KEY_WALK) -> client.dll menjalankan CWorld::ProcessLineOfSight (max 7.0m) -> kirim oxtarget:raycastHit (~80ms, anti-spam).
+//   - Tahan ALT (KEY_WALK) -> client.dll menjalankan CWorld::ProcessLineOfSight (max 7.0m) -> kirim oxtarget:raycastHit (~80ms, anti-spam).
 //   - Server mencocokkan entityType/modelId/hitPos terhadap Model Registry (ATM, SPBU, Pohon, Batu, Brankas, Kanabis, Uranium, NPC, dll.),
 //     bagian bodi kendaraan presisi (Pintu FL/FR/RL/RR, Kap Mesin, Bagasi), sesama player, serta fallback Zona/Ring Marker non-fisik.
-//   - Lepas Left ALT (jika belum fokus) -> tutup titik bidik & hentikan raycast client.
-//   - Klik Kiri (KEY_FIRE) saat opsi tampil -> aktifkan kursor CEF (CEF_FocusBrowser true).
+//   - Lepas ALT (jika belum fokus) -> tutup titik bidik & hentikan raycast client.
+//   - Klik Kanan (KEY_AIM) saat opsi tampil -> aktifkan kursor CEF (CEF_FocusBrowser true).
 //   - Klik opsi -> target:select -> validasi ulang jarak server-side -> eksekusi aksi -> tutup target.
 
 #define OXTARGET_MAX_PLAYER_OPTS    12
@@ -3018,9 +3018,14 @@ public OnOxTargetRaycastHit(playerid, browserid, const payload[])
     return 1;
 }
 
-static stock bool:OxTarget_IsAnyModalOpen(playerid)
+static stock bool:OxTarget_IsBlocked(playerid)
 {
-    return (gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
+    return (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || _:GetPlayerWeapon(playerid) != 0
+        || !gPlayer[playerid][pSpawned] || gFactionPlayer[playerid][fpCuffed] || AdminNoClip_IsActive(playerid)
+        || GetPlayerDialogID(playerid) != INVALID_DIALOG_ID
+        || CEF_IsChatInputOpen(playerid) || gPlayer[playerid][pPauseMenuOpen] || gPlayer[playerid][pRadioOpen]
+        || gPlayer[playerid][pMinigameOpen] || gPlayer[playerid][pHudSettingsOpen] || gPlayer[playerid][pCreditsOpen]
+        || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
         || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen] || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen] || gPlayer[playerid][pAdminPanelOpen]
@@ -3032,7 +3037,7 @@ static stock bool:OxTarget_IsAnyModalOpen(playerid)
 public OnOxTargetScanTick(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gTargetState[playerid][ptActive] || !gPlayer[playerid][pLoggedIn]
-        || gPlayer[playerid][pKnockedDown] || OxTarget_IsAnyModalOpen(playerid))
+        || gPlayer[playerid][pKnockedDown] || OxTarget_IsBlocked(playerid))
     {
         OxTarget_ForceClose(playerid);
         return 1;
@@ -3042,21 +3047,22 @@ public OnOxTargetScanTick(playerid)
     return 1;
 }
 
-stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
+stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys, bool:custom = false)
 {
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pOxTargetOpen] || gPlayer[playerid][pKnockedDown]) return false;
-    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return false;
-    if (OxTarget_IsAnyModalOpen(playerid))
+    if (OxTarget_IsBlocked(playerid))
     {
         if (gTargetState[playerid][ptActive]) OxTarget_ForceClose(playerid);
         return false;
     }
 
-    // 1. Klik Kiri (KEY_FIRE) saat Otot Mata aktif & ada opsi -> Fokus kursor CEF
+    // 1. Klik Kanan (KEY_AIM) saat Otot Mata aktif & ada opsi -> Fokus kursor CEF
     // Catatan: Menurunkan warga gendong kini memakai tombol X (0x58 -> OxTarget_DropCarryHotkey), bukan F/ENTER.
     if (gTargetState[playerid][ptActive] && !gTargetState[playerid][ptFocused] && gTargetState[playerid][ptOptCount] > 0)
     {
-        if ((newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE))
+        // Only a fresh RMB while activation is still held may focus the menu.
+        if (!custom && (newkeys & KEY_AIM) && !(oldkeys & KEY_AIM)
+            && (gEvoKeys[playerid][EK_TARGET] != 18 || (newkeys & KEY_WALK)))
         {
             gTargetState[playerid][ptFocused] = true;
             gPlayer[playerid][pOxTargetFocused] = true;
@@ -3068,7 +3074,8 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         }
     }
 
-    // 2. Left ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + sinyal Native Raycast ke client.dll
+    if (!custom && gEvoKeys[playerid][EK_TARGET] != 18) return false;
+    // 2. ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + sinyal Native Raycast ke client.dll
     //    (TIDAK pernah mengunci kontrol / fokus kursor saat baru menekan ALT)
     if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK))
     {
@@ -3118,7 +3125,7 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         return false;
     }
 
-    // 3. Left ALT (KEY_WALK) dilepas -> Tutup Otot Mata tanpa cooldown reopen (kecuali sedang fokus kursor)
+    // 3. ALT (KEY_WALK) dilepas -> Tutup Otot Mata tanpa cooldown reopen (kecuali sedang fokus kursor)
     if (!(newkeys & KEY_WALK) && (oldkeys & KEY_WALK))
     {
         if (gTargetState[playerid][ptActive] && !gTargetState[playerid][ptFocused])
@@ -3129,6 +3136,14 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     }
 
     return false;
+}
+
+forward Evo_TargetKey(playerid, bool:down);
+public Evo_TargetKey(playerid, bool:down)
+{
+    if (gEvoKeys[playerid][EK_TARGET] != 18)
+        OxTarget_OnKeyStateChange(playerid, down ? KEY_WALK : (KEY:0), down ? (KEY:0) : KEY_WALK, true);
+    return 1;
 }
 
 public OnTargetClose(playerid, browserid)
@@ -3142,6 +3157,11 @@ public OnTargetSelect(playerid, browserid, optionId)
 {
     if (browserid != BROWSER_ID_OXTARGET || !gPlayer[playerid][pLoggedIn]) return 1;
 
+    if (!gTargetState[playerid][ptActive] || !gTargetState[playerid][ptFocused] || OxTarget_IsBlocked(playerid))
+    {
+        OxTarget_ForceClose(playerid);
+        return 1;
+    }
     new foundIdx = -1;
     for (new i = 0; i < gTargetState[playerid][ptOptCount]; i++)
     {

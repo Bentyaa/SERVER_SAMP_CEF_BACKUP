@@ -207,7 +207,7 @@ CMD:tambang(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobMiner_TryMine(playerid))
     {
-        Hud_Notify(playerid, "info", "Penambang", "Dekati batu tambang di dalam gua Interior 10 (sebagai Penambang) lalu tekan ALT atau /tambang.", 4200);
+        Hud_Notify(playerid, "info", "Penambang", "Dekati batu tambang di dalam gua Interior 10 (sebagai Penambang) lalu tahan ALT lalu klik kanan atau /tambang.", 4200);
     }
     return 1;
 }
@@ -218,7 +218,7 @@ CMD:cuci(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobMiner_TryWash(playerid))
     {
-        Hud_Notify(playerid, "info", "Cuci Batu", "Datangi sungai pencucian tambang (sebagai Penambang) dengan 2x Batu Kotor lalu tekan ALT atau /cuci.", 4200);
+        Hud_Notify(playerid, "info", "Cuci Batu", "Datangi sungai pencucian tambang (sebagai Penambang) dengan 2x Batu Kotor lalu tahan ALT lalu klik kanan atau /cuci.", 4200);
     }
     return 1;
 }
@@ -229,7 +229,7 @@ CMD:lebur(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobMiner_TryLebur(playerid))
     {
-        Hud_Notify(playerid, "info", "Peleburan", "Datangi tungku peleburan tambang (sebagai Penambang) dengan 2x Batu Bersih lalu tekan ALT atau /lebur.", 4200);
+        Hud_Notify(playerid, "info", "Peleburan", "Datangi tungku peleburan tambang (sebagai Penambang) dengan 2x Batu Bersih lalu tahan ALT lalu klik kanan atau /lebur.", 4200);
     }
     return 1;
 }
@@ -240,7 +240,7 @@ CMD:tebang(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobLumber_TryChop(playerid))
     {
-        Hud_Notify(playerid, "info", "Tukang Kayu", "Dekati pohon di area Tukang Kayu lalu tekan ALT atau /tebang.", 4200);
+        Hud_Notify(playerid, "info", "Tukang Kayu", "Dekati pohon di area Tukang Kayu lalu tahan ALT lalu klik kanan atau /tebang.", 4200);
     }
     return 1;
 }
@@ -251,7 +251,7 @@ CMD:kemaskayu(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobLumber_TryProcess(playerid))
     {
-        Hud_Notify(playerid, "info", "Olah Kayu", "Dekati pos gergaji / kemas kayu dengan 2x Kayu Mentah lalu tekan ALT atau /kemaskayu.", 4200);
+        Hud_Notify(playerid, "info", "Olah Kayu", "Dekati pos gergaji / kemas kayu dengan 2x Kayu Mentah lalu tahan ALT lalu klik kanan atau /kemaskayu.", 4200);
     }
     return 1;
 }

@@ -678,7 +678,7 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
         const empty = doc.createElement("div");
         empty.className = "prop-empty";
         empty.textContent = state.myProperties.length === 0
-          ? "Anda belum memiliki atau menyewa properti. Kunjungi Kompleks Rusun East LS, atau Rumah Dijual dan tahan ALT (Otot Mata) pada pintu / gerbang."
+          ? "Anda belum memiliki atau menyewa properti. Kunjungi Kompleks Rusun East LS, atau Rumah Dijual dan tahan ALT, klik kanan (Otot Mata) pada pintu / gerbang."
           : "Tidak ada properti pada kategori filter ini.";
         el.myPropertiesGrid.appendChild(empty);
       } else {

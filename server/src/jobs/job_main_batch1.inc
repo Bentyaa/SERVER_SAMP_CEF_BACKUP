@@ -309,7 +309,7 @@ public JobMain_InitWorld()
 
     // 1. Pabrik Ayam (Kandang Ayam + Meja Potong + Meja Kemas)
     gButcherFarmLbl = CreateDynamic3DTextLabel(
-        "{F5C842}[PETERNAKAN AYAM]\n{FFFFFF}Bidik Ayam Ternak dengan Otot Mata [ALT]",
+        "{F5C842}[PETERNAKAN AYAM]\n{FFFFFF}Bidik Ayam Ternak dengan Otot Mata [ALT + RMB]",
         0xFFFFFFFF, JOB_BUTCHER_FARM_X, JOB_BUTCHER_FARM_Y, JOB_BUTCHER_FARM_Z + 0.5,
         18.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -349,7 +349,7 @@ public JobMain_InitWorld()
     for (new i = 0; i < JOB_SAWIT_TREE_COUNT; i++)
     {
         gSawitTreeLbl[i] = CreateDynamic3DTextLabel(
-            "{22C55E}[POHON SAWIT]\n{FFFFFF}Panen Tandan Sawit [ALT]",
+            "{22C55E}[POHON SAWIT]\n{FFFFFF}Panen Tandan Sawit [ALT + RMB]",
             0xFFFFFFFF, gSawitTreeCoords[i][0], gSawitTreeCoords[i][1], gSawitTreeCoords[i][2] + 0.4,
             11.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -368,7 +368,7 @@ public JobMain_InitWorld()
     for (new i = 0; i < JOB_OIL_WELL_COUNT; i++)
     {
         gOilWellLbl[i] = CreateDynamic3DTextLabel(
-            "{F5C842}[SUMUR MINYAK]\n{FFFFFF}Pompa Minyak Mentah [ALT]",
+            "{F5C842}[SUMUR MINYAK]\n{FFFFFF}Pompa Minyak Mentah [ALT + RMB]",
             0xFFFFFFFF, gOilWellCoords[i][0], gOilWellCoords[i][1], gOilWellCoords[i][2] + 0.45,
             12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -428,7 +428,7 @@ public JobMain_InitWorld()
             0.0, 0.0, gMilkerCowCoords[i][3], 0, 0, -1, 140.0
         );
         gMilkerCowLbl[i] = CreateDynamic3DTextLabel(
-            "{FFFFFF}[SAPI PERAH]\n{38BDF8}Perah Susu Segar [ALT]",
+            "{FFFFFF}[SAPI PERAH]\n{38BDF8}Perah Susu Segar [ALT + RMB]",
             0xFFFFFFFF, gMilkerCowCoords[i][0], gMilkerCowCoords[i][1], gMilkerCowCoords[i][2] + 0.55,
             12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -1705,14 +1705,14 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
 
     if (IsPlayerInRangeOfPoint(playerid, 4.5, JOB_HAULING_FOREMAN_X, JOB_HAULING_FOREMAN_Y, JOB_HAULING_FOREMAN_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Mandor Kargo Pelabuhan");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Mandor Kargo Pelabuhan");
         return true;
     }
     for (new i = 0; i < JOB_BUTCHER_CHICKEN_COUNT; i++)
     {
         if (IsPlayerInRangeOfPoint(playerid, 3.0, gButcherChickenCoords[i][0], gButcherChickenCoords[i][1], gButcherChickenCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Ayam Ternak");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Ayam Ternak");
             return true;
         }
     }
@@ -1720,7 +1720,7 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 2.8, gButcherCutCoords[i][0], gButcherCutCoords[i][1], gButcherCutCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Meja Potong Ayam");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Meja Potong Ayam");
             return true;
         }
     }
@@ -1728,7 +1728,7 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 2.8, gButcherPackCoords[i][0], gButcherPackCoords[i][1], gButcherPackCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Meja Kemas Ayam");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Meja Kemas Ayam");
             return true;
         }
     }
@@ -1736,7 +1736,7 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 3.8, gSawitTreeCoords[i][0], gSawitTreeCoords[i][1], gSawitTreeCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pohon Sawit");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pohon Sawit");
             return true;
         }
     }
@@ -1744,7 +1744,7 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 3.5, gSawitProcCoords[i][0], gSawitProcCoords[i][1], gSawitProcCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Mesin Pengolahan Sawit");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Mesin Pengolahan Sawit");
             return true;
         }
     }
@@ -1752,25 +1752,25 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 3.8, gOilWellCoords[i][0], gOilWellCoords[i][1], gOilWellCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Sumur Pompa Minyak");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Sumur Pompa Minyak");
             return true;
         }
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.0, JOB_OIL_REFINERY_X, JOB_OIL_REFINERY_Y, JOB_OIL_REFINERY_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Penyulingan Minyak");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Penyulingan Minyak");
         return true;
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.0, JOB_OIL_MIXING_X, JOB_OIL_MIXING_Y, JOB_OIL_MIXING_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Kilang Gas Industri");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Kilang Gas Industri");
         return true;
     }
     for (new i = 0; i < JOB_TAILOR_SPIN_COUNT; i++)
     {
         if (IsPlayerInRangeOfPoint(playerid, 2.6, gTailorSpinCoords[i][0], gTailorSpinCoords[i][1], gTailorSpinCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Mesin Pintal Benang");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Mesin Pintal Benang");
             return true;
         }
     }
@@ -1778,7 +1778,7 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 2.6, gTailorSewCoords[i][0], gTailorSewCoords[i][1], gTailorSewCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Meja Tenun & Jahit");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Meja Tenun & Jahit");
             return true;
         }
     }
@@ -1786,13 +1786,13 @@ public bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     {
         if (IsPlayerInRangeOfPoint(playerid, 3.5, gMilkerCowCoords[i][0], gMilkerCowCoords[i][1], gMilkerCowCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Sapi Perah");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Sapi Perah");
             return true;
         }
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.0, JOB_MILKER_PROC_X, JOB_MILKER_PROC_Y, JOB_MILKER_PROC_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT (Otot Mata) bidik Pengolahan Susu");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Bidik Pengolahan Susu");
         return true;
     }
     return false;

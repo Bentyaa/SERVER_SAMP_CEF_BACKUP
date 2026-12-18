@@ -1,178 +1,98 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DB_OFFLINE_HINT, initLoginApp, resolvePlayerHintAfterResult } from "../src/pages/login/login.js";
+import fs from "node:fs";
+import { initDiscord } from "../src/pages/login/login.js";
+import { defaults, validateKeys, initPreferences } from "../src/pages/pause/preferences.js";
 
-function createMockElement(initialClasses = []) {
-  const classes = new Set(initialClasses);
-  const listeners = new Map();
-  const attrs = new Map();
-  return {
-    value: "",
-    textContent: "",
-    disabled: false,
-    required: false,
-    get className() {
-      return [...classes].join(" ");
-    },
-    set className(val) {
-      classes.clear();
-      for (const token of String(val || "").split(/\s+/).filter(Boolean)) {
-        classes.add(token);
-      }
-    },
-    classList: {
-      add: (...names) => names.forEach((n) => classes.add(n)),
-      remove: (...names) => names.forEach((n) => classes.delete(n)),
-      toggle: (name, force) => {
-        const shouldHave = force === undefined ? !classes.has(name) : Boolean(force);
-        if (shouldHave) classes.add(name);
-        else classes.delete(name);
-      },
-      contains: (name) => classes.has(name),
-    },
-    setAttribute: (k, v) => attrs.set(k, String(v)),
-    getAttribute: (k) => attrs.get(k),
-    addEventListener: (ev, fn) => {
-      if (!listeners.has(ev)) listeners.set(ev, []);
-      listeners.get(ev).push(fn);
-    },
-    dispatch: (ev, payload = {}) => {
-      for (const fn of listeners.get(ev) || []) {
-        fn({ preventDefault() {}, ...payload });
-      }
-    },
-  };
-}
+const read = path => fs.readFileSync(new URL(path, import.meta.url), "utf8");
 
-function createLoginHarness() {
-  const elements = {
-    tabLogin: createMockElement(["active"]),
-    tabRegister: createMockElement(),
-    authForm: createMockElement(),
-    usernameInput: createMockElement(),
-    passwordInput: createMockElement(),
-    confirmField: createMockElement(["hidden"]),
-    confirmInput: createMockElement(),
-    submitBtn: createMockElement(),
-    statusBox: createMockElement(["status-box", "hidden"]),
-    playerHint: createMockElement(),
-    serverTitle: createMockElement(),
-    mockBanner: createMockElement(["hidden"]),
-  };
-
-  const handlers = new Map();
-  const emitted = [];
-
-  const bridge = {
-    isCefRuntime: () => true,
-    emitCef: (eventName, ...args) => emitted.push([eventName, ...args]),
-    onCef: (eventName, cb) => handlers.set(eventName, cb),
-    simulateServerEvent: (eventName, ...args) => {
-      const cb = handlers.get(eventName);
-      if (cb) cb(...args);
-    },
-  };
-
-  const doc = {
-    getElementById: (id) => elements[id] || null,
-  };
-
-  initLoginApp({ doc, bridge });
-  return { elements, bridge, emitted };
-}
-
-test("Skenario 1 (DB mati saja): auth:init lalu error DB tidak menampilkan 'Akun ditemukan' bersamaan", () => {
-  const { elements, bridge, emitted } = createLoginHarness();
-  assert.deepEqual(emitted, [["auth:ui_ready"]]);
-
-  bridge.simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
-  bridge.simulateServerEvent(
-    "auth:result",
-    false,
-    "Database MySQL belum aktif. Jalankan MySQL dan konfigurasi server/scriptfiles/db.ini."
-  );
-
-  assert.equal(elements.statusBox.classList.contains("hidden"), false);
-  assert.match(elements.statusBox.textContent, /Database MySQL belum aktif/i);
-  assert.equal(elements.playerHint.textContent, DB_OFFLINE_HINT);
-  assert.equal(/ditemukan/i.test(elements.playerHint.textContent), false);
+test("Discord gate has no client identity or password fallback", () => {
+  const nodes = { headline: {}, message: {}, instructions: {hidden:true} };
+  const sent = [];
+  let fail, timeout;
+  initDiscord({getElementById:id=>nodes[id]}, {setTimeout:fn=>{timeout=fn;}}, {
+    onCef:(name,fn)=>{assert.equal(name,"auth:failed");fail=fn;}, emitCef:(...args)=>sent.push(args)
+  });
+  assert.deepEqual(sent,[["auth:ui_ready"]]);
+  for (const fn of [fail,timeout]) {
+    nodes.instructions.hidden=true;
+    fn();
+    assert.equal(nodes.instructions.hidden,false);
+  }
+  assert.doesNotMatch(read("../src/pages/login/index.html"), /<form|password|discord_id/i);
+  assert.doesNotMatch(read("../../server/src/cef/cef_bridge.inc"), /auth:login|auth:register/);
+  const auth = read("../../server/src/auth/auth_system.inc");
+  for (const check of ["consumed_at IS NULL","expires_at>UTC_TIMESTAMP()", "cache_affected_rows() != 1","challenge=UNHEX","gSessionEpoch","127.0.0.1"]) assert.ok(auth.includes(check));
 });
 
-test("Skenario 2 (DB hidup saja): init bersih, error sandi, ketik ulang bersihkan status, lalu sukses", () => {
-  const { elements, bridge, emitted } = createLoginHarness();
-
-  bridge.simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
-  assert.equal(elements.statusBox.classList.contains("hidden"), true);
-  assert.equal(elements.statusBox.textContent, "");
-  assert.match(elements.playerHint.textContent, /Akun Budi_Santoso ditemukan/i);
-
-  elements.passwordInput.value = "salah123";
-  elements.authForm.dispatch("submit");
-  assert.deepEqual(emitted.at(-1), ["auth:login", "Budi_Santoso", "salah123"]);
-  assert.equal(elements.submitBtn.disabled, true);
-
-  bridge.simulateServerEvent("auth:result", false, "Kata sandi salah.");
-  assert.equal(elements.submitBtn.disabled, false);
-  assert.equal(elements.statusBox.classList.contains("hidden"), false);
-  assert.equal(elements.statusBox.textContent, "Kata sandi salah.");
-  assert.match(elements.playerHint.textContent, /Akun Budi_Santoso ditemukan/i);
-
-  // Mengetik ulang di input sandi membersihkan pesan error lama
-  elements.passwordInput.value = "benar123";
-  elements.passwordInput.dispatch("input");
-  assert.equal(elements.statusBox.classList.contains("hidden"), true);
-  assert.equal(elements.statusBox.textContent, "");
-
-  elements.authForm.dispatch("submit");
-  bridge.simulateServerEvent("auth:result", true, "Selamat datang kembali!");
-  assert.equal(elements.statusBox.classList.contains("hidden"), false);
-  assert.equal(elements.statusBox.textContent, "Selamat datang kembali!");
-  assert.equal(elements.playerHint.textContent, "Autentikasi berhasil. Memuat daftar karakter...");
-  assert.equal(elements.passwordInput.value, "");
+test("Only active character is selectable and protected spawn contexts override preferences",()=>{
+  const pawn=read("../../server/src/character/char_system.inc");
+  assert.match(pawn,/c.user_id=%d AND c.archived_at IS NULL/);
+  assert.match(pawn,/!knocked && !jailRem && !icJailRem/);
+  assert.match(pawn,/spawnChoice < 0 \|\| spawnChoice > 2/);
+  assert.equal(read("../src/pages/charselect/index.html").match(/data-spawn=/g).length,3);
+  assert.match(read("../src/pages/charselect/charselect.js"),/showView\(state.characters.length \? "list" : "create"\)/);
 });
 
-test("Skenario 3 (DB mati lalu hidup): pesan error DB lama di statusBox & playerHint dibersihkan", () => {
-  const { elements, bridge } = createLoginHarness();
-
-  // Fase 1: DB mati
-  bridge.simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
-  bridge.simulateServerEvent(
-    "auth:result",
-    false,
-    "Database MySQL belum aktif. Jalankan MySQL dan konfigurasi server/scriptfiles/db.ini."
-  );
-  assert.equal(elements.statusBox.classList.contains("hidden"), false);
-  assert.equal(elements.playerHint.textContent, DB_OFFLINE_HINT);
-
-  // Fase 2a: DB hidup kembali dan server mengirim auth:init baru -> pesan lama bersih total
-  bridge.simulateServerEvent("auth:init", "Budi_Santoso", true, "Kota Impian Roleplay");
-  assert.equal(elements.statusBox.classList.contains("hidden"), true);
-  assert.equal(elements.statusBox.textContent, "");
-  assert.match(elements.playerHint.textContent, /Akun Budi_Santoso ditemukan/i);
-  assert.equal(/belum aktif/i.test(elements.playerHint.textContent), false);
-
-  // Fase 2b: DB sempat mati lagi, lalu hidup tanpa auth:init ulang dan merespons error non-DB
-  bridge.simulateServerEvent("auth:result", false, "Database MySQL belum aktif.");
-  assert.equal(elements.playerHint.textContent, DB_OFFLINE_HINT);
-
-  bridge.simulateServerEvent("auth:result", false, "Kata sandi salah.");
-  assert.equal(elements.statusBox.textContent, "Kata sandi salah.");
-  assert.match(elements.playerHint.textContent, /Akun Budi_Santoso ditemukan/i);
-  assert.equal(/belum aktif/i.test(elements.playerHint.textContent), false);
+test("Binding validator mirrors Pawn defaults and rejects conflicting/reserved keys",()=>{
+  assert.equal(validateKeys(defaults),"");
+  assert.equal(defaults[6],18);
+  assert.ok(validateKeys(defaults.with(6,2)));
+  const pawn = read("../../server/src/cef/evo_keys.inc");
+  assert.ok(pawn.includes(defaults.join(",")));
+  assert.match(pawn,/i != EK_RADIO && i != EK_BELT/);
+  assert.match(read("../../server/src/cef/cef_bridge.inc"),/Evo_Capture\(playerid, hotbarActive\)/);
+  for (const key of [113, 90, 115, 117, 65, 27, 199, 0]) assert.ok(validateKeys([key,...defaults.slice(1)]));
+  assert.ok(validateKeys(defaults.with(2,118)));
+  assert.equal(validateKeys(defaults.with(6,89)),"");
 });
 
-test("resolvePlayerHintAfterResult pure helper tetap menangani seluruh transisi", () => {
-  const initHint = "Akun Budi_Santoso ditemukan. Silakan masukkan kata sandi Anda.";
-  assert.equal(
-    resolvePlayerHintAfterResult(false, "Database MySQL belum aktif.", initHint, initHint),
-    DB_OFFLINE_HINT
-  );
-  assert.equal(
-    resolvePlayerHintAfterResult(false, "Kata sandi salah.", DB_OFFLINE_HINT, initHint),
-    initHint
-  );
-  assert.equal(
-    resolvePlayerHintAfterResult(true, "Berhasil masuk!", DB_OFFLINE_HINT, initHint),
-    "Autentikasi berhasil. Memuat daftar karakter..."
-  );
+test("Device changes stay local, keys persist per account and reset to defaults",()=>{
+  const els={}, handlers={}, events=[], cache = new Map();
+  const elem = () => ({children:[],classList:{toggle(){}},appendChild(x){this.children.push(x);},addEventListener(k,f){this[k]=f;}});
+  const get = id=>els[id]??=elem();
+  const win={addEventListener(k,f){this[k]=f;},localStorage:{setItem:(k,v)=>cache.set(k,v), getItem:k=>cache.get(k)}};
+  const tab=initPreferences({getElementById:get,createElement:elem},win,{
+    onCef:(k,f)=>{handlers[k]=f;},emitCef:(...args)=>events.push(args)
+  });
+  let timeout;
+  win.setTimeout = f => { timeout = f; return 1; };
+  win.clearTimeout = () => { timeout = null; };
+  tab("display");
+  assert.deepEqual(events.pop(),["evo:preferences","{}"]);
+  timeout();
+  assert.equal(get("applyDevice").disabled,true);
+  assert.equal(get("retryDevice").hidden,false);
+  assert.match(get("deviceNote").textContent,/IPC/);
+  get("retryDevice").onclick();
+  assert.deepEqual(events.pop(),["evo:preferences","{}"]);
+  handlers["evo:pending"]();
+  timeout();
+  assert.match(get("deviceNote").textContent,/GTA belum/);
+  get("retryDevice").onclick();
+  assert.deepEqual(events.pop(),["evo:preferences","{}"]);
+  handlers["evo:device"](JSON.stringify({brightness:256,distance:12,sfx:44,music:23,resolution:7,aa:1,modes:[[7,1280,720],[8,1920,1080]]}));
+  assert.match(get("deviceNote").textContent,/client.dll aktif/);
+  assert.equal(get("applyDevice").disabled,false);
+  get("resolution").value=1;
+  get("applyDevice").onclick();
+  const [name,raw]=events.pop();
+  assert.equal(name,"evo:preferences");
+  assert.equal(JSON.parse(raw).resolution,8);
+  handlers["evo:device"](JSON.stringify({error:"Mode tidak tersedia"}));
+  assert.equal(get("applyDevice").disabled,false);
+  assert.equal(get("deviceNote").textContent,"Mode tidak tersedia");
+  handlers["pause:keys"](5,defaults.join(),1);
+  tab("keys");
+  assert.equal(get("bindRows").children[6].children[0].textContent,"ALT + RMB");
+  get("bindRows").children[0].children[0].click();
+  win.keydown({keyCode:89,preventDefault(){},stopImmediatePropagation(){}});
+  get("saveKeys").onclick();
+  const next=defaults.with(0,89).join();
+  assert.deepEqual(events.pop(),["pause:saveKeys",next]);
+  handlers["pause:keys"](5,next,1);
+  assert.equal(cache.get("evo.keys.5"),next);
+  get("resetKeys").onclick();
+  get("saveKeys").onclick();
+  assert.deepEqual(events.pop(),["pause:saveKeys",defaults.join()]);
 });

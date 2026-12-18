@@ -1,4 +1,5 @@
-import { Client, Events, GatewayIntentBits, ChannelType, MessageFlags, escapeMarkdown } from 'discord.js';
+import { verification, admin } from './verify.js';
+import { Client, Events, Partials, GatewayIntentBits, ChannelType, MessageFlags, escapeMarkdown } from 'discord.js';
 import { address, statusEmbed, sticky, liveReader } from './status.js';
 import { fileURLToPath } from 'node:url';
 
@@ -8,9 +9,11 @@ const token = process.env.DISCORD_TOKEN?.trim();
 if (!token) throw new Error('Isi DISCORD_TOKEN di .env');
 const channelId = process.env.STATUS_CHANNEL_ID;
 const delay = Math.max(15000, Number(process.env.STATUS_POLL_INTERVAL_MS) || 30000);
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessageReactions], partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User] });
+const verify = verification(client);
 const read = liveReader();
 const commands = {
+  verify: 'Sinkronkan panel verifikasi EVOSTATE',
   status: 'Lihat status EVOSTATE ROLEPLAY',
   ip: 'Lihat alamat server SA-MP',
   players: 'Lihat daftar pemain online',
@@ -31,7 +34,7 @@ async function setup(guild) {
     for (const [name, description] of Object.entries(commands)) {
       const cmd = existing.find(c => c.name === name && c.type === 1);
       if (!cmd || cmd.description !== description || cmd.options.length) {
-        await guild.commands.create({ name, description });
+        await guild.commands.create({ name, description, ...(name === 'verify' ? { defaultMemberPermissions: '8' } : {}) });
       }
     }
     registered.add(guild.id);
@@ -59,8 +62,10 @@ async function tick() {
 }
 client.once(Events.ClientReady, () => {
   console.log('EVOSTATE ROLEPLAY siap');
+  void verify.sync().catch(report);
   void tick();
 });
+client.on(Events.MessageReactionAdd, (r,u) => void verify.add(r,u).catch(report));
 client.on(Events.Error, report);
 client.on(Events.GuildDelete, guild => {
   registered.delete(guild.id);
@@ -73,6 +78,10 @@ client.on(Events.InteractionCreate, async interaction => {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     let content;
     switch (interaction.commandName) {
+      case 'verify':
+        if (!admin(interaction)) return interaction.editReply('Khusus administrator.');
+        await verify.sync();
+        return interaction.editReply('Panel verifikasi tersinkron.');
       case 'ip': content = address; break;
       case 'ping': content = 'Discord Gateway: ' + client.ws.ping + ' ms'; break;
       case 'status':

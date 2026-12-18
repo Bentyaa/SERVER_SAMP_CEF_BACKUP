@@ -298,7 +298,7 @@ stock bool:PropHouse_Enter(playerid, hIdx)
     }
     if (gPropHouses[hIdx][phOwnerCharId] <= 0)
     {
-        Hud_Notify(playerid, "warning", "Rumah Belum Dimiliki", "Rumah ini belum memiliki pemilik. Tahan ALT bidik pintu lalu pilih Info Properti untuk membelinya.", 4000);
+        Hud_Notify(playerid, "warning", "Rumah Belum Dimiliki", "Rumah ini belum memiliki pemilik. Tahan ALT dan klik kanan pada pintu lalu pilih Info Properti untuk membelinya.", 4000);
         return false;
     }
     if (gPropHouses[hIdx][phLocked] && !PropHouse_HasAccess(hIdx, playerid))

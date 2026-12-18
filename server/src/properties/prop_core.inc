@@ -516,7 +516,7 @@ public Prop_TryDoorInteract(playerid)
         if (gPropGudangs[i][pgdActive] && gPropGudangs[i][pgdExtInt] == pInt && gPropGudangs[i][pgdExtVw] == pVw
             && IsPlayerInRangeOfPoint(playerid, 3.0, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]))
         {
-            Hud_Notify(playerid, "info", "Gudang Sewa", "Gudang diakses langsung dari gerbang luar. Tahan ALT (Otot Mata) bidik gerbang gudang.", 3800);
+            Hud_Notify(playerid, "info", "Gudang Sewa", "Gudang diakses langsung dari gerbang luar. Tahan ALT dan klik kanan pada gerbang gudang.", 3800);
             return 1;
         }
     }
@@ -608,7 +608,7 @@ stock bool:Prop_OpenVault(playerid, propType, propIdx)
         }
         if (gPropGudangs[propIdx][pgdOwnerCharId] <= 0)
         {
-            PropCef_SendFeedback(playerid, false, "Gudang ini belum disewa. Bidik gerbang dengan ALT lalu pilih Sewa Gudang.");
+            PropCef_SendFeedback(playerid, false, "Gudang ini belum disewa. Bidik gerbang dengan ALT + RMB lalu pilih Sewa Gudang.");
             return false;
         }
         if (gPropGudangs[propIdx][pgdOwnerCharId] != gPlayer[playerid][pCharId])

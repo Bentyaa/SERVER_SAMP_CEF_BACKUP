@@ -2,7 +2,6 @@
 #pragma dynamic 65536
 #include <crashdetect>
 #include <a_mysql>
-#include <samp_bcrypt>
 #include <sscanf2>
 #include <streamer>
 #include <Pawn.CMD>
@@ -15,6 +14,7 @@
 #include "player/player_data.inc"
 #include "economy/economy_config.inc"
 #include "economy/economy_db.inc"
+#include "cef/evo_keys.inc"
 #include "cef/cef_bridge.inc"
 #include "hud/hud_system.inc"
 #include "economy/atm_system.inc"
@@ -178,6 +178,7 @@ public OnPlayerConnect(playerid)
 {
     Player_AddConnected(playerid);
     Player_ResetData(playerid);
+    Evo_DefaultKeys(playerid);
     Inv_ResetPlayer(playerid);
     World_ResetPlayer(playerid);
     Veh_OnPlayerConnect(playerid);
@@ -446,20 +447,13 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    // Inside an active deer node, hunting consumes ALT before ox_target starts.
+    if (Faction_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
     if (OxTarget_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
-    if (!Veh_OnKeyStateChange(playerid, newkeys, oldkeys))
-    {
-        if (!Job_OnKeyStateChange(playerid, newkeys, oldkeys))
-        {
-            if (!Faction_OnKeyStateChange(playerid, newkeys, oldkeys))
-            {
-                if (!Lifestyle_OnKeyStateChange(playerid, newkeys, oldkeys))
-                {
-                    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
-                }
-            }
-        }
-    }
+    if (Veh_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
+    if (Job_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
+    if (Lifestyle_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
+    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
     return 1;
 }
 

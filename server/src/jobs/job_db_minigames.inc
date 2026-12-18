@@ -205,7 +205,7 @@ static stock Job3C_UpdateWeedLabel(slot)
     Job3C_GetWeedName(gWeedNodes[slot][wnCropType], cName, sizeof(cName));
     if (gWeedNodes[slot][wnGrowthSec] <= 0)
     {
-        format(txt, sizeof(txt), "{22C55E}[%s · SIAP PANEN]\n{FFFFFF}Bidik Tanaman [ALT]", cName);
+        format(txt, sizeof(txt), "{22C55E}[%s · SIAP PANEN]\n{FFFFFF}Bidik Tanaman [ALT + RMB]", cName);
     }
     else
     {
@@ -229,7 +229,7 @@ static stock Job3C_UpdateLumbungLabel()
 {
     if (gJob3cLbls[1] == STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID) return;
     static txt[160];
-    format(txt, sizeof(txt), "{22C55E}[LUMBUNG TANI FLINT]\n{FFFFFF}Stok: Padi %d · Cabe %d · Tebu %d\nBidik [ALT] Setor/Ambil",
+    format(txt, sizeof(txt), "{22C55E}[LUMBUNG TANI FLINT]\n{FFFFFF}Stok: Padi %d · Cabe %d · Tebu %d\nBidik [ALT + RMB] Setor/Ambil",
         gLumbungPadi, gLumbungCabe, gLumbungTebu);
     UpdateDynamic3DTextLabelText(gJob3cLbls[1], 0xFFFFFFFF, txt);
 }
@@ -278,32 +278,32 @@ public Job3C_InitWorld()
 
     // Label & Map Icon 5 Markas Pekerjaan Fase 3C
     gJob3cLbls[0] = CreateDynamic3DTextLabel(
-        "{22C55E}[TOKO BIBIT PERTANIAN]\n{FFFFFF}Beli Bibit Padi / Cabe / Tebu [ALT]",
+        "{22C55E}[TOKO BIBIT PERTANIAN]\n{FFFFFF}Beli Bibit Padi / Cabe / Tebu [ALT + RMB]",
         0xFFFFFFFF, JOB3C_FARMER_SEED_X, JOB3C_FARMER_SEED_Y, JOB3C_FARMER_SEED_Z + 0.65,
         16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gJob3cLbls[1] = CreateDynamic3DTextLabel(
-        "{22C55E}[LUMBUNG TANI FLINT]\n{FFFFFF}Setor & Ambil Hasil Panen [ALT]",
+        "{22C55E}[LUMBUNG TANI FLINT]\n{FFFFFF}Setor & Ambil Hasil Panen [ALT + RMB]",
         0xFFFFFFFF, JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z + 0.65,
         16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gJob3cLbls[2] = CreateDynamic3DTextLabel(
-        "{38BDF8}[DERMAGA NELAYAN]\n{FFFFFF}Memancing Mini-Game & Perahu Reefer [ALT]",
+        "{38BDF8}[DERMAGA NELAYAN]\n{FFFFFF}Memancing Mini-Game & Perahu Reefer [ALT + RMB]",
         0xFFFFFFFF, JOB3C_FISHER_PIER_X, JOB3C_FISHER_PIER_Y, JOB3C_FISHER_PIER_Z + 0.75,
         16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gJob3cLbls[3] = CreateDynamic3DTextLabel(
-        "{22C55E}[MESIN DAUR ULANG RECYCLER]\n{FFFFFF}Olah Sampah -> Plastik / Kaca / Karet [ALT]",
+        "{22C55E}[MESIN DAUR ULANG RECYCLER]\n{FFFFFF}Olah Sampah -> Plastik / Kaca / Karet [ALT + RMB]",
         0xFFFFFFFF, JOB3C_RECYCLER_HQ_X, JOB3C_RECYCLER_HQ_Y, JOB3C_RECYCLER_HQ_Z + 0.65,
         16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gJob3cLbls[4] = CreateDynamic3DTextLabel(
-        "{F5C842}[BATCHING PLANT MIXER BETON]\n{FFFFFF}Racik Beton Mini-Game & Kontrak Truk [ALT]",
+        "{F5C842}[BATCHING PLANT MIXER BETON]\n{FFFFFF}Racik Beton Mini-Game & Kontrak Truk [ALT + RMB]",
         0xFFFFFFFF, JOB3C_MIXER_HQ_X, JOB3C_MIXER_HQ_Y, JOB3C_MIXER_HQ_Z + 0.75,
         16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gJob3cLbls[5] = CreateDynamic3DTextLabel(
-        "{FACC15}[MARKAS TEKNISI LISTRIK]\n{FFFFFF}Shift Solo / Grup 2-4 Pemain (15 Socket) [ALT]",
+        "{FACC15}[MARKAS TEKNISI LISTRIK]\n{FFFFFF}Shift Solo / Grup 2-4 Pemain (15 Socket) [ALT + RMB]",
         0xFFFFFFFF, JOB3C_ELECTRIC_HQ_X, JOB3C_ELECTRIC_HQ_Y, JOB3C_ELECTRIC_HQ_Z + 0.75,
         16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -401,7 +401,7 @@ public OnJob3CTrashLoaded()
             gTrashNodes[i][tnVw], gTrashNodes[i][tnInterior], -1, 120.0
         );
         gTrashNodes[i][tnLabel] = CreateDynamic3DTextLabel(
-            "{22C55E}[TITIK SAMPAH RECYCLER]\n{FFFFFF}Kumpulkan Rongsokan [ALT]",
+            "{22C55E}[TITIK SAMPAH RECYCLER]\n{FFFFFF}Kumpulkan Rongsokan [ALT + RMB]",
             0xFFFFFFFF, gTrashNodes[i][tnPosX], gTrashNodes[i][tnPosY], gTrashNodes[i][tnPosZ] + 0.55,
             8.5, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gTrashNodes[i][tnVw], gTrashNodes[i][tnInterior]
         );
@@ -433,7 +433,7 @@ public OnJob3CSocketsLoaded()
             gSocketNodes[i][snVw], gSocketNodes[i][snInterior], -1, 120.0
         );
         static sLbl[96];
-        format(sLbl, sizeof(sLbl), "{FACC15}[PANEL LISTRIK #%d]\n{FFFFFF}Perbaiki Kabel [ALT]", gSocketNodes[i][snDbId]);
+        format(sLbl, sizeof(sLbl), "{FACC15}[PANEL LISTRIK #%d]\n{FFFFFF}Perbaiki Kabel [ALT + RMB]", gSocketNodes[i][snDbId]);
         gSocketNodes[i][snLabel] = CreateDynamic3DTextLabel(
             sLbl, 0xFFFFFFFF, gSocketNodes[i][snPosX], gSocketNodes[i][snPosY], gSocketNodes[i][snPosZ] + 0.65,
             12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gSocketNodes[i][snVw], gSocketNodes[i][snInterior]
@@ -713,7 +713,7 @@ public OnJob3CFarmerPlantConsumed(charId, playerid, ok, extraArg)
         mysql_tquery(gDbHandle, q, "OnJob3CWeedInserted", "i", slot);
     }
 
-    Hud_Notify(playerid, "success", "Tanaman Ditanam", "Bibit berhasil ditanam! Tunggu 45 detik lalu bidik tanaman dengan [ALT] untuk memanen.", 4500);
+    Hud_Notify(playerid, "success", "Tanaman Ditanam", "Bibit berhasil ditanam! Tunggu 45 detik lalu bidik tanaman dengan [ALT + RMB] untuk memanen.", 4500);
     return 1;
 }
 
@@ -1133,7 +1133,7 @@ static stock Job3C_ElectricAssignNextSocket(gIdx, soloPid)
         gElecSoloTarget[soloPid] = sIdx;
         Minimap_SetJobCheckpoint(soloPid, sx, sy, sz, 5.0);
         static msg[128];
-        format(msg, sizeof(msg), "Menuju Panel Listrik #%d! Ikuti rute kuning lalu bidik panel dengan [ALT].", gSocketNodes[sIdx][snDbId]);
+        format(msg, sizeof(msg), "Menuju Panel Listrik #%d! Ikuti rute kuning lalu bidik panel dengan [ALT + RMB].", gSocketNodes[sIdx][snDbId]);
         Hud_Notify(soloPid, "info", "Teknisi Listrik", msg, 4500);
         return sIdx;
     }
@@ -1731,35 +1731,35 @@ public bool:Job3C_CheckHelpText(playerid, pInt, pVw, bool:inVeh)
     if (pInt != 0 || pVw != 0 || inVeh) return false;
     if (IsPlayerInRangeOfPoint(playerid, 4.2, JOB3C_FARMER_SEED_X, JOB3C_FARMER_SEED_Y, JOB3C_FARMER_SEED_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Penjual Bibit Pertanian");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Tahan ALT dan klik kanan pada Penjual Bibit Pertanian");
         return true;
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.5, JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Lumbung Tani atau /tanam di ladang");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Tahan ALT dan klik kanan pada Lumbung Tani atau /tanam di ladang");
         return true;
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.5, JOB3C_FISHER_PIER_X, JOB3C_FISHER_PIER_Y, JOB3C_FISHER_PIER_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik NPC Dermaga Nelayan atau /mancing");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Tahan ALT dan klik kanan pada NPC Dermaga Nelayan atau /mancing");
         return true;
     }
     for (new i = 0; i < 4; i++)
     {
         if (IsPlayerInRangeOfPoint(playerid, 3.8, gRecyclerProcCoords[i][0], gRecyclerProcCoords[i][1], gRecyclerProcCoords[i][2]))
         {
-            Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Mesin Daur Ulang Recycler");
+            Hud_ShowHelpText(playerid, "ALT+RMB", "Tahan ALT dan klik kanan pada Mesin Daur Ulang Recycler");
             return true;
         }
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.8, JOB3C_MIXER_HQ_X, JOB3C_MIXER_HQ_Y, JOB3C_MIXER_HQ_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Mandor Batching Plant Mixer");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Tahan ALT dan klik kanan pada Mandor Batching Plant Mixer");
         return true;
     }
     if (IsPlayerInRangeOfPoint(playerid, 4.8, JOB3C_ELECTRIC_HQ_X, JOB3C_ELECTRIC_HQ_Y, JOB3C_ELECTRIC_HQ_Z))
     {
-        Hud_ShowHelpText(playerid, "ALT", "Tahan ALT bidik Mandor PLN atau /listrikgrup");
+        Hud_ShowHelpText(playerid, "ALT+RMB", "Tahan ALT dan klik kanan pada Mandor PLN atau /listrikgrup");
         return true;
     }
     return false;

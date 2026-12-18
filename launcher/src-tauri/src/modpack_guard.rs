@@ -12,7 +12,7 @@ const VOICE_PLUGIN: &[u8] = include_bytes!("../voice/sampvoice.asi");
 pub fn ensure_plugins(dir: &Path) -> Result<(), String> {
     for (name, expected) in [
         ("cef.asi", "057F9E267AD1BB492AB23E04C1869075B1EDEF482A7D2B2823AD6FF8B66359E7"),
-        ("cef/client.dll", "34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156"),
+        ("cef/client.dll", "E49C34F3198DF37422F79248FDC091B039B1BAF727F225D5E6EAAD22215592E1"),
         ("cef/renderer.exe", "A23769438413951C11B693FE07BA166F8B1FF6C14B5F11386609556A5DA2F778"),
     ] {
         if sha256_uppercase_hex(&dir.join(name)).as_deref() != Some(expected) {

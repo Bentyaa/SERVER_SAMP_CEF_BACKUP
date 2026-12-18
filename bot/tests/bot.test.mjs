@@ -71,13 +71,13 @@ test('BOT-02: staff permissions check Administrator flag and STAFF_ROLE_IDS', ()
   assert.equal(isStaffMember(regularMember, ['111111111111111111']), false);
 });
 
-test('BOT-03: all 11 slash commands serialize valid Discord JSON payloads', () => {
-  assert.equal(commands.length, 11);
+test('BOT-03: active slash commands serialize valid Discord JSON payloads', () => {
+  assert.equal(commands.length, 6);
   const names = new Set(commands.map((c) => c.data.toJSON().name));
   for (const expected of [
-    'status', 'ucp', 'handleregister', 'verifikasiwarga',
+    'status',
     'setmoney', 'setskin', 'setnumber', 'setbanknumber',
-    'renameucp', 'removeic', 'removeucp',
+    'removeic',
   ]) {
     assert.ok(names.has(expected), `Command hilang: ${expected}`);
   }

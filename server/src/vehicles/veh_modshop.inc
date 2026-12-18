@@ -151,11 +151,11 @@ stock VehMod_InitAll()
 
     // Label bersih pada 2 bay Exterior Modshop LS (0 objek tambahan, 0 kerucut merah)
     gModshopBayLabel[0] = CreateDynamic3DTextLabel(
-        "{F59E0B}MODSHOP GARAGE #1\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT bidik kendaraan",
+        "{F59E0B}MODSHOP GARAGE #1\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT dan klik kanan pada kendaraan",
         0xF8FAFCFF, VEH_MODSHOP_BAY1_X, VEH_MODSHOP_BAY1_Y, VEH_MODSHOP_BAY1_Z + 0.65, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0
     );
     gModshopBayLabel[1] = CreateDynamic3DTextLabel(
-        "{F59E0B}MODSHOP GARAGE #2\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT bidik kendaraan",
+        "{F59E0B}MODSHOP GARAGE #2\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT dan klik kanan pada kendaraan",
         0xF8FAFCFF, VEH_MODSHOP_BAY2_X, VEH_MODSHOP_BAY2_Y, VEH_MODSHOP_BAY2_Z + 0.65, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0
     );
 }

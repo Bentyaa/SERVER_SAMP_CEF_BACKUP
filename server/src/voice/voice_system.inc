@@ -100,9 +100,61 @@ stock Voice_CountChannelMembers(freq)
     return cnt;
 }
 
+// The UDP plugin can become available after OnPlayerConnect.
+stock Voice_EnsureLocal(playerid)
+{
+    #if defined _sampvoice_included
+        if (SvGetVersion(playerid) == SV_NULL || SvHasMicro(playerid) != SV_TRUE) return 0;
+        if (gVoiceLocalStream[playerid] == SV_NULL) {
+            SvAddKey(playerid, gEvoKeys[playerid][EK_PTT]);
+            SvAddKey(playerid, VOICE_KEY_LOCAL_ALT);
+            SvAddKey(playerid, gEvoKeys[playerid][EK_RADIO_PTT]);
+            Voice_RebuildLocalStream(playerid);
+        }
+        return gVoiceLocalStream[playerid] != SV_NULL;
+    #else
+        return 0;
+    #endif
+}
+
+stock Voice_PushPause(playerid)
+{
+    if (!gPlayer[playerid][pPauseMenuOpen]) return 0;
+    new status = 0;
+    #if defined _sampvoice_included
+        if (SvGetVersion(playerid) != SV_NULL)
+            status = SvHasMicro(playerid) == SV_TRUE ? 2 : 1;
+    #endif
+    CEF_EmitEvent(playerid, BROWSER_ID_PAUSE, "pause:voiceState",
+        CEF_INT(status), CEF_INT(gVoiceRange[playerid]), CEF_INT(gVoiceMuted[playerid]),
+        CEF_INT(gVoiceLocalKeys[playerid] != 0 || gVoiceRadioTalking[playerid]));
+    return status;
+}
+
+forward OnCefPauseVoice(playerid, browserid, action);
+public OnCefPauseVoice(playerid, browserid, action)
+{
+    if (browserid != BROWSER_ID_PAUSE || !gPlayer[playerid][pPauseMenuOpen] || !gPlayer[playerid][pLoggedIn]) return 1;
+    if (action == -1) {
+        Voice_EnsureLocal(playerid);
+        #if defined EVO_LOCAL_TEST
+            printf("[EVO] Voice probe playerid=%d version=%d mic=%d", playerid, _:SvGetVersion(playerid), _:SvHasMicro(playerid));
+        #endif
+        Voice_PushPause(playerid);
+        return 1;
+    }
+    #if defined _sampvoice_included
+        if (!Voice_EnsureLocal(playerid)) { Voice_PushPause(playerid); return 1; }
+        if (action == 3) Voice_ToggleMute(playerid);
+        else if (action >= VOICE_RANGE_WHISPER && action <= VOICE_RANGE_SHOUT) Voice_SetRangeMode(playerid, action);
+    #endif
+    return 1;
+}
+
 stock Voice_SyncHudIndicator(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
+    Voice_PushPause(playerid);
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pHudOpen]) return 0;
 
     new rangeLabel[24];
@@ -252,6 +304,23 @@ stock Voice_DestroyAll()
     return 1;
 }
 
+forward Evo_RebindVoice(playerid, localKey, radioKey);
+public Evo_RebindVoice(playerid, localKey, radioKey)
+{
+    #if defined _sampvoice_included
+        if (SvGetVersion(playerid) != SV_NULL && SvHasMicro(playerid) == SV_TRUE)
+        {
+            OnPlayerActivationKeyRelease(playerid, gEvoKeys[playerid][EK_PTT]);
+            OnPlayerActivationKeyRelease(playerid, gEvoKeys[playerid][EK_RADIO_PTT]);
+            SvRemoveKey(playerid, gEvoKeys[playerid][EK_PTT]);
+            SvRemoveKey(playerid, gEvoKeys[playerid][EK_RADIO_PTT]);
+            SvAddKey(playerid, localKey);
+            SvAddKey(playerid, radioKey);
+        }
+    #endif
+    return 1;
+}
+
 stock Voice_OnPlayerConnect(playerid)
 {
     gVoiceRange[playerid] = VOICE_RANGE_NORMAL;
@@ -268,9 +337,9 @@ stock Voice_OnPlayerConnect(playerid)
         SvMutePlayerDisable(playerid);
         if (SvHasMicro(playerid) == SV_TRUE)
         {
-            SvAddKey(playerid, VOICE_KEY_LOCAL_PTT);
+            SvAddKey(playerid, gEvoKeys[playerid][EK_PTT]);
             SvAddKey(playerid, VOICE_KEY_LOCAL_ALT);
-            SvAddKey(playerid, VOICE_KEY_RADIO_PTT);
+            SvAddKey(playerid, gEvoKeys[playerid][EK_RADIO_PTT]);
             Voice_RebuildLocalStream(playerid);
         }
     }
@@ -411,14 +480,15 @@ stock Voice_ToggleMute(playerid)
 #if defined _sampvoice_included
 public SV_VOID:OnPlayerActivationKeyPress(SV_UINT:playerid, SV_UINT:keyid)
 {
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gVoiceMuted[playerid]) return;
-    if ((keyid == VOICE_KEY_LOCAL_PTT || keyid == VOICE_KEY_LOCAL_ALT) && gVoiceLocalStream[playerid] != SV_NULL)
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gVoiceMuted[playerid]
+        || gPlayer[playerid][pPauseMenuOpen] || gPlayer[playerid][pChatUiFocused]) return;
+    if ((keyid == gEvoKeys[playerid][EK_PTT] || keyid == VOICE_KEY_LOCAL_ALT) && gVoiceLocalStream[playerid] != SV_NULL)
     {
         if (!gVoiceLocalKeys[playerid] && !SvAttachSpeakerToStream(gVoiceLocalStream[playerid], playerid)) return;
-        gVoiceLocalKeys[playerid] |= (keyid == VOICE_KEY_LOCAL_PTT ? 1 : 2);
+        gVoiceLocalKeys[playerid] |= (keyid == gEvoKeys[playerid][EK_PTT] ? 1 : 2);
         Voice_SyncHudIndicator(playerid);
     }
-    else if (keyid == VOICE_KEY_RADIO_PTT && gVoiceRadioPower[playerid])
+    else if (keyid == gEvoKeys[playerid][EK_RADIO_PTT] && gVoiceRadioPower[playerid])
     {
         new curFreq = gVoiceRadioFreq[playerid];
         if (curFreq >= VOICE_RADIO_MIN_FREQ && curFreq <= VOICE_RADIO_MAX_FREQ && gVoiceRadioStreams[curFreq] != SV_NULL)
@@ -432,13 +502,13 @@ public SV_VOID:OnPlayerActivationKeyPress(SV_UINT:playerid, SV_UINT:keyid)
 public SV_VOID:OnPlayerActivationKeyRelease(SV_UINT:playerid, SV_UINT:keyid)
 {
     if (!IsPlayerConnected(playerid)) return;
-    if (keyid == VOICE_KEY_LOCAL_PTT || keyid == VOICE_KEY_LOCAL_ALT)
+    if (keyid == gEvoKeys[playerid][EK_PTT] || keyid == VOICE_KEY_LOCAL_ALT)
     {
-        gVoiceLocalKeys[playerid] &= ~(keyid == VOICE_KEY_LOCAL_PTT ? 1 : 2);
+        gVoiceLocalKeys[playerid] &= ~(keyid == gEvoKeys[playerid][EK_PTT] ? 1 : 2);
         if (!gVoiceLocalKeys[playerid] && gVoiceLocalStream[playerid] != SV_NULL)
             SvDetachSpeakerFromStream(gVoiceLocalStream[playerid], playerid);
     }
-    else if (keyid == VOICE_KEY_RADIO_PTT)
+    else if (keyid == gEvoKeys[playerid][EK_RADIO_PTT])
     {
         gVoiceRadioTalking[playerid] = false;
         new curFreq = gVoiceRadioFreq[playerid];

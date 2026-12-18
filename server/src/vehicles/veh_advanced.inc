@@ -78,7 +78,7 @@ stock VehAdv_InitAll()
         true, 100.0, 0, 0, -1, 50.0
     );
     gImpoundNpcLabel = CreateDynamic3DTextLabel(
-        "{38BDF8}LOKET IMPOUND SAPD\n{F8FAFC}Petugas Penyitaan Kendaraan\n{CBD5E1}Tahan ALT bidik petugas atau /tebusimpound",
+        "{38BDF8}LOKET IMPOUND SAPD\n{F8FAFC}Petugas Penyitaan Kendaraan\n{CBD5E1}Tahan ALT dan klik kanan pada petugas atau /tebusimpound",
         0xF8FAFCFF,
         VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z + 1.05,
         14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0

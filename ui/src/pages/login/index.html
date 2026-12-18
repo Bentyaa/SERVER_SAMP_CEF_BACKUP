@@ -1,61 +1,25 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Masuk — Kota Impian Roleplay</title>
-  <link rel="stylesheet" href="../../shared/theme.css" />
-  <link rel="stylesheet" href="../../shared/components.css" />
-  <link rel="stylesheet" href="./login.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EVOSTATE ROLEPLAY · Discord</title>
+  <link rel="stylesheet" href="./login.css">
 </head>
 <body>
-  <div id="mockBanner" class="mock-banner hidden">MODE MOCK (Browser Lokal)</div>
-
-  <main class="auth-backdrop">
-    <!-- Backdrop-Filter Layer #1 -->
-    <section class="auth-card glass-card glass-card--strong glass-card--interactive" data-tilt aria-label="Autentikasi Akun">
-      <header class="auth-header">
-        <div class="auth-logo">
-          <img src="../../assets/brand/logo-512.png" alt="Kota Impian Roleplay" />
-        </div>
-        <span class="badge ki-badge ki-badge--gold">ROLEPLAY INDONESIA</span>
-        <h1 id="serverTitle" class="ki-heading ki-heading--gold">Kota Impian Roleplay</h1>
-        <p id="welcomeText">Masuk atau daftarkan akun karakter Anda untuk mulai bermain.</p>
-      </header>
-
-      <div class="auth-tabs ki-tabs" role="tablist">
-        <button id="tabLogin" class="tab ki-tab active" type="button" role="tab" aria-selected="true">Masuk</button>
-        <button id="tabRegister" class="tab ki-tab" type="button" role="tab" aria-selected="false">Daftar Baru</button>
-      </div>
-
-      <div id="statusBox" class="status-box hidden" role="alert"></div>
-
-      <form id="authForm" class="auth-form" autocomplete="off">
-        <label class="field ki-field">
-          <span class="ki-label">Nama Pengguna / Karakter</span>
-          <input id="usernameInput" class="ki-input" type="text" maxlength="24" placeholder="Contoh: Budi_Santoso" required />
-        </label>
-
-        <label class="field ki-field">
-          <span class="ki-label">Kata Sandi</span>
-          <input id="passwordInput" class="ki-input" type="password" minlength="6" maxlength="64" placeholder="Minimal 6 karakter" required />
-        </label>
-
-        <label id="confirmField" class="field ki-field hidden">
-          <span class="ki-label">Konfirmasi Kata Sandi</span>
-          <input id="confirmInput" class="ki-input" type="password" minlength="6" maxlength="64" placeholder="Ulangi kata sandi" />
-        </label>
-
-        <button id="submitBtn" class="btn-primary ki-btn ki-btn--primary" type="submit">Masuk ke Kota</button>
-      </form>
-
-      <footer class="auth-footer">
-        <span id="playerHint">Memuat status akun dari server...</span>
-      </footer>
+  <main>
+    <strong>EVOSTATE ROLEPLAY</strong>
+    <h1 id="headline">Menghubungkan Discord…</h1>
+    <p id="message" role="status">Biarkan Launcher terbuka sampai karakter Anda muncul.</p>
+    <section hidden id="instructions">
+      <ol>
+        <li>Keluar dari game dan buka Launcher EVOSTATE terbaru.</li>
+        <li>Klik Main dan setujui login Discord di browser.</li>
+        <li>Biarkan Launcher terbuka selama masuk kota.</li>
+      </ol>
+      <p>Akun lama belum tertaut? Hubungi staf untuk verifikasi kepemilikan.</p>
     </section>
   </main>
-
-  <script defer src="../../shared/glass-tilt.js"></script>
   <script type="module" src="./login.js"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 {
   "launcher_update": {
-    "version": "0.1.1",
-    "url": "https://launcher-update.bentyaa.workers.dev/download/EVOSTATE-Voice-1.8.0-Launcher-0.1.1-setup.exe",
-    "size_bytes": 7502269,
-    "sha256": "6e9b6c113fc37eb23b04409ca722969c649e8dd74acc5693c763912916898a2e"
+    "version": "0.1.2",
+    "url": "https://launcher-update.bentyaa.workers.dev/download/EVOSTATE-Voice-1.8.0-Launcher-0.1.2-setup.exe",
+    "size_bytes": 7551994,
+    "sha256": "56e81a9900a1e467f3cd8cf61dcf2e6c0ae6a0c00218f8c7053b11e025301e59"
   },
   "remote_config": {
     "base_game": {

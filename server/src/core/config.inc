@@ -74,8 +74,10 @@
 #define BROWSER_ID_RADIO            1029
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
-#define LOADING_SCREEN_DURATION_MS  3500
-#define LOADING_SCREEN_FALLBACK_MS  420000 // Batas aman 7 menit jika audio/klien gagal mengirim loadingscreen:finished
+#define LOADING_SCREEN_DURATION_MS  90000
+#define LOADING_SCREEN_FALLBACK_MS  420000 // Timeout tanpa membuka login
+// #define EVO_LOCAL_TEST // Local DB fixture only. Never enable in a release.
+#define LOADING_LOCAL_BYPASS       0 // Hanya untuk build tes loopback
 #define DEFAULT_PLAYER_MAX_CHARS    1
 #define MAX_CHARS_PER_ACCOUNT       3
 #define NEEDS_TICK_INTERVAL_MS      60000

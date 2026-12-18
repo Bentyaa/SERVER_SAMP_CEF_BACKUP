@@ -466,12 +466,13 @@ body {
   border-radius: 0;
   border: none;
   z-index: 60;
-  background: #0a0e16;
+  background: transparent;
+  box-shadow: none;
 }
 
 .tuff-panel.is-fullscreen .tuff-panel-head {
   padding: 14px 24px;
-  background: rgba(12, 15, 22, 0.96);
+  background: rgba(12, 15, 22, 0.55);
 }
 
 .tuff-panel.is-fullscreen .tuff-map-body {
@@ -496,7 +497,13 @@ body {
   justify-content: center;
 }
 
+.map-expanded .tuff-pause-left { visibility: hidden; }
+.map-expanded .tuff-pause-vignette {
+  background: radial-gradient(ellipse, transparent 50%, rgba(8,12,20,.2));
+}
+.tuff-panel.is-fullscreen .tuff-map-img { opacity: .84; }
 .tuff-panel.is-fullscreen .tuff-map-stage {
+  background: transparent;
   cursor: crosshair;
 }
 
@@ -1276,3 +1283,37 @@ body {
     pointer-events: auto;
   }
 }
+
+.settings-tabs { display: flex; gap: 8px; padding: 12px 20px 0; }
+.settings-tabs button, #voiceSettings button {
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  color: white;
+  background: #242830;
+  font: inherit;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.settings-tabs [aria-pressed="true"], #voiceRange [aria-pressed="true"] { background: #c4ff48; color: #111; }
+#voiceSettings :disabled { opacity: .55; cursor: default; }
+#voiceRange { display: flex; flex-wrap: wrap; gap: 6px; }
+.tuff-panel.is-fullscreen .tuff-map-sidebar { background: rgba(14,15,17,.64); }
+
+.tuff-panel--settings { max-height: 86vh; overflow-y: auto; }
+.settings-tabs { flex-wrap: wrap; gap: 4px; }
+.settings-tabs button { padding: 9px 10px; font-size: 13px; }
+.device strong { color: #c4ff48; }
+.device .restart { color: #ffc077; }
+.device output { float: right; }
+.device input { width: 100%; display: block; margin-top: 8px; accent-color: #c4ff48; }
+#bindRows { display: grid; gap: 6px 16px; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); }
+#bindRows > div { display: flex; align-items: center; justify-content: space-between; }
+#keysSettings button, #applyDevice {
+  border: 1px solid #ffffff2e; color: #fff; background: #272d38; font: inherit;
+  border-radius: 8px; padding: 8px 12px; min-width: 65px; cursor: pointer;
+}
+#keysSettings button:hover, #applyDevice:not(:disabled):hover { background: #c4ff48; color: #111; }
+#keysSettings button:disabled, #applyDevice:disabled { opacity: .45; }
+#bindNote, #deviceNote { color: #cad1dd; font-size: 13px; }
+
+strong.tuff-info-logo { display: grid; place-items: center; color: #c4ff48; }

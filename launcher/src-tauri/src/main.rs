@@ -9,6 +9,7 @@ mod modpack_guard;
 mod news;
 mod query;
 mod safe_open;
+mod discord;
 mod updater;
 
 use base_game::{BaseGameInstallReport, BaseGamePackage};
@@ -583,12 +584,21 @@ async fn sync_client_files(
 }
 
 #[tauri::command]
-fn launch_game(gta_path: String, host: String, port: u16, nickname: String) -> Result<String, String> {
+async fn logout_discord() -> Result<(),String> { discord::logout().await }
+
+#[tauri::command]
+async fn launch_game(gta_path: String, host: String, port: u16, nickname: String) -> Result<String, String> {
     let validation = gta::validate_gta_folder(&gta_path);
     if !validation.valid {
         return Err(validation.message);
     }
     modpack_guard::ensure_plugins(Path::new(&gta_path))?;
+    if !((host == config::DEFAULT_SERVER_HOST && port == config::DEFAULT_SERVER_PORT)
+        || (host == "127.0.0.1" && port == 7777))
+    {
+        return Err("Server di luar daftar EVOSTATE".into());
+    }
+    discord::authorize(Path::new(&gta_path)).await?;
     gta::launch_game_method_a(&gta_path, &host, port, &nickname)
 }
 
@@ -651,6 +661,7 @@ fn main() {
             install_base_game,
             install_base_game_from_file,
             open_base_game_in_browser,
+            logout_discord,
             launch_game,
             scan_modpack_compatibility,
             apply_modpack_compatibility,

@@ -352,7 +352,7 @@ function buildLauncherUpdatePayload(cfg) {
   const bg = source.base_game || {};
   return {
     launcher_update: {
-      version: launcherVersionPill ? launcherVersionPill.textContent.replace(/^v/, "") : "0.1.1",
+      version: launcherVersionPill ? launcherVersionPill.textContent.replace(/^v/, "") : "0.1.2",
       url: "",
       size_bytes: 0,
       sha256: "",
@@ -1289,6 +1289,15 @@ $("resetInstallDirBtn").addEventListener("click", () => {
   });
 });
 
+$("logoutDiscord").addEventListener("click", async () => {
+  if (!invoke || playBtn.disabled) return;
+  playBtn.disabled = true;
+  try {
+    await invoke("logout_discord");
+    setStatusLine(launchMessage, "Sesi Discord di perangkat ini telah dicabut.", "is-ok");
+  } catch (err) { setStatusLine(launchMessage, String(err), "is-err"); }
+  finally { playBtn.disabled = false; }
+});
 playBtn.addEventListener("click", async () => {
   if (!invoke) {
     setStatusLine(launchMessage, "Mode pratinjau HTML (jalankan melalui aplikasi Tauri untuk peluncuran game).", "");
@@ -1301,7 +1310,7 @@ playBtn.addEventListener("click", async () => {
     const target = cfg.gta_install_dir || DEFAULT_INSTALL_DIR;
     setStatusLine(
       launchMessage,
-      "Mode B aktif: GTA:SA belum terpasang. Gunakan tab 'Update CEF' untuk mengunduh paket GTA dasar, lalu tekan Main Sekarang.",
+      "Mode B aktif: GTA:SA belum terpasang. Gunakan tab 'Update CEF' untuk mengunduh paket GTA dasar, lalu tekan Login Discord & Main.",
       ""
     );
     activateView("updater");
@@ -1313,7 +1322,9 @@ playBtn.addEventListener("click", async () => {
   verifyBtn.disabled = true;
   try {
     await invoke("save_config", { config: cfg });
-    if (cfg.manifest_url) {
+    // Keep the locally compiled CEF build for development on loopback.
+    const localDev = isDeveloperBuild && cfg.server_host === "127.0.0.1" && Number(cfg.server_port) === 7777;
+    if (cfg.manifest_url && !localDev) {
       syncRunningFromPlay = true;
       setStatusLine(launchMessage, "Memverifikasi integritas file runtime CEF (SHA-256)...", "");
       setProgress(0);
@@ -1332,13 +1343,14 @@ playBtn.addEventListener("click", async () => {
         syncRunningFromPlay = false;
       }
     }
+    setStatusLine(launchMessage, "Memeriksa sesi Discord. Jika diminta, login di browser dan biarkan Launcher terbuka.", "");
     const res = await invoke("launch_game", {
       gtaPath: cfg.gta_path,
       host: cfg.server_host,
       port: cfg.server_port,
       nickname: cfg.nickname,
     });
-    setStatusLine(launchMessage, res, "is-ok");
+    setStatusLine(launchMessage, res + " • Biarkan Launcher terbuka sampai karakter muncul.", "is-ok");
   } catch (err) {
     setStatusLine(launchMessage, `Gagal meluncurkan game: ${err}`, "is-err");
   } finally {

@@ -20,7 +20,7 @@ assert.deepEqual(info.remote_config.server, {host:"play.novastate.my.id",port:70
 assert.deepEqual(info.remote_config.fallback_server, {host:"70.153.25.19",port:7022});
 assert.equal(manifest.version, "1.4.1.0");
 assert.equal(info.runtime.sampvoice.version, "1.8.0");
-assert.equal(info.launcher_update.version, "0.1.1");
+assert.equal(info.launcher_update.version, "0.1.2");
 const assets = new Map();
 function verify(bytes, meta) {
   assert.equal(bytes.length, meta.size ?? meta.size_bytes);
@@ -28,10 +28,13 @@ function verify(bytes, meta) {
 }
 const voice = readFileSync(join(root, "../src-tauri/voice/sampvoice.asi"));
 verify(voice, info.runtime.sampvoice);
-const setup = "EVOSTATE-Voice-1.8.0-Launcher-0.1.1-setup.exe";
+const setup = "EVOSTATE-Voice-1.8.0-Launcher-0.1.2-setup.exe";
 const exe = readFileSync(join(root, "../release", setup));
 verify(exe, info.launcher_update);
-assert.ok(readFileSync(join(root, "../src-tauri/target/release/kota-impian-rp-launcher.exe")).includes(voice));
+const player = readFileSync(join(root, "../src-tauri/target/release/kota-impian-rp-launcher.exe"));
+assert.ok(player.includes(voice));
+assert.ok(player.includes("https://auth.novastate.my.id"));
+assert.ok(player.includes(manifest.files.find(f => f.path === "cef/client.dll").sha256.toUpperCase()));
 assert.equal(info.launcher_update.url, origin + "/download/" + setup);
 assets.set("download/" + setup, exe);
 for (const name of ["launcher-update.json","manifest.json"]) {

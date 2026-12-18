@@ -1173,7 +1173,7 @@ CMD:setcharslot(playerid, const params[])
     new targetid, slots, rawReason[ADMIN_REASON_MAX_LEN + 1];
     if (sscanf(params, "uds[121]", targetid, slots, rawReason))
     {
-        Hud_Notify(playerid, "info", "Penggunaan", "/setcharslot [id/nama] [1-3] [alasan min 10 karakter]", 4500);
+        Hud_Notify(playerid, "info", "Penggunaan", "/setcharslot [id/nama] [1] [alasan min 10 karakter]", 4500);
         return 1;
     }
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !gPlayer[targetid][pLoggedIn])
@@ -1181,9 +1181,9 @@ CMD:setcharslot(playerid, const params[])
         Hud_Notify(playerid, "error", "Slot Karakter", "Target tidak ditemukan atau belum masuk kota.", 4000);
         return 1;
     }
-    if (slots < 1 || slots > MAX_CHARS_PER_ACCOUNT)
+    if (slots != 1)
     {
-        Hud_Notify(playerid, "error", "Slot Karakter", "Jumlah slot karakter harus 1 hingga 3.", 4000);
+        Hud_Notify(playerid, "error", "Slot Karakter", "EVOSTATE membatasi satu karakter aktif per akun.", 4000);
         return 1;
     }
     new cleanReason[ADMIN_REASON_MAX_LEN + 1];

@@ -76,8 +76,8 @@ test("generateManifest menyertakan blok base_game dan launcher_update", () => {
     // Metadata self-update Launcher.
     assert.equal(m.launcher_update.version, DEFAULT_LAUNCHER_UPDATE.version);
     assert.equal(m.launcher_update.url, DEFAULT_LAUNCHER_UPDATE.url);
-    assert.equal(m.launcher_update.size_bytes, 7502269);
-    assert.equal(m.launcher_update.sha256, "6e9b6c113fc37eb23b04409ca722969c649e8dd74acc5693c763912916898a2e");
+    assert.equal(m.launcher_update.size_bytes, 7551994);
+    assert.equal(m.launcher_update.sha256, "56e81a9900a1e467f3cd8cf61dcf2e6c0ae6a0c00218f8c7053b11e025301e59");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -15,10 +15,10 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$140/Besi · $320/Emas (Pasar #3)",
     selectable: true,
     steps: [
-      "Masuk Gua Tambang lewat pintu tambang, lalu tekan ALT / /tambang di batu (23 titik).",
-      "Bawa 2x Batu Kotor ke Sungai Pencucian lalu tekan ALT / /cuci -> 2x Batu Bersih.",
-      "Bawa 2x Batu Bersih ke Tungku Peleburan lalu tekan ALT / /lebur -> Besi / Emas.",
-      "Jual hasil tambang di Pasar Hasil Tambang (#3) melalui ALT / /pasar.",
+      "Masuk Gua Tambang lewat pintu tambang, lalu tekan ALT + RMB / /tambang di batu (23 titik).",
+      "Bawa 2x Batu Kotor ke Sungai Pencucian lalu tekan ALT + RMB / /cuci -> 2x Batu Bersih.",
+      "Bawa 2x Batu Bersih ke Tungku Peleburan lalu tekan ALT + RMB / /lebur -> Besi / Emas.",
+      "Jual hasil tambang di Pasar Hasil Tambang (#3) melalui ALT + RMB / /pasar.",
     ],
     gps: [
       { code: 1, label: "GPS Pintu Tambang" },
@@ -36,9 +36,9 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$165/Kayu Kemas (Pasar #6)",
     selectable: true,
     steps: [
-      "Datangi hutan Tukang Kayu dan tekan ALT / /tebang di dekat 12 pohon.",
-      "Bawa 2x Kayu Mentah ke pos Gergaji / Kemas Kayu lalu tekan ALT / /kemaskayu.",
-      "Jual Kayu Kemas di Pasar Kayu Kemas (#6) melalui ALT / /pasar.",
+      "Datangi hutan Tukang Kayu dan tekan ALT + RMB / /tebang di dekat 12 pohon.",
+      "Bawa 2x Kayu Mentah ke pos Gergaji / Kemas Kayu lalu tekan ALT + RMB / /kemaskayu.",
+      "Jual Kayu Kemas di Pasar Kayu Kemas (#6) melalui ALT + RMB / /pasar.",
     ],
     gps: [
       { code: 4, label: "GPS Area Tukang Kayu" },
@@ -54,7 +54,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$650 – $900 / Rute",
     selectable: true,
     steps: [
-      "Datangi Terminal Bus Desa dan tekan ALT di rute pilihan (atau /mulaibus 1..3).",
+      "Datangi Terminal Bus Desa dan tekan ALT + RMB di rute pilihan (atau /mulaibus 1..3).",
       "Ikuti checkpoint halte demi halte, berhenti 3 detik di setiap halte penumpang.",
       "Kembali ke Terminal Desa untuk menerima upah tunai otomatis ($650–$900).",
     ],
@@ -71,9 +71,9 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$190/Ayam Kemas · $50/Bulu (Pasar #4)",
     selectable: true,
     steps: [
-      "Datangi Peternakan Kandang Ayam lalu tahan ALT (Otot Mata) bidik Ayam Ternak -> +2x Ayam Hidup.",
-      "Bawa Ayam Hidup ke Meja Potong Pabrik Ayam (tahan ALT) -> Ayam Potong + bonus Bulu Ayam.",
-      "Kemas Ayam Potong di Meja Kemas Ayam (tahan ALT) -> 2x Ayam Kemas, lalu jual di Pasar Ayam Kemas (#4).",
+      "Datangi Peternakan Kandang Ayam lalu tahan ALT dan klik kanan pada Ayam Ternak -> +2x Ayam Hidup.",
+      "Bawa Ayam Hidup ke Meja Potong Pabrik Ayam (tahan ALT, klik kanan) -> Ayam Potong + bonus Bulu Ayam.",
+      "Kemas Ayam Potong di Meja Kemas Ayam (tahan ALT, klik kanan) -> 2x Ayam Kemas, lalu jual di Pasar Ayam Kemas (#4).",
     ],
     gps: [
       { code: 13, label: "GPS Kandang Ayam" },
@@ -90,8 +90,8 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$195/Minyak Sawit Kemas (Pasar #2/#5/#7)",
     selectable: true,
     steps: [
-      "Datangi Kebun Kelapa Sawit (16 titik pohon) lalu tahan ALT bidik pohon sawit -> +2x Tandan Buah Sawit.",
-      "Bawa 2x Tandan Buah Sawit ke Mesin Pengolahan Sawit di pos kebun (tahan ALT) -> 2x Minyak Sawit Kemas.",
+      "Datangi Kebun Kelapa Sawit (16 titik pohon) lalu tahan ALT dan klik kanan pada pohon sawit -> +2x Tandan Buah Sawit.",
+      "Bawa 2x Tandan Buah Sawit ke Mesin Pengolahan Sawit di pos kebun (tahan ALT, klik kanan) -> 2x Minyak Sawit Kemas.",
       "Jual Minyak Sawit Kemas di Pasar Hasil Daur (#2), Pasar Susu (#5), atau Pasar Gas (#7).",
     ],
     gps: [
@@ -108,7 +108,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$175/Petrol · $265/Tabung Gas (Pasar #7)",
     selectable: true,
     steps: [
-      "Datangi Ladang Sumur Minyak Bone County (4 sumur) lalu tahan ALT bidik pompa -> +2x Minyak Mentah.",
+      "Datangi Ladang Sumur Minyak Bone County (4 sumur) lalu tahan ALT dan klik kanan pada pompa -> +2x Minyak Mentah.",
       "Suling 2x Minyak Mentah di Penyulingan Minyak -> 2x Petrol Olahan.",
       "Isi 2x Petrol Olahan di Kilang Gas Industri -> 2x Tabung Gas Industri, lalu jual di Pasar Gas Kota (#7).",
     ],
@@ -128,7 +128,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$1.550 – $2.000 / Kontrak Trailer",
     selectable: true,
     steps: [
-      "Datangi Mandor Kargo di Dermaga Easter Basin SF lalu tahan ALT untuk memilih Kontrak BBM atau Kontrak Logistik.",
+      "Datangi Mandor Kargo di Dermaga Easter Basin SF lalu tahan ALT, klik kanan untuk memilih Kontrak BBM atau Kontrak Logistik.",
       "Kemudikan Roadtrain beserta trailer tergandeng mengikuti rute kuning menuju depot muat antar kota.",
       "Setelah muatan terisi ke trailer, antarkan kembali ke Dermaga Bongkar SF (trailer wajib tetap tergandeng) untuk menerima upah tunai.",
     ],
@@ -145,7 +145,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$250/Pakaian Jadi (Pasar #1)",
     selectable: true,
     steps: [
-      "Masuk Workshop Penjahit Palomino Creek lalu tahan ALT di Mesin Pintal -> +2x Gulungan Benang.",
+      "Masuk Workshop Penjahit Palomino Creek lalu tahan ALT, klik kanan di Mesin Pintal -> +2x Gulungan Benang.",
       "Bawa 2x Gulungan Benang ke Meja Tenun & Jahit (opsi Tenun) -> +2x Lembaran Kain.",
       "Pilih opsi Jahit pada Meja Tenun & Jahit (2x Kain -> 2x Pakaian Jadi), lalu jual di Pasar Pakaian (#1).",
     ],
@@ -163,7 +163,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$145/Susu Murni · $225/Susu Olahan (Pasar #5)",
     selectable: true,
     steps: [
-      "Datangi Peternakan Sapi Blueberry Acres (7 sapi perah) lalu tahan ALT bidik sapi -> +2x Susu Segar.",
+      "Datangi Peternakan Sapi Blueberry Acres (7 sapi perah) lalu tahan ALT dan klik kanan pada sapi -> +2x Susu Segar.",
       "Olah 2x Susu Segar di Pengolahan Susu Blueberry (opsi Pasteurisasi) -> +2x Susu Murni.",
       "Pilih opsi Kemas Susu Olahan (2x Susu Murni -> 2x Susu Olahan Kemas), lalu jual di Pasar Susu Olahan (#5).",
     ],
@@ -181,8 +181,8 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$240/Setor Lumbung · $135–$150/Item (Pasar #5)",
     selectable: true,
     steps: [
-      "Datangi Toko Bibit Pertanian (tahan ALT) untuk membeli Bibit Padi, Cabe, atau Tebu.",
-      "Tanam bibit di ladang Flint County (/tanam atau lewat Lumbung), tunggu 45 detik lalu bidik tanaman [ALT] untuk panen.",
+      "Datangi Toko Bibit Pertanian (tahan ALT, klik kanan) untuk membeli Bibit Padi, Cabe, atau Tebu.",
+      "Tanam bibit di ladang Flint County (/tanam atau lewat Lumbung), tunggu 45 detik lalu bidik tanaman [ALT + RMB] untuk panen.",
       "Setor hasil panen ke Lumbung Tani Flint (+$240) atau jual langsung di Pasar Susu & Pangan (#5).",
     ],
     gps: [
@@ -200,7 +200,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$145–$185/Ikan · $390–$420 Langka (Pasar #8)",
     selectable: true,
     steps: [
-      "Datangi NPC Dermaga Nelayan (tahan ALT) untuk membeli Alat Pancing ($120) dan menyewa Perahu Reefer.",
+      "Datangi NPC Dermaga Nelayan (tahan ALT, klik kanan) untuk membeli Alat Pancing ($120) dan menyewa Perahu Reefer.",
       "Mulai memancing lewat Otot Mata atau /mancing di dermaga / laut lepas -> selesaikan Mini-Game Fishing Tension.",
       "Jual hasil tangkapan Ikan Laut, Ikan Tawar, atau tangkapan langka di Pasar Ikan Nelayan (#8).",
     ],
@@ -218,8 +218,8 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$145 Plastik · $160 Kaca · $170 Karet (Pasar #2)",
     selectable: true,
     steps: [
-      "Bidik tempat sampah kota yang tersebar di 79 titik (tahan ALT) -> kumpulkan Botol Bekas & Sampah Makanan.",
-      "Bawa minimal 2x rongsokan ke 4 Mesin Daur Ulang Bone County (tahan ALT) -> Plastik / Kaca / Karet Daur Ulang.",
+      "Bidik tempat sampah kota yang tersebar di 79 titik (tahan ALT, klik kanan) -> kumpulkan Botol Bekas & Sampah Makanan.",
+      "Bawa minimal 2x rongsokan ke 4 Mesin Daur Ulang Bone County (tahan ALT, klik kanan) -> Plastik / Kaca / Karet Daur Ulang.",
       "Jual seluruh hasil olahan daur ulang di Pasar Hasil Daur (#2).",
     ],
     gps: [
@@ -236,7 +236,7 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$1.450/Kontrak Truk · $210/Adonan (Pasar #3)",
     selectable: true,
     steps: [
-      "Datangi Mandor Batching Plant Bone County (tahan ALT) untuk racik adonan via Mini-Game Mixer Bar atau mulai Shift Truk Mixer.",
+      "Datangi Mandor Batching Plant Bone County (tahan ALT, klik kanan) untuk racik adonan via Mini-Game Mixer Bar atau mulai Shift Truk Mixer.",
       "Jaga takaran adukan tetap di zona target selama 3 detik untuk menghasilkan beton bermutu tinggi.",
       "Antarkan truk coran mengikuti rute GPS kuning ke lokasi proyek konstruksi lalu kembali ke plant (+$1.450).",
     ],
@@ -271,8 +271,8 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$1.000 / Shift (5 Rumah)",
     selectable: false,
     steps: [
-      "Datangi Depot Kurir Paket lalu tekan ALT atau /mulaikurir (tidak perlu ganti profesi).",
-      "Kemudikan van ke rumah merah, turun, tekan ALT / H dekat van untuk angkat kardus.",
+      "Datangi Depot Kurir Paket lalu tekan ALT + RMB atau /mulaikurir (tidak perlu ganti profesi).",
+      "Kemudikan van ke rumah merah, turun, tekan ALT + RMB / H dekat van untuk angkat kardus.",
       "Jalan kaki ke checkpoint depan rumah hingga 5/5 terkirim, lalu kembalikan van ke depot.",
     ],
     gps: [

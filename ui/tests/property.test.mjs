@@ -469,7 +469,7 @@ test("PROP-04 — Audit Statis Pawn Properti: 0 %s SQL, buffer aman, 0 gettime/m
     "PropCef_SendFeedback wajib selalu mengirim Hud_Notify toast selain prop:feedback");
   const econDbInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/economy/economy_db.inc"), "utf8");
   assert.ok(econDbInc.includes("Prop_OnEconDbErrorRecovery"), "economy_db.inc wajib memanggil Prop_OnEconDbErrorRecovery");
-  assert.ok(help.includes("bidik Pintu Rusun") && help.includes("bidik Loker Penyimpanan") && help.includes("bidik Lemari Brankas"),
+  assert.ok(help.includes("Bidik Pintu Rusun") && help.includes("Bidik Loker Penyimpanan") && help.includes("Bidik Lemari Brankas"),
     "hud_helptext.inc wajib memakai petunjuk bidik Pintu/Gerbang/Lemari (bukan Keypad)");
   assert.equal(/bidik Keypad Unit Rusun|bidik Keypad Gudang|bidik Keypad Rumah/.test(help), false, "hud_helptext.inc bebas teks Keypad untuk Rusun/Rumah/Gudang");
 });

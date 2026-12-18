@@ -839,7 +839,7 @@ stock bool:JobDelivery_Start(playerid)
     gJobPlayer[playerid][jpDelivExitSec] = 0;
     JobDelivery_ShowCurrentCP(playerid);
 
-    Hud_Notify(playerid, "success", "Kurir Paket Dimulai", "Antarkan 5 paket ke rumah bertanda merah! Turun dari van & gunakan Otot Mata (tahan ALT) ke van untuk angkat kardus.", 5500);
+    Hud_Notify(playerid, "success", "Kurir Paket Dimulai", "Antarkan 5 paket ke rumah bertanda merah! Turun dari van & gunakan Otot Mata (tahan ALT, klik kanan) ke van untuk angkat kardus.", 5500);
     return true;
 }
 
@@ -878,12 +878,12 @@ stock bool:JobDelivery_OnEnterCP(playerid)
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
     {
-        Hud_Notify(playerid, "warning", "Kurir Paket", "Turun dari van, ambil kardus lewat Otot Mata (tahan ALT bidik van), lalu antarkan ke depan rumah!", 4200);
+        Hud_Notify(playerid, "warning", "Kurir Paket", "Turun dari van, ambil kardus lewat Otot Mata (tahan ALT dan klik kanan pada van), lalu antarkan ke depan rumah!", 4200);
         return true;
     }
     if (!gJobPlayer[playerid][jpDelivCarrying])
     {
-        Hud_Notify(playerid, "warning", "Kurir Paket", "Ambil kardus paket dari van Anda terlebih dahulu lewat Otot Mata (tahan ALT bidik van)!", 4200);
+        Hud_Notify(playerid, "warning", "Kurir Paket", "Ambil kardus paket dari van Anda terlebih dahulu lewat Otot Mata (tahan ALT dan klik kanan pada van)!", 4200);
         return true;
     }
 
@@ -1012,7 +1012,7 @@ stock JobWorker_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STAT
             gJobPlayer[playerid][jpDelivExitSec] = JOB_DELIVERY_RETURN_SEC;
             if (!gJobPlayer[playerid][jpDelivReturning])
             {
-                Hud_Notify(playerid, "info", "Kurir Paket", "Tekan ALT atau H di dekat van untuk mengangkat kardus paket.", 4200);
+                Hud_Notify(playerid, "info", "Kurir Paket", "Tahan ALT lalu klik kanan atau H di dekat van untuk mengangkat kardus paket.", 4200);
             }
         }
     }

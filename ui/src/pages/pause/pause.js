@@ -1,5 +1,6 @@
+import { initPreferences } from "./preferences.js";
 /**
- * Pause Menu Controller — Kota Impian Roleplay (Adaptasi Tuff Pause Menu Pack)
+ * Pause Menu Controller — EVOSTATE ROLEPLAY (Adaptasi Tuff Pause Menu Pack)
  * Fitur: Data karakter real-time, Peta Pratinjau -> Mode Fullscreen Interactive Map ala GTA V,
  * Ikon Blip Vektor & Legend terkategori + jarak, interaksi 1 Klik = Info Lokasi & 2 Klik = Pasang GPS,
  * Rute GPS A* ungu (#a855f7) mengikuti jalan raya asli San Andreas, Pengaturan HUD CEF & Native GTA,
@@ -273,7 +274,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
     if (mapInfoTitle) mapInfoTitle.textContent = lm.name;
     if (mapInfoCategory) mapInfoCategory.textContent = meta.label;
     if (mapInfoMeta) mapInfoMeta.textContent = `${lm.area} · ${formatDistanceMeters(dist)} dari posisi Anda`;
-    if (mapInfoDesc) mapInfoDesc.textContent = lm.desc || "Lokasi layanan resmi Kota Impian Roleplay.";
+    if (mapInfoDesc) mapInfoDesc.textContent = lm.desc || "Lokasi layanan resmi EVOSTATE ROLEPLAY.";
   }
 
   function showLocationInfo(lm) {
@@ -374,6 +375,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
 
   function setMapFullscreen(enabled) {
     mapFullscreen = Boolean(enabled);
+    doc.getElementById("pauseRoot")?.classList.toggle("map-expanded", mapFullscreen);
     if (mapPanel) mapPanel.classList.toggle("is-fullscreen", mapFullscreen);
     if (btnExpandMap) btnExpandMap.classList.toggle("hidden", mapFullscreen);
     if (btnExitFullscreen) btnExitFullscreen.classList.toggle("hidden", !mapFullscreen);
@@ -574,6 +576,37 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
       }
     });
   }
+  const modes = [0, 1, 2].map(i => doc.getElementById("voiceMode" + i));
+  const mute = doc.getElementById("voiceMute");
+  const change = initPreferences(doc, win, api);
+  const tabs = ["general", "display", "audio", "keys", "voice"];
+  for (const tab of tabs) {
+    doc.getElementById(tab + "Tab")?.addEventListener("click", () => {
+      for (const name of tabs) {
+        doc.getElementById(name + "Tab")?.setAttribute("aria-pressed", String(tab === name));
+        doc.getElementById(name + "Settings")?.classList.toggle("hidden", tab !== name);
+      }
+      change?.(tab);
+      if (tab === "voice") api.emitCef("pause:voice", -1);
+    });
+  }
+  modes.forEach((button, i) => button?.addEventListener("click", () => api.emitCef("pause:voice", i)));
+  doc.getElementById("retryVoice")?.addEventListener("click", () => api.emitCef("pause:voice", -1));
+  mute?.addEventListener("click", () => api.emitCef("pause:voice", 3));
+  api.onCef("pause:voiceState", (status, mode, muted, talking) => {
+    const retry = doc.getElementById("retryVoice");
+    if (retry) retry.hidden = status === 2;
+    mute.disabled = status !== 2;
+    modes.forEach((button, i) => {
+      button.disabled = mute.disabled;
+      button.setAttribute("aria-pressed", String(i === mode));
+    });
+    mute.textContent = muted ? "Aktifkan mikrofon" : "Bisukan mikrofon";
+    doc.getElementById("voiceStatus").textContent = status === 0 ? "SampVoice tidak terhubung. Periksa sampvoice.asi di folder GTA lalu mulai ulang game."
+      : status === 1 ? "SampVoice terhubung, mikrofon tidak terdeteksi"
+      : muted ? "Mikrofon dibisukan" : talking ? "Sedang bicara" : "Mikrofon siap · Push to Talk";
+  });
+
   if (btnSettings) {
     btnSettings.addEventListener("click", () => {
       setPanel(activePanel === "settings" ? "none" : "settings");
@@ -829,7 +862,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
       pingEl.textContent = `${Math.max(0, parseInt(data.ping, 10) || 0)} ms`;
     }
     if (serverInfoEl && data.serverAddress) {
-      serverInfoEl.textContent = `Kota Impian Roleplay · ${String(data.serverAddress)}`;
+      serverInfoEl.textContent = `EVOSTATE ROLEPLAY · ${String(data.serverAddress)}`;
     }
     if (typeof data.x !== "undefined" && typeof data.y !== "undefined") {
       playerCoords = { x: Number(data.x) || 0, y: Number(data.y) || 0 };
