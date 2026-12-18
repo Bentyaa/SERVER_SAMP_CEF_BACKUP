@@ -68,7 +68,7 @@ export function makeAuth({ pool, checkRole, origin, clientId, clientSecret, fetc
     try {
       for (const [key, item] of pending) if (item.expires <= now()) pending.delete(key);
       const url = new URL(req.url, origin);
-      if (req.method === 'GET' && url.pathname === '/health') {
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/health')) {
         const [tables] = await pool.execute("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('auth_sessions','evo_tickets')");
         return reply({ ok: true, ready: tables[0].n === 2 && !checkRole.disabled });
       }

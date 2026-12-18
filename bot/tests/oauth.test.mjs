@@ -123,3 +123,25 @@ test('Discord membership, ban/removal, role and outage fail closed',async()=>{
   status=503;
   await assert.rejects(gate(discord),/DISCORD_UNAVAILABLE/);
 });
+
+test('public root and health report the same database readiness without opening login',async t=>{
+  const pool={execute:async sql=>{
+    assert.match(sql,/information_schema.tables/);
+    return [[{n:2}]];
+  }};
+  const checkRole=async()=>{ throw Error('unexpected role lookup'); };
+  const service=makeAuth({pool,checkRole,origin:'https://auth.example.test',clientId:'test',clientSecret:'test'});
+  service.listen(0,'127.0.0.1');
+  await once(service,'listening');
+  t.after(()=>service.close());
+  const base='http://127.0.0.1:'+service.address().port;
+  for(const disabled of [false,true]) {
+    checkRole.disabled=disabled;
+    for(const path of ['/','/health']) {
+      const res=await fetch(base+path);
+      assert.equal(res.status,200);
+      assert.deepEqual(await res.json(),{ok:true,ready:!disabled});
+    }
+  }
+  assert.equal((await fetch(base+'/ticket')).status,503);
+});
