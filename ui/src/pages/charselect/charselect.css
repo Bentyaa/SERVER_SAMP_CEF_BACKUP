@@ -20,7 +20,7 @@ body {
   background-color: var(--ki-navy-deep);
   background-image:
     var(--ki-night-overlay),
-    url("../../assets/brand/bg-ambient.jpg");
+    url("../loading/skyline.svg");
   background-size: cover;
   background-position: center;
 }
@@ -338,3 +338,17 @@ body {
     transform: none;
   }
 }
+
+.slot-grid { grid-template-columns: minmax(0, 1fr); }
+#spawnView {
+  padding: 2em;
+  background: linear-gradient(90deg,#090d18 20%,#0b102298),url("../pause/maps/map_atlas.jpg") center/cover;
+  border-radius: 14px;
+}
+#spawnView p { margin: .75em 0 1em; max-width: 28em; }
+#spawnView button {
+  display: block; width: min(100%, 21em); text-align: left;
+  margin: .45em 0; padding: .85em; border: 1px solid #ffffff30;
+  color: white; background: #111827de; font: inherit; cursor: pointer; border-radius: 8px;
+}
+#spawnView button:hover { background: #ff996f; color: #12131b; }

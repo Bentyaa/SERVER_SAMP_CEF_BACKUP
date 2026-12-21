@@ -267,16 +267,23 @@ public Hud_ShowHelpText(playerid, const key[], const text[])
         Hud_ForceHideHelpText(playerid);
         return 0;
     }
+    new hintKey[16];
+    if (!strcmp(key, "ALT+RMB") && gEvoKeys[playerid][EK_TARGET] != 18) {
+        new activation = gEvoKeys[playerid][EK_TARGET];
+        if (activation >= 112) format(hintKey, sizeof(hintKey), "F%d+RMB", activation - 111);
+        else format(hintKey, sizeof(hintKey), "%c+RMB", activation);
+    }
+    else format(hintKey, sizeof(hintKey), "%s", key);
     if (gPlayer[playerid][pHelpTextVisible]
-        && !strcmp(gPlayer[playerid][pLastHelpKey], key, false)
+        && !strcmp(gPlayer[playerid][pLastHelpKey], hintKey, false)
         && !strcmp(gPlayer[playerid][pLastHelpText], text, false))
     {
         return 1;
     }
     gPlayer[playerid][pHelpTextVisible] = true;
-    format(gPlayer[playerid][pLastHelpKey], 16, "%s", key);
+    format(gPlayer[playerid][pLastHelpKey], 16, "%s", hintKey);
     format(gPlayer[playerid][pLastHelpText], 96, "%s", text);
-    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_INT(1), CEF_STR(key), CEF_STR(text));
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:helpText", CEF_INT(1), CEF_STR(hintKey), CEF_STR(text));
     return 1;
 }
 

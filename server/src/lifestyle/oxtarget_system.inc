@@ -6,16 +6,16 @@
 // Sistem Otot Mata / ox_target SA-MP CEF (BROWSER_ID_OXTARGET = 1022)
 // Arsitektur Native 3D Collision Raycast (CWorld::ProcessLineOfSight di client.dll) + Model Registry (ala ox_target:addModel):
 //   - Overlay CEF permanen non-focused saat masuk kota (dibuka di CefBridge_OpenHud).
-//   - Tahan Left ALT (KEY_WALK) -> client.dll menjalankan CWorld::ProcessLineOfSight (max 7.0m) -> kirim oxtarget:raycastHit (~80ms, anti-spam).
+//   - Tahan ALT (KEY_WALK) -> client.dll menjalankan CWorld::ProcessLineOfSight (max 7.0m) -> kirim oxtarget:raycastHit (~80ms, anti-spam).
 //   - Server mencocokkan entityType/modelId/hitPos terhadap Model Registry (ATM, SPBU, Pohon, Batu, Brankas, Kanabis, Uranium, NPC, dll.),
 //     bagian bodi kendaraan presisi (Pintu FL/FR/RL/RR, Kap Mesin, Bagasi), sesama player, serta fallback Zona/Ring Marker non-fisik.
-//   - Lepas Left ALT (jika belum fokus) -> tutup titik bidik & hentikan raycast client.
-//   - Klik Kanan (KEY_HANDBRAKE) saat opsi tampil -> aktifkan kursor CEF (CEF_FocusBrowser true).
+//   - Lepas ALT (jika belum fokus) -> tutup titik bidik & hentikan raycast client.
+//   - Klik Kanan (KEY_AIM) saat opsi tampil -> aktifkan kursor CEF (CEF_FocusBrowser true).
 //   - Klik opsi -> target:select -> validasi ulang jarak server-side -> eksekusi aksi -> tutup target.
 
 #define OXTARGET_MAX_PLAYER_OPTS    12
 #define OXTARGET_SCAN_INTERVAL_MS   80
-#define OXTARGET_MAX_WORLD_ACTORS   40
+#define OXTARGET_MAX_WORLD_ACTORS   64
 #define OXTARGET_MAX_HEAD_IDS       32
 #define OXTARGET_HEAD_ID_RANGE      30.0
 
@@ -60,7 +60,7 @@
 #define OXTARGET_RAY_DOOR_DIST      3.2
 #define OXTARGET_RAY_DOOR_RAD       0.65
 
-#define OXTARGET_MAX_MODELS         160
+#define OXTARGET_MAX_MODELS         200
 #define OXTARGET_MAX_MODEL_OPTS     3
 
 enum E_OXTARGET_TYPE
@@ -180,10 +180,6 @@ static STREAMER_TAG_ACTOR:gOxWorldActors[OXTARGET_MAX_WORLD_ACTORS] = { STREAMER
 static gOxWorldActorCount = 0;
 
 // State Give Cash (Otot Mata -> input jumlah CEF -> Econ_Charge / Econ_Credit)
-static gOxCashTargetPid[MAX_PLAYERS] = { INVALID_PLAYER_ID, ... };
-static gOxCashTargetCharId[MAX_PLAYERS] = { 0, ... };
-static gOxCashAmount[MAX_PLAYERS] = { 0, ... };
-static bool:gOxCashBusy[MAX_PLAYERS] = { false, ... };
 
 // State Carry Person (Gendong / Turunkan Warga)
 static gOxCarryTarget[MAX_PLAYERS] = { INVALID_PLAYER_ID, ... };
@@ -201,7 +197,6 @@ forward OnOxTargetRaycastHit(playerid, browserid, const payload[]);
 forward OnTargetSelect(playerid, browserid, optionId);
 forward OnTargetClose(playerid, browserid);
 forward OnTargetGiveCash(playerid, browserid, targetId, amount);
-forward OnOxGiveCashCharged(charId, playerid, ok, extraArg);
 forward OnOxCarrySyncTick(carrierid);
 forward OxTarget_ForceClose(playerid);
 forward OxTarget_IsActivePublic(playerid);
@@ -350,7 +345,7 @@ stock OxTarget_RegisterDefaultModels()
         4.5, OXMODEL_KIND_OBJECT, 21);
 
     // 5. Objek Kriminal, Loker Penyimpanan & Keypad Pintu
-    OxTarget_AddModel(19918, "LOKER PENYIMPANAN", "loker_open", "Buka Loker Penyimpanan", "bag",
+    OxTarget_AddModel(19918, "LOKER PENYIMPANAN", "loker_open", "Open Stash", "bag",
         3.5, OXMODEL_KIND_OBJECT, 13);
     OxTarget_AddModel(2332, "BRANKAS PERAMPOKAN", "crime_rob", "Bobol Brankas Toko", "lock",
         3.6, OXMODEL_KIND_OBJECT, 23);
@@ -383,24 +378,18 @@ stock OxTarget_RegisterDefaultModels()
     OxTarget_AddModel(CARSTEAL_NPC_SKIN, "BROKER CAR STEAL", "carsteal_start", "Ambil Kontrak Car Steal", "car",
         4.5, OXMODEL_KIND_PED, 39);
 
-    // 7. NPC Foreman Sidejob Fase 3A (2 opsi per NPC: Mulai Sidejob & Akhiri Shift).
-    //    Syarat 0 fork: opsi dibatasi 3 per model -> 2 opsi aman untuk setiap foreman.
-    OxTarget_AddModel(SIDEJOB_SKIN_FORKLIFT, "FOREMAN GUDANG (FORKLIFT)", "side_start_forklift",
-        "Mulai Sidejob Forklift", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_FORKLIFT, "FOREMAN GUDANG (FORKLIFT)", "side_stop_forklift",
-        "Akhiri Shift Forklift", "cash", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_MOWING, "FOREMAN VERONA MOWER", "side_start_mowing",
-        "Mulai Sidejob Petani Rumput", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_MOWING, "FOREMAN VERONA MOWER", "side_stop_mowing",
-        "Akhiri Shift Petani Rumput", "cash", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_SWEEPER, "FOREMAN SWEEPER KOTA", "side_start_sweeper",
-        "Mulai Sidejob Sweeper Kota", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_SWEEPER, "FOREMAN SWEEPER KOTA", "side_stop_sweeper",
-        "Akhiri Shift Sweeper Kota", "cash", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_TRASHMASTER, "FOREMAN TRASHMASTER", "side_start_trashmaster",
-        "Mulai Sidejob Trashmaster", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_TRASHMASTER, "FOREMAN TRASHMASTER", "side_stop_trashmaster",
-        "Akhiri Shift Trashmaster", "cash", 4.5, OXMODEL_KIND_PED, 0);
+    // 7. NPC & Objek Pekerjaan Petani (JOB_FARMER = 10 — Toko Bibit & Tanaman Ladang)
+    OxTarget_AddModel(JOB3C_SKIN_FARMER, "TOKO BIBIT PERTANIAN", "farm_buy_padi",
+        "Beli 2x Bibit Padi ($40)", "bag", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(JOB3C_SKIN_FARMER, "TOKO BIBIT PERTANIAN", "farm_buy_cabe",
+        "Beli 2x Bibit Cabe ($50)", "bag", 4.5, OXMODEL_KIND_PED, 0);
+    OxTarget_AddModel(JOB3C_SKIN_FARMER, "TOKO BIBIT PERTANIAN", "farm_buy_tebu",
+        "Beli 2x Bibit Tebu ($45)", "bag", 4.5, OXMODEL_KIND_PED, 0);
+
+    static const weedModels[] = { JOB3C_MODEL_WEED_PADI, JOB3C_MODEL_WEED_CABE, JOB3C_MODEL_WEED_TEBU };
+    OxTarget_AddModels(weedModels, sizeof(weedModels),
+        "TANAMAN LADANG", "farm_harvest", "Panen Tanaman Ladang", "wrench",
+        4.2, OXMODEL_KIND_OBJECT, OXZONE_FARMER_WEED);
 
     printf("[OXTARGET] Registrasi Model ID selesai: %d model aktif untuk Native 3D Raycast.", gOxModelCount);
     return gOxModelCount;
@@ -506,15 +495,9 @@ public OxTarget_RebuildAreaMarkers()
     OxTarget_AddWorldActor(274, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, 230.0, 0, 0);
     OxTarget_AddWorldActor(274, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, 180.0, WORLD_RS_INT_VW, WORLD_RS_INT_ID);
 
-    // NPC Foreman Sidejob Fase 3A (satu pereman per depot, skin berbeda agar mudah dibedakan)
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_FORKLIFT,
-        SIDEJOB_FORKLIFT_DEPOT_X, SIDEJOB_FORKLIFT_DEPOT_Y, SIDEJOB_FORKLIFT_DEPOT_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_MOWING,
-        SIDEJOB_MOWING_DEPOT_X, SIDEJOB_MOWING_DEPOT_Y, SIDEJOB_MOWING_DEPOT_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_SWEEPER,
-        SIDEJOB_SWEEPER_DEPOT_X, SIDEJOB_SWEEPER_DEPOT_Y, SIDEJOB_SWEEPER_DEPOT_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_TRASHMASTER,
-        SIDEJOB_TRASH_DEPOT_X, SIDEJOB_TRASH_DEPOT_Y, SIDEJOB_TRASH_DEPOT_Z, 90.0, 0, 0);
+    // NPC Toko Bibit Pertanian (Petani — JOB_FARMER = 10)
+    OxTarget_AddWorldActor(JOB3C_SKIN_FARMER,
+        JOB3C_FARMER_SEED_X, JOB3C_FARMER_SEED_Y, JOB3C_FARMER_SEED_Z, 180.0, 0, 0);
 
     printf("[OXTARGET] Terpasang %d NPC layanan untuk bidikan Otot Mata (0 marker kerucut merah).", gOxWorldActorCount);
     return 1;
@@ -847,10 +830,6 @@ stock OxTarget_OnPlayerDisconnect(playerid)
     OxTarget_ClearVerifiedAnchors(playerid);
     gNativeRay[playerid][nrHasClient] = false;
     gNativeRay[playerid][nrLastTick] = 0;
-    gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
-    gOxCashTargetCharId[playerid] = 0;
-    gOxCashAmount[playerid] = 0;
-    gOxCashBusy[playerid] = false;
     OxTarget_ResetState(playerid);
     gTargetState[playerid][ptReopenCooldownTick] = 0;
     return 1;
@@ -1466,7 +1445,7 @@ static stock bool:OxTarget_MatchNativeHit(
                     }
                     return false;
                 }
-                case 38: // Meja Kerja Crafting (model 2637)
+                case 38: // Meja Kerja Crafting (model 2637) atau Meja Jahit Tailor Palomino
                 {
                     new bIdx = Craft_MatchWorkbenchHit(playerid, modelId, hx, hy, hz);
                     if (bIdx != -1)
@@ -1476,6 +1455,14 @@ static stock bool:OxTarget_MatchNativeHit(
                         return true;
                     }
                     return false;
+                }
+                case OXZONE_FARMER_WEED:
+                {
+                    new z3c = 0, s3c = 0;
+                    if (!Job3C_MatchModelHit(playerid, pInt, pVw, modelId, hx, hy, hz, z3c, s3c)) return false;
+                    outType = TARGET_TYPE_ZONE; outId = z3c; outSubPart = s3c;
+                    outHitX = hx; outHitY = hy; outHitZ = hz;
+                    return true;
                 }
                 default: // Pure custom Model ID terdaftar via OxTarget_AddModel (zoneCode == 0)
                 {
@@ -1544,6 +1531,16 @@ static stock bool:OxTarget_MatchNativeHit(
                 outType = TARGET_TYPE_ZONE;
                 outId = 45;
                 outSubPart = 0;
+                outHitX = hx; outHitY = hy; outHitZ = hz;
+                return true;
+            }
+            // Petani: Lumbung Tani Flint
+            new jZone = 0, jSub = 0;
+            if (Job3C_MatchSurfaceHit(playerid, pInt, pVw, hx, hy, hz, jZone, jSub))
+            {
+                outType = TARGET_TYPE_ZONE;
+                outId = jZone;
+                outSubPart = jSub;
                 outHitX = hx; outHitY = hy; outHitZ = hz;
                 return true;
             }
@@ -1908,22 +1905,6 @@ static stock bool:OxTarget_ScanFallbackZones(
             }
         }
     }
-    // Gudang Sewa: HANYA gerbang luar (zone 36), tanpa interior teleport
-    for (new i = 0; i < PROP_MAX_GUDANGS; i++)
-    {
-        if (!gPropGudangs[i][pgdActive]) continue;
-        if (gPropGudangs[i][pgdExtInt] == pInt && gPropGudangs[i][pgdExtVw] == pVw
-            && GetPlayerDistanceFromPoint(playerid, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]) <= 4.0
-            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY], gPropGudangs[i][pgdPosZ]) <= (maxCamDist + 0.60)))
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gPropGudangs[i][pgdPosX], gPropGudangs[i][pgdPosY],
-                gPropGudangs[i][pgdPosZ] - 0.95, gPropGudangs[i][pgdPosZ] + 1.65, 1.15, 4.0, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 36; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_GUDANG, i); bestX = gPropGudangs[i][pgdPosX]; bestY = gPropGudangs[i][pgdPosY]; bestZ = gPropGudangs[i][pgdPosZ]; }
-            }
-        }
-    }
     for (new i = 0; i < PROP_MAX_GARAGES; i++)
     {
         if (!gPropGarages[i][pgrActive]) continue;
@@ -1984,6 +1965,16 @@ static stock bool:OxTarget_ScanFallbackZones(
                 FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z - 1.0, FAC2C_MELT_Z + 1.5, 1.3, 5.5, score))
             {
                 if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 45; bestSubPart = 0; bestX = FAC2C_MELT_X; bestY = FAC2C_MELT_Y; bestZ = FAC2C_MELT_Z; }
+            }
+        }
+
+        // Petani Fallback: Lumbung Tani Flint (59)
+        if (GetPlayerDistanceFromPoint(playerid, JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z) <= 4.8)
+        {
+            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
+                JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z - 0.9, JOB3C_FARMER_LUMBUNG_Z + 1.4, 1.0, 4.8, score))
+            {
+                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_FARMER_LUMBUNG; bestSubPart = 0; bestX = JOB3C_FARMER_LUMBUNG_X; bestY = JOB3C_FARMER_LUMBUNG_Y; bestZ = JOB3C_FARMER_LUMBUNG_Z; }
             }
         }
     }
@@ -2333,7 +2324,7 @@ static stock OxTarget_EmitTargetResult(
             }
             case 4: { format(title, sizeof(title), "SHOWROOM KENDARAAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_showroom", "Buka Showroom", "car", 0, 5.5); }
             case 5: { format(title, sizeof(title), "GARASI UMUM"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_garage", "Buka Garasi Umum", "car", 0, 6.5); }
-            case 6: { format(title, sizeof(title), "TOKO / WARUNG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_shop", "Belanja di Toko", "shop", 0, 4.5); }
+            case 6: { format(title, sizeof(title), "TOKO / WARUNG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_shop", "Open Shop", "shop", 0, 4.5); }
             case 7: { format(title, sizeof(title), "PANEL DUTY FAKSI"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_faction", "Buka Panel Duty", "badge", 0, 5.0); }
             case 8: { format(title, sizeof(title), "DISNAKER KOTA IMPIAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_disnaker", "Buka Panel Disnaker & KTP", "docs", 0, 5.0); }
             case 9: { format(title, sizeof(title), "BATU TAMBANG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_mine", "Gali Batu Tambang", "wrench", 0, 3.8); }
@@ -2352,8 +2343,7 @@ static stock OxTarget_EmitTargetResult(
                     format(title, sizeof(title), "LOKER: %s", gStorages[bestSubPart][stLabel]);
                 else
                     format(title, sizeof(title), "LOKER PENYIMPANAN");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_loker_priv", "Buka Loker Pribadi", "bag", 0, 4.0);
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_loker_pub", "Buka Loker Umum", "trunk", 0, 4.0);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_loker_pub", "Open Stash", "trunk", 0, 4.0);
             }
             case 14:
             {
@@ -2490,26 +2480,6 @@ static stock OxTarget_EmitTargetResult(
                     OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Garasi Pribadi", "docs", bestSubPart, 5.0);
                 }
             }
-            case 36: // Gerbang Eksterior Gudang Sewa (Akses Langsung Tanpa Interior)
-            {
-                new pType, pIdx, bool:pOwned, bool:pAuth, bool:pLocked;
-                Prop_DecodeTargetSub(bestSubPart, pType, pIdx);
-                Prop_GetTargetAccessState(playerid, pType, pIdx, pOwned, pAuth, pLocked);
-                Prop_GetDisplayTitle(pType, pIdx, title, sizeof(title));
-                if (!pOwned)
-                {
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Sewa Gudang", "docs", bestSubPart, 5.0);
-                }
-                else if (pAuth)
-                {
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_vault", "Buka Gudang", "bag", bestSubPart, 5.0);
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Kelola Sewa Gudang", "docs", bestSubPart, 5.0);
-                }
-                else
-                {
-                    OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "prop_info", "Info Gudang", "docs", bestSubPart, 5.0);
-                }
-            }
             case 37: // Loket Impound SAPD (NPC skin 280)
             {
                 format(title, sizeof(title), "LOKET IMPOUND SAPD");
@@ -2571,6 +2541,18 @@ static stock OxTarget_EmitTargetResult(
             {
                 format(title, sizeof(title), "TUNGKU PEMUSNAHAN BUKTI SAPD");
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "sapd_melt", "Musnahkan Barang Bukti (/melt)", "badge", 0, 6.0);
+            }
+            case OXZONE_FARMER_WEED: // Tanaman Ladang (58)
+            {
+                format(title, sizeof(title), "TANAMAN LADANG");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "farm_harvest", "Panen Tanaman Ladang (+2)", "wrench", bestSubPart, 4.2);
+            }
+            case OXZONE_FARMER_LUMBUNG: // Lumbung Tani Flint (59)
+            {
+                format(title, sizeof(title), "LUMBUNG TANI FLINT");
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "lumbung_deposit", "Setor 2x Hasil Panen (+$240)", "cash", 0, 4.8);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "lumbung_withdraw", "Ambil 2x Stok Panen Lumbung", "bag", 0, 4.8);
+                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "farm_plant", "Tanam Bibit di Ladang", "wrench", 0, 4.8);
             }
         }
     }
@@ -2679,9 +2661,14 @@ public OnOxTargetRaycastHit(playerid, browserid, const payload[])
     return 1;
 }
 
-static stock bool:OxTarget_IsAnyModalOpen(playerid)
+static stock bool:OxTarget_IsBlocked(playerid)
 {
-    return (gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
+    return (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || _:GetPlayerWeapon(playerid) != 0
+        || !gPlayer[playerid][pSpawned] || gFactionPlayer[playerid][fpCuffed] || AdminNoClip_IsActive(playerid)
+        || GetPlayerDialogID(playerid) != INVALID_DIALOG_ID
+        || CEF_IsChatInputOpen(playerid) || gPlayer[playerid][pPauseMenuOpen] || gPlayer[playerid][pRadioOpen]
+        || gPlayer[playerid][pMinigameOpen] || gPlayer[playerid][pHudSettingsOpen] || gPlayer[playerid][pCreditsOpen]
+        || gPlayer[playerid][pChatUiFocused] || gPlayer[playerid][pInvOpen] || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
         || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pGarageUiOpen] || gPlayer[playerid][pDocsOpen]
         || gPlayer[playerid][pBillingOpen] || gPlayer[playerid][pPaydayUiOpen] || gPlayer[playerid][pAdminPanelOpen]
@@ -2693,7 +2680,7 @@ static stock bool:OxTarget_IsAnyModalOpen(playerid)
 public OnOxTargetScanTick(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gTargetState[playerid][ptActive] || !gPlayer[playerid][pLoggedIn]
-        || gPlayer[playerid][pKnockedDown] || OxTarget_IsAnyModalOpen(playerid))
+        || gPlayer[playerid][pKnockedDown] || OxTarget_IsBlocked(playerid))
     {
         OxTarget_ForceClose(playerid);
         return 1;
@@ -2703,24 +2690,26 @@ public OnOxTargetScanTick(playerid)
     return 1;
 }
 
-stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
+stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys, bool:custom = false)
 {
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pOxTargetOpen] || gPlayer[playerid][pKnockedDown]) return false;
-    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return false;
-    if (OxTarget_IsAnyModalOpen(playerid))
+    if (OxTarget_IsBlocked(playerid))
     {
         if (gTargetState[playerid][ptActive]) OxTarget_ForceClose(playerid);
         return false;
     }
 
-    // 1. Klik Kanan (KEY_HANDBRAKE) saat Otot Mata aktif & ada opsi -> Fokus kursor CEF
+    // 1. Klik Kanan (KEY_AIM) saat Otot Mata aktif & ada opsi -> Fokus kursor CEF
     // Catatan: Menurunkan warga gendong kini memakai tombol X (0x58 -> OxTarget_DropCarryHotkey), bukan F/ENTER.
     if (gTargetState[playerid][ptActive] && !gTargetState[playerid][ptFocused] && gTargetState[playerid][ptOptCount] > 0)
     {
-        if ((newkeys & KEY_HANDBRAKE) && !(oldkeys & KEY_HANDBRAKE))
+        // Only a fresh RMB while activation is still held may focus the menu.
+        if (!custom && (newkeys & KEY_AIM) && !(oldkeys & KEY_AIM)
+            && (gEvoKeys[playerid][EK_TARGET] != 18 || (newkeys & KEY_WALK)))
         {
             gTargetState[playerid][ptFocused] = true;
             gPlayer[playerid][pOxTargetFocused] = true;
+            ClearAnimations(playerid, SYNC_ALL);
             CEF_FocusBrowser(playerid, BROWSER_ID_OXTARGET, true);
             CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:focus", CEF_INT(1));
             CefBridge_SyncEscapeCapture(playerid);
@@ -2728,7 +2717,8 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         }
     }
 
-    // 2. Left ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + sinyal Native Raycast ke client.dll
+    if (!custom && gEvoKeys[playerid][EK_TARGET] != 18) return false;
+    // 2. ALT (KEY_WALK) ditekan -> Aktifkan Otot Mata + sinyal Native Raycast ke client.dll
     //    (TIDAK pernah mengunci kontrol / fokus kursor saat baru menekan ALT)
     if ((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK))
     {
@@ -2778,7 +2768,7 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         return false;
     }
 
-    // 3. Left ALT (KEY_WALK) dilepas -> Tutup Otot Mata tanpa cooldown reopen (kecuali sedang fokus kursor)
+    // 3. ALT (KEY_WALK) dilepas -> Tutup Otot Mata tanpa cooldown reopen (kecuali sedang fokus kursor)
     if (!(newkeys & KEY_WALK) && (oldkeys & KEY_WALK))
     {
         if (gTargetState[playerid][ptActive] && !gTargetState[playerid][ptFocused])
@@ -2789,6 +2779,14 @@ stock bool:OxTarget_OnKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     }
 
     return false;
+}
+
+forward Evo_TargetKey(playerid, bool:down);
+public Evo_TargetKey(playerid, bool:down)
+{
+    if (gEvoKeys[playerid][EK_TARGET] != 18)
+        OxTarget_OnKeyStateChange(playerid, down ? KEY_WALK : (KEY:0), down ? (KEY:0) : KEY_WALK, true);
+    return 1;
 }
 
 public OnTargetClose(playerid, browserid)
@@ -2802,6 +2800,11 @@ public OnTargetSelect(playerid, browserid, optionId)
 {
     if (browserid != BROWSER_ID_OXTARGET || !gPlayer[playerid][pLoggedIn]) return 1;
 
+    if (!gTargetState[playerid][ptActive] || !gTargetState[playerid][ptFocused] || OxTarget_IsBlocked(playerid))
+    {
+        OxTarget_ForceClose(playerid);
+        return 1;
+    }
     new foundIdx = -1;
     for (new i = 0; i < gTargetState[playerid][ptOptCount]; i++)
     {
@@ -2891,7 +2894,7 @@ public OnTargetSelect(playerid, browserid, optionId)
     // Kasus khusus: prompt input jumlah uang (pertahankan fokus browser oxtarget)
     if (!strcmp(action, "give_cash_prompt", true))
     {
-        if (gOxCashBusy[playerid] || gEconPlayer[playerid][epTxBusy])
+        if (gEconPlayer[playerid][epTxBusy])
         {
             OxTarget_ForceClose(playerid);
             Hud_Notify(playerid, "warning", "Berikan Uang", "Transaksi ekonomi sebelumnya masih diproses.", 3000);
@@ -2924,8 +2927,7 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "miner_mine", true)) { PC_EmulateCommand(playerid, "/tambang"); return 1; }
     if (!strcmp(action, "miner_lebur", true)) { PC_EmulateCommand(playerid, "/lebur"); return 1; }
     if (!strcmp(action, "open_insurance", true)) { PC_EmulateCommand(playerid, "/asuransi"); return 1; }
-    if (!strcmp(action, "open_loker_pub", true)) { PC_EmulateCommand(playerid, "/loker"); return 1; }
-    if (!strcmp(action, "open_loker_priv", true)) { PC_EmulateCommand(playerid, "/loker pribadi"); return 1; }
+    if (!strcmp(action, "open_loker_pub", true) || !strcmp(action, "loker_open", true)) { PC_EmulateCommand(playerid, "/loker"); return 1; }
     if (!strcmp(action, "open_pasar", true)) { PC_EmulateCommand(playerid, "/pasar"); return 1; }
     if (!strcmp(action, "lumber_proc", true)) { PC_EmulateCommand(playerid, "/kemaskayu"); return 1; }
     if (!strcmp(action, "open_brankas", true)) { PC_EmulateCommand(playerid, "/brankas"); return 1; }
@@ -2937,14 +2939,6 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "lumber_chop", true)) { PC_EmulateCommand(playerid, "/tebang"); return 1; }
     if (!strcmp(action, "deliv_start", true)) { PC_EmulateCommand(playerid, "/mulaikurir"); return 1; }
     if (!strcmp(action, "deliv_carry_box", true)) { JobDelivery_ToggleCarryBox(playerid); return 1; }
-    if (!strcmp(action, "side_start_forklift", true)) { SideJob_TryStart(playerid, SIDEJOB_FORKLIFT); return 1; }
-    if (!strcmp(action, "side_start_mowing", true)) { SideJob_TryStart(playerid, SIDEJOB_MOWING); return 1; }
-    if (!strcmp(action, "side_start_sweeper", true)) { SideJob_TryStart(playerid, SIDEJOB_SWEEPER); return 1; }
-    if (!strcmp(action, "side_start_trashmaster", true)) { SideJob_TryStart(playerid, SIDEJOB_TRASHMASTER); return 1; }
-    if (!strcmp(action, "side_stop_forklift", true)) { SideJob_StopByKind(playerid, SIDEJOB_FORKLIFT); return 1; }
-    if (!strcmp(action, "side_stop_mowing", true)) { SideJob_StopByKind(playerid, SIDEJOB_MOWING); return 1; }
-    if (!strcmp(action, "side_stop_sweeper", true)) { SideJob_StopByKind(playerid, SIDEJOB_SWEEPER); return 1; }
-    if (!strcmp(action, "side_stop_trashmaster", true)) { SideJob_StopByKind(playerid, SIDEJOB_TRASHMASTER); return 1; }
     if (!strcmp(action, "crime_rob", true)) { PC_EmulateCommand(playerid, "/rampok"); return 1; }
     if (!strcmp(action, "crime_ladang", true)) { PC_EmulateCommand(playerid, "/panen"); return 1; }
     if (!strcmp(action, "crime_olah_kanabis", true)) { PC_EmulateCommand(playerid, "/olahkanabis"); return 1; }
@@ -3121,6 +3115,15 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "fam_vault", true)) { Family_OpenVaultForPlayer(playerid, targetId); return 1; }
     if (!strcmp(action, "fam_garage", true)) { Family_OpenGarageForPlayer(playerid, targetId); return 1; }
     if (!strcmp(action, "fam_wash", true)) { Family_StartRedMoneyWash(playerid, gPlayer[playerid][pRedMoney]); return 1; }
+
+    // Aksi Otot Mata Pekerjaan Petani (JOB_FARMER = 10)
+    if (!strcmp(action, "farm_buy_padi", true))    { Job3C_FarmerBuySeed(playerid, 1); return 1; }
+    if (!strcmp(action, "farm_buy_cabe", true))    { Job3C_FarmerBuySeed(playerid, 2); return 1; }
+    if (!strcmp(action, "farm_buy_tebu", true))    { Job3C_FarmerBuySeed(playerid, 3); return 1; }
+    if (!strcmp(action, "farm_plant", true))       { Job3C_FarmerPlant(playerid, 0); return 1; }
+    if (!strcmp(action, "farm_harvest", true))     { Job3C_FarmerHarvest(playerid, targetId); return 1; }
+    if (!strcmp(action, "lumbung_deposit", true))  { Job3C_LumbungDeposit(playerid); return 1; }
+    if (!strcmp(action, "lumbung_withdraw", true)) { Job3C_LumbungWithdraw(playerid); return 1; }
     return 1;
 }
 
@@ -3161,98 +3164,13 @@ public OnTargetGiveCash(playerid, browserid, targetId, amount)
         Hud_Notify(playerid, "warning", "Berikan Uang", "Target terlalu jauh (maksimal 4.5 meter).", 3000);
         return 1;
     }
-    if (gOxCashBusy[playerid] || gEconPlayer[playerid][epTxBusy] || gEconPlayer[targetId][epTxBusy])
+    if (gEconPlayer[playerid][epTxBusy] || gEconPlayer[targetId][epTxBusy])
     {
         Hud_Notify(playerid, "warning", "Berikan Uang", "Transaksi ekonomi sedang berlangsung, coba sesaat lagi.", 3000);
         return 1;
     }
 
-    new tName[MAX_PLAYER_NAME + 1];
-    Player_GetRpName(targetId, tName, sizeof(tName));
-
-    gOxCashBusy[playerid] = true;
-    gOxCashTargetPid[playerid] = targetId;
-    gOxCashTargetCharId[playerid] = gPlayer[targetId][pCharId];
-    gOxCashAmount[playerid] = amount;
-
-    if (!Econ_Charge(playerid, ECON_WALLET_CASH, amount, "give_cash", tName,
-        "Berikan uang tunai (Otot Mata)", "OnOxGiveCashCharged", targetId))
-    {
-        gOxCashBusy[playerid] = false;
-        gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
-        gOxCashTargetCharId[playerid] = 0;
-        gOxCashAmount[playerid] = 0;
-        Hud_Notify(playerid, "error", "Berikan Uang", "Gagal memproses transaksi uang tunai.", 3200);
-    }
-    return 1;
-}
-
-public OnOxGiveCashCharged(charId, playerid, ok, extraArg)
-{
-    #pragma unused charId
-    if (playerid < 0 || playerid >= MAX_PLAYERS) return 1;
-
-    new targetId = gOxCashTargetPid[playerid];
-    new targetCharId = gOxCashTargetCharId[playerid];
-    new amount = gOxCashAmount[playerid];
-    gOxCashBusy[playerid] = false;
-    gOxCashTargetPid[playerid] = INVALID_PLAYER_ID;
-    gOxCashTargetCharId[playerid] = 0;
-    gOxCashAmount[playerid] = 0;
-
-    if (!ok || amount <= 0)
-    {
-        if (IsPlayerConnected(playerid))
-        {
-            Hud_Notify(playerid, "error", "Berikan Uang", "Transaksi gagal atau saldo tunai tidak mencukupi.", 3200);
-        }
-        return 1;
-    }
-
-    new gName[MAX_PLAYER_NAME + 1];
-    if (IsPlayerConnected(playerid)) Player_GetRpName(playerid, gName, sizeof(gName));
-    else format(gName, sizeof(gName), "Warga");
-
-    if (targetId != extraArg || targetId < 0 || targetId >= MAX_PLAYERS
-        || !IsPlayerConnected(targetId) || !gPlayer[targetId][pLoggedIn]
-        || gPlayer[targetId][pCharId] != targetCharId)
-    {
-        // Target disconnect tepat saat debit berlangsung -> refund aman ke pengirim
-        if (IsPlayerConnected(playerid))
-        {
-            Econ_Credit(playerid, ECON_WALLET_CASH, amount, "give_cash_refund", "Sistem Kota", "Refund target keluar saat transfer tunai");
-            Hud_Notify(playerid, "warning", "Berikan Uang", "Target keluar sebelum uang diterima; dana dikembalikan.", 3600);
-        }
-        return 1;
-    }
-
-    if (!Econ_Credit(targetId, ECON_WALLET_CASH, amount, "recv_cash", gName, "Terima uang tunai (Otot Mata)"))
-    {
-        if (IsPlayerConnected(playerid))
-        {
-            Econ_Credit(playerid, ECON_WALLET_CASH, amount, "give_cash_refund", "Sistem Kota", "Refund gagal kredit target");
-            Hud_Notify(playerid, "error", "Berikan Uang", "Gagal menyerahkan dana ke penerima; uang dikembalikan.", 3600);
-        }
-        return 1;
-    }
-
-    new tName[MAX_PLAYER_NAME + 1], msg[144];
-    Player_GetRpName(targetId, tName, sizeof(tName));
-
-    if (IsPlayerConnected(playerid))
-    {
-        if (GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && !gPlayer[playerid][pKnockedDown])
-        {
-            ApplyAnimation(playerid, "DEALER", "shop_pay", 4.1, false, false, false, false, 0, SYNC_ALL);
-        }
-        format(msg, sizeof(msg), "Anda memberikan uang tunai $%d kepada %s.", amount, tName);
-        Hud_Notify(playerid, "success", "Berikan Uang", msg, 3600);
-        format(msg, sizeof(msg), "* %s menyerahkan sejumlah uang tunai kepada %s.", gName, tName);
-        ChatUi_PushRange(playerid, 14.0, "local", "purple", gName, "RP", msg);
-    }
-
-    format(msg, sizeof(msg), "Anda menerima uang tunai $%d dari %s.", amount, gName);
-    Hud_Notify(targetId, "success", "Terima Uang", msg, 3600);
+    Econ_GiveCash(playerid, targetId, amount);
     return 1;
 }
 

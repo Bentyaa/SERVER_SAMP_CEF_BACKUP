@@ -241,7 +241,7 @@ stock bool:PropRusun_Enter(playerid, rIdx)
     }
     if (gPropRusuns[rIdx][prOwnerCharId] <= 0)
     {
-        Hud_Notify(playerid, "warning", "Rusun Belum Disewa", "Unit rusun ini belum disewa. Tahan ALT bidik pintu lalu pilih Info Properti untuk menyewanya.", 4000);
+        Hud_Notify(playerid, "warning", "Rusun Belum Disewa", "Unit rusun ini belum disewa. Tahan ALT dan klik kanan pada pintu lalu pilih Info Properti untuk menyewanya.", 4000);
         return false;
     }
     if (gPropRusuns[rIdx][prLocked] && gPropRusuns[rIdx][prOwnerCharId] != gPlayer[playerid][pCharId])

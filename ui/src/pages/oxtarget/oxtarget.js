@@ -104,15 +104,13 @@ if (typeof document !== "undefined") {
     hintWrap.classList.remove("is-hidden");
     entityLabelEl.textContent = String(title || "TARGET");
 
-    const displayOptions = options.length === 1 ? [options[0], Object.assign({}, options[0])] : options;
-
     const grid = document.createElement("div");
-    grid.className = "options-grid";
+    grid.className = options.length === 1 ? "options-grid single" : "options-grid";
 
-    displayOptions.forEach((opt, idx) => {
+    options.forEach((opt, idx) => {
       const item = document.createElement("button");
       item.type = "button";
-      const branchClass = idx % 2 === 1 ? "branch-right" : "branch-left";
+      const branchClass = options.length === 1 ? "solo" : idx % 2 === 1 ? "branch-right" : "branch-left";
       item.className = `option-item ${branchClass}`;
 
       const iconEl = document.createElement("span");
@@ -197,7 +195,7 @@ if (typeof document !== "undefined") {
     const isFoc = isVisible && (focused === true || focused === 1 || focused === "1" || focused === "true");
     rootEl.classList.toggle("is-focused", isFoc);
     if (closeHintEl) {
-      closeHintEl.textContent = isFoc ? "Klik opsi atau tekan ESC untuk batal" : "Klik Kanan untuk memilih opsi";
+      closeHintEl.textContent = isFoc ? "Klik kiri untuk memilih · ESC untuk batal" : "Klik kanan untuk fokus";
     }
   });
 

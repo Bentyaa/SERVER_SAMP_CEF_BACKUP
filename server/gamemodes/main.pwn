@@ -1,18 +1,20 @@
 #include <open.mp>
-#pragma dynamic 16384
+#pragma dynamic 65536
 #include <crashdetect>
 #include <a_mysql>
-#include <samp_bcrypt>
 #include <sscanf2>
 #include <streamer>
 #include <Pawn.CMD>
 #include <cef>
+#include <sampvoice>
 
 #include "core/config.inc"
 #include "core/database.inc"
+#include "core/discord_log.inc"
 #include "player/player_data.inc"
 #include "economy/economy_config.inc"
 #include "economy/economy_db.inc"
+#include "cef/evo_keys.inc"
 #include "cef/cef_bridge.inc"
 #include "hud/hud_system.inc"
 #include "economy/atm_system.inc"
@@ -57,6 +59,7 @@
 #include "lifestyle/oxtarget_system.inc"
 #include "hud/hud_helptext.inc"
 #include "hud/pause_system.inc"
+#include "voice/voice_system.inc"
 
 new gHudTimer = -1;
 new gNeedsTimer = -1;
@@ -114,6 +117,7 @@ public OnGameModeInit()
     VehAdv_InitAll();
     CarSteal_InitAll();
     Craft_InitAll();
+    Voice_InitAll();
     OxTarget_RebuildAreaMarkers();
     SetTimer("OxTarget_RebuildAreaMarkers", 2500, false);
 
@@ -148,6 +152,7 @@ public OnGameModeExit()
     }
 
     OxTarget_DestroyAreaMarkers();
+    Voice_DestroyAll();
     Craft_DestroyAll();
     CarSteal_DestroyAll();
     VehAdv_DestroyAll();
@@ -173,6 +178,7 @@ public OnPlayerConnect(playerid)
 {
     Player_AddConnected(playerid);
     Player_ResetData(playerid);
+    Evo_DefaultKeys(playerid);
     Inv_ResetPlayer(playerid);
     World_ResetPlayer(playerid);
     Veh_OnPlayerConnect(playerid);
@@ -185,6 +191,7 @@ public OnPlayerConnect(playerid)
     VehAdv_ResetPlayer(playerid);
     CarSteal_OnPlayerConnect(playerid);
     Craft_ResetPlayer(playerid);
+    Voice_OnPlayerConnect(playerid);
     AdminMod_OnPlayerConnect(playerid);
 
     new name[MAX_PLAYER_NAME + 1];
@@ -205,6 +212,10 @@ public OnPlayerDisconnect(playerid, reason)
     Player_RemoveConnected(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
+        new discBody[128];
+        format(discBody, sizeof(discBody), "Karakter **%s** (ID %d) keluar dari kota (reason=%d).",
+            gPlayer[playerid][pCharName], playerid, reason);
+        DiscordLog_Enqueue("leave", "Pemain Keluar", discBody, "#94A3B8", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId]);
         Player_Save(playerid);
         Char_SetOnlineStatus(gPlayer[playerid][pCharId], false);
     }
@@ -227,10 +238,12 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_CloseProperty(playerid);
     CefBridge_CloseModshop(playerid);
     CefBridge_CloseCrafting(playerid);
+    CefBridge_CloseRadio(playerid);
     CefBridge_ClosePause(playerid);
     CefBridge_CloseHud(playerid);
     ProgressBar_Cancel(playerid, false);
     OxTarget_OnPlayerDisconnect(playerid);
+    Voice_OnPlayerDisconnect(playerid);
     Craft_ResetPlayer(playerid);
     CarSteal_OnPlayerDisconnect(playerid);
     VehAdv_OnPlayerDisconnect(playerid);
@@ -434,20 +447,13 @@ public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstat
 
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
 {
+    // Inside an active deer node, hunting consumes ALT before ox_target starts.
+    if (Faction_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
     if (OxTarget_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
-    if (!Veh_OnKeyStateChange(playerid, newkeys, oldkeys))
-    {
-        if (!Job_OnKeyStateChange(playerid, newkeys, oldkeys))
-        {
-            if (!Faction_OnKeyStateChange(playerid, newkeys, oldkeys))
-            {
-                if (!Lifestyle_OnKeyStateChange(playerid, newkeys, oldkeys))
-                {
-                    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
-                }
-            }
-        }
-    }
+    if (Veh_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
+    if (Job_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
+    if (Lifestyle_OnKeyStateChange(playerid, newkeys, oldkeys)) return 1;
+    World_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
     return 1;
 }
 
@@ -478,7 +484,6 @@ public OnPlayerEnterRaceCheckpoint(playerid)
 public OnPlayerLeaveDynamicArea(playerid, STREAMER_TAG_AREA:areaid)
 {
     // Sidejob Petani Rumput (Fase 3A): keluar dari area dinamis rumput = mower memotong rumput.
-    SideJob_OnPlayerLeaveDynamicArea(playerid, areaid);
     return 1;
 }
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#182342"/><stop offset=".32" stop-color="#9b5276"/>
+      <stop offset=".59" stop-color="#ff9762"/><stop offset=".78" stop-color="#ffc779"/>
+    </linearGradient>
+    <pattern id="lights" width="35" height="26" patternUnits="userSpaceOnUse">
+      <path fill="#ffc489" d="M0 3h6v3H0zm10 0h6v3h-6zm13 12h5v3h-5z"/>
+    </pattern>
+    <path id="city" d="M0 688V590h70v26h48v-89h52v83h56v-70h70V430h68v160h59V465h16V341h14v-23h5v23h22v-23h4v23h12v124h15v126h36V482h44V375h72v195h42v-97h60v116h66v-71h52v134h84v-63h69v38h59v-99h48v99h40v-59h90v68h129V490h52v142h136v268H0Z"/>
+    <g id="palm" fill="#110f22">
+      <path d="M0 0Q-19-243 9-485Q-3-254 25 0Z"/>
+      <path id="leaf" d="M8-480Q-61-586-184-480Q-132-504-117-499l34-17-15 13Q-47-514 8-480"/>
+      <use href="#leaf" transform="rotate(42 8 -480)"/><use href="#leaf" transform="rotate(-43 8 -480)"/>
+      <use href="#leaf" transform="rotate(137 8 -480)"/><use href="#leaf" transform="rotate(185 8 -480)"/>
+      <use href="#leaf" transform="rotate(220 8 -480)"/>
+    </g>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0h1600v900H0z"/>
+  <circle cx="1040" cy="495" r="124" fill="#ffdf98"/>
+  <path fill="#934d60" d="M0 610 224 475 481 609 804 521 997 588 1100 547 1280 498 1470 401 1600 458V900H0Z"/>
+  <use href="#city" fill="#37213e"/><use href="#city" fill="url(#lights)" opacity=".42"/>
+  <path fill="#1c172e" d="M0 583 300 688 653 721 1170 660 1600 528V900H0Z"/>
+  <use href="#palm" transform="translate(1360 800) scale(1.25)"/>
+  <use href="#palm" transform="translate(1180 800) scale(.88)"/>
+  <use href="#palm" transform="translate(175 835) scale(1.4)"/>
+</svg>

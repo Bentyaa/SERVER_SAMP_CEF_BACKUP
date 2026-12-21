@@ -1,0 +1,19 @@
+{
+    "name": "kota-impian-rp-launcher",
+    "version": "0.1.3",
+    "private": true,
+    "description": "Launcher Windows Tauri v2 untuk server open.mp Kota Impian Roleplay (play.novastate.my.id:7022)",
+    "type": "module",
+    "scripts": {
+        "tauri": "tauri",
+        "tauri:dev": "tauri dev",
+        "tauri:build": "tauri build",
+        "build": "tauri build",
+        "dev": "tauri dev",
+        "manifest": "node manifest-tools/generate-manifest.mjs",
+        "test:manifest": "node --test manifest-tools/manifest-tools.test.mjs"
+    },
+    "devDependencies": {
+        "@tauri-apps/cli": "^2.0.0"
+    }
+}

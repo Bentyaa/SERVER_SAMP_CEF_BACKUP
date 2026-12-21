@@ -45,8 +45,9 @@ html, body {
   transition: opacity 0.25s ease;
 }
 
-.chat-wrapper.faded .chat-feed {
-  opacity: 0.22;
+.chat-wrapper.faded {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .chat-header-bar {

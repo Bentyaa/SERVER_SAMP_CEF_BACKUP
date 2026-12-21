@@ -154,12 +154,54 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
     return true;
 }
 
-static gInvCashGiveTarget[MAX_PLAYERS];
-static gInvCashGiveAmount[MAX_PLAYERS];
+stock Econ_GiveCash(playerid, targetid, amount)
+{
+    if (Inv_IsTxBusy(playerid) || Inv_IsTxBusy(targetid) || !Econ_DbIsConnected()
+        || playerid == targetid || amount <= 0 || amount > ECON_MAX_TX_AMOUNT) return 0;
+    new a = gPlayer[playerid][pCharId], b = gPlayer[targetid][pCharId], MySQL:tx = Econ_GetTxHandle(), q[160];
+    mysql_format(tx, q, sizeof(q), "ROLLBACK;CALL Econ_GiveCash(%d,%d,%d,@ok);SELECT @ok AS ok;", a,b,amount);
+    gInvPlayer[playerid][invTxBusy] = true;
+    gInvPlayer[targetid][invTxBusy] = true;
+    mysql_tquery(tx,q,"OnCashGiven","iiii", a,b,amount,Econ_TxTrackStart());
+    return 1;
+}
+
+forward OnCashGiven(a,b,amount,tick);
+public OnCashGiven(a,b,amount,tick)
+{
+    Econ_TxTrackEnd("OnCashGiven",tick);
+    new ok;
+    if (Econ_AssertResultSet("OnCashGiven",3)) cache_get_value_name_int(0,"ok",ok);
+    for (new i=0; i<2; i++)
+    {
+        new pid = Econ_FindOnlineByCharId(i ? b : a);
+        if (pid == INVALID_PLAYER_ID) continue;
+        gInvPlayer[pid][invTxBusy] = false;
+        Inv_LoadFromDb(pid);
+        new msg[96];
+        if (!ok) format(msg,sizeof(msg),"Transfer gagal. Periksa saldo dan ruang tas penerima.");
+        else format(msg,sizeof(msg),"%s uang tunai $%d.", i ? "Menerima" : "Memberikan", amount);
+        Hud_Notify(pid, ok ? "success" : "error", "Uang Tunai", msg, 3600);
+    }
+    return 1;
+}
+
+CMD:give_cash(playerid, const params[])
+{
+    new targetid, amount;
+    if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
+    if (sscanf(params, "dd",targetid,amount) || targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid)
+        || !gPlayer[targetid][pLoggedIn] || GetPlayerInterior(playerid)!=GetPlayerInterior(targetid)
+        || GetPlayerVirtualWorld(playerid)!=GetPlayerVirtualWorld(targetid))
+        return Hud_Notify(playerid, "warning", "Uang Tunai", "/give_cash [ID pemain dekat] [jumlah]", 3600);
+    new Float:x,Float:y,Float:z;
+    GetPlayerPos(targetid,x,y,z);
+    if (!IsPlayerInRangeOfPoint(playerid,4.5,x,y,z) || !Econ_GiveCash(playerid,targetid,amount))
+        Hud_Notify(playerid, "warning", "Uang Tunai", "Cek jarak, jumlah dan transaksi aktif.", 3600);
+    return 1;
+}
 
 forward OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount);
-forward OnInvGiveCashCharged(charId, playerid, ok, targetid);
-
 public OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount)
 {
     if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen]) return 1;
@@ -192,47 +234,7 @@ public OnCefInvGiveCash(playerid, browserid, targetid, targetCharId, amount)
         return 1;
     }
 
-    new tName[MAX_PLAYER_NAME + 1];
-    Player_GetRpName(targetid, tName, sizeof(tName));
-    gInvCashGiveTarget[playerid] = targetid;
-    gInvCashGiveAmount[playerid] = amount;
-
-    if (!Econ_Charge(playerid, ECON_WALLET_CASH, amount, "cash_give", tName, "Beri Uang Tunai", "OnInvGiveCashCharged", targetid))
-    {
-        Inv_SendFeedback(playerid, false, "Transaksi sedang sibuk. Coba sesaat lagi.");
-        return 1;
-    }
-    return 1;
-}
-
-public OnInvGiveCashCharged(charId, playerid, ok, targetid)
-{
-    if (!IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] != charId) return 1;
-    new amount = gInvCashGiveAmount[playerid];
-    gInvCashGiveAmount[playerid] = 0;
-    gInvCashGiveTarget[playerid] = INVALID_PLAYER_ID;
-
-    if (!ok || amount <= 0)
-    {
-        Inv_SendFeedback(playerid, false, "Gagal memberikan uang tunai. Pastikan saldo cukup.");
-        return 1;
-    }
-
-    if (IsPlayerConnected(targetid) && gPlayer[targetid][pLoggedIn])
-    {
-        new sName[MAX_PLAYER_NAME + 1], tName[MAX_PLAYER_NAME + 1], msg[128];
-        Player_GetRpName(playerid, sName, sizeof(sName));
-        Player_GetRpName(targetid, tName, sizeof(tName));
-        Econ_Credit(targetid, ECON_WALLET_CASH, amount, "cash_recv", sName, "Terima Uang Tunai");
-
-        format(msg, sizeof(msg), "Anda memberikan uang tunai $%d kepada %s.", amount, tName);
-        Inv_SendFeedback(playerid, true, msg);
-        if (gPlayer[playerid][pInvOpen]) CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[playerid][pCash]));
-
-        format(msg, sizeof(msg), "Anda menerima uang tunai $%d dari %s.", amount, sName);
-        Hud_SendToast(targetid, "success", "Uang Tunai", msg, 3800);
-        if (gPlayer[targetid][pInvOpen]) CEF_EmitEvent(targetid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[targetid][pCash]));
-    }
+    if (!Econ_GiveCash(playerid,targetid,amount)) Inv_SendFeedback(playerid,false,"Transaksi sedang sibuk.");
     return 1;
 }
 
@@ -249,6 +251,7 @@ public OnCefInvUiReady(playerid, browserid)
 
     Inv_SendCatalogToCef(playerid);
     Inv_SyncToCef(playerid);
+    if (gInvPlayer[playerid][invLockerId]) return Locker_Check(playerid);
     Drop_SendNearbyToCef(playerid);
     Inv_SendNearbyPlayersToCef(playerid);
 
@@ -306,6 +309,7 @@ public Inv_UseSlot(playerid, slot, bool:fromHotbar)
     }
 
     new itemId = gPlayerInv[playerid][slot][invItemId];
+    if (itemId == INV_ITEM_CASH) return Inv_SendFeedback(playerid, false, "Gunakan Give untuk menyerahkan uang tunai.");
     new qty = gPlayerInv[playerid][slot][invQty];
     if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists] || qty <= 0)
     {
@@ -404,7 +408,7 @@ public Inv_UseSlot(playerid, slot, bool:fromHotbar)
 forward OnCefInvUse(playerid, browserid, slot);
 public OnCefInvUse(playerid, browserid, slot)
 {
-    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    if (browserid != Inv_Browser(playerid) || !gPlayer[playerid][pLoggedIn] || !Inv_HasPanel(playerid))
     {
         return 1;
     }
@@ -637,7 +641,7 @@ public Inv_ToggleHotbarOverlay(playerid)
 forward OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount);
 public OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount)
 {
-    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    if (browserid != Inv_Browser(playerid) || !gPlayer[playerid][pLoggedIn] || !Inv_HasPanel(playerid))
     {
         return 1;
     }
@@ -698,7 +702,7 @@ public OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount)
         "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
         "SELECT ci.item_id,ci.quantity,i.max_stack INTO @s_item,@s_qty,@max_stack FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @d_item,@d_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @mode=IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,0,IF(@d_item IS NULL AND %d<=LEAST(@max_stack,10000000),1,IF(@d_item=@s_item AND (@d_qty+%d)<=LEAST(@max_stack,10000000),2,IF(@d_item IS NOT NULL AND @d_item<>@s_item AND %d=@s_qty,3,0))));" \
+        "SET @mode=IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,0,IF(@d_item IS NULL AND %d<=LEAST(@max_stack,1000000000),1,IF(@d_item=@s_item AND (@d_qty+%d)<=LEAST(@max_stack,1000000000),2,IF(@d_item IS NOT NULL AND @d_item<>@s_item AND %d=@s_qty,3,0))));" \
         "SET @reason=IF(@mode>0,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,2));" \
         "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @mode IN (1,2) AND @s_qty=%d;" \
         "SET @src_ok=ROW_COUNT();" \
@@ -706,7 +710,7 @@ public OnCefInvMove(playerid, browserid, srcSlot, dstSlot, amount)
         "SET @src_ok=@src_ok+ROW_COUNT();" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @mode=1 AND @src_ok=1 AND @d_item IS NULL AND @s_item IS NOT NULL;" \
         "SET @dst_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @mode=2 AND @src_ok=1 AND @dst_ok=0 AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @mode=2 AND @src_ok=1 AND @dst_ok=0 AND (quantity+%d)<=LEAST(@max_stack,1000000000);" \
         "SET @dst_ok=@dst_ok+ROW_COUNT();" \
         "UPDATE character_inventory SET item_id=CASE slot WHEN %d THEN @d_item ELSE @s_item END,quantity=CASE slot WHEN %d THEN @d_qty ELSE @s_qty END WHERE character_id=%d AND ((slot=%d AND item_id=@s_item AND quantity=@s_qty) OR (slot=%d AND item_id=@d_item AND quantity=@d_qty)) AND @mode=3;" \
         "SET @ok=IF((@mode IN (1,2) AND @src_ok=1 AND @dst_ok=1) OR (@mode=3 AND ROW_COUNT()=2),1,0);" \
@@ -767,25 +771,68 @@ public OnInvMoveTxDone(charId, origPid, seq, enqueueTick)
     return 1;
 }
 
-forward OnCefInvDrop(playerid, browserid, slot, amount);
-public OnCefInvDrop(playerid, browserid, slot, amount)
+// ID 0 means world ground. Storage IDs must match the server-side open panel.
+forward OnCefInvRightMove(playerid, browserid, sid, src, dst, itemId, amount);
+public OnCefInvRightMove(playerid, browserid, sid, src, dst, itemId, amount)
 {
-    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen]
+        || gPlayer[playerid][pKnockedDown] || Inv_IsTxBusy(playerid) || !Econ_DbIsConnected()
+        || dst < 0 || dst >= 50 || itemId <= 0 || itemId >= INV_MAX_CATALOG || amount < 1 || amount > INV_MAX_SLOT_QTY) return 1;
+    new now = GetTickCount();
+    if (now - gInvPlayer[playerid][invLastMoveTick] < INV_MOVE_COOLDOWN_MS) return 1;
+    gInvPlayer[playerid][invLastMoveTick] = now;
+    if (!sid && gInvPlayer[playerid][invOpenStorageId] <= 0)
     {
+        new idx = Drop_FindIndexByDbId(src);
+        if (idx != -1 && !gDropped[idx][dClaiming] && gDropped[idx][dItemId] == itemId && !IsPlayerInAnyVehicle(playerid))
+            Econ_QueueGround(playerid, 0, src, dst, itemId, amount);
         return 1;
     }
-    Drop_ExecuteDrop(playerid, slot, amount);
+    if (sid <= 0 || sid != gInvPlayer[playerid][invOpenStorageId] || !Storage_IsPlayerWithinOpenAnchor(playerid)
+        || src < 0 || src >= gPlayerStorageMaxSlots[playerid] || dst >= gPlayerStorageMaxSlots[playerid]
+        || gPlayerStorageCache[playerid][src][invItemId] != itemId) return 1;
+    new cid = gPlayer[playerid][pCharId], MySQL:tx = Econ_GetTxHandle(), q[196];
+    mysql_format(tx, q, sizeof(q), "ROLLBACK;CALL Econ_MoveStorage(%d,%d,%d,%d,%d,%d,%d,@ok);SELECT @ok AS ok;",
+        cid, sid, gInvPlayer[playerid][invLockerId], src, dst, itemId, amount);
+    gInvPlayer[playerid][invTxBusy] = true;
+    mysql_tquery(tx,q,"OnStorageMoved","iiii", cid, sid, Econ_TxTrackStart(), gInvPlayer[playerid][invSessionSeq]);
     return 1;
 }
 
-forward OnCefInvPickup(playerid, browserid, dropId);
-public OnCefInvPickup(playerid, browserid, dropId)
+forward OnStorageMoved(cid, sid, tick, seq);
+public OnStorageMoved(cid, sid, tick, seq)
+{
+    Econ_TxTrackEnd("OnStorageMoved", tick);
+    new pid = Econ_FindOnlineByCharId(cid), ok;
+    if (Econ_AssertResultSet("OnStorageMoved", 3)) cache_get_value_name_int(0, "ok", ok);
+    if (pid != INVALID_PLAYER_ID && gInvPlayer[pid][invSessionSeq] == seq)
+    {
+        gInvPlayer[pid][invTxBusy] = false;
+        if (!ok) Inv_SendFeedback(pid, false, "Slot berubah, sewa habis atau tumpukan penuh.");
+    }
+    Storage_BroadcastRefresh(sid);
+    return 1;
+}
+
+forward OnCefInvDrop(playerid, browserid, slot, amount, dst);
+public OnCefInvDrop(playerid, browserid, slot, amount, dst)
+{
+    if (browserid != Inv_Browser(playerid) || !gPlayer[playerid][pLoggedIn] || !Inv_HasPanel(playerid))
+    {
+        return 1;
+    }
+    Drop_ExecuteDrop(playerid, slot, amount, dst);
+    return 1;
+}
+
+forward OnCefInvPickup(playerid, browserid, dropId, dst, amount);
+public OnCefInvPickup(playerid, browserid, dropId, dst, amount)
 {
     if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
     {
         return 1;
     }
-    Drop_ExecutePickup(playerid, dropId);
+    Drop_ExecutePickup(playerid, dropId, dst, amount);
     return 1;
 }
 
@@ -794,7 +841,7 @@ public OnCefInvPickup(playerid, browserid, dropId)
 // =========================================================================
 public Inv_SendNearbyPlayersToCef(playerid)
 {
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || !Inv_HasPanel(playerid))
     {
         return 0;
     }
@@ -877,14 +924,14 @@ public Inv_SendNearbyPlayersToCef(playerid)
         strcat(payload, entry, sizeof(payload));
     }
 
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:nearby_players", CEF_STR(payload));
+    CEF_EmitEvent(playerid, Inv_Browser(playerid), "inv:nearby_players", CEF_STR(payload));
     return 1;
 }
 
 forward OnCefInvReqNearbyPlayers(playerid, browserid);
 public OnCefInvReqNearbyPlayers(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen])
+    if (browserid != Inv_Browser(playerid) || !gPlayer[playerid][pLoggedIn] || !Inv_HasPanel(playerid))
     {
         return 1;
     }
@@ -896,7 +943,7 @@ public OnCefInvReqNearbyPlayers(playerid, browserid)
 forward OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount);
 public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
 {
-    if (browserid != BROWSER_ID_INVENTORY || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pInvOpen] || gPlayer[playerid][pCharId] <= 0)
+    if (browserid != Inv_Browser(playerid) || !gPlayer[playerid][pLoggedIn] || !Inv_HasPanel(playerid) || gPlayer[playerid][pCharId] <= 0)
     {
         return 1;
     }
@@ -979,7 +1026,7 @@ public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
     }
     if (Inv_CalcPlayerWeight(targetid) + (amount * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Inv_SendFeedback(playerid, false, "Tas penerima akan melebihi batas berat 20,00 kg.");
+        Inv_SendFeedback(playerid, false, "Tas penerima akan melebihi batas berat 85,00 kg.");
         return 1;
     }
     new dstSlot = Inv_PickBestSlotForItem(targetid, itemId, amount);
@@ -1018,7 +1065,7 @@ public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
         "SELECT ci.item_id,ci.quantity,i.weight_gram,i.max_stack INTO @s_item,@s_qty,@iw,@ms FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @dw FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @d_item,@d_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can=IF(@la IS NOT NULL AND @lb IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND %d>=1 AND (@dw+(%d*@iw))<=%d AND ((@d_item IS NULL AND %d<=LEAST(@ms,10000000)) OR (@d_item=@s_item AND (@d_qty+%d)<=LEAST(@ms,10000000))),1,0);" \
+        "SET @can=IF((@s_item<>112 OR (SELECT cash FROM characters WHERE id=%d)+%d<=1000000000) AND @la IS NOT NULL AND @lb IS NOT NULL AND @s_item=%d AND @s_qty>=%d AND %d>=1 AND (@dw+(%d*@iw))<=%d AND ((@d_item IS NULL AND %d<=LEAST(@ms,1000000000)) OR (@d_item=@s_item AND (@d_qty+%d)<=LEAST(@ms,1000000000))),1,0);" \
         "SET @reason=IF(@can=1,0,IF(@s_item IS NULL OR @s_item<>%d OR @s_qty<%d,1,IF((@dw+(%d*@iw))>%d,2,3)));" \
         "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@s_qty AND @can=1 AND @s_qty=%d;" \
         "SET @src_ok=ROW_COUNT();" \
@@ -1026,9 +1073,10 @@ public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
         "SET @src_ok=@src_ok+ROW_COUNT();" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@s_item,%d FROM DUAL WHERE @can=1 AND @src_ok=1 AND @d_item IS NULL AND @s_item IS NOT NULL;" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @can=1 AND @src_ok=1 AND @ins_ok=0 AND @d_item=@s_item AND (quantity+%d)<=LEAST(@ms,10000000);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND quantity=@d_qty AND @can=1 AND @src_ok=1 AND @ins_ok=0 AND @d_item=@s_item AND (quantity+%d)<=LEAST(@ms,1000000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF(@src_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
+        "CALL Econ_InventoryCash(%d,-%d,%d,@s_item,@ok);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','give_item',NULLIF(%d,0),%d,NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @ok=1;" \
         "COMMIT;" \
         "SELECT @ok AS ok,@reason AS reason;",
@@ -1036,12 +1084,13 @@ public OnCefInvGive(playerid, browserid, slot, targetid, targetCharId, amount)
         srcCharId, slot,
         dstCharId,
         dstCharId, dstSlot,
-        itemId, amount, amount, amount, INV_MAX_WEIGHT_GRAM, amount, amount,
+        dstCharId, amount, itemId, amount, amount, amount, INV_MAX_WEIGHT_GRAM, amount, amount,
         itemId, amount, amount, INV_MAX_WEIGHT_GRAM,
         srcCharId, slot, amount,
         amount, srcCharId, slot, amount,
         dstCharId, dstSlot, amount,
         amount, dstCharId, dstSlot, amount,
+        srcCharId, amount, dstCharId,
         gPlayer[playerid][pUserId], srcCharId, gPlayer[targetid][pUserId], dstCharId, summary
     );
 
@@ -1126,7 +1175,7 @@ public OnInvGiveTxDone(srcCharId, srcPid, srcSeq, dstCharId, dstPid, dstSeq, enq
     {
         if (liveSrc != INVALID_PLAYER_ID)
         {
-            if (reason == 2) Inv_SendFeedback(liveSrc, false, "Gagal: tas penerima melebihi batas berat 20,00 kg.");
+            if (reason == 2) Inv_SendFeedback(liveSrc, false, "Gagal: tas penerima melebihi batas berat 85,00 kg.");
             else if (reason == 3) Inv_SendFeedback(liveSrc, false, "Gagal: slot tas penerima penuh atau berubah.");
             else Inv_SendFeedback(liveSrc, false, "Gagal: isi slot tas berubah. Memuat ulang...");
             Inv_LoadFromDb(liveSrc);
@@ -1189,9 +1238,15 @@ stock Inv_CheckPlayerProximity(playerid)
             Inv_SendNearbyPlayersToCef(playerid);
         }
     }
-    if (gPlayer[playerid][pInvOpen] && gInvPlayer[playerid][invOpenStorageId] > 0)
+    if (gPlayer[playerid][pInvOpen] && (gInvPlayer[playerid][invOpenStorageId] > 0 || gInvPlayer[playerid][invLockerId]))
     {
-        if (gPlayer[playerid][pKnockedDown] || IsPlayerInAnyVehicle(playerid) || !Storage_IsPlayerWithinOpenAnchor(playerid))
+        if (gInvPlayer[playerid][invLockerId] && gInvPlayer[playerid][invLockerUntil] && gettime() >= gInvPlayer[playerid][invLockerUntil])
+        {
+            Storage_CloseForPlayer(playerid);
+            CefBridge_CloseInventory(playerid);
+            Hud_Notify(playerid, "warning", "Loker", "Sewa berakhir. Barang tetap tersimpan.", 4000);
+        }
+        else if (gPlayer[playerid][pKnockedDown] || (IsPlayerInAnyVehicle(playerid) && !gInvPlayer[playerid][invGloveboxDbId]) || !Storage_IsPlayerWithinOpenAnchor(playerid))
         {
             Storage_CloseForPlayer(playerid);
             CefBridge_CloseInventory(playerid);
@@ -1291,6 +1346,7 @@ static stock Inv_AdminReply(adminid, bool:fromPanel, bool:ok, const message[])
 
 stock bool:Inv_AdminGrantItem(adminid, targetid, itemId, qty, const reason[], bool:fromPanel = false)
 {
+    if (itemId == INV_ITEM_CASH) return false;
     if (!Econ_DbIsConnected())
     {
         Inv_AdminReply(adminid, fromPanel, false, "Koneksi database transaksi sedang tidak aktif.");
@@ -1322,7 +1378,7 @@ stock bool:Inv_AdminGrantItem(adminid, targetid, itemId, qty, const reason[], bo
     }
     if (Inv_CalcPlayerWeight(targetid) + (qty * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Inv_AdminReply(adminid, fromPanel, false, "Tas target akan melebihi batas berat 20,00 kg.");
+        Inv_AdminReply(adminid, fromPanel, false, "Tas target akan melebihi batas berat 85,00 kg.");
         return false;
     }
 
@@ -1362,11 +1418,11 @@ stock bool:Inv_AdminGrantItem(adminid, targetid, itemId, qty, const reason[], bo
         "SELECT id,weight_gram,max_stack INTO @g_item,@item_weight,@max_stack FROM items WHERE id=%d;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
+        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,1000000000)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,1000000000))),1,0);" \
         "SET @reason=IF(@can_fit=1,0,IF(@g_item IS NULL,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@g_item,%d FROM DUAL WHERE @can_fit=1 AND @dst_item IS NULL AND @g_item IS NOT NULL;" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,1000000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF((@ins_ok+@upd_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'admin','giveitem',NULLIF(%d,0),NULLIF(%d,0),NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @ok=1;" \
@@ -1439,7 +1495,7 @@ public OnAdminGrantItemDone(adminid, adminSeq, targetid, targetSeq, targetCharId
     }
     else if (IsPlayerConnected(adminid) && gInvPlayer[adminid][invSessionSeq] == adminSeq)
     {
-        if (reason == 2) Inv_AdminReply(adminid, fromPanel != 0, false, "Gagal: tas target melebihi batas berat 20,00 kg.");
+        if (reason == 2) Inv_AdminReply(adminid, fromPanel != 0, false, "Gagal: tas target melebihi batas berat 85,00 kg.");
         else Inv_AdminReply(adminid, fromPanel != 0, false, "Gagal: slot tujuan target penuh atau sudah berubah.");
     }
     return 1;
@@ -1489,7 +1545,7 @@ stock bool:Inv_AdminClearInventory(adminid, targetid, const reason[], bool:fromP
         "ROLLBACK;START TRANSACTION;" \
         "SET @char_lock=NULL,@cleared=0;" \
         "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
-        "DELETE FROM character_inventory WHERE character_id=%d;" \
+        "DELETE FROM character_inventory WHERE character_id=%d AND item_id<>112;" \
         "SET @cleared=ROW_COUNT();" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'admin','clearinv',NULLIF(%d,0),NULLIF(%d,0),NULLIF(%d,0),%d,'%e' FROM DUAL WHERE @char_lock IS NOT NULL;" \
         "COMMIT;" \
@@ -1623,6 +1679,7 @@ CMD:clearinv(playerid, const params[])
 // =========================================================================
 stock bool:Inv_JobGrantItem(playerid, itemId, qty, const reason[], const onDoneCb[] = "", extraArg = 0)
 {
+    if (itemId == INV_ITEM_CASH) return false;
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
         || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
     {
@@ -1644,7 +1701,7 @@ stock bool:Inv_JobGrantItem(playerid, itemId, qty, const reason[], const onDoneC
     }
     if (Inv_CalcPlayerWeight(playerid) + (qty * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "warning", "Tas Penuh", "Berat tas melebihi 20,00 kg. Kosongkan atau jual barang di Pasar terlebih dahulu.", 4200);
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Berat tas melebihi 85,00 kg. Kosongkan atau jual barang di Pasar terlebih dahulu.", 4200);
         return false;
     }
 
@@ -1675,11 +1732,11 @@ stock bool:Inv_JobGrantItem(playerid, itemId, qty, const reason[], const onDoneC
         "SELECT id,weight_gram,max_stack INTO @g_item,@item_weight,@max_stack FROM items WHERE id=%d;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,10000000)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,10000000))),1,0);" \
+        "SET @can_fit=IF(@char_lock IS NOT NULL AND @g_item IS NOT NULL AND %d>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(%d*@item_weight))<=%d AND ((@dst_item IS NULL AND %d<=LEAST(@max_stack,1000000000)) OR (@dst_item=@g_item AND (@dst_qty+%d)<=LEAST(@max_stack,1000000000))),1,0);" \
         "SET @reason=IF(@can_fit=1,0,IF(@g_item IS NULL,1,IF((@cur_weight+(%d*@item_weight))>%d,2,3)));" \
         "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@g_item,%d FROM DUAL WHERE @can_fit=1 AND @dst_item IS NULL AND @g_item IS NOT NULL;" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,10000000);" \
+        "UPDATE character_inventory SET quantity=quantity+%d WHERE character_id=%d AND slot=%d AND item_id=@g_item AND quantity=@dst_qty AND @can_fit=1 AND @ins_ok=0 AND @dst_item=@g_item AND (quantity+%d)<=LEAST(@max_stack,1000000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF((@ins_ok+@upd_ok)=1,1,0);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'job','job_grant',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
@@ -1728,7 +1785,7 @@ public OnInvJobGrantDone(charId, origPid, seq, enqueueTick, extraArg, const onDo
         Inv_LoadFromDb(livePid);
         if (ok != 1)
         {
-            if (reason == 2) Hud_Notify(livePid, "warning", "Tas Penuh", "Gagal menerima item: batas berat 20,00 kg tercapai.", 4000);
+            if (reason == 2) Hud_Notify(livePid, "warning", "Tas Penuh", "Gagal menerima item: batas berat 85,00 kg tercapai.", 4000);
             else Hud_Notify(livePid, "warning", "Tas Penuh", "Gagal menerima item: slot tas penuh atau berubah.", 4000);
         }
     }
@@ -1741,6 +1798,7 @@ public OnInvJobGrantDone(charId, origPid, seq, enqueueTick, extraArg, const onDo
 
 stock bool:Inv_JobConsumeItem(playerid, slot, itemId, qty, const reason[], const onDoneCb[] = "", extraArg = 0)
 {
+    if (itemId == INV_ITEM_CASH) return false;
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
         || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
     {

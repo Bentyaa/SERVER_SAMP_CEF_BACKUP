@@ -15,10 +15,10 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$140/Besi · $320/Emas (Pasar #3)",
     selectable: true,
     steps: [
-      "Masuk Gua Tambang lewat pintu tambang, lalu tekan ALT / /tambang di batu (23 titik).",
-      "Bawa 2x Batu Kotor ke Sungai Pencucian lalu tekan ALT / /cuci -> 2x Batu Bersih.",
-      "Bawa 2x Batu Bersih ke Tungku Peleburan lalu tekan ALT / /lebur -> Besi / Emas.",
-      "Jual hasil tambang di Pasar Hasil Tambang (#3) melalui ALT / /pasar.",
+      "Masuk Gua Tambang lewat pintu tambang, lalu tekan ALT + RMB / /tambang di batu (23 titik).",
+      "Bawa 2x Batu Kotor ke Sungai Pencucian lalu tekan ALT + RMB / /cuci -> 2x Batu Bersih.",
+      "Bawa 2x Batu Bersih ke Tungku Peleburan lalu tekan ALT + RMB / /lebur -> Besi / Emas.",
+      "Jual hasil tambang di Pasar Hasil Tambang (#3) melalui ALT + RMB / /pasar.",
     ],
     gps: [
       { code: 1, label: "GPS Pintu Tambang" },
@@ -36,9 +36,9 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$165/Kayu Kemas (Pasar #6)",
     selectable: true,
     steps: [
-      "Datangi hutan Tukang Kayu dan tekan ALT / /tebang di dekat 12 pohon.",
-      "Bawa 2x Kayu Mentah ke pos Gergaji / Kemas Kayu lalu tekan ALT / /kemaskayu.",
-      "Jual Kayu Kemas di Pasar Kayu Kemas (#6) melalui ALT / /pasar.",
+      "Datangi hutan Tukang Kayu dan tekan ALT + RMB / /tebang di dekat 12 pohon.",
+      "Bawa 2x Kayu Mentah ke pos Gergaji / Kemas Kayu lalu tekan ALT + RMB / /kemaskayu.",
+      "Jual Kayu Kemas di Pasar Kayu Kemas (#6) melalui ALT + RMB / /pasar.",
     ],
     gps: [
       { code: 4, label: "GPS Area Tukang Kayu" },
@@ -54,12 +54,31 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$650 – $900 / Rute",
     selectable: true,
     steps: [
-      "Datangi Terminal Bus Desa dan tekan ALT di rute pilihan (atau /mulaibus 1..3).",
+      "Datangi Terminal Bus Desa dan tekan ALT + RMB di rute pilihan (atau /mulaibus 1..3).",
       "Ikuti checkpoint halte demi halte, berhenti 3 detik di setiap halte penumpang.",
       "Kembali ke Terminal Desa untuk menerima upah tunai otomatis ($650–$900).",
     ],
     gps: [
       { code: 5, label: "GPS Terminal Bus" },
+    ],
+  },
+  {
+    id: 10,
+    key: "farmer",
+    name: "Petani",
+    tag: "Pekerjaan DB · Pertanian & Lumbung",
+    summary: "Beli bibit Padi, Cabai, & Tebu, tanam di ladang Flint County, panen hasil ladang, lalu setor ke Lumbung Tani atau jual di Pasar.",
+    payHint: "$240/Setor Lumbung · $135–$150/Item (Pasar #5)",
+    selectable: true,
+    steps: [
+      "Datangi Toko Bibit Pertanian (tahan ALT, klik kanan) untuk membeli Bibit Padi, Cabe, atau Tebu.",
+      "Tanam bibit di ladang Flint County (/tanam atau lewat Lumbung), tunggu 45 detik lalu bidik tanaman [ALT + RMB] untuk panen.",
+      "Setor hasil panen ke Lumbung Tani Flint (+$240) atau jual langsung di Pasar Pangan (#5).",
+    ],
+    gps: [
+      { code: 27, label: "GPS Toko Bibit" },
+      { code: 28, label: "GPS Lumbung & Ladang" },
+      { code: 26, label: "GPS Pasar Pangan (#5)" },
     ],
   },
   {
@@ -71,80 +90,12 @@ export const JOB_CATALOG = Object.freeze([
     payHint: "$1.000 / Shift (5 Rumah)",
     selectable: false,
     steps: [
-      "Datangi Depot Kurir Paket lalu tekan ALT atau /mulaikurir (tidak perlu ganti profesi).",
-      "Kemudikan van ke rumah merah, turun, tekan ALT / H dekat van untuk angkat kardus.",
+      "Datangi Depot Kurir Paket lalu tekan ALT + RMB atau /mulaikurir (tidak perlu ganti profesi).",
+      "Kemudikan van ke rumah merah, turun, tekan ALT + RMB / H dekat van untuk angkat kardus.",
       "Jalan kaki ke checkpoint depan rumah hingga 5/5 terkirim, lalu kembalikan van ke depot.",
     ],
     gps: [
       { code: 6, label: "GPS Depot Kurir" },
-    ],
-  },
-  {
-    id: -2,
-    key: "forklift",
-    name: "Forklift (Sidejob Bebas)",
-    tag: "Sidejob · Tanpa Ganti Profesi",
-    summary: "Sidejob bebas untuk semua warga! Kemudikan forklift di Depot Gudang, angkut 6 palet dari titik muat ke titik pembongkaran, lalu kembali ke depot.",
-    payHint: "$1.550 / Shift (6 Palet)",
-    selectable: false,
-    steps: [
-      "Datangi Depot Forklift dan bidik NPC Foreman dengan Otot Mata (Mulai Sidejob Forklift).",
-      "Ambil palet di titik muat, antar ke titik pembongkaran, lalu tekan SPACE saat indikator minigame berada di zona emas.",
-      "Setelah 6 palet selesai, kembali ke Depot Forklift untuk menerima upah $1.550. Tanpa waktu tunggu — shift berikutnya bisa langsung dimulai.",
-    ],
-    gps: [
-      { code: 9, label: "GPS Depot Forklift" },
-    ],
-  },
-  {
-    id: -3,
-    key: "mowing",
-    name: "Petani Rumput (Sidejob Bebas)",
-    tag: "Sidejob · Tanpa Ganti Profesi",
-    summary: "Sidejob bebas untuk semua warga! Pangkas 107 rumpun rumput di Verona Mower Park dengan mower, lalu kembali ke depot.",
-    payHint: "$1.584 / Shift (107 Rumpun)",
-    selectable: false,
-    steps: [
-      "Datangi Verona Mower Park dan bidik NPC Foreman dengan Otot Mata (Mulai Sidejob Petani Rumput).",
-      "Kendarai mower bebas menjelajah taman — tanpa rute/checkpoint, setiap rumpun rumput yang disentuh terpotong otomatis.",
-      "Setelah 107 rumpun selesai, kembali ke depot untuk menerima upah $1.584. Tanpa waktu tunggu.",
-    ],
-    gps: [
-      { code: 10, label: "GPS Verona Mower Park" },
-    ],
-  },
-  {
-    id: -4,
-    key: "sweeper",
-    name: "Sweeper Kota (Sidejob Bebas)",
-    tag: "Sidejob · Tanpa Ganti Profesi",
-    summary: "Sidejob bebas untuk semua warga! Ikuti 14 titik rute cleaning jalan Kota Impian dengan kendaraan Sweeper, lalu kembali ke depot.",
-    payHint: "$1.140 / Shift (14 Titik Rute)",
-    selectable: false,
-    steps: [
-      "Datangi Depot Sweeper Kota dan bidik NPC Foreman dengan Otot Mata (Mulai Sidejob Sweeper).",
-      "Kendarai Sweeper mengikuti rute kuning pada minimap hingga 13 titik rute selesai.",
-      "Kembali ke Depot Sweeper Kota untuk menerima upah $1.140. Tanpa waktu tunggu.",
-    ],
-    gps: [
-      { code: 11, label: "GPS Depot Sweeper" },
-    ],
-  },
-  {
-    id: -5,
-    key: "trashmaster",
-    name: "Trashmaster (Sidejob Bebas)",
-    tag: "Sidejob · Tanpa Ganti Profesi",
-    summary: "Sidejob bebas untuk semua warga! Angkut 25 container sampah keliling kota dengan truk Trashmaster, buang di TPA, lalu kembali ke depot.",
-    payHint: "$2.000 / Shift (25 Container)",
-    selectable: false,
-    steps: [
-      "Datangi Depot Trashmaster dan bidik NPC Foreman dengan Otot Mata (Mulai Sidejob Trashmaster).",
-      "Kumpulkan 25 container sampah di bahu jalan raya terbuka (semua bisa dilindas dari dalam truk), lalu buang di titik TPA.",
-      "Kembali ke Depot Trashmaster untuk menerima upah $2.000. Tanpa waktu tunggu.",
-    ],
-    gps: [
-      { code: 12, label: "GPS Depot Trashmaster" },
     ],
   },
   {
@@ -190,11 +141,8 @@ export function parseJobStatePayload(rawJson) {
         miner: Number(parsed.online?.miner) || 0,
         lumber: Number(parsed.online?.lumber) || 0,
         bus: Number(parsed.online?.bus) || 0,
+        farmer: Number(parsed.online?.farmer) || 0,
         delivery: Number(parsed.online?.delivery) || 0,
-        forklift: Number(parsed.online?.forklift) || 0,
-        mowing: Number(parsed.online?.mowing) || 0,
-        sweeper: Number(parsed.online?.sweeper) || 0,
-        trashmaster: Number(parsed.online?.trashmaster) || 0,
       },
       pasar: {
         id: Number(parsed.pasar?.id) || 0,

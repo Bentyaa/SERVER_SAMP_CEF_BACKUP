@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  bindOrbit,
   MODSHOP_ACC_PRESETS,
   MODSHOP_COLORS,
   MODSHOP_NEONS,
@@ -472,4 +473,30 @@ test("MOD-05 — Sinkronisasi map-data.js: Modshop LS, Impound SAPD (subCluster)
     false,
     "Meja Crafting rahasia (Doherty / Tierra Robada) dilarang tampil di peta publik"
   );
+});
+
+test('Orbit batches held left mouse movements and stops on exit', async () => {
+  const events = {}, sent = [];
+  bindOrbit({addEventListener:(key,fn)=>events[key]=fn},msg=>sent.push(msg));
+  events.mousedown({button:2});
+  events.mouseup();
+  events.mousedown({button:0,clientX:10,clientY:20});
+  events.mousemove({buttons:1,clientX:12,clientY:18});
+  events.mousemove({buttons:1,clientX:19,clientY:22});
+  events.mouseleave();
+  events.mousemove({buttons:1,clientX:30,clientY:50});
+  assert.deepEqual(sent,[]);
+  await new Promise(resolve=>setTimeout(resolve,55));
+  assert.deepEqual(sent,['drag|9|2|0']);
+});
+
+test("pan follows window until release", async()=>{
+  const win={},view={},sent=[];
+  bindOrbit({ownerDocument:{defaultView:{addEventListener:(k,f)=>win[k]=f}},addEventListener:(k,f)=>view[k]=f},m=>sent.push(m));
+  view.mousedown({button:2,clientX:50,clientY:45});
+  win.mousemove({buttons:2,clientX:23,clientY:15});
+  win.mouseup();
+  win.mousemove({buttons:2,clientX:30,clientY:22});
+  await new Promise(r=>setTimeout(r,35));
+  assert.deepEqual(sent,["pan|-27|-30|0"]);
 });

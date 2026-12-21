@@ -11,8 +11,10 @@
     <link href="../../shared/theme.css" rel="stylesheet">
     <link href="../../shared/components.css" rel="stylesheet">
     <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="../../shared/item-delta.css">
 </head>
 <body>
+    <div id="deltas"></div>
     <!-- HUD Container -->
     <div id="hud-container">
         <!-- Cinematic Letterbox Bars (Tuff General -> Enable Cinematics) -->
@@ -851,6 +853,13 @@
             <button class="tuff-btn-ghost" id="reset-btn" type="button">Reset Default</button>
             <button class="tuff-btn-lime" id="save-btn" type="button">Simpan Pengaturan</button>
         </footer>
+    </div>
+
+    <!-- Compact Voice & Radio HT Indicator (Phase 5 — driven by hud:voiceState) -->
+    <div id="kirp-voice-pill" class="kirp-voice-pill hidden" aria-live="polite">
+        <span class="kirp-voice-dot" id="kirp-voice-dot"></span>
+        <span class="kirp-voice-range" id="kirp-voice-range">Normal (15m)</span>
+        <span class="kirp-voice-radio hidden" id="kirp-voice-radio">HT 101 MHz</span>
     </div>
 
     <script type="module" src="./hud.js"></script>

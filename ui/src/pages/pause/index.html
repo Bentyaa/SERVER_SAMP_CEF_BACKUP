@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pause Menu — Kota Impian Roleplay</title>
+  <title>Pause Menu — EVOSTATE ROLEPLAY</title>
   <link rel="stylesheet" href="./pause.css" />
 </head>
 <body>
@@ -17,12 +17,12 @@
         <header class="tuff-pause-header">
           <div class="tuff-pause-title-row">
             <h1 class="tuff-pause-title">PAUSE MENU</h1>
-            <span class="tuff-brand-chip">KOTA IMPIAN ROLEPLAY</span>
+            <span class="tuff-brand-chip">EVOSTATE ROLEPLAY</span>
           </div>
 
           <div class="tuff-info-strip">
             <div class="tuff-info-identity">
-              <img class="tuff-info-logo" src="../../assets/brand/logo-128.png" alt="Kota Impian" />
+              <strong class="tuff-info-logo">EV</strong>
               <div class="tuff-info-name-group">
                 <span class="tuff-info-name" id="pausePlayerName">Warga_Kota</span>
                 <span class="tuff-info-id" id="pausePlayerId">ID 0</span>
@@ -115,7 +115,7 @@
         <!-- BARIS BAWAH: Petunjuk Tombol & Status -->
         <footer class="tuff-pause-footer">
           <div class="tuff-footer-left">
-            <span class="tuff-server-badge" id="pauseServerInfo">Kota Impian Roleplay · open.mp CEF</span>
+            <span class="tuff-server-badge" id="pauseServerInfo">EVOSTATE ROLEPLAY · open.mp CEF</span>
           </div>
           <div class="tuff-footer-hints">
             <span class="tuff-hint"><kbd>LMB</kbd> Pilih</span>
@@ -232,12 +232,65 @@
           <div class="tuff-panel-head">
             <div>
               <h2 class="tuff-panel-title">PENGATURAN</h2>
-              <p class="tuff-panel-sub">Pilih pengaturan antarmuka CEF atau pengaturan bawaan GTA:SA</p>
+              <p class="tuff-panel-sub">Antarmuka, permainan dan suara</p>
             </div>
             <button type="button" class="tuff-close-icon" id="btnCloseSettings" aria-label="Tutup Pengaturan">&times;</button>
           </div>
 
-          <div class="tuff-settings-grid">
+          <div class="settings-tabs">
+            <button id="generalTab" aria-pressed="true">Game/HUD</button>
+            <button id="displayTab" aria-pressed="false">Display/Graphics</button>
+            <button id="audioTab" aria-pressed="false">Audio</button>
+            <button id="keysTab" aria-pressed="false">Keybinds</button>
+            <button id="voiceTab" aria-pressed="false">Voice</button>
+          </div>
+          <div id="displaySettings" class="device tuff-settings-grid hidden">
+            <strong>Live · berlaku saat diterapkan</strong>
+            <label>Kecerahan<output id="brightnessValue">—</output>
+              <input type="range" disabled id="brightness" min="0" max="384">
+            </label>
+            <label>Jarak pandang<output id="distanceValue">—</output>
+              <input type="range" disabled id="distance" min="8" max="18">
+            </label>
+            <strong class="restart">Perlu Restart Game</strong>
+            <label>Resolusi<output id="resolutionValue">—</output>
+              <input type="range" disabled id="resolution" min="0" max="0">
+            </label>
+            <label>Anti-aliasing<output id="aaValue">—</output>
+              <input type="range" disabled id="aa" min="1" max="4">
+            </label>
+          </div>
+          <div id="audioSettings" class="device tuff-settings-grid hidden">
+            <strong>Live · audio GTA</strong>
+            <label>Efek suara<output id="sfxValue">—</output>
+              <input type="range" disabled id="sfx" min="0" max="64">
+            </label>
+            <label>Radio dan musik<output id="musicValue">—</output>
+              <input type="range" disabled id="music" min="0" max="64">
+            </label>
+          </div>
+          <div id="deviceFooter" class="tuff-settings-grid hidden">
+            <span id="deviceNote" role="status">Memeriksa koneksi ke client.dll…</span>
+            <button id="retryDevice" hidden>Periksa ulang koneksi</button>
+            <button id="applyDevice" disabled>Terapkan</button>
+          </div>
+          <div id="keysSettings" class="tuff-settings-grid hidden">
+            <div id="bindRows"></div>
+            <span role="status" id="bindNote">Memuat profil akun…</span>
+            <div><button id="resetKeys">Reset default</button> <button id="saveKeys" disabled>Simpan</button></div>
+          </div>
+          <div id="voiceSettings" class="tuff-settings-grid hidden">
+            <strong id="voiceStatus" role="status">Memeriksa SampVoice…</strong>
+            <div id="voiceRange" role="group" aria-label="Jarak suara">
+              <button id="voiceMode0" disabled>Bisik · 5 m</button>
+              <button id="voiceMode1" disabled>Normal · 15 m</button>
+              <button id="voiceMode2" disabled>Teriak · 35 m</button>
+            </div>
+            <button id="retryVoice" hidden>Periksa ulang SampVoice</button>
+            <button id="voiceMute" disabled>Bisukan mikrofon</button>
+            <div id="pttHint" class="tuff-setting-note">Tahan B atau Z untuk bicara, N untuk radio. Mute berlaku untuk keduanya. Atur frekuensi lewat /radio.</div>
+          </div>
+          <div id="generalSettings" class="tuff-settings-grid">
             <button type="button" class="tuff-setting-card" id="btnOpenHudSettings">
               <div class="tuff-setting-icon tuff-setting-icon--lime">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -262,13 +315,13 @@
               </div>
               <div class="tuff-setting-copy">
                 <strong>Pengaturan GTA:SA Bawaan (Native)</strong>
-                <span>Buka mode ESC bawaan GTA untuk mengatur Resolusi, Grafik, Audio, dan Kontrol. Kembali otomatis setelah selesai.</span>
+                <span>Akses kontrol bawaan. Ubah resolusi dan anti-aliasing di Display/Graphics agar diterapkan saat restart.</span>
               </div>
               <span class="tuff-setting-tag">GTA Native</span>
             </button>
 
             <div class="tuff-setting-note">
-              <strong>Info Sinkronisasi:</strong> Pengaturan HUD tersimpan langsung ke karakter Anda. Gunakan tombol <kbd>ESC</kbd> atau perintah <code>/pause</code> kapan saja untuk membuka kembali menu ini.
+              <strong>Info Sinkronisasi:</strong> Pengaturan HUD tersimpan langsung ke karakter Anda. Gunakan pintasan Pause atau perintah <code>/pause</code> kapan saja untuk membuka kembali menu ini.
             </div>
           </div>
         </div>

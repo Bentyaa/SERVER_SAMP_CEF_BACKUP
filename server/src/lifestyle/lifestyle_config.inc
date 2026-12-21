@@ -12,7 +12,7 @@
 #define LIFE_AD_PRICE               100
 #define LIFE_MAX_CLOTH_SHOPS        16
 #define LIFE_MAX_TOY_SLOTS          4
-#define LIFE_CUSTOM_SKIN_COUNT      16
+#define LIFE_CUSTOM_SKIN_COUNT      14
 #define LIFE_TOY_PRESET_COUNT       12
 #define LIFE_EMOTE_COUNT            32
 
@@ -30,17 +30,15 @@ enum E_CUSTOM_SKIN_DEF
     csLabel[40]
 };
 
-// 16 Custom Skin 0.3.DL (exact aset GM-HOPE-3.0 -> server/models/)
+// 14 Custom Skin 0.3.DL (exact aset GM-HOPE-3.0 -> server/models/)
 stock const gCustomSkins[LIFE_CUSTOM_SKIN_COUNT][E_CUSTOM_SKIN_DEF] =
 {
     { 280, 20001, "police.dff",   "police.txd",   "Polisi Taktis 0.3.DL" },
-    { 299, 20002, "claude.dff",   "claude.txd",   "Claude Street 0.3.DL" },
     { 105, 20003, "gengster.dff", "gengster.txd", "Gangster Kota 0.3.DL" },
     { 299, 20004, "skin_1.dff",   "skin_1.txd",   "Fashion Kustom #01" },
     { 299, 20005, "skin_2.dff",   "skin_2.txd",   "Fashion Kustom #02" },
     { 299, 20006, "skin_3.dff",   "skin_3.txd",   "Fashion Kustom #03" },
     { 299, 20007, "skin_5.dff",   "skin_5.txd",   "Fashion Kustom #05" },
-    { 299, 20008, "skin_6.dff",   "skin_6.txd",   "Fashion Kustom #06" },
     { 299, 20009, "skin_7.dff",   "skin_7.txd",   "Fashion Kustom #07" },
     { 299, 20010, "skin_8.dff",   "skin_8.txd",   "Fashion Kustom #08" },
     { 299, 20011, "skin_9.dff",   "skin_9.txd",   "Fashion Kustom #09" },

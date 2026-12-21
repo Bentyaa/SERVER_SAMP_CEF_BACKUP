@@ -401,11 +401,11 @@ test("P2C-06 — Migrasi RedMoney ke item fisik #110 (019_redmoney_item.sql, bla
   assert.ok(keepJson.includes("pages/inventory/images/black_money.png"), "assets-keep.json wajib menjaga black_money.png ikut ter-bundle");
 
   const invCfg = fs.readFileSync(path.join(REPO_ROOT, "server/src/inventory/inv_config.inc"), "utf8");
-  assert.match(invCfg, /#define\s+INV_MAX_SLOT_QTY\s+10000000/);
+  assert.match(invCfg, /#define\s+INV_MAX_SLOT_QTY\s+1000000000\b/);
   assert.match(invCfg, /#define\s+INV_ITEM_RED_MONEY\s+110/);
 
   const invHtml = fs.readFileSync(path.join(UI_SRC, "pages/inventory/index.html"), "utf8");
-  assert.ok(invHtml.includes('max="10000000"'), "Inventory HTML wajib mengizinkan input qty hingga 10000000");
+  assert.ok(invHtml.includes('max="1000000000"'), "Inventory HTML wajib mengizinkan input qty hingga 1000000000");
 
   const facSvc = fs.readFileSync(path.join(REPO_ROOT, "server/src/factions/faction_services.inc"), "utf8");
   assert.ok(facSvc.includes("INV_ITEM_RED_MONEY"), "/geledah SAPD wajib mendeteksi item fisik INV_ITEM_RED_MONEY");

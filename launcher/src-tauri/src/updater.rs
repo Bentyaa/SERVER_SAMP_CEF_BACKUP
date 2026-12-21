@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
-const ALLOWED_ROOT_FILES: &[&str] = &["dinput8.dll", "cef.asi"];
+const ALLOWED_ROOT_FILES: &[&str] = &["dinput8.dll", "cef.asi", "sampvoice.asi"];
 const ALLOWED_PREFIXES: &[&str] = &["cef/"];
 const FORBIDDEN_BASENAMES: &[&str] = &["gta_sa.exe", "samp.exe", "samp.dll", "vorbisfile.dll", "eax.dll"];
 const MAX_DOWNLOAD_RETRIES: u8 = 3;
@@ -173,6 +173,7 @@ fn download_with_retry(client: &reqwest::blocking::Client, url: &str, dest: &Pat
     Err(format!("Gagal mengunduh '{url}' setelah {MAX_DOWNLOAD_RETRIES} percobaan: {last_err}"))
 }
 
+#[cfg(test)]
 pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<SyncReport, String> {
     sync_from_manifest_with_progress(target_dir, manifest, |_| {})
 }
@@ -191,14 +192,14 @@ where
     }
 
     let client = reqwest::blocking::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(30))
         .build()
         .map_err(|e| format!("Gagal inisialisasi HTTP client: {e}"))?;
 
-    let staging_root = target_dir.join(".launcher_staging");
-    if staging_root.exists() {
-        let _ = fs::remove_dir_all(&staging_root);
-    }
+    let stage = tempfile::Builder::new().prefix(".evo-update-").tempdir_in(target_dir)
+        .map_err(|e| format!("Tidak dapat membuat staging: {e}"))?;
+    let staging_root = stage.path();
 
     let total_files = manifest.files.len();
     let mut downloaded = 0usize;
@@ -219,6 +220,25 @@ where
         let rel = validate_manifest_rel_path(&entry.path)?;
         let dest_path = target_dir.join(&rel);
         let expected_hash = entry.sha256.to_ascii_lowercase();
+
+        // Hindari ASI loader ganda: lewati dinput8.dll bila vorbisFile.dll + vorbisHooked.dll sudah aktif
+        if entry.path.eq_ignore_ascii_case("dinput8.dll")
+            && target_dir.join("vorbisFile.dll").is_file()
+            && target_dir.join("vorbisHooked.dll").is_file()
+        {
+            verified_existing += 1;
+            on_progress(SyncProgressEvent {
+                phase: "verified".to_string(),
+                file: entry.path.clone(),
+                current,
+                total: total_files,
+                percent: compute_percent(current, total_files),
+                message: format!(
+                    "Melewati dinput8.dll ({current}/{total_files}): ASI Loader vorbisFile.dll sudah aktif"
+                ),
+            });
+            continue;
+        }
 
         // Cek file lokal terlebih dahulu
         if dest_path.is_file() {
@@ -254,7 +274,6 @@ where
         let meta = fs::metadata(&staged_path)
             .map_err(|e| format!("Gagal membaca metadata staging untuk '{}': {e}", entry.path))?;
         if meta.len() != entry.size {
-            let _ = fs::remove_dir_all(&staging_root);
             return Err(format!(
                 "Ukuran file tidak cocok untuk '{}' (diharapkan {} B, diterima {} B). Update dibatalkan.",
                 entry.path, entry.size, meta.len()
@@ -263,7 +282,6 @@ where
 
         let actual_hash = compute_sha256(&staged_path)?;
         if actual_hash != expected_hash {
-            let _ = fs::remove_dir_all(&staging_root);
             return Err(format!(
                 "Hash SHA-256 tidak cocok untuk '{}' (file korup/dimodifikasi). Update dibatalkan, file lama tetap aman.",
                 entry.path
@@ -293,19 +311,24 @@ where
             message: "Menerapkan file runtime terverifikasi...".to_string(),
         });
     }
-    for (staged_path, dest_path) in staged_moves {
-        if let Some(parent) = dest_path.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("Gagal membuat folder tujuan: {e}"))?;
+    let mut applied: Vec<(PathBuf,Option<PathBuf>)> = Vec::new();
+    for (index,(source,dest)) in staged_moves.into_iter().enumerate() {
+        let backup = staging_root.join(format!("backup-{index}"));
+        let replace = || -> std::io::Result<()> {
+            if let Some(parent)=dest.parent(){fs::create_dir_all(parent)?;}
+            if dest.exists(){fs::copy(&dest,&backup)?;}
+            fs::rename(&source,&dest)
+        };
+        if let Err(err) = replace() {
+            let mut failed = false;
+            for (file, old) in applied.into_iter().rev() {
+                let result = if let Some(path) = old { fs::rename(path,file) } else { fs::remove_file(file) };
+                failed |= result.is_err();
+            }
+            if failed { return Err(format!("Pemulihan tidak lengkap. Cadangan: {}",stage.keep().display())); }
+            return Err(format!("Tutup GTA dan coba lagi. Gagal memperbarui {}: {err}",dest.display()));
         }
-        if dest_path.exists() {
-            fs::remove_file(&dest_path).map_err(|e| format!("Gagal mengganti file lama {:?}: {e}", dest_path))?;
-        }
-        fs::rename(&staged_path, &dest_path)
-            .map_err(|e| format!("Gagal memindahkan file terverifikasi ke {:?}: {e}", dest_path))?;
-    }
-
-    if staging_root.exists() {
-        let _ = fs::remove_dir_all(&staging_root);
+        applied.push((dest,backup.exists().then_some(backup)));
     }
 
     on_progress(SyncProgressEvent {
@@ -328,50 +351,8 @@ where
     })
 }
 
-pub fn sync_from_url(target_dir: &Path, manifest_url: &str) -> Result<SyncReport, String> {
-    sync_from_url_with_progress(target_dir, manifest_url, |_| {})
-}
-
-pub fn sync_from_url_with_progress<F>(
-    target_dir: &Path,
-    manifest_url: &str,
-    mut on_progress: F,
-) -> Result<SyncReport, String>
-where
-    F: FnMut(SyncProgressEvent),
-{
-    if !(manifest_url.starts_with("http://") || manifest_url.starts_with("https://")) {
-        return Err("Manifest URL harus diawali http:// atau https://".to_string());
-    }
-    on_progress(SyncProgressEvent {
-        phase: "manifest".to_string(),
-        file: String::new(),
-        current: 0,
-        total: 0,
-        percent: 5,
-        message: "Mengunduh dan memvalidasi manifest...".to_string(),
-    });
-    let client = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|e| format!("Gagal inisialisasi HTTP client: {e}"))?;
-
-    let resp = client
-        .get(manifest_url)
-        .send()
-        .map_err(|e| format!("Gagal mengunduh manifest dari '{manifest_url}': {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("Server manifest mengembalikan HTTP {}", resp.status()));
-    }
-    let manifest: Manifest = resp
-        .json()
-        .map_err(|e| format!("Format JSON manifest tidak valid: {e}"))?;
-
-    sync_from_manifest_with_progress(target_dir, &manifest, on_progress)
-}
-
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::io::{Read, Write};
     use std::net::TcpListener;
@@ -384,7 +365,7 @@ mod tests {
         hex::encode(h.finalize())
     }
 
-    fn spawn_test_http_server(routes: Vec<(String, Vec<u8>)>) -> String {
+    pub(crate) fn spawn_test_http_server(routes: Vec<(String, Vec<u8>)>) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind local test http");
         let addr = listener.local_addr().unwrap();
         let routes = Arc::new(routes);
@@ -562,6 +543,54 @@ mod tests {
         assert_eq!(last.percent, 100);
         assert_eq!(last.current, 2);
         assert_eq!(last.total, 2);
+
+        let _ = fs::remove_dir_all(&base_tmp);
+    }
+
+    #[test]
+    fn skips_dinput8_when_vorbis_asi_loader_present() {
+        let base_tmp = std::env::temp_dir().join(format!(
+            "nrp_updater_vorbis_skip_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_tmp).unwrap();
+        fs::write(base_tmp.join("vorbisFile.dll"), b"VORBIS_LOADER").unwrap();
+        fs::write(base_tmp.join("vorbisHooked.dll"), b"VORBIS_HOOKED").unwrap();
+
+        let asi_bytes = b"VALID_CEF_ASI".to_vec();
+        let base_url = spawn_test_http_server(vec![
+            ("/files/cef.asi".to_string(), asi_bytes.clone()),
+        ]);
+
+        let manifest = Manifest {
+            schema_version: 1,
+            version: "1.4.2".to_string(),
+            client_target: "0.3.DL-R1".to_string(),
+            generated_at: "2026-12-15T00:00:00Z".to_string(),
+            files: vec![
+                ManifestFile {
+                    path: "dinput8.dll".to_string(),
+                    url: format!("{base_url}/files/dinput8.dll"),
+                    size: 123,
+                    sha256: "a".repeat(64),
+                },
+                ManifestFile {
+                    path: "cef.asi".to_string(),
+                    url: format!("{base_url}/files/cef.asi"),
+                    size: asi_bytes.len() as u64,
+                    sha256: sha256_bytes(&asi_bytes),
+                },
+            ],
+        };
+
+        let report = sync_from_manifest(&base_tmp, &manifest).expect("sync ok");
+        assert_eq!(report.downloaded, 1);
+        assert_eq!(report.verified_existing, 1);
+        assert!(!base_tmp.join("dinput8.dll").exists());
+        assert!(base_tmp.join("cef.asi").is_file());
 
         let _ = fs::remove_dir_all(&base_tmp);
     }

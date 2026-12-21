@@ -111,6 +111,9 @@ html, body {
   padding-bottom: 15px;
 }
 
+.options-grid.single { grid-template-columns: 182px; }
+.options-grid.single::after { top: 30px; }
+
 .options-grid::after {
   content: "";
   position: absolute;

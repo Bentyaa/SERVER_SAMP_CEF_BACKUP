@@ -10,10 +10,8 @@
 #include "jobs/job_disnaker_pasar.inc"
 #include "jobs/job_worker.inc"
 #include "jobs/job_cef.inc"
-// Sidejob Fase 3A (Forklift / Mowing / Sweeper / Trashmaster).
-// WAJIB setelah job_cef.inc (butuh Job_SendUiFeedback) dan sebelum lifestyle/oxtarget_system.inc
-// (ox_target memanggil SideJob_TryStart / SideJob_Stop).
-#include "jobs/job_sidejobs.inc"
+// Pekerjaan Pertanian berbasis DB (`weeds` & `lumbung`) — Petani (JOB_FARMER = 10).
+#include "jobs/job_db_minigames.inc"
 
 stock Job_InitAll()
 {
@@ -25,7 +23,7 @@ stock Job_InitAll()
         JobWorker_ResetPlayer(i);
     }
     JobWorld_LoadAllFromDb();
-    SideJob_InitAll();
+    Job3C_InitWorld();
 }
 
 stock Job_DestroyAll()
@@ -39,7 +37,7 @@ stock Job_DestroyAll()
         }
     }
     JobWorld_DestroyAll();
-    SideJob_DestroyAll();
+    Job3C_DestroyWorld();
 }
 
 stock Job_OnPlayerConnect(playerid)
@@ -63,17 +61,12 @@ stock Job_OnPlayerDeath(playerid)
 stock Job_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     JobWorker_OnPlayerStateChange(playerid, newstate, oldstate);
-    SideJob_OnPlayerStateChange(playerid, newstate, oldstate);
 }
 
 stock bool:Job_OnEnterCheckpoint(playerid)
 {
     if (!gPlayer[playerid][pLoggedIn]) return false;
     if (JobDelivery_OnEnterCP(playerid))
-    {
-        return true;
-    }
-    if (SideJob_OnEnterCheckpoint(playerid))
     {
         return true;
     }
@@ -163,7 +156,7 @@ CMD:pasar(playerid, const params[])
     new pIdx = JobWorld_FindNearestPasar(playerid, 4.5);
     if (pIdx == -1)
     {
-        Hud_Notify(playerid, "warning", "Pasar Kota", "Datangi salah satu dari 8 kios Pasar Kota (ikon $ di peta) untuk menjual hasil kerja.", 4500);
+        Hud_Notify(playerid, "warning", "Pasar Kota", "Datangi salah satu kios Pasar Kota (ikon $ di peta) untuk menjual hasil kerja.", 4500);
         return 1;
     }
     JobCef_OpenMode(playerid, JOB_UI_PASAR, pIdx);
@@ -189,7 +182,7 @@ CMD:tambang(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobMiner_TryMine(playerid))
     {
-        Hud_Notify(playerid, "info", "Penambang", "Dekati batu tambang di dalam gua Interior 10 (sebagai Penambang) lalu tekan ALT atau /tambang.", 4200);
+        Hud_Notify(playerid, "info", "Penambang", "Dekati batu tambang di dalam gua Interior 10 (sebagai Penambang) lalu tahan ALT lalu klik kanan atau /tambang.", 4200);
     }
     return 1;
 }
@@ -200,7 +193,7 @@ CMD:cuci(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobMiner_TryWash(playerid))
     {
-        Hud_Notify(playerid, "info", "Cuci Batu", "Datangi sungai pencucian tambang (sebagai Penambang) dengan 2x Batu Kotor lalu tekan ALT atau /cuci.", 4200);
+        Hud_Notify(playerid, "info", "Cuci Batu", "Datangi sungai pencucian tambang (sebagai Penambang) dengan 2x Batu Kotor lalu tahan ALT lalu klik kanan atau /cuci.", 4200);
     }
     return 1;
 }
@@ -211,7 +204,7 @@ CMD:lebur(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobMiner_TryLebur(playerid))
     {
-        Hud_Notify(playerid, "info", "Peleburan", "Datangi tungku peleburan tambang (sebagai Penambang) dengan 2x Batu Bersih lalu tekan ALT atau /lebur.", 4200);
+        Hud_Notify(playerid, "info", "Peleburan", "Datangi tungku peleburan tambang (sebagai Penambang) dengan 2x Batu Bersih lalu tahan ALT lalu klik kanan atau /lebur.", 4200);
     }
     return 1;
 }
@@ -222,7 +215,7 @@ CMD:tebang(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobLumber_TryChop(playerid))
     {
-        Hud_Notify(playerid, "info", "Tukang Kayu", "Dekati pohon di area Tukang Kayu lalu tekan ALT atau /tebang.", 4200);
+        Hud_Notify(playerid, "info", "Tukang Kayu", "Dekati pohon di area Tukang Kayu lalu tahan ALT lalu klik kanan atau /tebang.", 4200);
     }
     return 1;
 }
@@ -233,7 +226,7 @@ CMD:kemaskayu(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobLumber_TryProcess(playerid))
     {
-        Hud_Notify(playerid, "info", "Olah Kayu", "Dekati pos gergaji / kemas kayu dengan 2x Kayu Mentah lalu tekan ALT atau /kemaskayu.", 4200);
+        Hud_Notify(playerid, "info", "Olah Kayu", "Dekati pos gergaji / kemas kayu dengan 2x Kayu Mentah lalu tahan ALT lalu klik kanan atau /kemaskayu.", 4200);
     }
     return 1;
 }
@@ -327,7 +320,7 @@ CMD:gotopasar(playerid, const params[])
             return 1;
         }
     }
-    Hud_Notify(playerid, "error", "Teleport Pasar", "ID Pasar tidak ditemukan (gunakan 1 sampai 8).", 3800);
+    Hud_Notify(playerid, "error", "Teleport Pasar", "ID Pasar aktif tidak ditemukan (gunakan 3 sampai 6).", 3800);
     return 1;
 }
 
@@ -449,12 +442,13 @@ CMD:jobstats(playerid, const params[])
         Hud_Notify(playerid, "error", "Akses Ditolak", "Minimal Helper (Level 1).", 3500);
         return 1;
     }
-    new msg[192];
+    static msg[256];
     format(msg, sizeof(msg),
-        "Pasar: %d kios | Tarif: %d item | Online -> Penambang: %d | Kayu: %d | Bus: %d | Kurir: %d",
+        "Pasar:%d Tarif:%d | Tambang:%d Kayu:%d Bus:%d Petani:%d | Kurir:%d",
         gPasarPointCount, gPasarPriceCount,
         Job_CountOnlineByJob(JOB_MINER), Job_CountOnlineByJob(JOB_LUMBERJACK),
-        Job_CountOnlineByJob(JOB_BUS), Job_CountOnlineDelivery());
+        Job_CountOnlineByJob(JOB_BUS), Job_CountOnlineByJob(JOB_FARMER),
+        Job_CountOnlineDelivery());
     Hud_Notify(playerid, "info", "Status Pekerjaan & Pasar", msg, 6000);
     return 1;
 }

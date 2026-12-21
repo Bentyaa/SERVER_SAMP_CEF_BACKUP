@@ -3,13 +3,14 @@
 #endif
 #define _SRC_CHARACTER_CHAR_SYSTEM_INC
 
-// Sistem Multi-Karakter & Pemilihan/Pembuatan Karakter CEF (Fase M1)
+// Sistem Satu Karakter & Pemilihan/Pembuatan Karakter CEF (Fase M1)
 
 forward Veh_OnCharLoaded(playerid);
 
 static const gStarterSkinsMale[] = { 299, 101, 29, 60, 170, 240 };
 static const gStarterSkinsFemale[] = { 192, 56, 93, 141, 211, 233 };
 
+static gSpawnChoice[MAX_PLAYERS];
 new gPendingCharName[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 new gPendingCharGender[MAX_PLAYERS];
 new gPendingCharBirthdate[MAX_PLAYERS][16];
@@ -142,21 +143,17 @@ stock Char_FetchList(playerid)
     new query[256];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT id, name, skin, level, cash, bank, gender, origin FROM characters WHERE user_id=%d ORDER BY id ASC LIMIT %d",
-        gPlayer[playerid][pUserId], MAX_CHARS_PER_ACCOUNT
+        "SELECT id, name, skin, level, cash, bank, gender, origin FROM characters WHERE user_id=%d AND archived_at IS NULL LIMIT 1",
+        gPlayer[playerid][pUserId]
     );
-    mysql_tquery(gDbHandle, query, "OnCharListFetched", "i", playerid);
+    mysql_tquery(gDbHandle, query, "OnCharListFetched", "ii", playerid, gSessionEpoch[playerid]);
     return 1;
 }
 
-forward OnCharListFetched(playerid);
-public OnCharListFetched(playerid)
+forward OnCharListFetched(playerid, epoch);
+public OnCharListFetched(playerid, epoch)
 {
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pCharSelectOpen])
-    {
-        return 1;
-    }
-
+    if (gSessionEpoch[playerid] != epoch || !gPlayer[playerid][pAccountAuthed] || !gPlayer[playerid][pCharSelectOpen]) return 1;
     new rows = cache_num_rows();
     new payload[1024];
     new entry[192];
@@ -185,7 +182,7 @@ public OnCharListFetched(playerid)
 
     CEF_EmitEvent(playerid, BROWSER_ID_CHARSELECT, "char:list",
         CEF_STR(gPlayer[playerid][pAccountName]),
-        CEF_INT(gPlayer[playerid][pMaxChars]),
+        CEF_INT(1),
         CEF_STR(payload));
     return 1;
 }
@@ -193,7 +190,7 @@ public OnCharListFetched(playerid)
 forward OnCefCharUiReady(playerid, browserid);
 public OnCefCharUiReady(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pAccountAuthed])
+    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pCharSelectOpen] || !gPlayer[playerid][pAccountAuthed])
     {
         return 1;
     }
@@ -201,10 +198,10 @@ public OnCefCharUiReady(playerid, browserid)
     return 1;
 }
 
-forward OnCefCharSelect(playerid, browserid, charId);
-public OnCefCharSelect(playerid, browserid, charId)
+forward OnCefCharSelect(playerid, browserid, charId, spawnChoice);
+public OnCefCharSelect(playerid, browserid, charId, spawnChoice)
 {
-    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pAccountAuthed] || gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharPending])
+    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pCharSelectOpen] || !gPlayer[playerid][pAccountAuthed] || gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharPending])
     {
         return 1;
     }
@@ -215,6 +212,8 @@ public OnCefCharSelect(playerid, browserid, charId)
         return 1;
     }
 
+    if (spawnChoice < 0 || spawnChoice > 2) return 1;
+    gSpawnChoice[playerid] = spawnChoice;
     gPlayer[playerid][pCharPending] = true;
     new ip[45];
     GetPlayerIp(playerid, ip, sizeof(ip));
@@ -237,16 +236,17 @@ public OnCefCharSelect(playerid, browserid, charId)
         "IFNULL(c.mute_reason, '') AS mute_reason, " \
         "(SELECT COUNT(*) FROM player_warns pw WHERE pw.user_id = c.user_id AND pw.active = 1) AS active_warns, " \
         "(SELECT COUNT(*) FROM bans b WHERE b.active = 1 AND (b.expires_at IS NULL OR b.expires_at > NOW()) AND (b.user_id = c.user_id OR (b.user_id IS NULL AND b.ip = '%e'))) AS is_banned " \
-        "FROM characters c WHERE c.id=%d AND c.user_id=%d LIMIT 1",
+        "FROM characters c WHERE c.id=%d AND c.user_id=%d AND c.archived_at IS NULL LIMIT 1",
         ip, charId, gPlayer[playerid][pUserId]
     );
-    mysql_tquery(gDbHandle, query, "OnCharSelectedLoaded", "i", playerid);
+    mysql_tquery(gDbHandle, query, "OnCharSelectedLoaded", "ii", playerid, gSessionEpoch[playerid]);
     return 1;
 }
 
-forward OnCharSelectedLoaded(playerid);
-public OnCharSelectedLoaded(playerid)
+forward OnCharSelectedLoaded(playerid, epoch);
+public OnCharSelectedLoaded(playerid, epoch)
 {
+    if (gSessionEpoch[playerid] != epoch || !gPlayer[playerid][pAccountAuthed] || !gPlayer[playerid][pCharSelectOpen]) return 1;
     if (!IsPlayerConnected(playerid))
     {
         return 1;
@@ -403,6 +403,24 @@ public OnCharSelectedLoaded(playerid)
     }
 
     SetPlayerName(playerid, gPlayer[playerid][pCharName]);
+    if (!knocked && !jailRem && !icJailRem && !gPlayer[playerid][pInterior] && !gPlayer[playerid][pVirtualWorld])
+    {
+        switch (gSpawnChoice[playerid])
+        {
+            case 1: {
+                gPlayer[playerid][pPosX] = DEFAULT_SPAWN_X;
+                gPlayer[playerid][pPosY] = DEFAULT_SPAWN_Y;
+                gPlayer[playerid][pPosZ] = DEFAULT_SPAWN_Z;
+                gPlayer[playerid][pPosA] = DEFAULT_SPAWN_A;
+            }
+            case 2: {
+                gPlayer[playerid][pPosX] = 1481.0;
+                gPlayer[playerid][pPosY] = -1771.0;
+                gPlayer[playerid][pPosZ] = 18.8;
+                gPlayer[playerid][pPosA] = 0.0;
+            }
+        }
+    }
     gPlayer[playerid][pLoggedIn] = true;
     Char_SetOnlineStatus(gPlayer[playerid][pCharId], true);
 
@@ -413,6 +431,7 @@ public OnCharSelectedLoaded(playerid)
     CallLocalFunction("Lifestyle_OnCharLoaded", "i", playerid);
     Player_SpawnCharacter(playerid);
     CefBridge_OpenHud(playerid);
+    CEF_EmitEvent(playerid, BROWSER_ID_HUD, "evo:crouch", CEF_INT(gEvoKeys[playerid][EK_DUCK]));
 
     new rpName[MAX_PLAYER_NAME + 1];
     Player_GetRpName(playerid, rpName, sizeof(rpName));
@@ -425,7 +444,7 @@ public OnCharSelectedLoaded(playerid)
 forward OnCefCharCreate(playerid, browserid, const charName[], gender, const birthdate[], const origin[], skin);
 public OnCefCharCreate(playerid, browserid, const charName[], gender, const birthdate[], const origin[], skin)
 {
-    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pAccountAuthed] || gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharPending])
+    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pCharSelectOpen] || !gPlayer[playerid][pAccountAuthed] || gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharPending])
     {
         return 1;
     }
@@ -476,16 +495,17 @@ public OnCefCharCreate(playerid, browserid, const charName[], gender, const birt
     new query[256];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT (SELECT COUNT(*) FROM characters WHERE user_id=%d) AS slot_count, (SELECT COUNT(*) FROM characters WHERE name='%e') AS name_taken",
+        "SELECT (SELECT COUNT(*) FROM characters WHERE user_id=%d AND archived_at IS NULL) AS slot_count, (SELECT COUNT(*) FROM characters WHERE name='%e') AS name_taken",
         gPlayer[playerid][pUserId], charName
     );
-    mysql_tquery(gDbHandle, query, "OnCharCreateValidated", "i", playerid);
+    mysql_tquery(gDbHandle, query, "OnCharCreateValidated", "ii", playerid, gSessionEpoch[playerid]);
     return 1;
 }
 
-forward OnCharCreateValidated(playerid);
-public OnCharCreateValidated(playerid)
+forward OnCharCreateValidated(playerid, epoch);
+public OnCharCreateValidated(playerid, epoch)
 {
+    if (gSessionEpoch[playerid] != epoch || !gPlayer[playerid][pAccountAuthed] || !gPlayer[playerid][pCharSelectOpen]) return 1;
     if (!IsPlayerConnected(playerid))
     {
         return 1;
@@ -498,7 +518,7 @@ public OnCharCreateValidated(playerid)
         cache_get_value_name_int(0, "name_taken", nameTaken);
     }
 
-    if (slotCount >= gPlayer[playerid][pMaxChars])
+    if (slotCount >= 1)
     {
         gPlayer[playerid][pCharPending] = false;
         Char_SendResult(playerid, false, "Slot karakter akun Anda sudah penuh.");
@@ -529,13 +549,14 @@ public OnCharCreateValidated(playerid)
         DEFAULT_SPAWN_Z,
         DEFAULT_SPAWN_A
     );
-    mysql_tquery(gDbHandle, query, "OnCharCreateInserted", "i", playerid);
+    mysql_tquery(gDbHandle, query, "OnCharCreateInserted", "ii", playerid, gSessionEpoch[playerid]);
     return 1;
 }
 
-forward OnCharCreateInserted(playerid);
-public OnCharCreateInserted(playerid)
+forward OnCharCreateInserted(playerid, epoch);
+public OnCharCreateInserted(playerid, epoch)
 {
+    if (gSessionEpoch[playerid] != epoch || !gPlayer[playerid][pAccountAuthed] || !gPlayer[playerid][pCharSelectOpen]) return 1;
     if (!IsPlayerConnected(playerid))
     {
         return 1;
@@ -584,18 +605,11 @@ public OnCharCreateInserted(playerid)
 forward OnCefCharLogout(playerid, browserid);
 public OnCefCharLogout(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_CHARSELECT)
+    if (browserid != BROWSER_ID_CHARSELECT || !gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pCharPending])
     {
         return 1;
     }
-    CefBridge_CloseCharSelect(playerid);
-    new oldRole = gPlayer[playerid][pAdminLevel];
-    gPlayer[playerid][pAccountAuthed] = false;
-    gPlayer[playerid][pUserId] = 0;
-    gPlayer[playerid][pAdminLevel] = 0;
-    gPlayer[playerid][pAdminHidden] = false;
-    Admin_OnLevelChanged(playerid, oldRole, 0);
-    CefBridge_OpenLogin(playerid);
+    Kick(playerid);
     return 1;
 }
 

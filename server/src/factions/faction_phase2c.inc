@@ -205,7 +205,7 @@ stock FacP2C_InitAll()
         gMeltFireObjs[f] = CreateDynamicObject(FAC2C_MODEL_FIRE, firePos[f][0], firePos[f][1], firePos[f][2], 0.0, 0.0, 0.0, 0, 0, -1, 80.0, 80.0);
     }
     gMeltLabel = CreateDynamic3DTextLabel(
-        "{EF4444}[TUNGKU PEMUSNAHAN BUKTI SAPD]\n{FFFFFF}Bidik Tungku (ALT) atau ketik /melt",
+        "{EF4444}[TUNGKU PEMUSNAHAN BUKTI SAPD]\n{FFFFFF}Bidik Tungku (ALT + RMB) atau ketik /melt",
         0xFFFFFFFF, FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z + 0.6, 15.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
 }
@@ -517,7 +517,7 @@ static stock bool:FacP2C_SpawnBarricade(playerid, modelId, const label[])
     gFacBarricades[freeIdx][fbObjId] = CreateDynamicObject(modelId, ox, oy, oz, 0.0, 0.0, pa, GetPlayerVirtualWorld(playerid), 0, -1, 90.0, 90.0);
 
     new msg[128];
-    format(msg, sizeof(msg), "%s berhasil dipasang. Bidik objek (ALT) atau ketik /delbarricade untuk membongkar.", label);
+    format(msg, sizeof(msg), "%s berhasil dipasang. Bidik objek (ALT + RMB) atau ketik /delbarricade untuk membongkar.", label);
     Hud_SendToast(playerid, "success", "Barikade SAPD", msg, 3800);
     return true;
 }

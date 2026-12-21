@@ -4,12 +4,33 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+const SAMP_03DL_R1_PE_TIMESTAMP: u32 = 0x5A6A3130;
+const SAMP_037_R1_EXE_SIZE: u64 = 412_672;
+
 #[derive(Debug, Serialize)]
 pub struct GtaValidationResult {
     pub valid: bool,
     pub message: String,
     pub has_samp: bool,
     pub samp_dll_sha256: Option<String>,
+}
+
+pub fn read_pe_timestamp(path: &Path) -> Option<u32> {
+    let bytes = fs::read(path).ok()?;
+    if bytes.len() < 0x40 || &bytes[0..2] != b"MZ" {
+        return None;
+    }
+    let e_lfanew = u32::from_le_bytes([bytes[0x3C], bytes[0x3D], bytes[0x3E], bytes[0x3F]]) as usize;
+    if e_lfanew + 12 > bytes.len() || &bytes[e_lfanew..e_lfanew + 4] != b"PE\0\0" {
+        return None;
+    }
+    let ts_off = e_lfanew + 8;
+    Some(u32::from_le_bytes([
+        bytes[ts_off],
+        bytes[ts_off + 1],
+        bytes[ts_off + 2],
+        bytes[ts_off + 3],
+    ]))
 }
 
 pub fn is_valid_nickname(nick: &str) -> bool {
@@ -26,6 +47,16 @@ fn sha256_file(path: &Path) -> Option<String> {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     Some(hex::encode(hasher.finalize()))
+}
+
+fn samp_dll_requires_sampar(samp_dll: &Path) -> bool {
+    if let Ok(bytes) = fs::read(samp_dll) {
+        bytes
+            .windows(b"sampar.dll".len())
+            .any(|w| w.eq_ignore_ascii_case(b"sampar.dll"))
+    } else {
+        false
+    }
 }
 
 pub fn validate_gta_folder(path_str: &str) -> GtaValidationResult {
@@ -67,9 +98,42 @@ pub fn validate_gta_folder(path_str: &str) -> GtaValidationResult {
         };
     }
 
+    if let Some(ts) = read_pe_timestamp(&samp_dll) {
+        if ts != SAMP_03DL_R1_PE_TIMESTAMP {
+            return GtaValidationResult {
+                valid: false,
+                message: format!(
+                    "samp.dll bukan versi SA-MP 0.3.DL-R1 (PE timestamp 0x{ts:08X}, wajib 0x{SAMP_03DL_R1_PE_TIMESTAMP:08X}). Pasang KIRP Client Patch 0.3.DL-R1 terlebih dahulu."
+                ),
+                has_samp: false,
+                samp_dll_sha256: samp_hash,
+            };
+        }
+    }
+
+    if let Ok(meta) = fs::metadata(&samp_exe) {
+        if meta.len() == SAMP_037_R1_EXE_SIZE {
+            return GtaValidationResult {
+                valid: false,
+                message: "samp.exe adalah versi SA-MP 0.3.7-R1 yang tidak kompatibel dengan samp.dll 0.3.DL-R1. Pasang KIRP Client Patch 0.3.DL-R1 terlebih dahulu.".to_string(),
+                has_samp: false,
+                samp_dll_sha256: samp_hash,
+            };
+        }
+    }
+
+    if samp_dll_requires_sampar(&samp_dll) && !dir.join("sampar.dll").is_file() {
+        return GtaValidationResult {
+            valid: false,
+            message: "sampar.dll tidak ditemukan di folder GTA (wajib ada bersama samp.dll 0.3.DL-R1 agar tidak crash samp.dll_unloaded + 0x000fff7d). Pasang ulang KIRP Client Patch 0.3.DL-R1.".to_string(),
+            has_samp: false,
+            samp_dll_sha256: samp_hash,
+        };
+    }
+
     GtaValidationResult {
         valid: true,
-        message: "Folder GTA:SA + SA-MP valid dan siap digunakan.".to_string(),
+        message: "Folder GTA:SA + SA-MP 0.3.DL-R1 valid dan siap digunakan.".to_string(),
         has_samp: true,
         samp_dll_sha256: samp_hash,
     }
@@ -125,6 +189,7 @@ pub fn launch_game_method_a(gta_path: &str, host: &str, port: u16, nickname: &st
     }
 
     let dir = Path::new(gta_path);
+    crate::modpack_guard::ensure_clean_before_launch(dir)?;
     let gta_exe = dir.join("gta_sa.exe");
     let samp_exe = dir.join("samp.exe");
 
@@ -167,5 +232,48 @@ mod tests {
         assert!(!is_valid_nickname("ab"));
         assert!(!is_valid_nickname("nama dengan spasi"));
         assert!(!is_valid_nickname(""));
+    }
+
+    #[test]
+    fn pe_timestamp_detection_distinguishes_03dl_and_037() {
+        let tmp = std::env::temp_dir().join("kirp_pe_ts_test.dll");
+        let mut fake_pe = vec![0u8; 0x100];
+        fake_pe[0..2].copy_from_slice(b"MZ");
+        fake_pe[0x3C..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        fake_pe[0x80..0x84].copy_from_slice(b"PE\0\0");
+        fake_pe[0x88..0x8C].copy_from_slice(&SAMP_03DL_R1_PE_TIMESTAMP.to_le_bytes());
+        fs::write(&tmp, &fake_pe).unwrap();
+        assert_eq!(read_pe_timestamp(&tmp), Some(SAMP_03DL_R1_PE_TIMESTAMP));
+
+        fake_pe[0x88..0x8C].copy_from_slice(&0x554275D8u32.to_le_bytes());
+        fs::write(&tmp, &fake_pe).unwrap();
+        assert_eq!(read_pe_timestamp(&tmp), Some(0x554275D8));
+        let _ = fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn validate_gta_folder_rejects_missing_sampar_when_required() {
+        let tmp = std::env::temp_dir().join("kirp_sampar_check_test");
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        fs::write(tmp.join("gta_sa.exe"), b"GTA").unwrap();
+        fs::write(tmp.join("samp.exe"), b"SAMP_03DL").unwrap();
+        let mut fake_samp = vec![0u8; 0x120];
+        fake_samp[0..2].copy_from_slice(b"MZ");
+        fake_samp[0x3C..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        fake_samp[0x80..0x84].copy_from_slice(b"PE\0\0");
+        fake_samp[0x88..0x8C].copy_from_slice(&SAMP_03DL_R1_PE_TIMESTAMP.to_le_bytes());
+        fake_samp[0x100..0x10A].copy_from_slice(b"sampar.dll");
+        fs::write(tmp.join("samp.dll"), &fake_samp).unwrap();
+
+        let res_missing = validate_gta_folder(tmp.to_str().unwrap());
+        assert!(!res_missing.valid);
+        assert!(res_missing.message.contains("sampar.dll"));
+
+        fs::write(tmp.join("sampar.dll"), b"SAMPAR").unwrap();
+        let res_ok = validate_gta_folder(tmp.to_str().unwrap());
+        assert!(res_ok.valid);
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

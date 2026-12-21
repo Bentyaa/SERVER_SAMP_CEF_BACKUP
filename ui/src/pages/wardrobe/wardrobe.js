@@ -1,19 +1,17 @@
 /**
- * Wardrobe, 16 Custom Skin 0.3.DL & Aksesoris/Toys Controller — Kota Impian Roleplay (BROWSER_ID_WARDROBE = 1014)
+ * Wardrobe, 14 Custom Skin 0.3.DL & Aksesoris/Toys Controller — Kota Impian Roleplay (BROWSER_ID_WARDROBE = 1014)
  * - 100% Vanilla ES Modules, 0 innerHTML, 0 <select> native.
  */
 import { emitCef, isCefRuntime, onCef, simulateServerEvent } from "../../bridge/cef-bridge.js";
 
 export const SKIN_CATALOG = Object.freeze([
-  // 16 Custom Skin 0.3.DL (server/models/)
+  // 14 Custom Skin 0.3.DL (server/models/)
   { id: 20001, cat: "custom", label: "Polisi Taktis 0.3.DL" },
-  { id: 20002, cat: "custom", label: "Claude Street 0.3.DL" },
   { id: 20003, cat: "custom", label: "Gangster Kota 0.3.DL" },
   { id: 20004, cat: "custom", label: "Fashion Kustom #01" },
   { id: 20005, cat: "custom", label: "Fashion Kustom #02" },
   { id: 20006, cat: "custom", label: "Fashion Kustom #03" },
   { id: 20007, cat: "custom", label: "Fashion Kustom #05" },
-  { id: 20008, cat: "custom", label: "Fashion Kustom #06" },
   { id: 20009, cat: "custom", label: "Fashion Kustom #07" },
   { id: 20010, cat: "custom", label: "Fashion Kustom #08" },
   { id: 20011, cat: "custom", label: "Fashion Kustom #09" },
@@ -80,7 +78,7 @@ export function isValidSkinId(rawId) {
   const id = Number.parseInt(String(rawId ?? ""), 10);
   if (!Number.isInteger(id)) return false;
   if (id >= 1 && id <= 299 && id !== 74) return true;
-  return id >= 20001 && id <= 20016;
+  return SKIN_CATALOG.some(s => s.cat === "custom" && s.id === id);
 }
 
 export function renderSkinCardElement(doc, skin, { currentSkin, nearShop, ownedMode, onAction }) {
@@ -294,7 +292,7 @@ function initWardrobeApp() {
   els.toggleWeapBtn.addEventListener("click", () => emitCef("wardrobe:toggle_weapons"));
   els.buyCustomSkinBtn.addEventListener("click", () => {
     const sid = Number.parseInt(els.customSkinInput.value, 10);
-    if (!isValidSkinId(sid)) return showFeedback(false, "ID Skin tidak valid (1..299 kecuali 74, atau 20001..20016).");
+    if (!isValidSkinId(sid)) return showFeedback(false, "ID Skin tidak valid (1..299 kecuali 74, atau skin kustom aktif).");
     emitCef("wardrobe:buy_skin", sid, `Skin #${sid}`);
   });
 

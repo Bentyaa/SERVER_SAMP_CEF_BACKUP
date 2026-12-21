@@ -136,9 +136,9 @@ export function initCraftingPage({ doc = document, bridge = { emitCef, onCef, is
     benchTitle: "MEJA KERJA BENGKEL — KHUSUS PERALATAN MEKANIK",
     benchSub: "Khusus perakitan perkakas otomotif, komponen bengkel, jerigen, & utilitas legal warga.",
     weightGram: 0,
-    maxWeightGram: 20000,
+    maxWeightGram: 85000,
     usedSlots: 0,
-    maxSlots: 20,
+    maxSlots: 50,
     category: "all",
     search: "",
     selectedId: null,
@@ -238,7 +238,7 @@ export function initCraftingPage({ doc = document, bridge = { emitCef, onCef, is
     const canCraft = Boolean(rec.canCraft) && hasAllIngs && weightOk;
     if (els.statusHint) {
       if (!hasAllIngs) els.statusHint.textContent = "Bahan di tas Anda belum mencukupi untuk resep ini.";
-      else if (!weightOk) els.statusHint.textContent = "Kapasitas berat tas (20,00 kg) akan terlampaui.";
+      else if (!weightOk) els.statusHint.textContent = "Kapasitas berat tas (85,00 kg) akan terlampaui.";
       else els.statusHint.textContent = `Semua bahan tersedia! Klik Rakit untuk memulai (${sec} detik).`;
     }
     if (els.btnStartCraft) {
@@ -313,9 +313,9 @@ export function initCraftingPage({ doc = document, bridge = { emitCef, onCef, is
       state.benchTitle = String(data.benchTitle || state.benchName);
       state.benchSub = String(data.benchSub || "");
       state.weightGram = Number(data.weightGram || 0);
-      state.maxWeightGram = Number(data.maxWeightGram || 20000);
+      state.maxWeightGram = Number(data.maxWeightGram || 85000);
       state.usedSlots = Number(data.usedSlots || 0);
-      state.maxSlots = Number(data.maxSlots || 20);
+      state.maxSlots = Number(data.maxSlots || 50);
       renderCategoryChips();
       renderList();
     } catch {

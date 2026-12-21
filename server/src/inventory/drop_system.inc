@@ -5,7 +5,7 @@
 
 // Sistem Drop & Pickup Item Dunia (dropped_items):
 //   - 1 sumber waktu mutlak = jam database MariaDB (NOW() / expires_at DATETIME), BUKAN GetTickCount!
-//   - Batas drop per karakter (INV_MAX_DROPS_PER_CHAR = 10) + batas global (INV_MAX_DROPPED = 256).
+//   - Batas drop per karakter (INV_MAX_DROPS_PER_CHAR = 50) + batas global (INV_MAX_DROPPED = 256).
 //   - Kunci 2 lapis anti-race pickup (dropClaiming + InnoDB FOR UPDATE + DELETE bersyarat).
 //   - Semua buffer query multi-statement memakai static q[...], 0 %s, 0 ON DUPLICATE KEY UPDATE.
 
@@ -13,6 +13,7 @@ enum E_DROPPED_ITEM
 {
     bool:dActive,
     dDbId,
+    dSlot,
     dItemId,
     dQty,
     dDroppedByCharId,
@@ -57,32 +58,6 @@ stock Drop_FindIndexByDbId(dropId)
     return -1;
 }
 
-stock Drop_CountByChar(charId)
-{
-    new cnt = 0;
-    for (new i = 0; i < INV_MAX_DROPPED; i++)
-    {
-        if (gDropped[i][dActive] && gDropped[i][dDroppedByCharId] == charId)
-        {
-            cnt++;
-        }
-    }
-    return cnt;
-}
-
-stock Drop_CountAll()
-{
-    new cnt = 0;
-    for (new i = 0; i < INV_MAX_DROPPED; i++)
-    {
-        if (gDropped[i][dActive])
-        {
-            cnt++;
-        }
-    }
-    return cnt;
-}
-
 stock Drop_ClearIndex(idx)
 {
     if (idx < 0 || idx >= INV_MAX_DROPPED)
@@ -123,7 +98,7 @@ stock Drop_DestroyAll()
     }
 }
 
-stock Drop_SpawnVisual(dropId, itemId, qty, droppedByCharId, Float:x, Float:y, Float:z, interior, vw)
+stock Drop_SpawnVisual(dropId, itemId, qty, droppedByCharId, Float:x, Float:y, Float:z, interior, vw, pos)
 {
     if (Drop_FindIndexByDbId(dropId) != -1)
     {
@@ -144,6 +119,7 @@ stock Drop_SpawnVisual(dropId, itemId, qty, droppedByCharId, Float:x, Float:y, F
     format(label, sizeof(label), "{E7C48B}%s {FFFFFF}(x%d)\n{CBD5E1}Ketik /ambil atau buka /tas", gItemCatalog[itemId][eItemName], qty);
 
     gDropped[idx][dActive] = true;
+    gDropped[idx][dSlot] = pos;
     gDropped[idx][dDbId] = dropId;
     gDropped[idx][dItemId] = itemId;
     gDropped[idx][dQty] = qty;
@@ -184,7 +160,7 @@ public OnDropStartupPurgeDone()
     new q[256];
     mysql_format(
         gDbHandle, q, sizeof(q),
-        "SELECT id, item_id, quantity, COALESCE(dropped_by_char_id, 0) AS by_char, pos_x, pos_y, pos_z, interior, virtual_world FROM dropped_items WHERE expires_at > NOW() ORDER BY id ASC LIMIT %d",
+        "SELECT id, slot_index, item_id, quantity, COALESCE(dropped_by_char_id, 0) AS by_char, pos_x, pos_y, pos_z, interior, virtual_world FROM dropped_items WHERE expires_at > NOW() ORDER BY id ASC LIMIT %d",
         INV_MAX_DROPPED
     );
     mysql_tquery(gDbHandle, q, "OnDropStartupLoaded", "");
@@ -210,7 +186,9 @@ public OnDropStartupLoaded()
         cache_get_value_name_int(r, "interior", interior);
         cache_get_value_name_int(r, "virtual_world", vw);
 
-        if (Drop_SpawnVisual(dropId, itemId, qty, byChar, x, y, z, interior, vw))
+        new pos;
+        cache_get_value_name_int(r, "slot_index", pos);
+        if (Drop_SpawnVisual(dropId, itemId, qty, byChar, x, y, z, interior, vw, pos))
         {
             spawned++;
         }
@@ -283,7 +261,7 @@ public Drop_SendNearbyToCef(playerid)
     new pint = GetPlayerInterior(playerid);
     new pvw = GetPlayerVirtualWorld(playerid);
 
-    static payload[1536];
+    static payload[2048];
     new entry[96];
     payload[0] = '\0';
 
@@ -304,9 +282,9 @@ public Drop_SendNearbyToCef(playerid)
         if (dist <= INV_INTERACT_RANGE)
         {
             new distCm = floatround(dist * 100.0);
-            format(entry, sizeof(entry), "%s%d~%d~%d~%d",
+            format(entry, sizeof(entry), "%s%d~%d~%d~%d~%d",
                 payload[0] == '\0' ? "" : "|",
-                gDropped[i][dDbId], gDropped[i][dItemId], gDropped[i][dQty], distCm
+                gDropped[i][dDbId], gDropped[i][dItemId], gDropped[i][dQty], distCm, gDropped[i][dSlot]
             );
             strcat(payload, entry, sizeof(payload));
         }
@@ -337,9 +315,73 @@ stock Drop_RefreshNearbyViewers(Float:x, Float:y, Float:z, interior, vw)
 }
 
 // =========================================================================
-// Eksekusi Drop Atomik (INV_RS_DROP = 20, buffer static, 0 %s)
-// =========================================================================
-stock bool:Drop_ExecuteDrop(playerid, slot, amount)
+// Read only the two affected world IDs on the same transaction connection.
+stock Econ_QueueGround(playerid, fromBag, src, dst, itemId, amount)
+{
+    if (dst < -1 || dst >= 50 || amount <= 0 || amount > INV_MAX_SLOT_QTY) return 0;
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    new cid = gPlayer[playerid][pCharId], MySQL:tx = Econ_GetTxHandle();
+    new q[768];
+    mysql_format(tx, q, sizeof(q),
+        "ROLLBACK;CALL Econ_MoveGround(%d,%d,%d,%d,%d,%d,%f,%f,%f,%d,%d,%d,@ok,@other);" \
+        "SELECT @ok AS ok,t.did,d.item_id,d.quantity,d.slot_index,COALESCE(d.dropped_by_char_id,0) AS by_char,d.pos_x,d.pos_y,d.pos_z,d.interior,d.virtual_world " \
+        "FROM (SELECT %d AS did UNION SELECT @other) t LEFT JOIN dropped_items d ON d.id=t.did ORDER BY d.id IS NULL DESC;",
+        cid, fromBag, src, dst, itemId, amount, x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), INV_DROP_EXPIRE_MIN,
+        fromBag ? 0 : src);
+    gInvPlayer[playerid][invTxBusy] = true;
+    mysql_tquery(tx, q, "OnGroundMoved", "iiii", cid, fromBag, Econ_TxTrackStart(), gInvPlayer[playerid][invSessionSeq]);
+    return 1;
+}
+
+forward OnGroundMoved(cid, fromBag, tick, seq);
+public OnGroundMoved(cid, fromBag, tick, seq)
+{
+    Econ_TxTrackEnd("OnGroundMoved", tick);
+    new pid = Econ_FindOnlineByCharId(cid), ok;
+    if (Econ_AssertResultSet("OnGroundMoved", 3)) cache_get_value_name_int(0, "ok", ok);
+    if (ok)
+    {
+        new rows = cache_num_rows();
+        for (new r = 0; r < rows; r++)
+        {
+            new did, item, qty, owner, interior, vw, pos, Float:x, Float:y, Float:z;
+            cache_get_value_name_int(r, "did", did);
+            if (did <= 0) continue;
+            new idx = Drop_FindIndexByDbId(did);
+            if (idx != -1)
+            {
+                x = gDropped[idx][dPosX]; y = gDropped[idx][dPosY]; z = gDropped[idx][dPosZ];
+                interior = gDropped[idx][dInterior]; vw = gDropped[idx][dVirtualWorld];
+                Drop_ClearIndex(idx);
+                Drop_RefreshNearbyViewers(x,y,z,interior,vw);
+            }
+            new bool:absent;
+            cache_is_value_name_null(r, "item_id", absent);
+            if (absent) continue;
+            cache_get_value_name_int(r, "item_id", item);
+            cache_get_value_name_int(r, "quantity", qty);
+            cache_get_value_name_int(r, "slot_index", pos);
+            cache_get_value_name_int(r, "by_char", owner);
+            cache_get_value_name_float(r, "pos_x", x);
+            cache_get_value_name_float(r, "pos_y", y);
+            cache_get_value_name_float(r, "pos_z", z);
+            cache_get_value_name_int(r, "interior", interior);
+            cache_get_value_name_int(r, "virtual_world", vw);
+            Drop_SpawnVisual(did,item,qty,owner,x,y,z,interior,vw,pos);
+            Drop_RefreshNearbyViewers(x,y,z,interior,vw);
+        }
+    }
+    if (pid != INVALID_PLAYER_ID && gInvPlayer[pid][invSessionSeq] == seq)
+    {
+        gInvPlayer[pid][invTxBusy] = false;
+        if (fromBag) Inv_LoadFromDb(pid);
+        if (!ok) Inv_SendFeedback(pid, false, "Slot tanah berubah, penuh, atau di luar jangkauan.");
+    }
+    return 1;
+}
+
+stock bool:Drop_ExecuteDrop(playerid, slot, amount, dst)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
     {
@@ -392,135 +434,13 @@ stock bool:Drop_ExecuteDrop(playerid, slot, amount)
         Inv_SendFeedback(playerid, false, "Item ini tidak dapat dijatuhkan ke tanah.");
         return false;
     }
-    if (Drop_CountByChar(gPlayer[playerid][pCharId]) >= INV_MAX_DROPS_PER_CHAR)
-    {
-        Inv_SendFeedback(playerid, false, "Anda sudah mencapai batas 10 item aktif di tanah.");
-        return false;
-    }
-    if (Drop_CountAll() >= INV_MAX_DROPPED)
-    {
-        Inv_SendFeedback(playerid, false, "Terlalu banyak item di tanah di seluruh kota saat ini.");
-        return false;
-    }
-
-    new Float:x, Float:y, Float:z, Float:a;
-    GetPlayerPos(playerid, x, y, z);
-    GetPlayerFacingAngle(playerid, a);
-    // Letakkan sedikit di depan kaki pemain
-    x += 0.65 * floatsin(-a, degrees);
-    y += 0.65 * floatcos(-a, degrees);
-    new interior = GetPlayerInterior(playerid);
-    new vw = GetPlayerVirtualWorld(playerid);
-
-    new charId = gPlayer[playerid][pCharId];
-    new userId = gPlayer[playerid][pUserId];
-    new seq = gInvPlayer[playerid][invSessionSeq];
-    new summary[128];
-    format(summary, sizeof(summary), "Drop item #%d (%s) x%d dari slot %d", itemId, gItemCatalog[itemId][eItemName], amount, slot);
-
     gInvPlayer[playerid][invLastDropTick] = nowTick;
-    gInvPlayer[playerid][invTxBusy] = true;
-    new enqueueTick = Econ_TxTrackStart();
-
-    static q[3072];
-    new MySQL:tx = Econ_GetTxHandle();
-    mysql_format(tx, q, sizeof(q),
-        "ROLLBACK;START TRANSACTION;" \
-        "SET @now_ts=NOW(),@char_lock=NULL,@s_item=NULL,@s_qty=0,@droppable=0,@active_drops=0,@can_drop=0,@del_ok=0,@upd_ok=0,@src_ok=0,@ins_ok=0,@drop_id=0,@ok=0,@reason=0;" \
-        "SELECT id INTO @char_lock FROM characters WHERE id=%d FOR UPDATE;" \
-        "SELECT ci.item_id,ci.quantity,i.droppable INTO @s_item,@s_qty,@droppable FROM character_inventory ci JOIN items i ON i.id=ci.item_id WHERE ci.character_id=%d AND ci.slot=%d FOR UPDATE;" \
-        "SELECT COUNT(*) INTO @active_drops FROM dropped_items WHERE dropped_by_char_id=%d AND expires_at>@now_ts FOR UPDATE;" \
-        "SET @can_drop=IF(@s_item IS NOT NULL AND @s_item=%d AND @droppable=1 AND @s_qty>=%d AND @active_drops<%d,1,0);" \
-        "SET @reason=IF(@can_drop=1,0,IF(@active_drops>=%d,3,IF(@s_item IS NOT NULL AND @droppable=0,2,1)));" \
-        "DELETE FROM character_inventory WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity=%d AND @can_drop=1;" \
-        "SET @del_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity-%d WHERE character_id=%d AND slot=%d AND item_id=@s_item AND item_id=%d AND quantity=@s_qty AND quantity>%d AND @can_drop=1 AND @del_ok=0;" \
-        "SET @upd_ok=ROW_COUNT();" \
-        "SET @src_ok=@del_ok+@upd_ok;" \
-        "INSERT INTO dropped_items (item_id,quantity,dropped_by_char_id,pos_x,pos_y,pos_z,interior,virtual_world,expires_at,created_at) SELECT @s_item,%d,%d,%f,%f,%f,%d,%d,DATE_ADD(@now_ts,INTERVAL %d MINUTE),@now_ts FROM DUAL WHERE @src_ok=1 AND @s_item IS NOT NULL AND @s_item=%d;" \
-        "SET @ins_ok=ROW_COUNT();" \
-        "SET @drop_id=IF(@ins_ok=1,LAST_INSERT_ID(),0);" \
-        "SET @ok=IF(@src_ok=1 AND @ins_ok=1 AND @drop_id>0,1,0);" \
-        "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','drop',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
-        "COMMIT;" \
-        "SELECT @ok AS ok,@reason AS reason,@drop_id AS drop_id,COALESCE(@s_item,0) AS item_id,@active_drops AS active_drops;",
-        charId, charId, slot, charId,
-        itemId, amount, INV_MAX_DROPS_PER_CHAR, INV_MAX_DROPS_PER_CHAR,
-        charId, slot, itemId, amount,
-        amount, charId, slot, itemId, amount,
-        amount, charId, x, y, z, interior, vw, INV_DROP_EXPIRE_MIN, itemId,
-        userId, charId, summary
-    );
-
-    mysql_tquery(tx, q, "OnDropTxDone", "iiiiifffii",
-        charId, playerid, seq, enqueueTick, amount, x, y, z, interior, vw);
-    return true;
+    return Econ_QueueGround(playerid, 1, slot, dst, itemId, amount) != 0;
 }
 
-forward OnDropTxDone(charId, origPid, seq, enqueueTick, amount, Float:x, Float:y, Float:z, interior, vw);
-public OnDropTxDone(charId, origPid, seq, enqueueTick, amount, Float:x, Float:y, Float:z, interior, vw)
-{
-    Econ_TxTrackEnd("OnDropTxDone", enqueueTick);
-
-    if (!Econ_AssertResultSet("OnDropTxDone", INV_RS_DROP))
-    {
-        Inv_IssueRollback(origPid, seq, "Gagal menjatuhkan item karena kesalahan database.");
-        return 1;
-    }
-
-    new ok = 0, reason = 0, dropId = 0, itemId = 0;
-    cache_get_value_name_int(0, "ok", ok);
-    cache_get_value_name_int(0, "reason", reason);
-    cache_get_value_name_int(0, "drop_id", dropId);
-    cache_get_value_name_int(0, "item_id", itemId);
-
-    new livePid = Econ_FindOnlineByCharId(charId);
-    if (origPid != INVALID_PLAYER_ID && IsPlayerConnected(origPid) && gInvPlayer[origPid][invSessionSeq] == seq)
-    {
-        gInvPlayer[origPid][invTxBusy] = false;
-    }
-    if (livePid != INVALID_PLAYER_ID)
-    {
-        gInvPlayer[livePid][invTxBusy] = false;
-    }
-
-    if (ok == 1 && dropId > 0 && itemId > 0 && itemId < INV_MAX_CATALOG)
-    {
-        // Objek dunia tetap dibuat meski pemain disconnect setelah commit DB
-        Drop_SpawnVisual(dropId, itemId, amount, charId, x, y, z, interior, vw);
-        Drop_RefreshNearbyViewers(x, y, z, interior, vw);
-
-        if (livePid != INVALID_PLAYER_ID)
-        {
-            new msg[96];
-            format(msg, sizeof(msg), "Menjatuhkan %dx %s ke tanah.", amount, gItemCatalog[itemId][eItemName]);
-            Inv_SendFeedback(livePid, true, msg);
-            Inv_LoadFromDb(livePid);
-        }
-    }
-    else if (livePid != INVALID_PLAYER_ID)
-    {
-        if (reason == 3)
-        {
-            Inv_SendFeedback(livePid, false, "Batas maksimum 10 item aktif di tanah tercapai.");
-        }
-        else if (reason == 2)
-        {
-            Inv_SendFeedback(livePid, false, "Item tersebut tidak dapat dijatuhkan.");
-        }
-        else
-        {
-            Inv_SendFeedback(livePid, false, "Isi slot sudah berubah. Tas dimuat ulang dari server.");
-        }
-        Inv_LoadFromDb(livePid);
-    }
-    return 1;
-}
-
+// Eksekusi Pickup Atomik Anti-Race (INV_RS_PICKUP = 24, 0 ON DUPLICATE KEY)
 // =========================================================================
-// Eksekusi Pickup Atomik Anti-Race (INV_RS_PICKUP = 19, 0 ON DUPLICATE KEY)
-// =========================================================================
-stock bool:Drop_ExecutePickup(playerid, dropId)
+stock bool:Drop_ExecutePickup(playerid, dropId, dst = -1, amount = 0)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pCharId] <= 0)
     {
@@ -573,6 +493,8 @@ stock bool:Drop_ExecutePickup(playerid, dropId)
 
     new itemId = gDropped[idx][dItemId];
     new qty = gDropped[idx][dQty];
+    if (amount < 0 || amount > qty || dst < -1 || dst >= INV_MAX_SLOTS) return false;
+    if (amount > 0) qty = amount;
     if (itemId <= 0 || itemId >= INV_MAX_CATALOG || !gItemCatalog[itemId][eItemExists])
     {
         Inv_SendFeedback(playerid, false, "Item tidak dikenal.");
@@ -580,10 +502,10 @@ stock bool:Drop_ExecutePickup(playerid, dropId)
     }
     if (Inv_CalcPlayerWeight(playerid) + (qty * gItemCatalog[itemId][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Inv_SendFeedback(playerid, false, "Tas Anda terlalu berat (batas 20,00 kg).");
+        Inv_SendFeedback(playerid, false, "Tas Anda terlalu berat (batas 85,00 kg).");
         return false;
     }
-    new dstSlot = Inv_PickBestSlotForItem(playerid, itemId, qty);
+    new dstSlot = dst < 0 ? Inv_PickBestSlotForItem(playerid, itemId, qty) : dst;
     if (dstSlot == -1)
     {
         Inv_SendFeedback(playerid, false, "Tas penuh atau tumpukan slot sudah maksimal.");
@@ -602,7 +524,7 @@ stock bool:Drop_ExecutePickup(playerid, dropId)
     gInvPlayer[playerid][invTxBusy] = true;
     new enqueueTick = Econ_TxTrackStart();
 
-    static q[3072];
+    static q[4096];
     new MySQL:tx = Econ_GetTxHandle();
     mysql_format(tx, q, sizeof(q),
         "ROLLBACK;START TRANSACTION;" \
@@ -611,21 +533,24 @@ stock bool:Drop_ExecutePickup(playerid, dropId)
         "SELECT d.item_id,d.quantity,i.weight_gram,i.max_stack INTO @d_item,@d_qty,@item_weight,@max_stack FROM dropped_items d JOIN items i ON i.id=d.item_id WHERE d.id=%d AND d.expires_at>@now_ts FOR UPDATE;" \
         "SELECT COALESCE(SUM(ci.quantity*it.weight_gram),0) INTO @cur_weight FROM character_inventory ci JOIN items it ON it.id=ci.item_id WHERE ci.character_id=%d FOR UPDATE;" \
         "SELECT item_id,quantity INTO @dst_item,@dst_qty FROM character_inventory WHERE character_id=%d AND slot=%d FOR UPDATE;" \
-        "SET @can_fit=IF(@d_item IS NOT NULL AND @d_qty>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(@d_qty*@item_weight))<=%d AND ((@dst_item IS NULL AND @d_qty<=LEAST(@max_stack,10000000)) OR (@dst_item=@d_item AND (@dst_qty+@d_qty)<=LEAST(@max_stack,10000000))),1,0);" \
+        "SET @remaining=CAST(@d_qty AS SIGNED)-%d;SET @d_qty=%d;SET @can_fit=IF((@d_item<>112 OR (SELECT cash FROM characters WHERE id=@char_lock)+@d_qty<=1000000000) AND @d_item=%d AND @remaining>=0 AND @d_qty>=1 AND %d>=0 AND %d<%d AND (@cur_weight+(@d_qty*@item_weight))<=%d AND ((@dst_item IS NULL AND @d_qty<=LEAST(@max_stack,1000000000)) OR (@dst_item=@d_item AND (@dst_qty+@d_qty)<=LEAST(@max_stack,1000000000))),1,0);" \
         "SET @reason=IF(@can_fit=1,0,IF(@d_item IS NULL OR @d_qty<1,1,IF((@cur_weight+(@d_qty*@item_weight))>%d,2,3)));" \
         "DELETE FROM dropped_items WHERE id=%d AND item_id=@d_item AND quantity=@d_qty AND expires_at>@now_ts AND @can_fit=1;" \
         "SET @del_ok=ROW_COUNT();" \
-        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@d_item,@d_qty FROM DUAL WHERE @del_ok=1 AND @dst_item IS NULL AND @d_item IS NOT NULL AND @d_qty>=1 AND @d_qty<=LEAST(@max_stack,10000000);" \
+        "UPDATE dropped_items SET quantity=@remaining WHERE id=%d AND item_id=@d_item AND quantity=@remaining+@d_qty AND @remaining>0 AND @can_fit=1;" \
+        "SET @del_ok=@del_ok+ROW_COUNT();" \
+        "INSERT INTO character_inventory (character_id,slot,item_id,quantity) SELECT %d,%d,@d_item,@d_qty FROM DUAL WHERE @del_ok=1 AND @dst_item IS NULL AND @d_item IS NOT NULL AND @d_qty>=1 AND @d_qty<=LEAST(@max_stack,1000000000);" \
         "SET @ins_ok=ROW_COUNT();" \
-        "UPDATE character_inventory SET quantity=quantity+@d_qty WHERE character_id=%d AND slot=%d AND item_id=@d_item AND quantity=@dst_qty AND @del_ok=1 AND @ins_ok=0 AND @dst_item=@d_item AND (quantity+@d_qty)<=LEAST(@max_stack,10000000);" \
+        "UPDATE character_inventory SET quantity=quantity+@d_qty WHERE character_id=%d AND slot=%d AND item_id=@d_item AND quantity=@dst_qty AND @del_ok=1 AND @ins_ok=0 AND @dst_item=@d_item AND (quantity+@d_qty)<=LEAST(@max_stack,1000000000);" \
         "SET @upd_ok=ROW_COUNT();" \
         "SET @ok=IF(@del_ok=1 AND (@ins_ok+@upd_ok)=1,1,0);" \
+        "CALL Econ_InventoryCash(@char_lock,@d_qty,0,@d_item,@ok);" \
         "INSERT INTO audit_logs (category,action,actor_user_id,actor_char_id,target_user_id,target_char_id,summary) SELECT 'inventory','pickup',NULLIF(%d,0),%d,NULL,NULL,'%e' FROM DUAL WHERE @ok=1;" \
         "COMMIT;" \
-        "SELECT @ok AS ok,@reason AS reason,COALESCE(@d_item,0) AS item_id,@d_qty AS qty;",
+        "SELECT @ok AS ok,@reason AS reason,COALESCE(@d_item,0) AS item_id,@d_qty AS qty,@remaining AS remaining;",
         charId, dropId, charId, charId, dstSlot,
-        dstSlot, dstSlot, INV_MAX_SLOTS, INV_MAX_WEIGHT_GRAM, INV_MAX_WEIGHT_GRAM,
-        dropId,
+        qty, qty, itemId, dstSlot, dstSlot, INV_MAX_SLOTS, INV_MAX_WEIGHT_GRAM, INV_MAX_WEIGHT_GRAM,
+        dropId, dropId,
         charId, dstSlot,
         charId, dstSlot,
         userId, charId, summary
@@ -677,7 +602,17 @@ public OnPickupTxDone(charId, origPid, seq, enqueueTick, dropId)
             rz = gDropped[idx][dPosZ];
             rint = gDropped[idx][dInterior];
             rvw = gDropped[idx][dVirtualWorld];
-            Drop_ClearIndex(idx);
+            new remaining;
+            cache_get_value_name_int(0, "remaining", remaining);
+            if (remaining > 0)
+            {
+                gDropped[idx][dQty] = remaining;
+                gDropped[idx][dClaiming] = false;
+                new label[144];
+                format(label, sizeof(label), "{E7C48B}%s {FFFFFF}(x%d)\n{CBD5E1}Ketik /ambil atau buka /tas", gItemCatalog[itemId][eItemName], remaining);
+                UpdateDynamic3DTextLabelText(gDropped[idx][dLabelId], 0xE7C48BFF, label);
+            }
+            else Drop_ClearIndex(idx);
             Drop_RefreshNearbyViewers(rx, ry, rz, rint, rvw);
         }
 

@@ -16,11 +16,11 @@ CMD:properti(playerid, const params[])
     #pragma unused params
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
 
-    // /properti HANYA membuka daftar "Properti Saya" (info/kelola properti di lokasi wajib via Otot Mata ALT)
+    // /properti HANYA membuka daftar "Properti Saya" (info/kelola properti di lokasi wajib via Otot Mata ALT + RMB)
     PropCef_OpenMyList(playerid);
     return 1;
 }
-alias:properti("myprop", "rumah", "rusun", "gudang")
+alias:properti("myprop", "rumah", "rusun")
 
 CMD:kunciprop(playerid, const params[])
 {
@@ -445,131 +445,6 @@ CMD:gotorusun(playerid, const params[])
 
 // =========================================================================
 // 4. Perintah Admin Gudang (Lv 4+): /addgudang, /editgudang, /gotogudang
-// =========================================================================
-CMD:addgudang(playerid, const params[])
-{
-    if (!gPlayer[playerid][pLoggedIn]) return 1;
-    if (!Econ_HasAdminLevel(playerid, 4))
-    {
-        Admin_LogAuthDenied(playerid, "cmd:addgudang");
-        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah /addgudang khusus Head Admin (Level 4+).", 3800);
-        return 1;
-    }
-    new price, rawName[65];
-    if (sscanf(params, "dS(Gudang Sewa)[65]", price, rawName))
-    {
-        Hud_Notify(playerid, "info", "Penggunaan /addgudang", "/addgudang [harga_30hari] [nama gudang]", 4200);
-        return 1;
-    }
-    PropGudang_AdminCreate(playerid, price, rawName);
-    return 1;
-}
-
-CMD:editgudang(playerid, const params[])
-{
-    if (!gPlayer[playerid][pLoggedIn]) return 1;
-    if (!Econ_HasAdminLevel(playerid, 4))
-    {
-        Admin_LogAuthDenied(playerid, "cmd:editgudang");
-        Hud_Notify(playerid, "error", "Akses Ditolak", "Perintah /editgudang khusus Head Admin (Level 4+).", 3800);
-        return 1;
-    }
-    new gid, opt[24], val[65];
-    if (sscanf(params, "ds[24]S()[65]", gid, opt, val))
-    {
-        Hud_Notify(playerid, "info", "Penggunaan /editgudang", "/editgudang [id] [name|price|location|reset|delete] [nilai]", 4800);
-        return 1;
-    }
-    new gIdx = PropGudang_FindByDbId(gid);
-    if (gIdx == -1) { Hud_Notify(playerid, "error", "Admin Gudang", "ID Gudang tidak ditemukan.", 3400); return 1; }
-
-    new q[384], msg[144], summary[160];
-    if (!strcmp(opt, "name", true))
-    {
-        new clean[65];
-        Prop_SanitizeText(val, clean, sizeof(clean));
-        if (strlen(clean) < 3) { Hud_Notify(playerid, "error", "Admin Gudang", "Nama minimal 3 karakter.", 3200); return 1; }
-        format(gPropGudangs[gIdx][pgdName], 65, "%s", clean);
-        PropGudang_RefreshVisuals(gIdx);
-        if (Db_IsConnected()) { mysql_format(gDbHandle, q, sizeof(q), "UPDATE gudangs SET name='%e' WHERE id=%d", clean, gid); mysql_tquery(gDbHandle, q); }
-        format(msg, sizeof(msg), "Nama Gudang #%d diubah menjadi '%s'.", gid, clean);
-    }
-    else if (!strcmp(opt, "price", true))
-    {
-        new newPrice = strval(val);
-        if (newPrice < 500 || newPrice > 10000000) { Hud_Notify(playerid, "error", "Admin Gudang", "Harga sewa harus $500 - $10.000.000.", 3200); return 1; }
-        gPropGudangs[gIdx][pgdRentPrice] = newPrice;
-        PropGudang_RefreshVisuals(gIdx);
-        if (Db_IsConnected()) { mysql_format(gDbHandle, q, sizeof(q), "UPDATE gudangs SET rent_price=%d WHERE id=%d", newPrice, gid); mysql_tquery(gDbHandle, q); }
-        format(msg, sizeof(msg), "Harga sewa Gudang #%d diubah menjadi $%d / 30 hari.", gid, newPrice);
-    }
-    else if (!strcmp(opt, "location", true))
-    {
-        GetPlayerPos(playerid, gPropGudangs[gIdx][pgdPosX], gPropGudangs[gIdx][pgdPosY], gPropGudangs[gIdx][pgdPosZ]);
-        gPropGudangs[gIdx][pgdExtInt] = GetPlayerInterior(playerid);
-        gPropGudangs[gIdx][pgdExtVw] = GetPlayerVirtualWorld(playerid);
-        PropGudang_RefreshVisuals(gIdx);
-        if (Db_IsConnected())
-        {
-            mysql_format(gDbHandle, q, sizeof(q),
-                "UPDATE gudangs SET pos_x=%f, pos_y=%f, pos_z=%f, ext_interior=%d, ext_vw=%d WHERE id=%d",
-                gPropGudangs[gIdx][pgdPosX], gPropGudangs[gIdx][pgdPosY], gPropGudangs[gIdx][pgdPosZ],
-                gPropGudangs[gIdx][pgdExtInt], gPropGudangs[gIdx][pgdExtVw], gid);
-            mysql_tquery(gDbHandle, q);
-        }
-        format(msg, sizeof(msg), "Lokasi eksterior Gudang #%d diperbarui.", gid);
-    }
-    else if (!strcmp(opt, "reset", true))
-    {
-        PropGudang_ExpireUnit(gIdx, true);
-        format(msg, sizeof(msg), "Sewa Gudang #%d telah di-reset menjadi tersedia.", gid);
-    }
-    else if (!strcmp(opt, "delete", true))
-    {
-        PropGudang_ExpireUnit(gIdx, false);
-        PropGudang_DestroySlotVisuals(gIdx);
-        gPropGudangs[gIdx][pgdActive] = false;
-        gPropGudangs[gIdx][pgdDbId] = 0;
-        if (Db_IsConnected()) { mysql_format(gDbHandle, q, sizeof(q), "DELETE FROM gudangs WHERE id=%d", gid); mysql_tquery(gDbHandle, q); }
-        format(msg, sizeof(msg), "Gudang #%d telah dihapus dari dunia & database.", gid);
-    }
-    else
-    {
-        Hud_Notify(playerid, "info", "Penggunaan /editgudang", "Opsi valid: name, price, location, reset, delete.", 4000);
-        return 1;
-    }
-
-    format(summary, sizeof(summary), "Edit Gudang #%d (%s): %s", gid, opt, msg);
-    Db_AuditLog("admin", "editgudang", gPlayer[playerid][pUserId], gPlayer[playerid][pCharId], 0, 0, summary);
-    Hud_Notify(playerid, "success", "Admin Gudang", msg, 4000);
-    return 1;
-}
-
-CMD:gotogudang(playerid, const params[])
-{
-    if (!gPlayer[playerid][pLoggedIn]) return 1;
-    if (!Admin_HasActionPerm(playerid, ACT_GOTO))
-    {
-        Admin_LogAuthDenied(playerid, "cmd:gotogudang");
-        Hud_Notify(playerid, "error", "Akses Ditolak", "Minimal Helper (Level 1).", 3400);
-        return 1;
-    }
-    new gid = 1;
-    if (sscanf(params, "I(1)", gid)) gid = 1;
-    new gIdx = PropGudang_FindByDbId(gid);
-    if (gIdx == -1) { Hud_Notify(playerid, "error", "Teleport", "ID Gudang tidak ditemukan (1=Willowfield, 2=Fort Carson).", 3600); return 1; }
-
-    AdminWorld_SaveBackPos(playerid);
-    Prop_TeleportSafe(playerid, gPropGudangs[gIdx][pgdPosX], gPropGudangs[gIdx][pgdPosY], gPropGudangs[gIdx][pgdPosZ], 0.0,
-        gPropGudangs[gIdx][pgdExtInt], gPropGudangs[gIdx][pgdExtVw], false);
-    new msg[112];
-    format(msg, sizeof(msg), "Teleport ke Gudang #%d (%s).", gid, gPropGudangs[gIdx][pgdName]);
-    Hud_Notify(playerid, "success", "Teleport Gudang", msg, 3400);
-    return 1;
-}
-
-// =========================================================================
-// 5. Perintah Admin Garasi Pribadi (Lv 4+): /addgarage, /editgarage, /gotopgarage
 // =========================================================================
 CMD:addgarage(playerid, const params[])
 {

@@ -44,7 +44,7 @@ static stock JobWorker_StopWorkTimer(playerid, bool:clearAnim = true)
     Hud_StopProgress(playerid, true);
 }
 
-static stock JobWorker_AddExp(playerid, amount)
+stock JobWorker_AddExp(playerid, amount)
 {
     if (!IsPlayerConnected(playerid) || gPlayer[playerid][pCharId] <= 0 || amount <= 0) return;
     gPlayer[playerid][pJobExp] += amount;
@@ -97,9 +97,7 @@ stock JobWorker_ResetPlayer(playerid)
     for (new i = 0; i < JOB_LUMBER_TREE_COUNT; i++) gLumberNodeCd[playerid][i] = 0;
     for (new i = 0; i < JOB_DELIVERY_STOPS; i++) gDelivRouteIdx[playerid][i] = 0;
 
-    // Reset state sidejob (objek dinamis, palet, rute, handle streamer).
-    // CATATAN: cooldown sidejob TIDAK ikut di-reset di sini (anti reconnect-farming).
-    SideJob_ResetPlayer(playerid);
+    Job3C_ResetPlayer(playerid);
 }
 
 static stock JobWorker_DestroyJobVeh(vid)
@@ -168,7 +166,7 @@ stock JobDelivery_Cancel(playerid, const reason[], bool:silent = false)
 stock JobWorker_CancelAll(playerid, bool:silent = false)
 {
     JobWorker_StopWorkTimer(playerid, IsPlayerConnected(playerid));
-    SideJob_CancelAll(playerid, silent);
+    Job3C_CancelAll(playerid, silent);
     JobBus_Cancel(playerid, "Pekerjaan Supir Bus dihentikan.", silent);
     JobDelivery_Cancel(playerid, "Sidejob Kurir Paket dihentikan.", silent);
 }
@@ -221,7 +219,7 @@ stock bool:JobMiner_TryMine(playerid, bool:silentIfOutside = false)
     }
     if (Inv_CalcPlayerWeight(playerid) + (2 * gItemCatalog[JOB_ITEM_BATU_KOTOR][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 20,00 kg). Cuci/jual barang terlebih dahulu.", 4000);
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 85,00 kg). Cuci/jual barang terlebih dahulu.", 4000);
         return true;
     }
 
@@ -359,7 +357,7 @@ stock bool:JobLumber_TryChop(playerid)
     }
     if (Inv_CalcPlayerWeight(playerid) + (2 * gItemCatalog[JOB_ITEM_KAYU_LOG][eItemWeightGram]) > INV_MAX_WEIGHT_GRAM)
     {
-        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 20,00 kg). Kemas/jual kayu terlebih dahulu.", 4000);
+        Hud_Notify(playerid, "warning", "Tas Penuh", "Tas Anda sudah terlalu berat (maks 85,00 kg). Kemas/jual kayu terlebih dahulu.", 4000);
         return true;
     }
 
@@ -835,7 +833,7 @@ stock bool:JobDelivery_Start(playerid)
     gJobPlayer[playerid][jpDelivExitSec] = 0;
     JobDelivery_ShowCurrentCP(playerid);
 
-    Hud_Notify(playerid, "success", "Kurir Paket Dimulai", "Antarkan 5 paket ke rumah bertanda merah! Turun dari van & gunakan Otot Mata (tahan ALT) ke van untuk angkat kardus.", 5500);
+    Hud_Notify(playerid, "success", "Kurir Paket Dimulai", "Antarkan 5 paket ke rumah bertanda merah! Turun dari van & gunakan Otot Mata (tahan ALT, klik kanan) ke van untuk angkat kardus.", 5500);
     return true;
 }
 
@@ -874,12 +872,12 @@ stock bool:JobDelivery_OnEnterCP(playerid)
     }
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
     {
-        Hud_Notify(playerid, "warning", "Kurir Paket", "Turun dari van, ambil kardus lewat Otot Mata (tahan ALT bidik van), lalu antarkan ke depan rumah!", 4200);
+        Hud_Notify(playerid, "warning", "Kurir Paket", "Turun dari van, ambil kardus lewat Otot Mata (tahan ALT dan klik kanan pada van), lalu antarkan ke depan rumah!", 4200);
         return true;
     }
     if (!gJobPlayer[playerid][jpDelivCarrying])
     {
-        Hud_Notify(playerid, "warning", "Kurir Paket", "Ambil kardus paket dari van Anda terlebih dahulu lewat Otot Mata (tahan ALT bidik van)!", 4200);
+        Hud_Notify(playerid, "warning", "Kurir Paket", "Ambil kardus paket dari van Anda terlebih dahulu lewat Otot Mata (tahan ALT dan klik kanan pada van)!", 4200);
         return true;
     }
 
@@ -1000,7 +998,7 @@ stock JobWorker_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STAT
             gJobPlayer[playerid][jpDelivExitSec] = JOB_DELIVERY_RETURN_SEC;
             if (!gJobPlayer[playerid][jpDelivReturning])
             {
-                Hud_Notify(playerid, "info", "Kurir Paket", "Tekan ALT atau H di dekat van untuk mengangkat kardus paket.", 4200);
+                Hud_Notify(playerid, "info", "Kurir Paket", "Tahan ALT lalu klik kanan atau H di dekat van untuk mengangkat kardus paket.", 4200);
             }
         }
     }
@@ -1008,7 +1006,7 @@ stock JobWorker_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STAT
 
 public Job_OnSecondTick()
 {
-    SideJob_OnSecondTick();
+    Job3C_OnSecondTick();
 
     for (new idx = 0; idx < gConnectedCount; idx++)
     {

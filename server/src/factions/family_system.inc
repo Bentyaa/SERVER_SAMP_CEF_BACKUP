@@ -276,7 +276,7 @@ stock Family_RefreshLabels(slot)
     }
     if (gFamilies[slot][fmBrankasX] != 0.0 || gFamilies[slot][fmBrankasY] != 0.0)
     {
-        format(lbl, sizeof(lbl), "{F5C842}[BRANKAS %s]\n{FFFFFF}Penyimpanan & Kas Gang\n{CBD5E1}Bidik Brankas (ALT)",
+        format(lbl, sizeof(lbl), "{F5C842}[BRANKAS %s]\n{FFFFFF}Penyimpanan & Kas Gang\n{CBD5E1}Bidik Brankas (ALT + RMB)",
             gFamilies[slot][fmTag]);
         gFamilies[slot][fmBrankasLbl] = CreateDynamic3DTextLabel(
             lbl, 0xFFFFFFFF, gFamilies[slot][fmBrankasX], gFamilies[slot][fmBrankasY], gFamilies[slot][fmBrankasZ] + 0.45, 8.0,

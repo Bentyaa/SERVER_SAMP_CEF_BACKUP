@@ -51,7 +51,34 @@ server/scriptfiles/secrets.ini
 # Database backups & SQL dumps (only track migrations inside server/sql/)
 backups/
 *.sql
-!server/sql/*.sql
+!server/sql/[0-9][0-9][0-9]_*.sql
+*backup*.sql
+*dump*.sql
+*.sql.*
+*.sql~
+*.dump
+*.pem.*
+*.key.*
+.wrangler/
+/launcher/worker/public/
+/launcher/worker/.stage-*/
+/$l
+
+# Paket deployment Linux (biner .so, arsip zip, dump SQL) - jangan masuk Git.
+# WAJIB pakai "/" di depan -> hanya folder PAKET di root yang diabaikan,
+# supaya skrip build tools/deploy_linux/ tetap bisa di-commit ke Git.
+/deploy_linux/
+launcher/release/
+
+# Skrip tools/deploy_linux/ DIPAKAI Git, tapi artefak unduhan & sandboxuit
+# (biner .so/.dll, tarball rilis, log uji) tetap diabaikan.
+/tools/deploy_linux/_dl/
+/tools/deploy_linux/_omp_linux/
+/tools/deploy_linux/_omp_src/
+/tools/deploy_linux/_validate/
+/tools/deploy_linux/_cfgtest/
+/tools/deploy_linux/_cfgtest2/
+/tools/deploy_linux/_mysqltest/
 
 # Frontend & Launcher dependencies / build artifacts (keep Cargo.lock tracked!)
 node_modules/
@@ -62,6 +89,20 @@ launcher/dist/
 launcher/target/
 launcher/src-tauri/target/
 launcher/src-tauri/gen/
+
+# Arsip Client Patch siap kirim ke teman (KIRP_Client_Patch_03DL_CEF.zip,
+# ~173 MB berisi gta_sa.exe + runtime CEF). WAJIB diabaikan: berisi aset
+# Rockstar & file > 100 MB, tidak boleh masuk repo publik.
+/dist-share/
+
+# Paket Mode B "Unduh GTA dari Server" (arsip GTA dasar + installer NSIS).
+# WAJIB diabaikan: arsip GTA dasar berisi aset Rockstar (hak cipta) dan TIDAK
+# boleh masuk repo publik Bent009/gta-clean-cef maupun repo ini.
+# Repo gta-clean-cef hanya menampung file CEF/modifikasi (cef/client.dll, cef/renderer.exe).
+/dist_mediafire/
+# Build Developer Launcher (feature Cargo `dev-tools`) - installer TIDAK BOLEH
+# bocor ke pemain; hanya dipakai oleh developer.
+/dist_developer/
 
 # OS & editor temporary files
 .DS_Store
@@ -74,3 +115,4 @@ Desktop.ini
 *.tmp
 *.bak
 *~
+.cloudflare/

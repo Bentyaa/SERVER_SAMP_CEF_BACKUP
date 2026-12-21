@@ -1,0 +1,22 @@
+{
+  "name": "evostate-discord-bot",
+  "version": "2.0.0",
+  "description": "EVOSTATE ROLEPLAY Discord status and Discord OAuth2",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy-commands": "node src/deploy-commands.js",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check src/index.js && node --check src/deploy-commands.js && node --check src/db/queries.js && node --check src/interactions/handler.js",
+    "oauth": "node src/oauth-main.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "mysql2": "^3.11.0"
+  }
+}

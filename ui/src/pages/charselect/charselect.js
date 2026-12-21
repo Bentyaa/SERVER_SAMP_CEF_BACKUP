@@ -25,7 +25,7 @@ const mockBanner = document.getElementById("mockBanner");
 
 let state = {
   accountName: "-",
-  maxChars: 3,
+  maxChars: 1,
   characters: [],
   skinIdx: 0,
   busy: false,
@@ -48,8 +48,9 @@ function clearStatus() {
 }
 
 function showView(viewName) {
+  document.getElementById("spawnView").classList.toggle("hidden", viewName !== "spawn");
   const isCreate = viewName === "create";
-  listView.classList.toggle("hidden", isCreate);
+  listView.classList.toggle("hidden", viewName !== "list");
   createForm.classList.toggle("hidden", !isCreate);
   if (isCreate) {
     updateSkinPreview();
@@ -90,7 +91,7 @@ function parseCharacterPayload(payload) {
 }
 
 function renderSlots() {
-  accountSubtitle.textContent = `Akun: ${state.accountName} • Terpakai ${state.characters.length} / ${state.maxChars} slot karakter`;
+  accountSubtitle.textContent = state.characters.length ? "Profil kota" : "Buat karakter pertama Anda";
   slotGrid.textContent = "";
 
   for (let i = 0; i < state.maxChars; i += 1) {
@@ -105,7 +106,7 @@ function renderSlots() {
       meta.className = "slot-meta";
 
       const slotTag = document.createElement("span");
-      slotTag.textContent = `Slot ${i + 1}`;
+      slotTag.textContent = "Karakter aktif";
       const lvlTag = document.createElement("span");
       lvlTag.textContent = `Lv. ${ch.level} • Skin #${ch.skin}`;
       meta.append(slotTag, lvlTag);
@@ -143,20 +144,12 @@ function renderSlots() {
       const playBtn = document.createElement("button");
       playBtn.type = "button";
       playBtn.className = "btn-primary";
-      playBtn.textContent = "Mainkan Karakter";
+      playBtn.textContent = "MAIN";
       playBtn.disabled = state.busy;
       playBtn.addEventListener("click", () => {
         if (state.busy) return;
-        state.busy = true;
-        renderSlots();
-        setStatus("info", `Memuat karakter ${ch.name.replaceAll("_", " ")}...`);
-        emitCef("char:select", ch.id);
-
-        if (!isCefRuntime()) {
-          setTimeout(() => {
-            simulateServerEvent("char:result", true, `Masuk kota sebagai ${ch.name.replaceAll("_", " ")} (mock).`);
-          }, 300);
-        }
+        clearStatus();
+        showView("spawn");
       });
 
       card.append(top, playBtn);
@@ -198,6 +191,16 @@ nextSkinBtn.addEventListener("click", () => {
   updateSkinPreview();
 });
 
+document.getElementById("cancelSpawn").addEventListener("click", () => showView("list"));
+for (const button of document.querySelectorAll("[data-spawn]")) {
+  button.addEventListener("click", () => {
+    if (state.busy || !state.characters.length) return;
+    state.busy = true;
+    setStatus("info", "Memuat karakter…");
+    emitCef("char:select", state.characters[0].id, Number(button.dataset.spawn));
+  });
+}
+
 backToListBtn.addEventListener("click", () => {
   clearStatus();
   showView("list");
@@ -206,7 +209,7 @@ backToListBtn.addEventListener("click", () => {
 logoutBtn.addEventListener("click", () => {
   emitCef("char:logout");
   if (!isCefRuntime()) {
-    setStatus("info", "Kembali ke layar Login (mock).");
+    setStatus("info", "Keluar dari kota (mock).");
   }
 });
 
@@ -260,11 +263,11 @@ createForm.addEventListener("submit", (event) => {
 
 onCef("char:list", (accountName, maxChars, payload) => {
   state.accountName = String(accountName || "-");
-  state.maxChars = Math.max(1, Math.min(3, Number.parseInt(maxChars, 10) || 3));
-  state.characters = parseCharacterPayload(payload);
+  state.maxChars = 1;
+  state.characters = parseCharacterPayload(payload).slice(0, 1);
   state.busy = false;
   createSubmitBtn.disabled = false;
-  showView("list");
+  showView(state.characters.length ? "list" : "create");
   renderSlots();
 });
 
@@ -283,8 +286,8 @@ if (!isCefRuntime()) {
   simulateServerEvent(
     "char:list",
     "BudiAccount",
-    3,
-    "1~Budi_Santoso~299~3~5250~25000~1~Jakarta|2~Siti_Rahma~192~1~5000~25000~2~Bandung"
+    1,
+    "1~Budi_Santoso~299~3~5250~25000~1~Jakarta"
   );
 } else {
   emitCef("char:ui_ready");

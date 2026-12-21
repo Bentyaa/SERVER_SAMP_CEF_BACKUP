@@ -1378,4 +1378,4 @@ CMD:r(playerid, const params[])
     Faction_Broadcast(fid, "info", radioTitle, radioText, false, false);
     return 1;
 }
-alias:r("radio", "fr")
+alias:r("fr")

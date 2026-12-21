@@ -123,7 +123,7 @@ function createBridgeMock() {
   };
 }
 
-test("TUFF-01 — Loading Screen: lagu lokal Astaga Bercanda.mp3, durasi penuh mengikuti audio, tombol Skip, 0 eksternal", () => {
+test("TUFF-01 — Gerbang loading offline dan kesiapan server", () => {
   const html = fs.readFileSync(path.join(UI_SRC, "pages/loading/index.html"), "utf8");
   const css = fs.readFileSync(path.join(UI_SRC, "pages/loading/css/style.css"), "utf8");
   const js = fs.readFileSync(path.join(UI_SRC, "pages/loading/loading.js"), "utf8");
@@ -134,56 +134,61 @@ test("TUFF-01 — Loading Screen: lagu lokal Astaga Bercanda.mp3, durasi penuh m
   }
   assert.equal(/backdrop-filter\s*:/i.test(css), false, "loading CSS wajib 0 backdrop-filter");
   assert.equal(/\.innerHTML\s*=/.test(js), false, "loading.js wajib 0 innerHTML");
-  assert.equal(fs.existsSync(path.join(UI_SRC, "pages/loading/assets/astaga_bercanda.mp3")), true, "astaga_bercanda.mp3 wajib ada");
-  assert.equal(fs.existsSync(path.join(UI_SRC, "pages/loading/assets/song.mp3")), false, "song.mp3 lama wajib dihapus");
-  assert.equal(/<audio[^>]*\bloop\b/i.test(html), false, "<audio> tidak boleh loop agar event ended memicu transisi ke Login");
-  assert.ok(html.includes('id="btnSkipLoading"'), "Tombol Skip / Masuk Sekarang wajib tersedia");
-
-  const ids = [
-    "loadingRoot", "playerName", "serverAddrBadge", "playersCount", "pingValue",
-    "welcomePhrase", "statusText", "progressTimeLabel", "progressPct", "progressFill", "progressBar",
-    "mockBanner", "copyToast", "loadingShell", "tabBody", "toggleUiBtn", "restoreUiBtn", "btnSkipLoading",
-    "btnInfoRules", "btnCopyDiscord", "galleryLightbox", "lightboxImg", "lightboxCaption",
-    "lightboxClose", "bgAudio", "btnMusicPlay", "iconPlay", "iconPause", "btnMusicMute",
-    "iconVolOn", "iconVolOff", "musicSeek", "musicVolume", "musicTimeCur", "musicTimeDur",
-    "musicTitle", "musicArtist", "musicCover", "btnPlaylistToggle", "playlistDrawer",
-    "playlistList", "playlistCount",
-  ];
-  const elMap = Object.fromEntries(ids.map((id) => [id, createMockElement("div")]));
-  elMap.bgAudio.setAttribute("src", "./assets/astaga_bercanda.mp3");
-
-  const doc = {
-    getElementById: (id) => elMap[id] || null,
-    createElement: (tag) => createMockElement(tag),
-    querySelectorAll: () => [],
-  };
-  const win = { addEventListener: () => {} };
+  assert.ok(fs.existsSync(path.join(UI_SRC, "pages/loading/assets/evostate-radio.mp3")));
+  assert.match(html, /id="enterCity" hidden disabled/);
+  for (const label of ["Updates", "Rules", "Keybinds", "Credits"]) assert.ok(html.includes(label));
+  const els = {};
+  const doc = { getElementById: id => els[id] ??= createMockElement("div"), querySelectorAll: () => [] };
+  let clock = 0, tick;
+  const win = { performance: { now: () => clock }, setInterval: fn => { tick = fn; }, clearInterval() {} };
   const bridge = createBridgeMock();
-
-  const ctrl = initLoadingScreen({ doc, win, bridge });
+  initLoadingScreen({ doc, win, bridge });
   assert.deepEqual(bridge.emitted, [["loadingscreen:ui_ready"]]);
+  const state = (ready, unlock = 0) => bridge.simulateServerEvent("loadingscreen:init", 90000, ready, unlock);
+  state(1, 1);
+  clock = 89999;
+  tick();
+  els.bgAudio.dispatch("ended");
+  els.bgAudio.dispatch("error");
+  els.enterCity.dispatch("click");
+  assert.equal(els.enterCity.hidden, true);
+  state(0);
+  clock = 90000;
+  tick();
+  assert.equal(els.enterCity.disabled, true);
+  assert.ok(bridge.emitted.every(([event]) => event === "loadingscreen:ui_ready"));
+  state(1);
+  assert.equal(els.enterCity.hidden, true);
+  state(1, 1);
+  assert.equal(els.enterCity.hidden, false);
+  assert.equal(els.progressBar.value, 100);
+  els.enterCity.dispatch("click");
+  els.enterCity.dispatch("click");
+  assert.equal(bridge.emitted.filter(([e]) => e === "loadingscreen:finished").length, 1);
+  bridge.simulateServerEvent("loadingscreen:stop");
+});
 
-  bridge.simulateServerEvent("loadingscreen:init", "Andi_Wijaya", "127.0.0.1:7777", 27, 100, 19);
-  assert.equal(elMap.playerName.textContent, "Andi_Wijaya");
-  assert.equal(elMap.playersCount.textContent, "27 / 100");
-  assert.equal(elMap.pingValue.textContent, "19 ms");
-
-  // Sinkronisasi progress bar mengikuti durasi lagu (105s dari 210s = 50%)
-  elMap.bgAudio.currentTime = 105;
-  elMap.bgAudio.duration = 210;
-  elMap.bgAudio.dispatch("timeupdate");
-  assert.equal(elMap.progressPct.textContent, "50%");
-  assert.equal(elMap.progressFill.style.width, "50%");
-
-  ctrl.renderActiveTab("keybinds");
-  assert.ok(elMap.tabBody.children.length > 0);
-
-  // Ketika lagu selesai (ended), audio berhenti bersih & kirim loadingscreen:finished sekali saja
-  elMap.bgAudio.dispatch("ended");
-  assert.equal(elMap.bgAudio.paused, true);
-  assert.equal(elMap.bgAudio.muted, true);
-  assert.equal(elMap.bgAudio.getAttribute("src"), null);
-  assert.deepEqual(bridge.emitted.at(-1), ["loadingscreen:finished"]);
+test("Gerbang Pawn, ALT + RMB tanpa senjata dan map transparan", () => {
+  const read = file => fs.readFileSync(path.join(UI_SRC, "../../server/src", file), "utf8");
+  const cfg = read("core/config.inc");
+  assert.match(cfg, /LOADING_SCREEN_DURATION_MS\s+90000/);
+  assert.match(cfg, /LOADING_LOCAL_BYPASS\s+0/);
+  const pawn = read("cef/cef_bridge.inc");
+  assert.ok(pawn.includes('strcmp(ip, "127.0.0.1")'));
+  assert.ok(pawn.includes("GetTickCount() - gPlayer[playerid][pLoadingStart] >= Loading_Minimum(playerid)"));
+  assert.ok(!pawn.split("public OnCefLoadingFinished")[1].split("stock CefBridge_OpenLogin")[0].includes("OpenLogin"));
+  const ox = read("lifestyle/oxtarget_system.inc");
+  assert.match(ox, /newkeys & KEY_AIM/);
+  assert.match(ox, /newkeys & KEY_WALK/);
+  assert.match(ox, /!\(newkeys & KEY_WALK\) && \(oldkeys & KEY_WALK\)/);
+  assert.doesNotMatch(ox, /newkeys & KEY_FIRE/);
+  assert.match(ox, /ptOptCount\] > 0/);
+  assert.match(ox, /AdminNoClip_IsActive/);
+  assert.match(read("factions/faction_system.inc"),/CefBridge_IsAnyModalOpen/);
+  for (const guard of ["GetPlayerWeapon", "pChatUiFocused", "pPauseMenuOpen", "CEF_IsChatInputOpen"]) assert.ok(ox.includes(guard));
+  const css = fs.readFileSync(path.join(UI_SRC, "pages/pause/pause.css"), "utf8");
+  assert.match(css, /is-fullscreen \{[^}]*background: transparent/);
+  assert.match(css, /is-fullscreen \.tuff-map-stage \{[^}]*background: transparent/);
 });
 
 test("TUFF-02 — Pause Menu & 3 Mod Peta Baru (Postal Dark, Satelit HD, GTA V Atlas): kalibrasi 1:1 & bebas FiveM", () => {
@@ -220,6 +225,7 @@ test("TUFF-02 — Pause Menu & 3 Mod Peta Baru (Postal Dark, Satelit HD, GTA V A
     "mapCanvas", "mapImage", "mapLandmarksLayer", "mapPlayerMarker", "mapWaypointMarker",
     "mapCoordsReadout", "landmarkList", "btnZoomIn", "btnZoomOut", "btnZoomReset",
     "btnClearGps", "pauseToast",
+    "voiceTab", "generalTab", "generalSettings", "voiceSettings", "voiceStatus", "voiceMute", "voiceMode0", "voiceMode1", "voiceMode2",
   ];
   const elMap = Object.fromEntries(ids.map((id) => [id, createMockElement("div")]));
   elMap.mapPanel.classList.add("hidden");
@@ -246,6 +252,18 @@ test("TUFF-02 — Pause Menu & 3 Mod Peta Baru (Postal Dark, Satelit HD, GTA V A
   assert.equal(elMap.pausePlayerName.textContent, "Raka_Pratama");
   assert.equal(elMap.pauseCash.textContent, "$15,000");
 
+  elMap.voiceTab.dispatch("click");
+  assert.deepEqual(bridge.emitted.at(-1), ["pause:voice", -1]);
+  bridge.simulateServerEvent("pause:voiceState", 1, 1, 0, 0);
+  assert.equal(elMap.voiceMute.disabled, true);
+  bridge.simulateServerEvent("pause:voiceState", 2, 0, 0, 1);
+  assert.equal(elMap.voiceMute.disabled, false);
+  assert.equal(elMap.voiceStatus.textContent, "Sedang bicara");
+  elMap.voiceMode2.dispatch("click");
+  assert.deepEqual(bridge.emitted.at(-1), ["pause:voice", 2]);
+  elMap.voiceMute.dispatch("click");
+  assert.deepEqual(bridge.emitted.at(-1), ["pause:voice", 3]);
+  elMap.generalTab.dispatch("click");
   elMap.btnResume.dispatch("click");
   assert.deepEqual(bridge.emitted.at(-1), ["pause:resume"]);
   elMap.btnOpenHudSettings.dispatch("click");
@@ -304,7 +322,7 @@ test("TUFF-04 — Backend Pawn: loadingscreen:finished, Pause Menu, Postal, dan 
 
   assert.ok(cfg.includes("LOADING_SCREEN_FALLBACK_MS") && cfg.includes("BROWSER_ID_PAUSE"));
   assert.ok(bridge.includes('"loadingscreen:finished"') && bridge.includes("OnCefLoadingClientFinished"),
-    "cef_bridge.inc wajib menangani loadingscreen:finished saat lagu selesai atau skip");
+    "cef_bridge.inc wajib menangani loadingscreen:finished setelah konfirmasi pemain");
   assert.ok(pauseInc.includes("Pause_ComputePostal") && pauseInc.includes("ChatUi_ExecuteQuit(playerid"));
   assert.ok(mainPwn.includes('#include "hud/pause_system.inc"'));
 
@@ -383,7 +401,7 @@ test("TUFF-06 — Backend Pawn Minimap: radar native OFF, ALS hook Checkpoint/Ra
     "Pause_PushState wajib menyertakan mapStyle & kedua kanal jobCpActive + wpActive");
 });
 
-test("TUFF-07 — Audit & Perapian Loker: objek fisik 19918 grounded, relokasi otomatis Pershing Square, bebas #0", () => {
+test("TUFF-07 — Audit & Perapian Loker: objek fisik 19918 grounded, relokasi ke bekas gudang, bebas #0", () => {
   const storageInc = fs.readFileSync(path.join(REPO_ROOT, "server/src/inventory/storage_system.inc"), "utf8");
   const oxTarget = fs.readFileSync(path.join(REPO_ROOT, "server/src/lifestyle/oxtarget_system.inc"), "utf8");
   const sql003b = fs.readFileSync(path.join(REPO_ROOT, "server/sql/003b_inventory_storage_shop.sql"), "utf8");
@@ -392,8 +410,9 @@ test("TUFF-07 — Audit & Perapian Loker: objek fisik 19918 grounded, relokasi o
   assert.ok(storageInc.includes("STORAGE_LOCKER_OBJECT_MODEL 19918"), "Loker wajib memakai objek fisik lemari logam 19918");
   assert.ok(storageInc.includes("CreateDynamicObject(") && storageInc.includes("z - 0.98"),
     "Objek fisik loker wajib menapak di lantai (z - 0.98)");
-  assert.ok(storageInc.includes("1471.1500") && storageInc.includes("-1798.5000") && storageInc.includes("13.6628"),
-    "Loker Pershing Square wajib dipindah rapi ke dalam lobi Balai Kota");
+  const migration = fs.readFileSync(path.join(REPO_ROOT, "server/sql/023_cash_lockers.sql"),"utf8");
+  assert.match(migration,/g.pos_x,g.pos_y,g.pos_z,g.ext_interior,g.ext_vw FROM gudangs/);
+  assert.doesNotMatch(storageInc,/needsRelocate|Loker Bersama Balai Kota/);
   assert.ok(storageInc.includes("displayId = (dbId > 0) ? dbId : (idx + 1)"),
     "Label loker wajib mencegah [LOKER #0]");
   assert.ok(oxTarget.includes("OxTarget_AddModel(19918,"), "ox_target wajib mendaftarkan model fisik 19918");

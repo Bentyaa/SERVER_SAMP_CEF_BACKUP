@@ -441,9 +441,9 @@ test("A-18, A-22a, A-23 — verifikasi statis modul moderasi Irisan 3 (3 titik b
   const ch = fs.readFileSync(path.join(REPO_ROOT, "server/src/character/char_system.inc"), "utf8");
   const panel = fs.readFileSync(path.join(REPO_ROOT, "server/src/admin/admin_panel.inc"), "utf8");
 
-  // 3 titik cek ban: OnPlayerConnect, OnAuthLoginVerified, OnCharSelectedLoaded
+  // 3 titik cek ban: OnPlayerConnect, Auth_Account, OnCharSelectedLoaded
   assert.ok(mod.includes("OnAdminConnectBanChecked"), "Titik cek ban #1 (OnPlayerConnect) wajib ada");
-  assert.ok(auth.includes("OnAuthBanChecked"), "Titik cek ban #2 (auth) wajib ada");
+  assert.ok(auth.includes("NOT EXISTS (SELECT 1 FROM bans") && auth.includes("b.user_id=u.id") && auth.includes("b.ip="), "Titik cek ban #2 (auth) wajib ada");
   assert.ok(ch.includes("is_banned"), "Titik cek ban #3 (char load) wajib ada");
 
   // Waktu DB pada Jail & Mute (DATE_ADD + TIMESTAMPDIFF, tanpa gettime)

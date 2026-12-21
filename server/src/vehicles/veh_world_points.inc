@@ -134,7 +134,7 @@ stock VehWorld_LoadAllFromDb()
     VehWorld_InitPendingSlots();
 
     // Titik Showroom Utama (exact GM-HOPE-3.0: 397.752, -1329.153, 14.817)
-    gShowroomPickup = CreateDynamicPickup(1274, 23, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 0, 0, -1, 35.0);
+    gShowroomPickup = CreateDynamicPickup(1274, 1, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 0, 0, -1, 35.0);
     gShowroomLabel = CreateDynamic3DTextLabel(
         "{E7C48B}[SHOWROOM KOTA IMPIAN]\n{F8FAFC}Dealer Resmi Kendaraan",
         0xE7C48BFF, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z + 0.45, 14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
@@ -207,7 +207,7 @@ public OnPublicGaragesLoaded()
             txt, 0x38BDF8FF, gPublicGarages[r][pgPosX], gPublicGarages[r][pgPosY], gPublicGarages[r][pgPosZ] + 0.45,
             14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gPublicGarages[r][pgVirtualWorld], gPublicGarages[r][pgInterior]);
         gPublicGarages[r][pgPickup] = CreateDynamicPickup(
-            1239, 23, gPublicGarages[r][pgPosX], gPublicGarages[r][pgPosY], gPublicGarages[r][pgPosZ],
+            1239, 1, gPublicGarages[r][pgPosX], gPublicGarages[r][pgPosY], gPublicGarages[r][pgPosZ],
             gPublicGarages[r][pgVirtualWorld], gPublicGarages[r][pgInterior], -1, 35.0);
         gPublicGarages[r][pgIcon] = CreateDynamicMapIcon(
             gPublicGarages[r][pgPosX], gPublicGarages[r][pgPosY], gPublicGarages[r][pgPosZ],

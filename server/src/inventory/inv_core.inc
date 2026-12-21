@@ -119,9 +119,9 @@ public Inv_SendFeedback(playerid, bool:ok, const message[])
     {
         return 0;
     }
-    if (gPlayer[playerid][pInvOpen])
+    if (Inv_HasPanel(playerid))
     {
-        CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:feedback", CEF_BOOL(ok), CEF_STR(message));
+        CEF_EmitEvent(playerid, Inv_Browser(playerid), "inv:feedback", CEF_BOOL(ok), CEF_STR(message));
     }
     else
     {
@@ -132,12 +132,12 @@ public Inv_SendFeedback(playerid, bool:ok, const message[])
 
 stock Inv_SyncToCef(playerid)
 {
-    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pInvOpen])
+    if (!IsPlayerConnected(playerid) || !Inv_HasPanel(playerid))
     {
         return 0;
     }
 
-    static payload[2048];
+    static payload[4096];
     new entry[96];
     payload[0] = '\0';
 
@@ -162,13 +162,13 @@ stock Inv_SyncToCef(playerid)
     new curWeight = Inv_CalcPlayerWeight(playerid);
     CEF_EmitEvent(
         playerid,
-        BROWSER_ID_INVENTORY,
+        Inv_Browser(playerid),
         "inv:sync",
         CEF_STR(payload),
         CEF_INT(curWeight),
         CEF_INT(INV_MAX_WEIGHT_GRAM)
     );
-    CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:cash", CEF_INT(gPlayer[playerid][pCash]));
+    CEF_EmitEvent(playerid, Inv_Browser(playerid), "inv:cash", CEF_INT(gPlayer[playerid][pCash]));
     return 1;
 }
 
@@ -179,10 +179,10 @@ public Inv_LoadFromDb(playerid)
         return 0;
     }
 
-    new query[160];
+    new query[256];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "SELECT slot, item_id, quantity FROM character_inventory WHERE character_id=%d ORDER BY slot ASC",
+        "SELECT c.cash,COALESCE(i.slot,-1) slot,COALESCE(i.item_id,0) item_id,COALESCE(i.quantity,0) quantity FROM characters c LEFT JOIN character_inventory i ON i.character_id=c.id WHERE c.id=%d ORDER BY i.slot ASC",
         gPlayer[playerid][pCharId]
     );
     mysql_tquery(gDbHandle, query, "OnInvLoaded", "ii", playerid, gInvPlayer[playerid][invSessionSeq]);
@@ -197,8 +197,12 @@ public OnInvLoaded(playerid, seq)
         return 1;
     }
 
+    if (!cache_num_rows()) return 1;
+    // Aggregate by item, so rearranging or splitting a stack produces no toast.
+    new changes[INV_MAX_CATALOG];
     for (new s = 0; s < INV_MAX_SLOTS; s++)
     {
+        changes[gPlayerInv[playerid][s][invItemId]] -= gPlayerInv[playerid][s][invQty];
         gPlayerInv[playerid][s][invItemId] = 0;
         gPlayerInv[playerid][s][invQty] = 0;
     }
@@ -215,13 +219,35 @@ public OnInvLoaded(playerid, seq)
         {
             gPlayerInv[playerid][slot][invItemId] = itemId;
             gPlayerInv[playerid][slot][invQty] = qty;
+            changes[itemId] += qty;
         }
     }
 
-    if (gPlayer[playerid][pInvOpen])
+    // Item transfers commit on the economy handle before this snapshot.
+    new wallet;
+    cache_get_value_name_int(0, "cash", wallet);
+    if (wallet != gPlayer[playerid][pCash])
+    {
+        gPlayer[playerid][pCash] = wallet;
+        Player_ApplyMoney(playerid);
+        Hud_SyncPlayer(playerid, false);
+    }
+    if (Inv_HasPanel(playerid))
     {
         Inv_SyncToCef(playerid);
     }
+    else if (gInvPlayer[playerid][invHasSnapshot] && gPlayer[playerid][pCefReady])
+    {
+        new sent = 0;
+        for (new id = 1; id < INV_MAX_CATALOG && sent < 4; id++)
+        {
+            if (!changes[id] || !gItemCatalog[id][eItemExists]) continue;
+            CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:item_delta", CEF_STR(gItemCatalog[id][eItemName]),
+                CEF_STR(gItemCatalog[id][eItemIconFile]), CEF_STR(gItemCatalog[id][eItemCode]), CEF_INT(changes[id]));
+            sent++;
+        }
+    }
+    gInvPlayer[playerid][invHasSnapshot] = true;
     if (gPlayer[playerid][pShopOpen])
     {
         Shop_SendState(playerid);

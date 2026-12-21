@@ -30,6 +30,8 @@ enum E_PLAYER_DATA
     bool:pCefReady,
     bool:pLoadingOpen,
     pLoadingTimer,
+    pLoadingStart,
+    bool:pLoadingReady,
     bool:pLoginOpen,
     bool:pCharSelectOpen,
     bool:pHudOpen,
@@ -60,6 +62,7 @@ enum E_PLAYER_DATA
     bool:pModshopOpen,
     bool:pCraftingOpen,
     bool:pMinigameOpen,
+    bool:pRadioOpen,
     bool:pNativePauseArmed,
     pNativePauseTick,
     pLastPlayerUpdateTick,
@@ -289,8 +292,11 @@ stock Player_ResetCharacterState(playerid)
     Admin_OnCharacterReset(playerid);
 }
 
+new gSessionEpoch[MAX_PLAYERS];
+
 stock Player_ResetData(playerid)
 {
+    gSessionEpoch[playerid]++;
     gPlayer[playerid][pUserId] = 0;
     gPlayer[playerid][pAccountName][0] = '\0';
     gPlayer[playerid][pAccountAuthed] = false;
@@ -302,6 +308,8 @@ stock Player_ResetData(playerid)
     gPlayer[playerid][pCefReady] = false;
     gPlayer[playerid][pLoadingOpen] = false;
     gPlayer[playerid][pLoadingTimer] = -1;
+    gPlayer[playerid][pLoadingReady] = false;
+    gPlayer[playerid][pLoadingStart] = 0;
     gPlayer[playerid][pLoginOpen] = false;
     gPlayer[playerid][pCharSelectOpen] = false;
     gPlayer[playerid][pHudOpen] = false;

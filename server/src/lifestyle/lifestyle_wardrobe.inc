@@ -26,7 +26,9 @@ stock Wardrobe_RegisterCustomSkins()
     new registered = 0;
     for (new i = 0; i < LIFE_CUSTOM_SKIN_COUNT; i++)
     {
-        if (AddCharModel(gCustomSkins[i][csBaseId], gCustomSkins[i][csNewId], gCustomSkins[i][csDff], gCustomSkins[i][csTxd]))
+        // open.mp may have already loaded the skin from models/artconfig.txt.
+        if (IsValidCustomModel(gCustomSkins[i][csNewId])
+            || AddCharModel(gCustomSkins[i][csBaseId], gCustomSkins[i][csNewId], gCustomSkins[i][csDff], gCustomSkins[i][csTxd]))
         {
             registered++;
         }
@@ -108,7 +110,7 @@ public OnClothShopsLoaded()
             lbl, 0xFFFFFFFF, gClothShops[idx][csX], gClothShops[idx][csY], gClothShops[idx][csZ] + 0.5, 14.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, gClothShops[idx][csVw], gClothShops[idx][csInt]
         );
-        gClothShops[idx][csPickup] = CreateDynamicPickup(1275, 23, gClothShops[idx][csX], gClothShops[idx][csY], gClothShops[idx][csZ], gClothShops[idx][csVw], gClothShops[idx][csInt]);
+        gClothShops[idx][csPickup] = CreateDynamicPickup(1275, 1, gClothShops[idx][csX], gClothShops[idx][csY], gClothShops[idx][csZ], gClothShops[idx][csVw], gClothShops[idx][csInt]);
         if (gClothShops[idx][csInt] == 0 && gClothShops[idx][csVw] == 0)
         {
             gClothShops[idx][csIcon] = CreateDynamicMapIcon(gClothShops[idx][csX], gClothShops[idx][csY], gClothShops[idx][csZ], 45, 0, 0, 0, -1, 200.0, MAPICON_LOCAL);
@@ -121,7 +123,10 @@ public OnClothShopsLoaded()
 stock bool:Wardrobe_IsValidSkin(skinId)
 {
     if (skinId >= 1 && skinId <= 299 && skinId != 74) return true;
-    if (skinId >= 20001 && skinId <= 20016) return true;
+    for (new i = 0; i < LIFE_CUSTOM_SKIN_COUNT; i++)
+    {
+        if (skinId == gCustomSkins[i][csNewId]) return true;
+    }
     return false;
 }
 
@@ -437,7 +442,7 @@ public OnCefWardrobeBuySkin(playerid, browserid, skinId, const label[])
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pWardrobeOpen]) return 1;
     if (!Wardrobe_IsValidSkin(skinId))
     {
-        Wardrobe_SendFeedback(playerid, false, "ID Skin tidak valid (1..299 atau Custom 0.3.DL 20001..20016).");
+        Wardrobe_SendFeedback(playerid, false, "ID Skin tidak valid (1..299 atau skin kustom aktif).");
         return 1;
     }
     if (!Wardrobe_IsNearAnyShop(playerid))

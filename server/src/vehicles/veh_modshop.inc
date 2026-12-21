@@ -64,6 +64,7 @@ enum E_MODSHOP_SESSION
     msOwnerSlot,
     bool:msIsMech,
     bool:msTxBusy,
+    Float:msPanX, Float:msPanY, Float:msPanZ,
     Float:msCamYaw,
     Float:msCamPitch,
     Float:msCamDist,
@@ -150,11 +151,11 @@ stock VehMod_InitAll()
 
     // Label bersih pada 2 bay Exterior Modshop LS (0 objek tambahan, 0 kerucut merah)
     gModshopBayLabel[0] = CreateDynamic3DTextLabel(
-        "{F59E0B}MODSHOP GARAGE #1\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT bidik kendaraan",
+        "{F59E0B}MODSHOP GARAGE #1\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT dan klik kanan pada kendaraan",
         0xF8FAFCFF, VEH_MODSHOP_BAY1_X, VEH_MODSHOP_BAY1_Y, VEH_MODSHOP_BAY1_Z + 0.65, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0
     );
     gModshopBayLabel[1] = CreateDynamic3DTextLabel(
-        "{F59E0B}MODSHOP GARAGE #2\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT bidik kendaraan",
+        "{F59E0B}MODSHOP GARAGE #2\n{E2E8F0}Masuk dengan kendaraan lalu ketik /modif\natau tahan ALT dan klik kanan pada kendaraan",
         0xF8FAFCFF, VEH_MODSHOP_BAY2_X, VEH_MODSHOP_BAY2_Y, VEH_MODSHOP_BAY2_Z + 0.65, 16.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0
     );
 }
@@ -204,6 +205,7 @@ stock VehMod_ResetPlayerSession(playerid)
     gModshopSess[playerid][msOwnerSlot] = -1;
     gModshopSess[playerid][msIsMech] = false;
     gModshopSess[playerid][msTxBusy] = false;
+    gModshopSess[playerid][msPanX] = gModshopSess[playerid][msPanY] = gModshopSess[playerid][msPanZ] = 0.0;
     gModshopSess[playerid][msCamYaw] = -42.0;
     gModshopSess[playerid][msCamPitch] = 17.0;
     gModshopSess[playerid][msCamDist] = 4.3;
@@ -579,7 +581,7 @@ stock VehMod_AttachObjectSlot(vid, idx, bool:updateStreamer = true)
     }
     else if (gVehAttachObj[vid][idx][voType] == 1 && gVehAttachObj[vid][idx][voColorArgb] != 0)
     {
-        SetDynamicObjectMaterial(obj, 0, -1, "none", "none", gVehAttachObj[vid][idx][voColorArgb]);
+        SetDynamicObjectMaterial(obj, 0, 0, "none", "none", gVehAttachObj[vid][idx][voColorArgb]);
     }
 
     AttachDynamicObjectToVehicle(obj, vid,
@@ -1268,6 +1270,13 @@ static stock Modshop_BuildCompatComponentsJson(model, const installed[], bool:is
 // =========================================================================
 // 3. Kamera Orbit 3D Anti-Tembok Garasi & Pembukaan / Penutupan Sesi Modshop
 // =========================================================================
+static stock Float:Modshop_ClampCamera(Float:value, Float:low, Float:high)
+{
+    if (value < low) return low;
+    if (value > high) return high;
+    return value;
+}
+
 stock Modshop_UpdateCamera(playerid)
 {
     if (!gModshopSess[playerid][msActive]) return;
@@ -1278,17 +1287,18 @@ stock Modshop_UpdateCamera(playerid)
     GetVehiclePos(vid, vx, vy, vz);
     GetVehicleZAngle(vid, va);
 
-    new Float:lookZ = vz + 0.42;
+    new Float:lookZ = vz + 0.42 + gModshopSess[playerid][msPanZ];
+    new Float:baseX = vx, Float:baseY = vy;
+    vx += gModshopSess[playerid][msPanX];
+    vy += gModshopSess[playerid][msPanY];
     new Float:ang = va + gModshopSess[playerid][msCamYaw];
     new Float:dist = gModshopSess[playerid][msCamDist];
-    if (dist < 2.8) dist = 2.8;
-    if (dist > 5.8) dist = 5.8;
 
     new Float:pitchRad = gModshopSess[playerid][msCamPitch] * 0.01745329;
     new Float:horiz = dist * floatcos(pitchRad);
     new Float:dx = horiz * floatsin(-ang, degrees);
     new Float:dy = horiz * floatcos(-ang, degrees);
-    new Float:dz = 0.25 + dist * floatsin(pitchRad);
+    new Float:dz = dist * floatsin(pitchRad);
 
     new Float:cx = vx + dx;
     new Float:cy = vy + dy;
@@ -1296,12 +1306,12 @@ stock Modshop_UpdateCamera(playerid)
 
     // Spring-arm Ray-to-AABB Clamping khusus Ruang Garasi Modshop LS (Bay 1 & Bay 2 di mapping.pwn)
     // Menjaga sudut orbit persis sama namun menghentikan kamera 0.75m sebelum tembok/langit-langit!
-    if (vy >= -1253.8 && vy <= -1239.6 && vx >= 1088.2 && vx <= 1109.6 && vz >= 14.0 && vz <= 21.0)
+    if (baseY >= -1253.8 && baseY <= -1239.6 && baseX >= 1088.2 && baseX <= 1109.6 && vz >= 14.0 && vz <= 21.0)
     {
         new Float:minX, Float:maxX;
         new Float:minY = -1252.65, Float:maxY = -1240.80;
-        new Float:minZ = 15.55, Float:maxZ = 19.25;
-        if (vx >= 1099.10)
+        new Float:minZ = 15.16, Float:maxZ = 19.25;
+        if (baseX >= 1099.10)
         {
             // Bay 1 (kanan, dinding tengah X=1099.10, dinding kanan X=1109.44)
             minX = 1099.85;
@@ -1314,15 +1324,19 @@ stock Modshop_UpdateCamera(playerid)
             maxX = 1098.35;
         }
 
+        vx = Modshop_ClampCamera(vx, minX + 0.05, maxX - 0.05);
+        vy = Modshop_ClampCamera(vy, minY + 0.05, maxY - 0.05);
+        lookZ = Modshop_ClampCamera(lookZ, minZ + 0.05, maxZ - 0.05);
+        cx = vx + dx; cy = vy + dy; cz = lookZ + dz;
         new Float:t = 1.0, Float:cand;
         if (dx < -0.001 && cx < minX) { cand = (minX - vx) / dx; if (cand < t) t = cand; }
         if (dx >  0.001 && cx > maxX) { cand = (maxX - vx) / dx; if (cand < t) t = cand; }
         if (dy < -0.001 && cy < minY) { cand = (minY - vy) / dy; if (cand < t) t = cand; }
         if (dy >  0.001 && cy > maxY) { cand = (maxY - vy) / dy; if (cand < t) t = cand; }
         if (dz >  0.001 && cz > maxZ) { cand = (maxZ - lookZ) / dz; if (cand < t) t = cand; }
-        if (dz < -0.001 && cz < minZ) { cand = (minZ - lookZ) / dz; if (cand < t) t = cand; }
+        // Keep horizontal distance near the floor instead of collapsing the orbit.
 
-        if (t < 0.35) t = 0.35;
+        if (t < 0.0) t = 0.0;
         if (t > 1.0) t = 1.0;
         cx = vx + dx * t;
         cy = vy + dy * t;
@@ -1330,9 +1344,9 @@ stock Modshop_UpdateCamera(playerid)
         if (cz < minZ) cz = minZ;
         if (cz > maxZ) cz = maxZ;
     }
-    else if (cz < vz + 0.35)
+    else if (cz < vz - 0.22)
     {
-        cz = vz + 0.35;
+        cz = vz - 0.22;
     }
 
     SetPlayerCameraPos(playerid, cx, cy, cz);
@@ -1433,6 +1447,7 @@ stock bool:Modshop_OpenForVehicle(playerid, vid)
     gModshopSess[playerid][msOwnerSlot] = ownerSlot;
     gModshopSess[playerid][msIsMech] = isMech;
     gModshopSess[playerid][msTxBusy] = false;
+    gModshopSess[playerid][msPanX] = gModshopSess[playerid][msPanY] = gModshopSess[playerid][msPanZ] = 0.0;
     gModshopSess[playerid][msCamYaw] = -42.0;
     gModshopSess[playerid][msCamPitch] = 17.0;
     gModshopSess[playerid][msCamDist] = 4.3;
@@ -1604,7 +1619,33 @@ public OnCefModshopClose(playerid, browserid)
 public OnCefModshopCamera(playerid, browserid, const dir[])
 {
     if (browserid != BROWSER_ID_MODSHOP || !gModshopSess[playerid][msActive]) return 1;
-    if (!strcmp(dir, "left", true)) gModshopSess[playerid][msCamYaw] -= 30.0;
+    new bool:pan = strfind(dir, "pan|") == 0;
+    if (!pan && strfind(dir, "drag|") != 0 && strfind(dir, "zoom_") != 0)
+        gModshopSess[playerid][msPanX] = gModshopSess[playerid][msPanY] = gModshopSess[playerid][msPanZ] = 0.0;
+    if (pan || strfind(dir, "drag|") == 0)
+    {
+        new dx, dy, zoom;
+        if (strlen(dir) > 36 || sscanf(dir[pan ? 4 : 5], "p<|>ddd", dx, dy, zoom)) return 1;
+        if (pan)
+        {
+            new Float:a, Float:scale = gModshopSess[playerid][msCamDist] * 0.0018;
+            GetVehicleZAngle(gModshopSess[playerid][msVid], a);
+            a += gModshopSess[playerid][msCamYaw];
+            new Float:u = float(clamp(dx,-800,800)) * scale;
+            new Float:v = float(clamp(dy,-800,800)) * scale;
+            new Float:p = gModshopSess[playerid][msCamPitch];
+            gModshopSess[playerid][msPanX] = Modshop_ClampCamera(gModshopSess[playerid][msPanX] + u*floatcos(a,degrees) + v*floatsin(p,degrees)*floatsin(a,degrees), -5.0, 5.0);
+            gModshopSess[playerid][msPanY] = Modshop_ClampCamera(gModshopSess[playerid][msPanY] + u*floatsin(a,degrees) - v*floatsin(p,degrees)*floatcos(a,degrees), -5.0, 5.0);
+            gModshopSess[playerid][msPanZ] = Modshop_ClampCamera(gModshopSess[playerid][msPanZ] + v*floatcos(p,degrees), -0.62, 4.0);
+            dx = 0; dy = 0;
+        }
+        gModshopSess[playerid][msCamYaw] += float(clamp(dx, -300, 300)) * 0.3;
+        if (gModshopSess[playerid][msCamYaw] > 360.0) gModshopSess[playerid][msCamYaw] -= 360.0;
+        if (gModshopSess[playerid][msCamYaw] < -360.0) gModshopSess[playerid][msCamYaw] += 360.0;
+        gModshopSess[playerid][msCamPitch] = Modshop_ClampCamera(gModshopSess[playerid][msCamPitch] + float(clamp(dy, -200, 200)) * 0.25, -85.0, 89.0);
+        gModshopSess[playerid][msCamDist] = Modshop_ClampCamera(gModshopSess[playerid][msCamDist] + float(clamp(zoom, -4, 4)) * gModshopSess[playerid][msCamDist] * 0.12, 0.18, 16.0);
+    }
+    else if (!strcmp(dir, "left", true)) gModshopSess[playerid][msCamYaw] -= 30.0;
     else if (!strcmp(dir, "right", true)) gModshopSess[playerid][msCamYaw] += 30.0;
     else if (!strcmp(dir, "front", true))
     {
@@ -1632,12 +1673,12 @@ public OnCefModshopCamera(playerid, browserid, const dir[])
     else if (!strcmp(dir, "zoom_in", true))
     {
         gModshopSess[playerid][msCamDist] -= 0.5;
-        if (gModshopSess[playerid][msCamDist] < 2.8) gModshopSess[playerid][msCamDist] = 2.8;
+        if (gModshopSess[playerid][msCamDist] < 0.18) gModshopSess[playerid][msCamDist] = 0.18;
     }
     else if (!strcmp(dir, "zoom_out", true))
     {
         gModshopSess[playerid][msCamDist] += 0.5;
-        if (gModshopSess[playerid][msCamDist] > 5.8) gModshopSess[playerid][msCamDist] = 5.8;
+        if (gModshopSess[playerid][msCamDist] > 16.0) gModshopSess[playerid][msCamDist] = 16.0;
     }
     Modshop_UpdateCamera(playerid);
     return 1;

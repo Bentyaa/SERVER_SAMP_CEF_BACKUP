@@ -54,7 +54,6 @@ stock JobWorld_InitHandles()
     gDisnakerPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
     gDisnakerIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     gPasarHubIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
-    gPasarGasIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     gMinerWashLbl = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     gLumberIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     gBusIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
@@ -110,7 +109,6 @@ stock JobWorld_DestroyAll()
     JobWorld_SafeDestroyPickup(gDisnakerPickup);
     JobWorld_SafeDestroyIcon(gDisnakerIcon);
     JobWorld_SafeDestroyIcon(gPasarHubIcon);
-    JobWorld_SafeDestroyIcon(gPasarGasIcon);
     JobWorld_SafeDestroyLabel(gMinerWashLbl);
     JobWorld_SafeDestroyIcon(gLumberIcon);
     JobWorld_SafeDestroyIcon(gBusIcon);
@@ -164,7 +162,7 @@ stock JobWorld_SpawnStaticJobPoints()
         0xFFFFFFFF, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z + 0.5, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
-    gDisnakerPickup = CreateDynamicPickup(1239, 23, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 0, 0);
+    gDisnakerPickup = CreateDynamicPickup(1239, 1, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 0, 0);
     gDisnakerIcon = CreateDynamicMapIcon(JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z, 56, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
     // 2. Penambang: 23 batu interior 10 + sungai cuci + 3 tungku lebur
@@ -230,7 +228,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusDepotCoords[i][0], gBusDepotCoords[i][1], gBusDepotCoords[i][2] + 0.6, 14.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusDepotPickup[i] = CreateDynamicPickup(1239, 23, gBusDepotCoords[i][0], gBusDepotCoords[i][1], gBusDepotCoords[i][2], 0, 0);
+        gBusDepotPickup[i] = CreateDynamicPickup(1239, 1, gBusDepotCoords[i][0], gBusDepotCoords[i][1], gBusDepotCoords[i][2], 0, 0);
     }
     gBusIcon = CreateDynamicMapIcon(gBusDepotCoords[0][0], gBusDepotCoords[0][1], gBusDepotCoords[0][2], 61, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
@@ -242,7 +240,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 23, gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2], 0, 0);
+        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 1, gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2], 0, 0);
         hIdx++;
     }
     for (new i = 0; i < 6; i++)
@@ -252,7 +250,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 23, gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2], 0, 0);
+        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 1, gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2], 0, 0);
         hIdx++;
     }
     for (new i = 0; i < 4; i++)
@@ -262,7 +260,7 @@ stock JobWorld_SpawnStaticJobPoints()
             gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
-        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 23, gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2], 0, 0);
+        gBusHaltePickup[hIdx] = CreateDynamicPickup(1239, 1, gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2], 0, 0);
         hIdx++;
     }
 
@@ -272,12 +270,11 @@ stock JobWorld_SpawnStaticJobPoints()
         0xFFFFFFFF, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z + 0.6, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
-    gDeliveryDepotPickup = CreateDynamicPickup(1239, 23, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 0, 0);
+    gDeliveryDepotPickup = CreateDynamicPickup(1239, 1, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 0, 0);
     gDeliveryIcon = CreateDynamicMapIcon(JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 51, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
-    // 6. Ikon Radar Pasar Hub & Pasar Gas
+    // 6. Ikon Radar Pasar Hub
     gPasarHubIcon = CreateDynamicMapIcon(844.5000, -1201.0000, 16.9935, 52, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
-    gPasarGasIcon = CreateDynamicMapIcon(1929.9400, -1776.3300, 13.5469, 52, 0, 0, 0, -1, 200.0, MAPICON_LOCAL);
 }
 
 stock JobWorld_LoadAllFromDb()
@@ -329,7 +326,7 @@ public OnPasarPointsLoaded()
             gPasarPoints[idx][ppVirtualWorld], gPasarPoints[idx][ppInterior]
         );
         gPasarPoints[idx][ppPickup] = CreateDynamicPickup(
-            1274, 23,
+            1274, 1,
             gPasarPoints[idx][ppPosX], gPasarPoints[idx][ppPosY], gPasarPoints[idx][ppPosZ],
             gPasarPoints[idx][ppVirtualWorld], gPasarPoints[idx][ppInterior]
         );
@@ -398,7 +395,7 @@ stock JobWorld_GetSellPrice(pasarType, itemId)
 // =========================================================================
 stock bool:Job_SelectPlayerJob(playerid, newJobId)
 {
-    if (newJobId < JOB_NONE || newJobId > JOB_MAX_ID)
+    if (!Job_IsSelectable(newJobId))
     {
         Job_SendUiFeedback(playerid, false, "Pilihan pekerjaan tidak valid.");
         return false;
@@ -409,11 +406,12 @@ stock bool:Job_SelectPlayerJob(playerid, newJobId)
         return false;
     }
 
-    // Hentikan kerja Bus jika mengganti pekerjaan dari Supir Bus
+    // Hentikan kerja Bus / Petani jika mengganti pekerjaan aktif
     if (gJobPlayer[playerid][jpBusActive])
     {
         CallLocalFunction("JobBus_CancelBySwitch", "i", playerid);
     }
+    Job3C_CancelAll(playerid, false);
 
     gPlayer[playerid][pJobId] = newJobId;
     if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
@@ -520,10 +518,9 @@ stock Job_SetGpsTarget(playerid, targetCode)
         case 6: { x = JOB_DELIVERY_DEPOT_X; y = JOB_DELIVERY_DEPOT_Y; z = JOB_DELIVERY_DEPOT_Z; format(label, sizeof(label), "Depot Kurir Paket (Sidejob)"); }
         case 7: { x = 830.4180; y = -1196.4800; z = 16.9935; format(label, sizeof(label), "Pasar Hasil Tambang (#3)"); }
         case 8: { x = 863.1860; y = -1209.6700; z = 16.9935; format(label, sizeof(label), "Pasar Kayu Kemas (#6)"); }
-        case 9:  { x = SIDEJOB_FORKLIFT_DEPOT_X; y = SIDEJOB_FORKLIFT_DEPOT_Y; z = SIDEJOB_FORKLIFT_DEPOT_Z; format(label, sizeof(label), "Depot Forklift (Sidejob)"); }
-        case 10: { x = SIDEJOB_MOWING_DEPOT_X;   y = SIDEJOB_MOWING_DEPOT_Y;   z = SIDEJOB_MOWING_DEPOT_Z;   format(label, sizeof(label), "Verona Mower Park (Sidejob)"); }
-        case 11: { x = SIDEJOB_SWEEPER_DEPOT_X;  y = SIDEJOB_SWEEPER_DEPOT_Y;  z = SIDEJOB_SWEEPER_DEPOT_Z;  format(label, sizeof(label), "Depot Sweeper Kota (Sidejob)"); }
-        case 12: { x = SIDEJOB_TRASH_DEPOT_X;    y = SIDEJOB_TRASH_DEPOT_Y;    z = SIDEJOB_TRASH_DEPOT_Z;    format(label, sizeof(label), "Depot Trashmaster (Sidejob)"); }
+        case 26: { x = 850.7960;                 y = -1187.6400;               z = 16.9935;                  format(label, sizeof(label), "Pasar Pangan & Hasil Tani (#5)"); }
+        case 27: { x = JOB3C_FARMER_SEED_X;      y = JOB3C_FARMER_SEED_Y;      z = JOB3C_FARMER_SEED_Z;      format(label, sizeof(label), "Toko Bibit Pertanian"); }
+        case 28: { x = JOB3C_FARMER_LUMBUNG_X;   y = JOB3C_FARMER_LUMBUNG_Y;   z = JOB3C_FARMER_LUMBUNG_Z;   format(label, sizeof(label), "Lumbung & Ladang Flint County"); }
         default:
         {
             Job_SendUiFeedback(playerid, false, "Tujuan GPS pekerjaan tidak dikenal.");
@@ -534,11 +531,6 @@ stock Job_SetGpsTarget(playerid, targetCode)
     if (gJobPlayer[playerid][jpDelivActive])
     {
         Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat misi Kurir Paket sedang berjalan.");
-        return 0;
-    }
-    if (gJobPlayer[playerid][jpSideActive])
-    {
-        Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat shift sidejob sedang berjalan.");
         return 0;
     }
 

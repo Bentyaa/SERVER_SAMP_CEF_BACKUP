@@ -338,7 +338,7 @@ stock Pause_OnHudTick(playerid)
 forward OnCefPauseEscPressed(playerid, browserid);
 public OnCefPauseEscPressed(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_HUD || !IsPlayerConnected(playerid)) return 1;
+    if (gEvoKeys[playerid][EK_PAUSE] != 27 || browserid != BROWSER_ID_HUD || !IsPlayerConnected(playerid)) return 1;
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pHudOpen]) return 1;
     if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen]) return 1;
     if (gPlayer[playerid][pPauseMenuOpen] || gPlayer[playerid][pNativePauseArmed]) return 1;
@@ -353,6 +353,7 @@ forward OnCefPauseUiReady(playerid, browserid);
 public OnCefPauseUiReady(playerid, browserid)
 {
     if (browserid != BROWSER_ID_PAUSE || !gPlayer[playerid][pPauseMenuOpen]) return 1;
+    Evo_KeyState(playerid, true);
     Pause_PushState(playerid);
     return 1;
 }

@@ -6,10 +6,14 @@
 forward OnCefMinigameUiReady(playerid, browserid);
 forward OnCefMinigameClose(playerid, browserid);
 forward OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value);
+forward OnCefRadioUiReady(playerid, browserid);
+forward OnCefRadioClose(playerid, browserid);
+forward OnCefRadioAction(playerid, browserid, const action[], value);
 forward Shop_Close(playerid);
 forward Storage_CloseForPlayer(playerid);
 forward Inv_UseSlot(playerid, slot, bool:fromHotbar);
 forward Inv_ToggleTasHotkey(playerid);
+forward Veh_OpenGlovebox(playerid);
 forward bool:Veh_ToggleEngine(playerid);
 forward Veh_ToggleLockHotkey(playerid);
 forward bool:Phone_ToggleHotkey(playerid);
@@ -22,18 +26,17 @@ stock CefBridge_Init()
     // Referensi: server/include/cef.inc & Wiki Resources-and-http-cef.md
     CEF_AddResource(CEF_RESOURCE_NAME);
 
-    // Loading Screen (Tuff Loading Pack — durasi penuh mengikuti audio + tombol Skip)
+    // Loading Screen EVOSTATE
     CEF_RegisterEvent("loadingscreen:ui_ready", "OnCefLoadingUiReady");
     CEF_RegisterEvent("loadingscreen:finished", "OnCefLoadingClientFinished");
 
     // Auth / Login
     CEF_RegisterEvent("auth:ui_ready", "OnCefAuthUiReady");
-    CEF_RegisterEvent("auth:login", "OnCefAuthLogin", Argument_String, Argument_String);
-    CEF_RegisterEvent("auth:register", "OnCefAuthRegister", Argument_String, Argument_String);
+    CEF_RegisterEvent("auth:ticket", "OnCefEvoTicket", Argument_String);
 
     // Character Select / Creation (Fase M1)
     CEF_RegisterEvent("char:ui_ready", "OnCefCharUiReady");
-    CEF_RegisterEvent("char:select", "OnCefCharSelect", Argument_Integer);
+    CEF_RegisterEvent("char:select", "OnCefCharSelect", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("char:create", "OnCefCharCreate", Argument_String, Argument_Integer, Argument_String, Argument_String, Argument_Integer);
     CEF_RegisterEvent("char:logout", "OnCefCharLogout");
 
@@ -49,12 +52,14 @@ stock CefBridge_Init()
     CEF_RegisterEvent("inv:ui_ready", "OnCefInvUiReady");
     CEF_RegisterEvent("inv:use", "OnCefInvUse", Argument_Integer);
     CEF_RegisterEvent("inv:move", "OnCefInvMove", Argument_Integer, Argument_Integer, Argument_Integer);
-    CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer);
-    CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer);
+    CEF_RegisterEvent("inv:drop", "OnCefInvDrop", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:right_move", "OnCefInvRightMove", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:pickup", "OnCefInvPickup", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:req_nearby_players", "OnCefInvReqNearbyPlayers");
     CEF_RegisterEvent("inv:give", "OnCefInvGive", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:storage_deposit", "OnCefInvStorageDeposit", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:storage_withdraw", "OnCefInvStorageWithdraw", Argument_Integer, Argument_Integer, Argument_Integer);
+    CEF_RegisterEvent("inv:rent", "OnCefLockerRent", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("inv:close", "OnCefInvClose");
 
     // Credits UI
@@ -73,7 +78,7 @@ stock CefBridge_Init()
 
     // Warung & Toko CEF (Irisan 2 / BROWSER_ID_SHOP = 1007)
     CEF_RegisterEvent("shop:ui_ready", "OnCefShopUiReady");
-    CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String);
+    CEF_RegisterEvent("shop:buy", "OnCefShopBuy", Argument_Integer, Argument_String, Argument_String, Argument_Integer);
     CEF_RegisterEvent("shop:close", "OnCefShopClose");
 
     // Admin Panel /tx (Irisan 2 & 3 / BROWSER_ID_ADMIN = 1008)
@@ -230,7 +235,12 @@ stock CefBridge_Init()
 
     // Pause Menu Tuff (BROWSER_ID_PAUSE = 1023 — ESC custom, Peta Kota, Settings, /quit)
     CEF_RegisterEvent("pause:esc_pressed", "OnCefPauseEscPressed");
+    CEF_RegisterEvent("pause:saveKeys", "OnEvoSaveKeys", Argument_String);
+    CEF_RegisterEvent("pause:voice", "OnCefPauseVoice", Argument_Integer);
     CEF_RegisterEvent("pause:ui_ready", "OnCefPauseUiReady");
+    #if defined EVO_LOCAL_TEST
+        print("[EVO] Registered pause:saveKeys, pause:voice, pause:ui_ready. Device IPC handled in client.dll.");
+    #endif
     CEF_RegisterEvent("pause:resume", "OnCefPauseResume");
     CEF_RegisterEvent("pause:open_hud_settings", "OnCefPauseOpenHudSettings");
     CEF_RegisterEvent("pause:native_settings", "OnCefPauseNativeSettings");
@@ -266,13 +276,18 @@ stock CefBridge_Init()
     CEF_RegisterEvent("minigame:close", "OnCefMinigameClose");
     CEF_RegisterEvent("minigame:result", "OnCefMinigameResult", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Float);
 
+    // Radio HT & Voice CEF (BROWSER_ID_RADIO = 1029 — Fase 5)
+    CEF_RegisterEvent("radio:ui_ready", "OnCefRadioUiReady");
+    CEF_RegisterEvent("radio:close", "OnCefRadioClose");
+    CEF_RegisterEvent("radio:action", "OnCefRadioAction", Argument_String, Argument_Integer);
+
     print("[CEF] Resource '" CEF_RESOURCE_NAME "' dan event bridge terdaftar.");
 }
 
 static gLastChatF6KeyTick[MAX_PLAYERS];
 static bool:gPrevAnyModalOpen[MAX_PLAYERS];
 
-stock bool:CefBridge_IsAnyModalOpen(playerid)
+stock bool:CefBridge_IsAnyModalOpen(playerid, bool:ignoreInventory = false)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS) return false;
     return (gPlayer[playerid][pAdminPanelOpen]
@@ -295,9 +310,10 @@ stock bool:CefBridge_IsAnyModalOpen(playerid)
         || gPlayer[playerid][pModshopOpen]
         || gPlayer[playerid][pCraftingOpen]
         || gPlayer[playerid][pMinigameOpen]
+        || gPlayer[playerid][pRadioOpen]
         || gPlayer[playerid][pBankOpen]
         || gPlayer[playerid][pShopOpen]
-        || gPlayer[playerid][pInvOpen]
+        || (!ignoreInventory && gPlayer[playerid][pInvOpen])
         || gPlayer[playerid][pCreditsOpen]
         || gPlayer[playerid][pHudSettingsOpen]);
 }
@@ -322,7 +338,7 @@ public OnCefChatInputState(playerid, bool:open)
         CEF_ToggleChatInput(playerid, false);
         CEF_ClearChat(playerid);
         // Hanya buka FiveM Chatlog jika BUKAN dipicu oleh F6
-        if ((GetTickCount() - gLastChatF6KeyTick[playerid]) > 300)
+        if (gEvoKeys[playerid][EK_CHAT] == 84 && (GetTickCount() - gLastChatF6KeyTick[playerid]) > 300)
         {
             if (!gPlayer[playerid][pChatUiOpen]) CefBridge_OpenChatOverlay(playerid);
             if (gPlayer[playerid][pChatUiOpen] && !gPlayer[playerid][pChatUiFocused])
@@ -395,7 +411,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         // CTRL Kiri (VK_LCONTROL 0xA2 / VK_CONTROL 0x11 scancode 0x1D) untuk nyala/mati mesin kendaraan
         CEF_EnableKey(playerid, 0xA2, true);
         CEF_EnableKey(playerid, 0x11, true);
-        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas, F3=Emote, T=Chatlog, TAB=Hotbar, E=Interaksi Cepat, X=Turunkan Gendong, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
+        // Pintasan UI & Kendaraan: F1=Radial, F2=Tas/Glovebox, F3=Emote, T=Chatlog, TAB=Hotbar, E=Interaksi Cepat, X=Turunkan Gendong, M=HP, K=Wardrobe/Toys, L=Kunci Kendaraan
         CEF_EnableKey(playerid, 0x70, true); // F1
         CEF_EnableKey(playerid, 0x71, true); // F2
         CEF_EnableKey(playerid, 0x72, true); // F3
@@ -426,6 +442,7 @@ public CefBridge_SyncEscapeCapture(playerid)
         CEF_EnableKey(playerid, 0x4C, false);
         CEF_SetKeyCapture(playerid, false);
     }
+    Evo_Capture(playerid, hotbarActive);
     return 1;
 }
 
@@ -448,7 +465,7 @@ stock CefBridge_OpenLoading(playerid)
     {
         KillTimer(gPlayer[playerid][pLoadingTimer]);
     }
-    // Durasi normal mengikuti lagu penuh di klien (loadingscreen:finished); timer 7 menit hanya fallback anti-nyangkut
+    gPlayer[playerid][pLoadingReady] = false;
     gPlayer[playerid][pLoadingTimer] = SetTimerEx("OnCefLoadingFinished", LOADING_SCREEN_FALLBACK_MS, false, "i", playerid);
     return 1;
 }
@@ -471,6 +488,24 @@ stock CefBridge_CloseLoading(playerid)
     return 1;
 }
 
+stock Loading_Minimum(playerid)
+{
+    #if LOADING_LOCAL_BYPASS
+        new ip[46];
+        GetPlayerIp(playerid, ip, sizeof(ip));
+        if (!strcmp(ip, "127.0.0.1")) return 0;
+    #else
+        #pragma unused playerid
+    #endif
+    return LOADING_SCREEN_DURATION_MS;
+}
+
+stock bool:Loading_CanEnter(playerid)
+{
+    return gPlayer[playerid][pLoadingReady] && gPlayer[playerid][pCefReady] && Db_IsConnected()
+        && GetTickCount() - gPlayer[playerid][pLoadingStart] >= Loading_Minimum(playerid);
+}
+
 forward OnCefLoadingUiReady(playerid, browserid);
 public OnCefLoadingUiReady(playerid, browserid)
 {
@@ -479,13 +514,14 @@ public OnCefLoadingUiReady(playerid, browserid)
         return 1;
     }
 
-    new name[MAX_PLAYER_NAME + 1];
-    GetPlayerName(playerid, name, sizeof(name));
-    new maxP = GetMaxPlayers();
-    if (maxP <= 0) maxP = 100;
-    CEF_EmitEvent(playerid, BROWSER_ID_LOADING, "loadingscreen:init",
-        CEF_STR(name), CEF_STR(SERVER_ADDRESS_DISPLAY),
-        CEF_INT(gConnectedCount), CEF_INT(maxP), CEF_INT(GetPlayerPing(playerid)));
+    if (!gPlayer[playerid][pLoadingReady])
+    {
+        gPlayer[playerid][pLoadingStart] = GetTickCount();
+        gPlayer[playerid][pLoadingReady] = true;
+    }
+    CEF_EmitEvent(playerid, browserid, "loadingscreen:init",
+        CEF_INT(Loading_Minimum(playerid)), CEF_INT(Db_IsConnected() && gPlayer[playerid][pCefReady]),
+        CEF_INT(Loading_CanEnter(playerid)));
     return 1;
 }
 
@@ -495,6 +531,10 @@ public OnCefLoadingClientFinished(playerid, browserid)
     if (browserid != BROWSER_ID_LOADING || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoadingOpen])
     {
         return 1;
+    }
+    if (!Loading_CanEnter(playerid))
+    {
+        return OnCefLoadingUiReady(playerid, browserid);
     }
     CefBridge_CloseLoading(playerid);
     if (!gPlayer[playerid][pLoggedIn])
@@ -513,17 +553,13 @@ public OnCefLoadingFinished(playerid)
         return 1;
     }
 
-    CefBridge_CloseLoading(playerid);
-    if (!gPlayer[playerid][pLoggedIn])
-    {
-        CefBridge_OpenLogin(playerid);
-    }
+    if (gPlayer[playerid][pLoadingOpen]) Kick(playerid);
     return 1;
 }
 
 stock CefBridge_OpenLogin(playerid)
 {
-    if (!gPlayer[playerid][pCefReady] || gPlayer[playerid][pLoginOpen])
+    if (!gPlayer[playerid][pCefReady] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pLoadingOpen])
     {
         return 0;
     }
@@ -1246,11 +1282,6 @@ public CefBridge_CloseMinigame(playerid)
     gPlayer[playerid][pMinigameOpen] = false;
     gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
     CefBridge_SyncEscapeCapture(playerid);
-    // Selalu laporkan penutupan ke modul sidejob: melepas pembekuan kendaraan,
-    // membuka kunci checkpoint, dan memberi toast (0 silent close).
-    // Modul sidejob mengabaikan panggilan ini bila `minigame:result` sudah
-    // diproses lebih dulu (sesi dianggap bersih).
-    CallLocalFunction("SideJob_OnMinigameClosed", "i", playerid);
     return 1;
 }
 
@@ -1272,19 +1303,90 @@ public OnCefMinigameClose(playerid, browserid)
 
 public OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value)
 {
+    #pragma unused mode, ctxId, success, value
     if (browserid != BROWSER_ID_MINIGAME) return 1;
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pMinigameOpen]) return 1;
-
-    // Semua hasil divalidasi ulang oleh modul sidejob (jenis shift, ctxId, dan status shift).
-    CallLocalFunction("OnSideJobMinigameResult", "iiiif",
-        playerid, mode, ctxId, success, value);
 
     CefBridge_CloseMinigame(playerid);
     return 1;
 }
 
+// ============================================================================
+// RADIO HT & VOICE CEF (BROWSER_ID_RADIO = 1029 — Fase 5)
+// ============================================================================
+
+forward CefBridge_OpenRadio(playerid);
+public CefBridge_OpenRadio(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
+    if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (gPlayer[playerid][pRadioOpen]) return 1;
+
+    CallLocalFunction("OxTarget_ForceClose", "i", playerid);
+    CallLocalFunction("Hud_ForceHideHelpText", "i", playerid);
+    CEF_CreateBrowser(playerid, BROWSER_ID_RADIO, CEF_URL_RADIO, true, true, 0.0, 0.0);
+    CEF_SetBrowserLayer(playerid, BROWSER_ID_RADIO, 67);
+    gPlayer[playerid][pRadioOpen] = true;
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+forward CefBridge_CloseRadio(playerid);
+public CefBridge_CloseRadio(playerid)
+{
+    if (!gPlayer[playerid][pRadioOpen]) return 0;
+    CEF_FocusBrowser(playerid, BROWSER_ID_RADIO, false);
+    CEF_DestroyBrowser(playerid, BROWSER_ID_RADIO);
+    gPlayer[playerid][pRadioOpen] = false;
+    gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
+    CefBridge_SyncEscapeCapture(playerid);
+    return 1;
+}
+
+public OnCefRadioUiReady(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_RADIO) return 1;
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pRadioOpen]) return 1;
+    CallLocalFunction("Voice_SendRadioUiState", "i", playerid);
+    return 1;
+}
+
+public OnCefRadioClose(playerid, browserid)
+{
+    if (browserid != BROWSER_ID_RADIO) return 1;
+    CefBridge_CloseRadio(playerid);
+    return 1;
+}
+
+public OnCefRadioAction(playerid, browserid, const action[], value)
+{
+    if (browserid != BROWSER_ID_RADIO) return 1;
+    if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pRadioOpen]) return 1;
+    CallLocalFunction("Voice_OnRadioUiAction", "isi", playerid, action, value);
+    return 1;
+}
+
 public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
 {
+    if (!IsPlayerConnected(playerid)) return 1;
+    modifiers &= ~0x101; // CEF flags NumLock & CapsLock are toggles, not modifiers.
+    if (key == 17 && scancode != 0 && scancode != 0x1D) return 1;
+    if (key != 27) {
+        key = Evo_MapKey(playerid, key);
+        if (key < 0) return 1;
+        if (key == 18 && gEvoKeys[playerid][EK_TARGET] != 18 && !repeat) {
+            CallLocalFunction("Evo_TargetKey", "ii", playerid, down);
+            return 1;
+        }
+        if ((key == 82 || key == 74 || key == 27) && down && !repeat) {
+            if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pKnockedDown]
+                || CefBridge_IsAnyModalOpen(playerid) || CEF_IsChatInputOpen(playerid) || modifiers) return 1;
+            if (key == 27) PC_EmulateCommand(playerid, "/pause");
+            else if (key == 82) PC_EmulateCommand(playerid, "/radio");
+            else PC_EmulateCommand(playerid, "/seatbelt");
+            return 1;
+        }
+    }
     if (key == 0x1B && down && !repeat && IsPlayerConnected(playerid))
     {
         if (gPlayer[playerid][pPauseMenuOpen])
@@ -1310,6 +1412,11 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (gPlayer[playerid][pMinigameOpen])
         {
             CefBridge_CloseMinigame(playerid);
+            return 1;
+        }
+        if (gPlayer[playerid][pRadioOpen])
+        {
+            CefBridge_CloseRadio(playerid);
             return 1;
         }
         if (gPlayer[playerid][pAdminPanelOpen])
@@ -1427,10 +1534,17 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
     }
     else if (key == 0x71 && down && !repeat && modifiers == 0 && IsPlayerConnected(playerid))
     {
-        // F2 -> Toggle Tas Inventory
+        // F2 uses the same ownership check as /glovebox. The focused UI decides whether it can close.
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]) return 1;
-        Inv_ToggleTasHotkey(playerid);
+        if (!gPlayer[playerid][pCefReady] || gPlayer[playerid][pKnockedDown] || GetPlayerDialogID(playerid) != INVALID_DIALOG_ID
+            || CefBridge_IsAnyModalOpen(playerid, true)) return 1;
+        if (gPlayer[playerid][pInvOpen])
+            CEF_EmitEvent(playerid, BROWSER_ID_INVENTORY, "inv:toggle_request");
+        else if (IsPlayerInAnyVehicle(playerid))
+            Veh_OpenGlovebox(playerid);
+        else
+            Inv_ToggleTasHotkey(playerid);
         return 1;
     }
     else if (key == 0x75 && down && !repeat && IsPlayerConnected(playerid))
@@ -1502,7 +1616,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
-            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen] || gPlayer[playerid][pRadioOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pWardrobeOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
@@ -1525,7 +1639,7 @@ public OnCefPressKey(playerid, key, scancode, modifiers, bool:down, bool:repeat)
         if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pSpawned] || gPlayer[playerid][pCharId] <= 0 || CEF_IsChatInputOpen(playerid)) return 1;
         if (gPlayer[playerid][pLoadingOpen] || gPlayer[playerid][pLoginOpen] || gPlayer[playerid][pCharSelectOpen] || gPlayer[playerid][pPauseMenuOpen]
             || gPlayer[playerid][pPropertyOpen]
-            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen]
+            || gPlayer[playerid][pModshopOpen] || gPlayer[playerid][pCraftingOpen] || gPlayer[playerid][pMinigameOpen] || gPlayer[playerid][pRadioOpen]
             || gPlayer[playerid][pAdminPanelOpen] || gPlayer[playerid][pTicketOpen] || gPlayer[playerid][pVehicleUiOpen]
             || gPlayer[playerid][pJobUiOpen] || gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pPhoneOpen]
             || gPlayer[playerid][pRadialOpen] || gPlayer[playerid][pBankOpen] || gPlayer[playerid][pShopOpen]
@@ -1656,7 +1770,7 @@ public OnCefReady(playerid)
     gPlayer[playerid][pCefReady] = true;
     printf("[CEF] OnCefReady playerid=%d — membuka Loading Screen lalu Login.", playerid);
 
-    if (!gPlayer[playerid][pLoggedIn])
+    if (!gPlayer[playerid][pLoggedIn] && !gPlayer[playerid][pLoginOpen] && !gPlayer[playerid][pAccountAuthed])
     {
         CefBridge_OpenLoading(playerid);
     }

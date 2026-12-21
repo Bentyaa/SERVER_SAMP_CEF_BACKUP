@@ -76,7 +76,7 @@ stock CarSteal_InitAll()
         true, 100.0, 0, 0, -1, 45.0
     );
     gCarStealNpcLabel = CreateDynamic3DTextLabel(
-        "{EF4444}BROKER CAR STEAL\n{F8FAFC}Pasar Gelap Kendaraan\n{CBD5E1}Tahan ALT bidik broker atau /carsteal",
+        "{EF4444}BROKER CAR STEAL\n{F8FAFC}Pasar Gelap Kendaraan\n{CBD5E1}Tahan ALT dan klik kanan pada broker atau /carsteal",
         0xF8FAFCFF,
         CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z + 1.05,
         12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0
@@ -252,7 +252,7 @@ stock bool:CarSteal_StartContract(playerid)
     if (Inv_CountItem(playerid, CARSTEAL_ITEM_LOCKPICK) < 1)
     {
         Hud_Notify(playerid, "warning", "Alat Dibutuhkan",
-            "Anda butuh minimal 1x Kunci T (Lockpick)! Beli lewat Broker (ALT) atau rakit di Meja Crafting.", 5000);
+            "Anda butuh minimal 1x Kunci T (Lockpick)! Beli lewat Broker (ALT + RMB) atau rakit di Meja Crafting.", 5000);
         return false;
     }
 
@@ -300,7 +300,7 @@ stock bool:CarSteal_StartContract(playerid)
 
     new vName[49], msg[192];
     Veh_GetModelName(model, vName, sizeof(vName));
-    format(msg, sizeof(msg), "Kontrak dimulai! Cari %s (Pink/Putih) di %s (ikuti rute GPS kuning), bobol dengan ALT + Kunci T! Imbalan: $%d.",
+    format(msg, sizeof(msg), "Kontrak dimulai! Cari %s (Pink/Putih) di %s (ikuti rute GPS kuning), bobol dengan ALT + RMB + Kunci T! Imbalan: $%d.",
         vName, gCarStealTargets[tIdx][cstZoneName], gCarStealTargets[tIdx][cstReward]);
     Hud_Notify(playerid, "success", "Kontrak Car Steal", msg, 7000);
     return true;
@@ -515,7 +515,7 @@ stock CarSteal_ShowInfo(playerid)
     format(msg, sizeof(msg), "Target: %s di %s | Tahap: %s | Sisa Waktu: %02d:%02d | Imbalan: $%d.",
         vName,
         zName,
-        (gCarSteal[playerid][csStage] == 1) ? "Bobol Kunci (ALT)" : "Setor ke Pasar Gelap",
+        (gCarSteal[playerid][csStage] == 1) ? "Bobol Kunci (ALT + RMB)" : "Setor ke Pasar Gelap",
         gCarSteal[playerid][csTimeLeftSec] / 60, gCarSteal[playerid][csTimeLeftSec] % 60,
         (tIdx >= 0 && tIdx < 4) ? gCarStealTargets[tIdx][cstReward] : 3500);
     Hud_Notify(playerid, "info", "Kontrak Car Steal Aktif", msg, 6000);

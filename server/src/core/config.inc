@@ -16,7 +16,7 @@
 #define CEF_URL_INVENTORY           "http://cef/rp_ui/pages/inventory/index.html"
 #define CEF_URL_CREDITS             "http://cef/rp_ui/pages/credits/index.html"
 #define CEF_URL_BANK                "http://cef/rp_ui/pages/bank/index.html"
-#define CEF_URL_SHOP                "http://cef/rp_ui/pages/shop/index.html"
+#define CEF_URL_SHOP                "http://cef/rp_ui/pages/inventory/index.html#shop"
 #define CEF_URL_ADMIN               "http://cef/rp_ui/pages/adminpanel/index.html"
 #define CEF_URL_TICKET              "http://cef/rp_ui/pages/ticket/index.html"
 #define CEF_URL_VEHICLE             "http://cef/rp_ui/pages/vehicle/index.html"
@@ -41,6 +41,7 @@
 #define CEF_URL_MODSHOP             "http://cef/rp_ui/pages/modshop/index.html"
 #define CEF_URL_CRAFTING            "http://cef/rp_ui/pages/crafting/index.html"
 #define CEF_URL_MINIGAME            "http://cef/rp_ui/pages/minigame/index.html"
+#define CEF_URL_RADIO               "http://cef/rp_ui/pages/radio/index.html"
 
 #define BROWSER_ID_LOADING          1000
 #define BROWSER_ID_LOGIN            1001
@@ -70,10 +71,13 @@
 #define BROWSER_ID_MODSHOP          1025
 #define BROWSER_ID_CRAFTING         1026
 #define BROWSER_ID_MINIGAME         1028
+#define BROWSER_ID_RADIO            1029
 #define BROWSER_ID_RPBUBBLE_BASE    5000
 
-#define LOADING_SCREEN_DURATION_MS  3500
-#define LOADING_SCREEN_FALLBACK_MS  420000 // Batas aman 7 menit jika audio/klien gagal mengirim loadingscreen:finished
+#define LOADING_SCREEN_DURATION_MS  90000
+#define LOADING_SCREEN_FALLBACK_MS  420000 // Timeout tanpa membuka login
+// #define EVO_LOCAL_TEST // Local DB fixture only. Never enable in a release.
+#define LOADING_LOCAL_BYPASS       0 // Hanya untuk build tes loopback
 #define DEFAULT_PLAYER_MAX_CHARS    1
 #define MAX_CHARS_PER_ACCOUNT       3
 #define NEEDS_TICK_INTERVAL_MS      60000
@@ -87,7 +91,7 @@
 #define DEFAULT_START_CASH          5000
 #define DEFAULT_START_BANK          25000
 
-#define MAX_INVENTORY_SLOTS         20
+#define MAX_INVENTORY_SLOTS         50
 #define MAX_ITEM_CATALOG            256
 
 #define COLOR_INFO                  0x38BDF8FF

@@ -6,6 +6,7 @@
 new MySQL:gDbHandle = MYSQL_INVALID_HANDLE;
 new bool:gDbConnected = false;
 new bool:gDevOfflineAuth = false;
+new bool:gDisableDiscordLogs = false;
 new gDevOfflinePass[65] = "";
 
 stock static TrimIniValue(str[])
@@ -51,6 +52,7 @@ stock bool:Db_Init()
 {
     mysql_log(ERROR | WARNING);
     gDevOfflineAuth = false;
+    gDisableDiscordLogs = false;
     gDevOfflinePass[0] = '\0';
 
     if (!fexist("db.ini"))
@@ -102,9 +104,11 @@ stock bool:Db_Init()
         else if (!strcmp(key, "auto_reconnect", true)) autoReconnect = strval(val);
         else if (!strcmp(key, "pool_size", true)) poolSize = strval(val);
         else if (!strcmp(key, "dev_offline_auth", true)) gDevOfflineAuth = (strval(val) != 0);
+        else if (!strcmp(key, "disable_discord_logs", true)) gDisableDiscordLogs = (strval(val) != 0);
         else if (!strcmp(key, "dev_offline_pass", true)) format(gDevOfflinePass, sizeof(gDevOfflinePass), "%s", val);
     }
     fclose(fh);
+    if (gDisableDiscordLogs) print("[DB] Discord log queue disabled by local config.");
 
     if (Db_IsDevOfflineAuthEnabled())
     {

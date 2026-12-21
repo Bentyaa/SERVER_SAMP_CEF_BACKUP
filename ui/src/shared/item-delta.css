@@ -1,0 +1,31 @@
+#deltas {
+  position: fixed;
+  bottom: calc(3vh + 82px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 50;
+}
+.delta {
+  background: #121216ee;
+  color: white;
+  width: 92px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+.delta div {
+  background: #246ab8;
+}
+.delta.loss div {
+  background: #b82924;
+}
+.delta img {
+  width: 48px;
+  height: 48px;
+  margin: 4px auto;
+  object-fit: contain;
+}

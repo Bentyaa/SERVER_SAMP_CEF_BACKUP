@@ -66,36 +66,80 @@
                 </div>
             </section>
 
-            <!-- MODE: ELECTRIC WIRE (Skeleton Fase 3B) -->
+            <!-- MODE: ELECTRIC WIRE (Fase 3C — Teknisi Listrik) -->
             <section id="viewWire" class="mg-view hidden" aria-label="Minigame Electric Wire">
-                <div class="mg-placeholder ki-well">
-                    <h2 class="mg-placeholder-title">ELECTRIC WIRE</h2>
-                    <p class="mg-placeholder-text">Modul ini disiapkan untuk Fase 3B (perakitan listrik). Fondasi mode,
-                        kerangka UI, dan alur hasil sudah tersedia.</p>
+                <div class="mg-mode-box ki-well">
+                    <p class="mg-hint">Pilih terminal <strong>KIRI</strong> lalu sambungkan ke terminal <strong>KANAN</strong> berwarna sama (4 pasang kabel).</p>
                     <div id="mgWireSlots" class="mg-wire-slots"></div>
                 </div>
-            </section>
-
-            <!-- MODE: MIXER BAR (Skeleton Fase 3C) -->
-            <section id="viewMixer" class="mg-view hidden" aria-label="Minigame Mixer Bar">
-                <div class="mg-placeholder ki-well">
-                    <h2 class="mg-placeholder-title">MIXER BAR</h2>
-                    <p class="mg-placeholder-text">Modul ini disiapkan untuk Fase 3C (racikLarutan). Area tuang dan
-                        pengaduk sudah dialokasikan pada kerangka UI.</p>
-                    <div class="mg-mixer-track ki-well">
-                        <div id="mgMixerFill" class="mg-mixer-fill"></div>
+                <div class="mg-stat-strip">
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">SISA WAKTU</span>
+                        <strong id="mgWireTime" class="mg-stat-val">18.0s</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">TERSAMBUNG</span>
+                        <strong id="mgWireMatched" class="mg-stat-val">0 / 4</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">KESALAHAN</span>
+                        <strong id="mgWireErrors" class="mg-stat-val">0 / 3</strong>
                     </div>
                 </div>
             </section>
 
-            <!-- MODE: FISHING TENSION (Skeleton Fase 3C) -->
+            <!-- MODE: MIXER BAR (Fase 3C — Mixer Beton) -->
+            <section id="viewMixer" class="mg-view hidden" aria-label="Minigame Mixer Bar">
+                <div class="mg-mode-box ki-well">
+                    <p class="mg-hint">Tahan <strong>SPASI</strong> atau tombol <strong>TAHAN TUANG</strong> agar takaran adukan bertahan di zona hijau-emas selama 3.0 detik.</p>
+                    <div class="mg-mixer-track ki-well">
+                        <div id="mgMixerTarget" class="mg-mixer-zone"></div>
+                        <div id="mgMixerFill" class="mg-mixer-fill"></div>
+                    </div>
+                </div>
+                <div class="mg-stat-strip">
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">SISA WAKTU</span>
+                        <strong id="mgMixerTime" class="mg-stat-val">14.0s</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">STABIL</span>
+                        <strong id="mgMixerHold" class="mg-stat-val">0.0 / 3.0s</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">ADUKAN</span>
+                        <strong id="mgMixerStatus" class="mg-stat-val">0%</strong>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODE: FISHING TENSION (Fase 3C — Nelayan) -->
             <section id="viewFishing" class="mg-view hidden" aria-label="Minigame Fishing Tension">
-                <div class="mg-placeholder ki-well">
-                    <h2 class="mg-placeholder-title">FISHING TENSION</h2>
-                    <p class="mg-placeholder-text">Modul ini disiapkan untuk Fase 3C (memancing). Meter ketegangan sudah
-                        dialokasikan pada kerangka UI.</p>
+                <div class="mg-mode-box ki-well">
+                    <p class="mg-hint">Tahan <strong>SPASI</strong> atau tombol <strong>TARIK JORAN</strong> untuk menjaga ketegangan tali di zona hijau hingga progres tangkapan 100%. Jangan sampai merah!</p>
                     <div class="mg-tension-track ki-well">
+                        <div id="mgFishZone" class="mg-tension-zone"></div>
                         <div id="mgTensionFill" class="mg-tension-fill"></div>
+                    </div>
+                    <div class="mg-fish-progress-wrap">
+                        <span class="mg-stat-lbl">PROGRES TANGKAPAN</span>
+                        <div class="mg-fish-progress-track ki-well">
+                            <div id="mgFishProgressFill" class="mg-fish-progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mg-stat-strip">
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">SISA WAKTU</span>
+                        <strong id="mgFishTime" class="mg-stat-val">16.0s</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">TANGKAPAN</span>
+                        <strong id="mgFishProgress" class="mg-stat-val">0%</strong>
+                    </div>
+                    <div class="mg-stat">
+                        <span class="mg-stat-lbl">TEGANGAN</span>
+                        <strong id="mgFishTensionVal" class="mg-stat-val">50%</strong>
                     </div>
                 </div>
             </section>
