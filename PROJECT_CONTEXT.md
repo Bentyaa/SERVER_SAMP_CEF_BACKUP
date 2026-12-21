@@ -3,6 +3,8 @@
 > **Dokumen Handoff Induk (Single Source of Truth)**
 > Dibaca otomatis di awal setiap sesi / pergantian akun Antigravity, dan **wajib diperbarui** setiap selesai tugas yang mengubah kode, build, atau konfigurasi (lihat `.agent/rules/context-sync.md` & `AGENTS.md`).
 > **Handoff Multi-Agent:** Lihat [ANTIGRAVITY.md](file:///D:/SERVER_SAMP_CEF/ANTIGRAVITY.md) untuk panduan & log handoff khusus Antigravity dan [CODEX.md](CODEX.md) untuk panduan & log handoff khusus Codex.
+> **Aturan Permanen Wajib Update `.md` (Antigravity & Codex):** Setiap kali **Antigravity** maupun **Codex** selesai mengerjakan tugas **apa pun** (kode, audit read-only, bugfix, DB, docs, build, Git, atau deploy — sekecil apa pun), masing-masing agen **WAJIB** langsung memperbarui file `.md` miliknya (`ANTIGRAVITY.md` atau `CODEX.md`) secara **append-only** (entri bertanggal WIB + ringkasan + hash/status + *next step*, tanpa menghapus riwayat lama) sebelum mengakhiri sesi/laporan.
+> **Folder Induk Terpusat:** Salinan terstruktur seluruh ekosistem proyek disusun di `D:\New-Project\PROJECT-SAMP-EVOSTATE\` (dengan folder asal `D:\SERVER_SAMP_CEF` & `D:\omp-cef-custom` tetap dipertahankan utuh sebagai cadangan dan seluruh berkas rahasia lokal diisolasi ketat ke `99-PRIVATE-DO-NOT-SHARE\`).
 
 **Terakhir Diperbarui:** 2026-12-21 WIB. Launcher 0.1.3 perbaikan e486f22, kandidat Worker 1124da28-6af8-4a25-b4ad-df18155e781b. Live 100% pada 22.23 WIB. Versi sebelumnya fa281857-d0da-4b9e-aba7-2bfd093daa22 (0.1.2).
 

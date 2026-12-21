@@ -22,6 +22,7 @@
 3. **Satu agen aktif per waktu** pada branch yang sama; pastikan tidak menimpa perubahan agen lain yang belum di-commit.
 4. Jangan pernah melakukan `git push --force` atau merge ke `main` tanpa instruksi eksplisit dari pemilik proyek.
 5. Sebelum menutup sesi yang mengubah kode/build/deploy/konfigurasi, wajib perbarui **Tabel Log Handoff Sesi** di bawah serta `PROJECT_CONTEXT.md`.
+6. **Aturan Wajib Update `ANTIGRAVITY.md` (Setiap Selesai Tugas):** Setiap kali Antigravity selesai mengerjakan tugas **apa pun** (perubahan kode, audit read-only, perbaikan bug, migrasi DB, dokumentasi, build, Git, maupun deploy Azure — sekecil apa pun), Antigravity **WAJIB** langsung memperbarui `ANTIGRAVITY.md` secara **append-only** (tambahkan entri bertanggal WIB berisi ringkasan tugas, file/commit/hash, status verifikasi/deploy, dan *next step* — tanpa menghapus riwayat lama) **sebelum** mengakhiri sesi/laporan.
 
 ---
 
@@ -157,3 +158,4 @@
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `cf4cfa4` | LIVE (`evostate-samp`) | Hapus 14 job, pertahankan Petani (`JOB_FARMER = 10`), SQL `026`. |
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `3323f12` | LIVE (`evostate-samp`) | Pembersihan sisa 14 job, SQL `027` (`world_labels`/`world_doors`/`pasar`), & `ANTIGRAVITY.md`. Backup: `cleanup-jobs-20261221-143118`. Next: P1 Launcher `0.1.3` / P2 uji `/resume` & `#verify`. |
 | 2026-12-22 | Antigravity | `main` | *(sync docs)* | Git only (no deploy) | Rekonsiliasi `omp-cef-custom` `main == origin/main == 51782a7` (linear FF, selaras `client.dll` `E49C34F3…`); `upstream/main` (`v1.4.2`, `baecbee`) dipisahkan ke branch lokal `upstream-v1.4.2` untuk *cherry-pick* selektif (`f1c7b03`, `554ef77`, `5a98a01`, `db668d4`, `3e6e09b`, `5f59e25`; hindari merge langsung `7830fdf` & `192062b`). Mulai sekarang pengembangan baru bercabang dari `main` di kedua repo. |
+| 2026-12-22 | Antigravity | `main` | *(rules + reorg)* | Git + Local Copy | Tambah aturan wajib update `.md` setiap selesai tugas apa pun (append-only) di `ANTIGRAVITY.md`, `CODEX.md`, & `PROJECT_CONTEXT.md`, serta susun workspace terpusat non-destruktif di `D:\New-Project\PROJECT-SAMP-EVOSTATE\` (isolasi rahasia ke `99-PRIVATE-DO-NOT-SHARE\`). Next: P2 uji `#verify` & `/resume`, P3 `#download` `0.1.3`. |
