@@ -3,7 +3,7 @@
  * Terhubung ke command & event Rust Tauri v2:
  *   load_config, save_config, detect_gta_folder, pick_gta_folder,
  *   validate_gta_folder, query_server_status, query_online_players,
- *   fetch_news, sync_client_files (+ event sync:progress), launch_game (Metode A),
+ *   fetch_news, update_all (+ event sync:progress), launch_game (Metode A),
  *   open_folder, open_url.
  * Tanpa CDN, tanpa panggilan jaringan ke domain pihak ketiga, tanpa data palsu.
  */
@@ -72,20 +72,8 @@ const homeDownloadMsg = $("homeDownloadMsg");
 
 // Elemen Self-Update Launcher
 const launcherVersionPill = $("launcherVersionPill");
-const checkLauncherUpdateBtn = $("checkLauncherUpdateBtn");
-const installLauncherUpdateBtn = $("installLauncherUpdateBtn");
-const openLauncherUpdatePageBtn = $("openLauncherUpdatePageBtn");
-const launcherUpdateVersionBadge = $("launcherUpdateVersionBadge");
-const launcherUpdateCurrentText = $("launcherUpdateCurrentText");
-const launcherUpdateLatestText = $("launcherUpdateLatestText");
-const launcherUpdateStatusText = $("launcherUpdateStatusText");
-const launcherUpdateProgress = $("launcherUpdateProgress");
-const launcherUpdateProgressFill = $("launcherUpdateProgressFill");
-const launcherUpdatePctLabel = $("launcherUpdatePctLabel");
-const launcherUpdateMessage = $("launcherUpdateMessage");
-const launcherUpdateMsg = $("launcherUpdateMsg");
 
-// Elemen Update CEF
+// Elemen Pembaruan
 const syncVerBadge = $("syncVerBadge");
 const updGtaPath = $("updGtaPath");
 const updGtaStatus = $("updGtaStatus");
@@ -144,7 +132,7 @@ const baseGamePickDirBtn = $("baseGamePickDirBtn");
 const baseGameMsg = $("baseGameMsg");
 
 let gtaIsValid = false;
-let syncRunningFromPlay = false;
+
 let gtaSourceMode = GTA_MODE_LOCAL;
 let baseGameRunning = false;
 
@@ -162,9 +150,7 @@ const copyLauncherUpdateJsonBtn = $("copyLauncherUpdateJsonBtn");
 const copyRemoteConfigJsonBtn = $("copyRemoteConfigJsonBtn");
 const syncRemoteConfigBtn = $("syncRemoteConfigBtn");
 
-// State self-update Launcher
-let launcherUpdateMeta = null;
-let launcherUpdateBusy = false;
+
 
 function shortPath(p, maxLen = 32) {
   if (!p) return "";
@@ -352,7 +338,7 @@ function buildLauncherUpdatePayload(cfg) {
   const bg = source.base_game || {};
   return {
     launcher_update: {
-      version: launcherVersionPill ? launcherVersionPill.textContent.replace(/^v/, "") : "0.1.2",
+      version: launcherVersionPill ? launcherVersionPill.textContent.replace(/^v/, "") : "",
       url: "",
       size_bytes: 0,
       sha256: "",
@@ -384,8 +370,8 @@ function syncSummaryReadouts() {
   updGtaPath.textContent = cfg.gta_path ? shortPath(cfg.gta_path, 52) : "Belum dipilih";
   updGtaPath.title = cfg.gta_path || "";
 
-  updManifestUrl.textContent = cfg.manifest_url || "Belum diatur (atur di Pengaturan)";
-  updManifestUrl.title = cfg.manifest_url || "";
+  updManifestUrl.textContent = "https://launcher-update.bentyaa.workers.dev/release.json";
+  updManifestUrl.title = updManifestUrl.textContent;
   quickManifestState.textContent = cfg.manifest_url ? "Aktif (SHA-256)" : "Belum diatur";
   quickManifestState.className = cfg.manifest_url ? "ok" : "warn";
 
@@ -676,42 +662,38 @@ async function loadNews() {
   }
 }
 
-async function runSyncClientFiles() {
-  if (!invoke) return null;
+async function runSyncClientFiles(targetDir, launching = false) {
+  if (!invoke) return;
   const cfg = getCurrentConfigFromForm();
-  if (!cfg.gta_path) {
-    updateMessage.textContent = "Pilih folder GTA:SA terlebih dahulu.";
-    setStatusLine(launchMessage, "Pilih folder GTA:SA terlebih dahulu.", "is-err");
-    return null;
-  }
-  if (!cfg.manifest_url) {
-    updateMessage.textContent = "Isi Manifest URL di Pengaturan untuk menjalankan verifikasi & auto-update.";
-    return null;
-  }
-
-  verifyBtn.disabled = true;
-  playBtn.disabled = true;
+  const gtaPath = targetDir ?? (cfg.gta_source_mode === GTA_MODE_SERVER ? "" : cfg.gta_path || "");
+  const panel = $("releaseProgress");
+  panel.hidden = false;
+  playBtn.disabled = verifyBtn.disabled = true;
   setProgress(0);
-  updateMessage.textContent = "Memulai pemeriksaan manifest & hash SHA-256...";
+  updateMessage.textContent = "A · Memeriksa Launcher…";
   try {
-    const report = await invoke("sync_client_files", {
-      gtaPath: cfg.gta_path,
-      manifestUrl: cfg.manifest_url,
-    });
+    const report = await invoke("update_all", { gtaPath, host: cfg.server_host });
     setProgress(100);
-    syncVerBadge.textContent = `versi ${report.version}`;
-    syncTotalVal.textContent = String(report.total_files);
-    syncDownVal.textContent = String(report.downloaded);
-    syncOkVal.textContent = String(report.verified_existing);
-    updateMessage.textContent = `Sinkronisasi selesai (v${report.version}): ${report.downloaded} diunduh, ${report.verified_existing} sudah cocok.`;
+    if (report) {
+      syncVerBadge.textContent = "versi " + report.version;
+      syncTotalVal.textContent = report.total_files;
+      syncDownVal.textContent = report.downloaded;
+      syncOkVal.textContent = report.verified_existing;
+    }
+    const message = report ? "C · Siap MAIN · " + report.downloaded + " file diperbarui" :
+      (gtaPath ? "Developer lokal · sinkronisasi dilewati" : "Launcher siap · pilih atau instal GTA");
+    updateMessage.textContent = message;
+    $("releaseResult").textContent = message;
+    if (!launching) setStatusLine(launchMessage, message, "is-ok");
     return report;
   } catch (err) {
     setProgress(0);
-    updateMessage.textContent = `Verifikasi gagal: ${err}`;
+    $("releaseResult").textContent = String(err);
+    setStatusLine(launchMessage, "Pembaruan gagal. Coba lagi lewat Pembaruan. " + err, "is-err");
     throw err;
   } finally {
-    verifyBtn.disabled = false;
-    playBtn.disabled = false;
+    panel.hidden = true;
+    if (!launching) playBtn.disabled = verifyBtn.disabled = false;
   }
 }
 
@@ -756,32 +738,11 @@ function resetBaseGameMetrics() {
 }
 
 async function syncRuntimeAfterInstall(targetDir) {
-  const cfg = getCurrentConfigFromForm();
-  if (!cfg.manifest_url) {
-    setStatusLine(
-      baseGameMsg,
-      "Instalasi GTA:SA selesai. Isi Manifest URL di Pengaturan untuk sinkronisasi runtime CEF.",
-      "is-ok"
-    );
-    return;
-  }
   try {
-    const report = await invoke("sync_client_files", {
-      gtaPath: targetDir,
-      manifestUrl: cfg.manifest_url,
-    });
-    setStatusLine(
-      baseGameMsg,
-      `Instalasi selesai + runtime CEF tersinkron (v${report.version}): ${report.downloaded} diunduh, ${report.verified_existing} sudah cocok.`,
-      "is-ok"
-    );
-    if (baseGameDoneVal) baseGameDoneVal.textContent = "CEF OK";
+    const r = await runSyncClientFiles(targetDir);
+    setStatusLine(baseGameMsg, r ? "Instalasi dan verifikasi runtime selesai." : "Developer lokal", "is-ok");
   } catch (err) {
-    setStatusLine(
-      baseGameMsg,
-      `Instalasi GTA:SA selesai, tetapi sinkronisasi runtime CEF gagal: ${err}`,
-      "is-err"
-    );
+    setStatusLine(baseGameMsg, String(err), "is-err");
   }
 }
 
@@ -1035,156 +996,6 @@ async function handlePickInstallDir() {
 }
 
 // ---------------------------------------------------------------------------
-// 2e. Self-Update Launcher — "Cek & Update Launcher"
-// ---------------------------------------------------------------------------
-function setLauncherUpdateProgress(pct) {
-  const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-  if (launcherUpdateProgressFill) launcherUpdateProgressFill.style.width = `${clamped}%`;
-  if (launcherUpdatePctLabel) launcherUpdatePctLabel.textContent = `${clamped}%`;
-}
-
-function setLauncherUpdateBusy(busy) {
-  launcherUpdateBusy = busy;
-  if (checkLauncherUpdateBtn) checkLauncherUpdateBtn.disabled = busy;
-  if (installLauncherUpdateBtn) installLauncherUpdateBtn.disabled = busy;
-}
-
-function renderLauncherUpdateCheck(res) {
-  if (!res) return;
-  launcherUpdateMeta = res;
-
-  const current = res.current_version || "-";
-  const latest = res.latest_version || "-";
-
-  if (launcherUpdateCurrentText) launcherUpdateCurrentText.textContent = `v${current}`;
-  if (launcherUpdateLatestText) launcherUpdateLatestText.textContent = `v${latest}`;
-  if (launcherUpdateVersionBadge) launcherUpdateVersionBadge.textContent = `v${latest}`;
-  if (launcherUpdateStatusText) launcherUpdateStatusText.textContent = res.message || "";
-
-  if (launcherVersionPill) {
-    launcherVersionPill.textContent = `v${current}`;
-    launcherVersionPill.title = `Versi Launcher aktif: v${current}`;
-  }
-
-  const hasUpdate = Boolean(res.update_available);
-  if (installLauncherUpdateBtn) {
-    installLauncherUpdateBtn.hidden = !hasUpdate;
-    installLauncherUpdateBtn.textContent = hasUpdate ? `Update Launcher ke v${latest}` : "Update Launcher";
-  }
-  if (openLauncherUpdatePageBtn) {
-    openLauncherUpdatePageBtn.hidden = !hasUpdate || !res.url;
-  }
-
-  if (hasUpdate) {
-    setStatusLine(
-      launcherUpdateMsg,
-      `Pembaruan tersedia: v${current} → v${latest}. Tekan 'Update Launcher ke v${latest}'.`,
-      ""
-    );
-  } else {
-    setStatusLine(launcherUpdateMsg, "Launcher sudah versi terbaru.", "is-ok");
-  }
-}
-
-async function checkLauncherUpdate() {
-  if (!invoke || launcherUpdateBusy) return;
-  setLauncherUpdateBusy(true);
-  if (launcherUpdateStatusText) launcherUpdateStatusText.textContent = "Memeriksa versi terbaru...";
-  try {
-    // Sinkronisasi konfigurasi infrastruktur dari endpoint bootstrap:
-    // setiap kali pemain menekan "Cek Update Launcher", keenam nilai
-    // infrastruktur ditarik ulang (nilai manual pemain DIABAIKAN).
-    try {
-      const syncResult = await invoke("sync_remote_config");
-      if (syncResult?.config) {
-        activeConfig = syncResult.config;
-        const sc = syncResult.config;
-        hostInput.value = sc.server_host || DEFAULT_SERVER_HOST;
-        portInput.value = String(sc.server_port || DEFAULT_SERVER_PORT);
-        manifestUrlInput.value = sc.manifest_url || "";
-        newsUrlInput.value = sc.news_url || "";
-        if (launcherUpdateUrlInput) launcherUpdateUrlInput.value = sc.launcher_update_url || "";
-        const bg = sc.base_game || {};
-        baseGameUrlInput.value = bg.url || DEFAULT_BASE_GAME.url;
-        baseGameShaInput.value = bg.sha256 || DEFAULT_BASE_GAME.sha256;
-        baseGameSizeInput.value = String(bg.size_bytes || DEFAULT_BASE_GAME.size_bytes);
-        if ((sc.discord_url || "").trim()) {
-          discordUrlInput.value = sc.discord_url.trim();
-        }
-      }
-    } catch {
-      // Offline: config lokal (cache) tetap dipakai.
-    }
-
-    const cfg = getCurrentConfigFromForm();
-    const res = await invoke("check_launcher_update", {
-      manifestUrl: cfg.manifest_url || null,
-      updateUrl: cfg.launcher_update_url || null,
-    });
-    renderLauncherUpdateCheck(res);
-  } catch (err) {
-    setStatusLine(launcherUpdateMsg, `Gagal memeriksa pembaruan: ${err}`, "is-err");
-    if (launcherUpdateStatusText) {
-      launcherUpdateStatusText.textContent = "Pemeriksaan pembaruan gagal. Periksa koneksi internet.";
-    }
-  } finally {
-    setLauncherUpdateBusy(false);
-  }
-}
-
-async function installLauncherUpdate() {
-  if (!invoke || launcherUpdateBusy) return;
-  if (!launcherUpdateMeta) {
-    setStatusLine(launcherUpdateMsg, "Tekan 'Cek Update Launcher' terlebih dahulu.", "is-err");
-    return;
-  }
-
-  const meta = {
-    version: launcherUpdateMeta.latest_version || "",
-    url: launcherUpdateMeta.url || "",
-    size_bytes: Number(launcherUpdateMeta.size_bytes) || 0,
-    sha256: launcherUpdateMeta.sha256 || "",
-  };
-
-  if (!meta.url) {
-    setStatusLine(launcherUpdateMsg, "URL installer belum tersedia. Periksa sumber metadata pembaruan.", "is-err");
-    return;
-  }
-
-  setLauncherUpdateBusy(true);
-  if (launcherUpdateProgress) launcherUpdateProgress.hidden = false;
-  setLauncherUpdateProgress(0);
-  setStatusLine(launcherUpdateMsg, "Mengunduh installer Launcher baru...", "");
-
-  try {
-    await invoke("install_launcher_update", { meta, silent: false });
-    setStatusLine(
-      launcherUpdateMsg,
-      "Installer dijalankan. Launcher akan ditutup agar installer dapat menimpa berkas lama.",
-      "is-ok"
-    );
-  } catch (err) {
-    setStatusLine(launcherUpdateMsg, `Gagal memasang pembaruan: ${err}`, "is-err");
-    if (launcherUpdateProgress) launcherUpdateProgress.hidden = true;
-  } finally {
-    setLauncherUpdateBusy(false);
-  }
-}
-
-async function openLauncherUpdatePage() {
-  if (!invoke || !launcherUpdateMeta?.url) return;
-  try {
-    await invoke("open_url", { url: launcherUpdateMeta.url });
-    setStatusLine(
-      launcherUpdateMsg,
-      "Halaman installer dibuka di browser. Unduh manual bila unduhan otomatis gagal.",
-      ""
-    );
-  } catch (err) {
-    setStatusLine(launcherUpdateMsg, `Gagal membuka halaman installer: ${err}`, "is-err");
-  }
-}
-
 baseGameDownloadBtn.addEventListener("click", runBaseGameDownload);
 baseGameBrowserBtn.addEventListener("click", openBaseGameInBrowser);
 baseGamePickZipBtn.addEventListener("click", pickAndInstallBaseGameZip);
@@ -1262,13 +1073,6 @@ if (syncRemoteConfigBtn) {
   syncRemoteConfigBtn.addEventListener("click", handleSyncRemoteConfig);
 }
 
-// Tombol self-update Launcher
-if (checkLauncherUpdateBtn) checkLauncherUpdateBtn.addEventListener("click", checkLauncherUpdate);
-if (installLauncherUpdateBtn) installLauncherUpdateBtn.addEventListener("click", installLauncherUpdate);
-if (openLauncherUpdatePageBtn) {
-  openLauncherUpdatePageBtn.addEventListener("click", openLauncherUpdatePage);
-}
-
 $("resetInstallDirBtn").addEventListener("click", () => {
   gtaInstallDirInput.value = DEFAULT_INSTALL_DIR;
   if (baseGameTargetPath) baseGameTargetPath.textContent = DEFAULT_INSTALL_DIR;
@@ -1310,7 +1114,7 @@ playBtn.addEventListener("click", async () => {
     const target = cfg.gta_install_dir || DEFAULT_INSTALL_DIR;
     setStatusLine(
       launchMessage,
-      "Mode B aktif: GTA:SA belum terpasang. Gunakan tab 'Update CEF' untuk mengunduh paket GTA dasar, lalu tekan Login Discord & Main.",
+      "Mode B aktif: GTA:SA belum terpasang. Gunakan tab 'Pembaruan' untuk mengunduh paket GTA dasar, lalu tekan Login Discord & Main.",
       ""
     );
     activateView("updater");
@@ -1322,27 +1126,8 @@ playBtn.addEventListener("click", async () => {
   verifyBtn.disabled = true;
   try {
     await invoke("save_config", { config: cfg });
-    // Keep the locally compiled CEF build for development on loopback.
-    const localDev = isDeveloperBuild && cfg.server_host === "127.0.0.1" && Number(cfg.server_port) === 7777;
-    if (cfg.manifest_url && !localDev) {
-      syncRunningFromPlay = true;
-      setStatusLine(launchMessage, "Memverifikasi integritas file runtime CEF (SHA-256)...", "");
-      setProgress(0);
-      try {
-        const report = await invoke("sync_client_files", {
-          gtaPath: cfg.gta_path,
-          manifestUrl: cfg.manifest_url,
-        });
-        setProgress(100);
-        syncVerBadge.textContent = `versi ${report.version}`;
-        syncTotalVal.textContent = String(report.total_files);
-        syncDownVal.textContent = String(report.downloaded);
-        syncOkVal.textContent = String(report.verified_existing);
-        updateMessage.textContent = `Sinkronisasi selesai (v${report.version}): ${report.downloaded} diunduh, ${report.verified_existing} sudah cocok.`;
-      } finally {
-        syncRunningFromPlay = false;
-      }
-    }
+    if (!cfg.gta_path) throw new Error("Pilih folder GTA terlebih dahulu.");
+    await runSyncClientFiles(cfg.gta_path, true);
     setStatusLine(launchMessage, "Memeriksa sesi Discord. Jika diminta, login di browser dan biarkan Launcher terbuka.", "");
     const res = await invoke("launch_game", {
       gtaPath: cfg.gta_path,
@@ -1867,10 +1652,8 @@ async function attachSyncProgressListener() {
         syncTotalVal.textContent = String(p.total);
       }
       if (typeof p.message === "string" && p.message) {
-        updateMessage.textContent = p.message;
-        if (syncRunningFromPlay) {
-          setStatusLine(launchMessage, p.message, p.phase === "done" ? "is-ok" : "");
-        }
+        updateMessage.textContent = (p.phase === "app" ? "A · " : "B · Runtime · ") + p.message;
+
       }
     });
   } catch {
@@ -1931,41 +1714,6 @@ async function attachBaseGameProgressListener() {
   }
 }
 
-// Event progres self-update Launcher.
-async function attachLauncherUpdateProgressListener() {
-  if (!listen) return;
-  try {
-    await listen("launcher:update-progress", (event) => {
-      const p = event?.payload;
-      if (!p || typeof p !== "object") return;
-
-      if (typeof p.percent === "number") {
-        setLauncherUpdateProgress(p.percent);
-      }
-      if (typeof p.message === "string" && p.message) {
-        if (launcherUpdateMessage) launcherUpdateMessage.textContent = p.message;
-        if (launcherUpdateStatusText) launcherUpdateStatusText.textContent = p.message;
-      }
-      if (typeof p.speed_mbps === "number" && p.speed_mbps > 0 && launcherUpdateMessage) {
-        launcherUpdateMessage.textContent = `${p.message} (${p.speed_mbps.toFixed(2)} MB/s)`;
-      }
-      if (p.stage === "error") {
-        setStatusLine(launcherUpdateMsg, p.message || "Pembaruan Launcher gagal.", "is-err");
-        if (launcherUpdateProgress) launcherUpdateProgress.hidden = true;
-      }
-      if (p.stage === "done") {
-        setStatusLine(
-          launcherUpdateMsg,
-          "Installer baru dijalankan. Menutup Launcher agar installer dapat menimpa berkas lama.",
-          "is-ok"
-        );
-      }
-    });
-  } catch {
-    // Abaikan bila event listener belum tersedia di mode pratinjau
-  }
-}
-
 async function bootstrap() {
   discordUrlInput.value = loadLocalDiscordUrl();
   if (!invoke) {
@@ -1981,9 +1729,10 @@ async function bootstrap() {
     return;
   }
 
+  playBtn.disabled = verifyBtn.disabled = true;
   await attachSyncProgressListener();
   await attachBaseGameProgressListener();
-  await attachLauncherUpdateProgressListener();
+
 
   // Deteksi varian build: Player (tanpa dev-tools) vs Developer (dev-tools).
   try {
@@ -1997,8 +1746,9 @@ async function bootstrap() {
   // setiap Launcher dibuka -> ambil `launcher-update.json`, timpa cache lokal
   // keenam nilai bila valid. Bila offline -> pakai cache terakhir, lalu
   // fallback ke konstanta bawaan tertanam di biner.
+  launcherVersionPill.textContent = "v" + await window.__TAURI__.app.getVersion();
   let cfg = await invoke("load_config");
-  try {
+  if (!(isDeveloperBuild && ["localhost","127.0.0.1","::1"].includes(cfg.server_host))) try {
     const syncResult = await invoke("sync_remote_config");
     if (syncResult?.config) {
       cfg = syncResult.config;
@@ -2046,6 +1796,7 @@ async function bootstrap() {
   if (cfg.gta_path && savedMode === GTA_MODE_LOCAL) {
     await validatePath(cfg.gta_path);
   }
+  await runSyncClientFiles().catch(() => {});
   await refreshHomeDownloadCard();
   await Promise.all([refreshServerStatus(), loadNews()]);
   updateSortIndicators();

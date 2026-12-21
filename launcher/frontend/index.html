@@ -22,12 +22,12 @@
           <img class="brand-logo" src="./assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
         </picture>
         <span class="brand-name ki-heading">KOTA IMPIAN <b>LAUNCHER</b></span>
-        <span class="ver-pill" id="launcherVersionPill" title="Versi Launcher aktif">v0.1.0</span>
+        <span class="ver-pill" id="launcherVersionPill" title="Versi Launcher aktif">v–</span>
       </div>
 
       <nav class="ki-tabs nav-tabs" role="tablist" aria-label="Navigasi Launcher">
         <button class="ki-tab is-active" type="button" role="tab" aria-selected="true" data-tab="home">Beranda</button>
-        <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="updater">Update CEF</button>
+        <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="updater">Pembaruan</button>
         <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="players">Pemain</button>
       </nav>
 
@@ -174,7 +174,7 @@
                   <strong id="quickGtaState">Belum diatur</strong>
                 </div>
                 <div class="readiness-row">
-                  <span>Auto-Update CEF</span>
+                  <span>Auto-Pembaruan</span>
                   <strong id="quickManifestState">Opsional</strong>
                 </div>
                 <div class="readiness-row">
@@ -218,9 +218,8 @@
         <article class="glass-card glass-card--strong scroll-panel" data-tilt="sheen">
           <div class="panel-head">
             <div>
-              <h2 class="ki-heading ki-heading--gold">Integritas &amp; Update Runtime CEF</h2>
-              <div class="panel-sub">Verifikasi SHA-256 ketat hanya untuk dinput8.dll, cef.asi, dan cef/* (tanpa file
-                Rockstar)</div>
+              <h2 class="ki-heading ki-heading--gold">Launcher &amp; file game</h2>
+              <div class="panel-sub">A · Launcher bertanda tangan → B · CEF &amp; SampVoice → C · Siap MAIN</div>
             </div>
             <span class="ki-badge ki-badge--gold" id="syncVerBadge">versi -</span>
           </div>
@@ -243,16 +242,7 @@
             </div>
           </div>
 
-          <div class="ki-progress">
-            <div class="ki-progress__meta">
-              <span id="updateMessage">Siap memeriksa pembaruan file runtime CEF.</span>
-              <strong id="progressPctLabel">0%</strong>
-            </div>
-            <div class="ki-progress__track">
-              <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
-            </div>
-          </div>
-
+          <p role="status" id="releaseResult"></p>
           <div class="metrics-grid">
             <div class="metric-well ki-well">
               <label>Total File</label>
@@ -590,60 +580,25 @@
           <div class="panel-status-msg" id="devToolsMsg"></div>
         </article>
 
-        <!-- SELF-UPDATE LAUNCHER: "Cek & Update Launcher" -->
-        <article class="glass-card glass-card--strong scroll-panel" id="launcherUpdatePanel">
-          <div class="panel-head">
-            <div>
-              <h2 class="ki-heading ki-heading--gold">Pembaruan Launcher</h2>
-              <div class="panel-sub">Installer Launcher diunduh, diverifikasi ukuran + SHA-256, lalu dipasang otomatis.
-              </div>
-            </div>
-            <span class="ki-badge ki-badge--gold" id="launcherUpdateVersionBadge">v-</span>
-          </div>
 
-          <div class="info-rows">
-            <div class="info-row">
-              <label>Versi Aktif</label>
-              <span class="path-val" id="launcherUpdateCurrentText">Memuat...</span>
-            </div>
-            <div class="info-row">
-              <label>Versi Terbaru</label>
-              <span class="path-val" id="launcherUpdateLatestText">Belum diperiksa</span>
-            </div>
-            <div class="info-row">
-              <label>Status</label>
-              <span class="path-val" id="launcherUpdateStatusText">Tekan 'Cek Update Launcher' untuk memeriksa versi
-                terbaru.</span>
-            </div>
-          </div>
-
-          <div class="ki-progress" id="launcherUpdateProgress" hidden>
-            <div class="ki-progress__meta">
-              <span id="launcherUpdateMessage">Menyiapkan unduhan installer Launcher...</span>
-              <strong id="launcherUpdatePctLabel">0%</strong>
-            </div>
-            <div class="ki-progress__track">
-              <div class="progress-bar-fill" id="launcherUpdateProgressFill" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div class="panel-actions">
-            <button class="ki-btn ki-btn--secondary" id="checkLauncherUpdateBtn" type="button">Cek Update
-              Launcher</button>
-            <button class="ki-btn ki-btn--primary" id="installLauncherUpdateBtn" type="button" hidden>Update
-              Launcher</button>
-            <button class="ki-btn ki-btn--ghost" id="openLauncherUpdatePageBtn" type="button" hidden>Buka Halaman
-              Installer</button>
-          </div>
-
-          <div class="panel-status-msg" id="launcherUpdateMsg"></div>
-        </article>
       </section>
     </main>
   </div>
 
   <script defer src="./shared/glass-tilt.js"></script>
   <script type="module" src="./main.js"></script>
+<div id="releaseProgress" role="status" hidden>
+          <div class="ki-progress">
+            <div class="ki-progress__meta">
+              <span id="updateMessage">Siap memeriksa pembaruan file runtime CEF.</span>
+              <strong id="progressPctLabel">0%</strong>
+            </div>
+            <div class="ki-progress__track">
+              <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+</div>
 </body>
 
 </html>

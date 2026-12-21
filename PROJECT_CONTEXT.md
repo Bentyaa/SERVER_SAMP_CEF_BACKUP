@@ -4,7 +4,15 @@
 > Dibaca otomatis di awal setiap sesi / pergantian akun Antigravity, dan **wajib diperbarui** setiap selesai tugas yang mengubah kode, build, atau konfigurasi (lihat `.agent/rules/context-sync.md` & `AGENTS.md`).
 > **Handoff Multi-Agent:** Lihat [ANTIGRAVITY.md](file:///D:/SERVER_SAMP_CEF/ANTIGRAVITY.md) untuk panduan & log handoff khusus Antigravity (ruang `CODEX.md` disiapkan terpisah untuk dibuat oleh Codex).
 
-**Terakhir Diperbarui:** 2026-12-21 WIB. Pembersihan lanjutan sisa 14 job (konstanta mati `job_config.inc`, `gPasarGasIcon`, landmark `pasar_gas`, SQL `027_cleanup_removed_jobs.sql`: hapus `world_labels` Oilman `17..20` & `world_doors` Recycler `6`, nonaktifkan Pasar `#1,#2,#7,#8`, aktifkan harga Petani `#53..#55` di Pasar `#5`) + dokumentasi handoff multi-agent `ANTIGRAVITY.md`.
+**Terakhir Diperbarui:** 2026-12-21 WIB. Launcher Player dan Developer 0.1.3 selesai dibangun. Worker masih melayani 0.1.2. Jangan bagikan 0.1.3 sebelum aktivasi dan verifikasi publik.
+
+**Changelog 2026-12-21 · Launcher 0.1.3**
+- launcher/frontend, src-tauri, sample-cdn, manifest-tools, worker dan scripts/publish-release.ps1 menyatukan update Player Ed25519 (Tauri 2.12.7 + plugin 2.14.1, NSIS quiet/relaunch), lalu 15 file runtime SHA-256 dan MAIN. Developer internal melewati update aplikasi dan melewati runtime pada loopback. OAuth, server Azure, DB, client.dll E49C34F3… dan renderer.exe tidak diubah.
+- Artefak di launcher/release. SHA-256 Player setup A896AAA74DCC07FD14F5F321A3914422544634159BA465A41B052D687C9BC405, Developer 9D6F5DF4CA6F364F23FEDE7034BFC2067E848A15F2639BBF48E9785AC0EDEAEA. Kunci privat lokal D:/EVOSTATE-local-backups/signing/player.key di luar repo. Untuk 0.1.4+ jalankan pwsh -File launcher/scripts/publish-release.ps1 dari root, lihat launcher/worker/README.md.
+- Cargo 48/48 per varian termasuk plugin mock 0.1.2 → 0.1.3, signature gagal bila byte rusak, runtime loopback 15 → 0 → 1 unduhan saat client.dll dirusak. Node 8/8. Peringatan linker GNU .rsrc multiple non-default manifests. Uji pasang dan restart Windows belum terkonfirmasi karena eksekusi aplikasi lab ditolak oleh peninjauan otomatis.
+- **Next Steps** — cek events.txt di D:/EVOSTATE-local-backups/launcher-013/lab untuk boot 0.1.2, boot 0.1.3 dan ready. Setelah lulus, promosikan kandidat launcher-update 5a84b45b-62a0-4eaa-91e2-dea315c79236 ke 100% lalu node launcher/worker/verify.mjs. Rilis 0.1.2 publik memerlukan pemasangan jembatan sekali.
+
+**Riwayat 2026-12-21 WIB.** Pembersihan lanjutan sisa 14 job (konstanta mati `job_config.inc`, `gPasarGasIcon`, landmark `pasar_gas`, SQL `027_cleanup_removed_jobs.sql`: hapus `world_labels` Oilman `17..20` & `world_doors` Recycler `6`, nonaktifkan Pasar `#1,#2,#7,#8`, aktifkan harga Petani `#53..#55` di Pasar `#5`) + dokumentasi handoff multi-agent `ANTIGRAVITY.md`.
 **Branch Aktif Server:** `feat/ux-pause-loading-discord-auth` dari `feat/ui-chat-modshop-inv-shop-locker` (160a592). AETHER terpisah, jangan stage `tools/ai-tester/`.
 **Branch Aktif Client Overlay:** feat/ux-pause-loading-discord-auth (51782a7 di origin).
 **Produksi Azure:** evostate-relay-vm Standard_B2ats_v2, play.novastate.my.id / 70.153.25.19. open.mp native i386 UDP 7022, SampVoice UDP 7023, artwork TCP 7025, CEF UDP 8022.

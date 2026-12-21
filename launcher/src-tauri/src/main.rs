@@ -15,7 +15,6 @@ mod updater;
 use base_game::{BaseGameInstallReport, BaseGamePackage};
 use config::LauncherConfig;
 use gta::GtaValidationResult;
-use launcher_update::{LauncherUpdateCheck, LauncherUpdateInstallReport, LauncherUpdateMeta};
 use logs::LogFolders;
 use modpack_guard::{ModpackApplyReport, ModpackRestoreReport, ModpackScanReport};
 use news::NewsFeed;
@@ -24,7 +23,7 @@ use serde::Serialize;
 use std::path::Path;
 use tauri::Emitter;
 use tauri_plugin_dialog::DialogExt;
-use updater::SyncReport;
+
 
 #[tauri::command]
 fn load_config() -> LauncherConfig {
@@ -313,239 +312,6 @@ async fn sync_remote_config() -> Result<RemoteConfigSyncResult, String> {
 }
 
 // ---------------------------------------------------------------------------
-// Self-Update Launcher ("Cek & Update Launcher")
-// ---------------------------------------------------------------------------
-
-/// Ambil metadata `launcher_update` dari sumber remote (endpoint JSON /
-/// blok manifest), lalu bandingkan versinya dengan versi Launcher aktif.
-///
-/// Prioritas sumber:
-///   1. `launcher_update_url` pada `config.json` (endpoint JSON bebas).
-///   2. Blok `launcher_update` pada `manifest_url` (manifest runtime CEF).
-///   3. Endpoint bootstrap tunggal [`config::DEFAULT_UPDATE_ENDPOINT`].
-///   4. Metadata bawaan yang tertanam di biner Launcher.
-#[tauri::command]
-async fn check_launcher_update(
-    manifest_url: Option<String>,
-    update_url: Option<String>,
-) -> Result<LauncherUpdateCheck, String> {
-    let cfg = config::load_config();
-
-    let endpoint = update_url
-        .map(|u| u.trim().to_string())
-        .filter(|u| !u.is_empty())
-        .or_else(|| {
-            let u = cfg.launcher_update_url.trim().to_string();
-            if u.is_empty() {
-                None
-            } else {
-                Some(u)
-            }
-        })
-        .or_else(|| {
-            manifest_url
-                .map(|u| u.trim().to_string())
-                .filter(|u| !u.is_empty())
-        })
-        .or_else(|| {
-            let u = cfg.manifest_url.trim().to_string();
-            if u.is_empty() {
-                None
-            } else {
-                Some(u)
-            }
-        })
-        .or_else(|| Some(config::DEFAULT_UPDATE_ENDPOINT.to_string()));
-
-    let mut meta = LauncherUpdateMeta::embedded_default();
-    let mut source = "embedded".to_string();
-
-    if let Some(url) = endpoint {
-        match fetch_launcher_update_meta(&url).await {
-            Ok(Some(remote)) => {
-                meta = remote;
-                source = "remote".to_string();
-            }
-            Ok(None) => {
-                source = "embedded".to_string();
-            }
-            Err(_) => {
-                source = "embedded".to_string();
-            }
-        }
-    }
-
-    let current = launcher_update::CURRENT_LAUNCHER_VERSION.to_string();
-    let latest = if meta.version.trim().is_empty() {
-        current.clone()
-    } else {
-        meta.version.trim().to_string()
-    };
-    let update_available = launcher_update::is_newer_version(&current, &latest);
-
-    let message = if update_available {
-        format!(
-            "Pembaruan Launcher tersedia: v{} (versi aktif v{}).",
-            latest, current
-        )
-    } else {
-        format!("Launcher sudah versi terbaru (v{}).", current)
-    };
-
-    Ok(LauncherUpdateCheck {
-        current_version: current,
-        latest_version: latest,
-        update_available,
-        url: meta.url.clone(),
-        size_bytes: meta.size_bytes,
-        sha256: meta.sha256.clone(),
-        source,
-        message,
-    })
-}
-
-/// Unduh metadata `launcher_update` dari endpoint/manifest remote.
-///
-/// Mengembalikan `None` bila sumber tidak memuat blok `launcher_update`.
-async fn fetch_launcher_update_meta(url: &str) -> Result<Option<LauncherUpdateMeta>, String> {
-    let trimmed = url.trim().to_string();
-    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
-        return Err("URL sumber metadata pembaruan harus diawali http:// atau https://.".to_string());
-    }
-
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        let client = reqwest::blocking::Client::builder()
-            .user_agent("KotaImpianRP-Launcher/0.1 (+https://kotaimpianrp.id)")
-            .timeout(std::time::Duration::from_secs(30))
-            .connect_timeout(std::time::Duration::from_secs(15))
-            .build()
-            .map_err(|e| format!("Gagal inisialisasi HTTP client: {e}"))?;
-
-        let resp = client
-            .get(trimmed)
-            .send()
-            .map_err(|e| format!("Gagal menghubungi sumber metadata: {e}"))?;
-
-        let status = resp.status();
-        if !status.is_success() {
-            return Err(format!("Sumber metadata mengembalikan HTTP {status}."));
-        }
-
-        let body = resp
-            .text()
-            .map_err(|e| format!("Gagal membaca sumber metadata: {e}"))?;
-
-        let value: serde_json::Value =
-            serde_json::from_str(&body).map_err(|e| format!("Metadata bukan JSON valid: {e}"))?;
-
-        // Blok `launcher_update` di level atas.
-        if let Some(block) = value.get("launcher_update") {
-            let meta: LauncherUpdateMeta =
-                serde_json::from_value(block.clone()).map_err(|e| format!("Blok launcher_update tidak valid: {e}"))?;
-            return Ok(Some(meta));
-        }
-
-        // Endpoint JSON bisa langsung berisi blok metadata.
-        if value.get("url").is_some() && value.get("version").is_some() {
-            let meta: LauncherUpdateMeta =
-                serde_json::from_value(value).map_err(|e| format!("Metadata launcher_update tidak valid: {e}"))?;
-            return Ok(Some(meta));
-        }
-
-        Ok(None)
-    })
-    .await
-    .map_err(|e| format!("Gagal menjalankan task metadata pembaruan: {e}"))?;
-
-    result
-}
-
-/// Unduh installer Launcher baru, verifikasi ukuran + SHA-256, jalankan
-/// installer NSIS secara terpisah, lalu tutup Launcher yang sedang berjalan
-/// agar berkas `.exe` lama tidak terkunci Windows.
-#[tauri::command]
-async fn install_launcher_update(
-    app: tauri::AppHandle,
-    meta: LauncherUpdateMeta,
-    silent: Option<bool>,
-) -> Result<LauncherUpdateInstallReport, String> {
-    let app_task = app.clone();
-    let meta_clone = meta.clone();
-
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        launcher_update::download_update(&meta_clone, |ev| {
-            let _ = app_task.emit(launcher_update::LAUNCHER_UPDATE_EVENT, &ev);
-        })
-    })
-    .await
-    .map_err(|e| format!("Gagal menjalankan task unduhan installer: {e}"))?;
-
-    let installer_path = match result {
-        Ok(path) => path,
-        Err(err) => {
-            let _ = app.emit(
-                launcher_update::LAUNCHER_UPDATE_EVENT,
-                &launcher_update::LauncherUpdateProgress {
-                    stage: "error".to_string(),
-                    percent: 0,
-                    speed_mbps: 0.0,
-                    message: err.clone(),
-                    bytes_done: 0,
-                    bytes_total: 0,
-                },
-            );
-            return Err(err);
-        }
-    };
-
-    let size_bytes = std::fs::metadata(&installer_path)
-        .map(|m| m.len())
-        .unwrap_or(0);
-    let sha256 = launcher_update::sha256_of_file(&installer_path).unwrap_or_default();
-
-    let _ = app.emit(
-        launcher_update::LAUNCHER_UPDATE_EVENT,
-        &launcher_update::LauncherUpdateProgress {
-            stage: "launching".to_string(),
-            percent: 99,
-            speed_mbps: 0.0,
-            message: "Menjalankan installer Launcher baru...".to_string(),
-            bytes_done: size_bytes,
-            bytes_total: size_bytes,
-        },
-    );
-
-    launcher_update::launch_installer(&installer_path, silent.unwrap_or(false))?;
-
-    // Beri jeda kecil agar installer sempat naik sebelum Launcher ditutup.
-    std::thread::sleep(std::time::Duration::from_millis(600));
-
-    let _ = app.emit(
-        launcher_update::LAUNCHER_UPDATE_EVENT,
-        &launcher_update::LauncherUpdateProgress {
-            stage: "done".to_string(),
-            percent: 100,
-            speed_mbps: 0.0,
-            message: "Installer dijalankan. Menutup Launcher...".to_string(),
-            bytes_done: size_bytes,
-            bytes_total: size_bytes,
-        },
-    );
-
-    let report = LauncherUpdateInstallReport {
-        version: meta.version.clone(),
-        installer_path: installer_path.to_string_lossy().to_string(),
-        size_bytes,
-        sha256,
-        installer_started: true,
-    };
-
-    // Tutup Launcher sekarang agar installer dapat menimpa berkas `.exe` lama.
-    app.exit(0);
-
-    Ok(report)
-}
-
 #[tauri::command]
 fn query_server_status(host: String, port: u16) -> ServerStatus {
     query::query_server(&host, port)
@@ -566,21 +332,6 @@ async fn query_online_players(host: String, port: u16) -> OnlinePlayersResult {
 #[tauri::command]
 fn fetch_news(news_url: String) -> NewsFeed {
     news::fetch_news(&news_url)
-}
-
-#[tauri::command]
-async fn sync_client_files(
-    app: tauri::AppHandle,
-    gta_path: String,
-    manifest_url: String,
-) -> Result<SyncReport, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        updater::sync_from_url_with_progress(Path::new(&gta_path), &manifest_url, |ev| {
-            let _ = app.emit("sync:progress", &ev);
-        })
-    })
-    .await
-    .map_err(|e| format!("Gagal menjalankan task sinkronisasi: {e}"))?
 }
 
 #[tauri::command]
@@ -640,6 +391,7 @@ fn open_log_folders() -> Result<LogFolders, String> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             load_config,
             save_config,
@@ -647,8 +399,7 @@ fn main() {
             sync_remote_config,
             gta_source_mode,
             base_game_package_config,
-            check_launcher_update,
-            install_launcher_update,
+            launcher_update::update_all,
             detect_gta_folder,
             pick_gta_folder,
             pick_install_dir,
@@ -657,7 +408,6 @@ fn main() {
             query_server_status,
             query_online_players,
             fetch_news,
-            sync_client_files,
             install_base_game,
             install_base_game_from_file,
             open_base_game_in_browser,

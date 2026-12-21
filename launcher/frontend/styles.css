@@ -1156,3 +1156,11 @@ body.ki-player-build [data-dev-only] {
     transform: none !important;
   }
 }
+#releaseProgress:not([hidden]) {
+  position: fixed; inset: 0; z-index: 9999; background: #090c13de;
+  display: grid; place-items: center; color: #fff;
+}
+#releaseProgress .ki-progress { width: min(540px, 80vw); padding: 24px; border-radius: 16px; background: #17202c; }
+#releaseProgress .ki-progress__track { height: 6px; background: #ffffff26; }
+#releaseResult { overflow-wrap: anywhere; }
+.ki-developer-build #launcherVersionPill::before { content: "DEV · "; color: #ffc65c; }

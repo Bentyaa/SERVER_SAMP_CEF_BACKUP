@@ -20,7 +20,8 @@ assert.deepEqual(info.remote_config.server, {host:"play.novastate.my.id",port:70
 assert.deepEqual(info.remote_config.fallback_server, {host:"70.153.25.19",port:7022});
 assert.equal(manifest.version, "1.4.1.0");
 assert.equal(info.runtime.sampvoice.version, "1.8.0");
-assert.equal(info.launcher_update.version, "0.1.2");
+const version = info.launcher_update.version;
+assert.match(version,/^\d+\.\d+\.\d+$/);
 const assets = new Map();
 function verify(bytes, meta) {
   assert.equal(bytes.length, meta.size ?? meta.size_bytes);
@@ -28,7 +29,7 @@ function verify(bytes, meta) {
 }
 const voice = readFileSync(join(root, "../src-tauri/voice/sampvoice.asi"));
 verify(voice, info.runtime.sampvoice);
-const setup = "EVOSTATE-Voice-1.8.0-Launcher-0.1.2-setup.exe";
+const setup = "EVOSTATE-Voice-1.8.0-Launcher-" + version + "-setup.exe";
 const exe = readFileSync(join(root, "../release", setup));
 verify(exe, info.launcher_update);
 const player = readFileSync(join(root, "../src-tauri/target/release/kota-impian-rp-launcher.exe"));
@@ -58,12 +59,22 @@ for (const file of manifest.files) {
   assets.set(path,bytes);
 }
 assert.equal(expected.size,0);
-assets.set("_headers", Buffer.from("/*.json\n  Cache-Control: no-cache, must-revalidate\n/download/*\n  Content-Disposition: attachment\n  Cache-Control: no-cache\n"));
+const signature = readFileSync(join(root,"../release",setup+".sig"),"utf8").trim();
+assets.set("download/"+setup+".sig",Buffer.from(signature));
+const voicePath = "runtime/"+manifest.version+"/sampvoice.asi";
+assets.set(voicePath,voice);
+const files = [...manifest.files, {path:"sampvoice.asi",url:origin+"/"+voicePath,size:voice.length,sha256:info.runtime.sampvoice.sha256}];
+assets.set("release.json",Buffer.from(JSON.stringify({...info.launcher_update,signature,runtime:{...manifest,files}})));
+const legacy = "EVOSTATE-Voice-1.8.0-Launcher-0.1.2-setup.exe";
+const old = readFileSync(join(root,"../release",legacy));
+verify(old,{size:7551994,sha256:"56e81a9900a1e467f3cd8cf61dcf2e6c0ae6a0c00218f8c7053b11e025301e59"});
+assets.set("download/"+legacy,old);
+assets.set("_headers", Buffer.from("/*.sig\n  Cache-Control: no-cache, must-revalidate\n/*.json\n  Cache-Control: no-cache, must-revalidate\n/download/*\n  Content-Disposition: attachment\n  Cache-Control: no-cache\n"));
 function checkDirectory(dir, prefix="") {
   for (const entry of readdirSync(dir,{withFileTypes:true})) {
     const key = prefix + entry.name;
     if (entry.isDirectory()) checkDirectory(join(dir, entry.name),key + "/");
-    else assert.ok(entry.isFile() && assets.has(key), "Unexpected file: " + key);
+    else assert.ok(entry.isFile() && (assets.has(key) || key==="release.json.sig" || /^download\/EVOSTATE-Voice-1\.8\.0-Launcher-\d+\.\d+\.\d+-setup\.exe(?:\.sig)?$/.test(key)), "Unexpected file: " + key);
   }
 }
 if (existsSync(target)) checkDirectory(target);

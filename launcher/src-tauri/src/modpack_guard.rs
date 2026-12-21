@@ -9,12 +9,16 @@ const VOICE_HASH: &str = "9CBB01DE9B9EE72CD081100D73129AAB090061AABA922D998CB206
 const SAMPVOICE_03DL_WHITELIST_SHA256: &[&str] = &[VOICE_HASH];
 const VOICE_PLUGIN: &[u8] = include_bytes!("../voice/sampvoice.asi");
 
+pub const PINS: [(&str, &str); 4] = [
+    ("cef.asi", "057F9E267AD1BB492AB23E04C1869075B1EDEF482A7D2B2823AD6FF8B66359E7"),
+    ("cef/client.dll", "E49C34F3198DF37422F79248FDC091B039B1BAF727F225D5E6EAAD22215592E1"),
+    ("cef/renderer.exe", "A23769438413951C11B693FE07BA166F8B1FF6C14B5F11386609556A5DA2F778"),
+    ("sampvoice.asi", VOICE_HASH),
+];
+
 pub fn ensure_plugins(dir: &Path) -> Result<(), String> {
-    for (name, expected) in [
-        ("cef.asi", "057F9E267AD1BB492AB23E04C1869075B1EDEF482A7D2B2823AD6FF8B66359E7"),
-        ("cef/client.dll", "E49C34F3198DF37422F79248FDC091B039B1BAF727F225D5E6EAAD22215592E1"),
-        ("cef/renderer.exe", "A23769438413951C11B693FE07BA166F8B1FF6C14B5F11386609556A5DA2F778"),
-    ] {
+    for (name, expected) in PINS {
+        if name == "sampvoice.asi" { continue; }
         if sha256_uppercase_hex(&dir.join(name)).as_deref() != Some(expected) {
             return Err(format!("{name} tidak cocok dengan paket CEF EVOSTATE. Jalankan sinkronisasi klien."));
         }

@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
-const ALLOWED_ROOT_FILES: &[&str] = &["dinput8.dll", "cef.asi"];
+const ALLOWED_ROOT_FILES: &[&str] = &["dinput8.dll", "cef.asi", "sampvoice.asi"];
 const ALLOWED_PREFIXES: &[&str] = &["cef/"];
 const FORBIDDEN_BASENAMES: &[&str] = &["gta_sa.exe", "samp.exe", "samp.dll", "vorbisfile.dll", "eax.dll"];
 const MAX_DOWNLOAD_RETRIES: u8 = 3;
@@ -173,6 +173,7 @@ fn download_with_retry(client: &reqwest::blocking::Client, url: &str, dest: &Pat
     Err(format!("Gagal mengunduh '{url}' setelah {MAX_DOWNLOAD_RETRIES} percobaan: {last_err}"))
 }
 
+#[cfg(test)]
 pub fn sync_from_manifest(target_dir: &Path, manifest: &Manifest) -> Result<SyncReport, String> {
     sync_from_manifest_with_progress(target_dir, manifest, |_| {})
 }
@@ -191,14 +192,14 @@ where
     }
 
     let client = reqwest::blocking::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(30))
         .build()
         .map_err(|e| format!("Gagal inisialisasi HTTP client: {e}"))?;
 
-    let staging_root = target_dir.join(".launcher_staging");
-    if staging_root.exists() {
-        let _ = fs::remove_dir_all(&staging_root);
-    }
+    let stage = tempfile::Builder::new().prefix(".evo-update-").tempdir_in(target_dir)
+        .map_err(|e| format!("Tidak dapat membuat staging: {e}"))?;
+    let staging_root = stage.path();
 
     let total_files = manifest.files.len();
     let mut downloaded = 0usize;
@@ -273,7 +274,6 @@ where
         let meta = fs::metadata(&staged_path)
             .map_err(|e| format!("Gagal membaca metadata staging untuk '{}': {e}", entry.path))?;
         if meta.len() != entry.size {
-            let _ = fs::remove_dir_all(&staging_root);
             return Err(format!(
                 "Ukuran file tidak cocok untuk '{}' (diharapkan {} B, diterima {} B). Update dibatalkan.",
                 entry.path, entry.size, meta.len()
@@ -282,7 +282,6 @@ where
 
         let actual_hash = compute_sha256(&staged_path)?;
         if actual_hash != expected_hash {
-            let _ = fs::remove_dir_all(&staging_root);
             return Err(format!(
                 "Hash SHA-256 tidak cocok untuk '{}' (file korup/dimodifikasi). Update dibatalkan, file lama tetap aman.",
                 entry.path
@@ -312,19 +311,24 @@ where
             message: "Menerapkan file runtime terverifikasi...".to_string(),
         });
     }
-    for (staged_path, dest_path) in staged_moves {
-        if let Some(parent) = dest_path.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("Gagal membuat folder tujuan: {e}"))?;
+    let mut applied: Vec<(PathBuf,Option<PathBuf>)> = Vec::new();
+    for (index,(source,dest)) in staged_moves.into_iter().enumerate() {
+        let backup = staging_root.join(format!("backup-{index}"));
+        let replace = || -> std::io::Result<()> {
+            if let Some(parent)=dest.parent(){fs::create_dir_all(parent)?;}
+            if dest.exists(){fs::copy(&dest,&backup)?;}
+            fs::rename(&source,&dest)
+        };
+        if let Err(err) = replace() {
+            let mut failed = false;
+            for (file, old) in applied.into_iter().rev() {
+                let result = if let Some(path) = old { fs::rename(path,file) } else { fs::remove_file(file) };
+                failed |= result.is_err();
+            }
+            if failed { return Err(format!("Pemulihan tidak lengkap. Cadangan: {}",stage.keep().display())); }
+            return Err(format!("Tutup GTA dan coba lagi. Gagal memperbarui {}: {err}",dest.display()));
         }
-        if dest_path.exists() {
-            fs::remove_file(&dest_path).map_err(|e| format!("Gagal mengganti file lama {:?}: {e}", dest_path))?;
-        }
-        fs::rename(&staged_path, &dest_path)
-            .map_err(|e| format!("Gagal memindahkan file terverifikasi ke {:?}: {e}", dest_path))?;
-    }
-
-    if staging_root.exists() {
-        let _ = fs::remove_dir_all(&staging_root);
+        applied.push((dest,backup.exists().then_some(backup)));
     }
 
     on_progress(SyncProgressEvent {
@@ -347,50 +351,8 @@ where
     })
 }
 
-pub fn sync_from_url(target_dir: &Path, manifest_url: &str) -> Result<SyncReport, String> {
-    sync_from_url_with_progress(target_dir, manifest_url, |_| {})
-}
-
-pub fn sync_from_url_with_progress<F>(
-    target_dir: &Path,
-    manifest_url: &str,
-    mut on_progress: F,
-) -> Result<SyncReport, String>
-where
-    F: FnMut(SyncProgressEvent),
-{
-    if !(manifest_url.starts_with("http://") || manifest_url.starts_with("https://")) {
-        return Err("Manifest URL harus diawali http:// atau https://".to_string());
-    }
-    on_progress(SyncProgressEvent {
-        phase: "manifest".to_string(),
-        file: String::new(),
-        current: 0,
-        total: 0,
-        percent: 5,
-        message: "Mengunduh dan memvalidasi manifest...".to_string(),
-    });
-    let client = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|e| format!("Gagal inisialisasi HTTP client: {e}"))?;
-
-    let resp = client
-        .get(manifest_url)
-        .send()
-        .map_err(|e| format!("Gagal mengunduh manifest dari '{manifest_url}': {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("Server manifest mengembalikan HTTP {}", resp.status()));
-    }
-    let manifest: Manifest = resp
-        .json()
-        .map_err(|e| format!("Format JSON manifest tidak valid: {e}"))?;
-
-    sync_from_manifest_with_progress(target_dir, &manifest, on_progress)
-}
-
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::io::{Read, Write};
     use std::net::TcpListener;
@@ -403,7 +365,7 @@ mod tests {
         hex::encode(h.finalize())
     }
 
-    fn spawn_test_http_server(routes: Vec<(String, Vec<u8>)>) -> String {
+    pub(crate) fn spawn_test_http_server(routes: Vec<(String, Vec<u8>)>) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind local test http");
         let addr = listener.local_addr().unwrap();
         let routes = Arc::new(routes);
