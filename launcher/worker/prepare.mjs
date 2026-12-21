@@ -36,7 +36,7 @@ if (mode === "bump") {
     const data = read(p);
     data.version = version;
     if (data.packages) data.packages[""].version = version;
-    write(p,data,p==="package.json"?4:2);
+    write(p,data,p.startsWith("package")?4:2);
   }
   const cargo = "src-tauri/Cargo.toml";
   writeFileSync(cargo,readFileSync(cargo,"utf8").replace(/^version = "[^"]+"/m,'version = "'+version+'"'));

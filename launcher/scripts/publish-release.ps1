@@ -40,6 +40,7 @@ try {
         node worker/build.mjs $runtime
         & $cli signer sign -f $key --app-version $Version worker/public/release.json *> $null
     }
+    & "$PSScriptRoot/check-resources.ps1" -Paths @("src-tauri/target/release/kota-impian-rp-launcher.exe", "release/EVOSTATE-Developer-$Version.exe")
     node --test manifest-tools/manifest-tools.test.mjs worker/release.test.mjs
     cargo test --manifest-path src-tauri/Cargo.toml staged_release_round_trip -- --ignored
     if ($StageOnly) { return }

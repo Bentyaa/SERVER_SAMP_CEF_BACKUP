@@ -13,6 +13,11 @@ use tauri_plugin_updater::UpdaterExt;
 const ORIGIN: &str = "https://launcher-update.bentyaa.workers.dev";
 static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+// restore_update bypasses the provider setup in Updater::check.
+fn init_tls() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 fn signed_release(bytes: &[u8], sig: &str) -> Result<Value, String> {
     let cfg: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
     let decode = |s: &str| {
@@ -83,6 +88,7 @@ pub async fn update_all(
     gta_path: String,
     host: String,
 ) -> Result<Option<SyncReport>, String> {
+    init_tls();
     let _guard = LOCK.try_lock().map_err(|_| "Pembaruan masih berjalan")?;
     let developer = cfg!(feature = "dev-tools");
     if skip_runtime(developer, &host) {
@@ -232,6 +238,17 @@ mod tests {
         let update = old.restore_update(data.clone()).unwrap().unwrap();
         let mut bytes = std::fs::read(dir.join(&update.download_url.path()[1..])).unwrap();
         update.verify(&bytes).unwrap();
+        let origin =
+            updater::tests::spawn_test_http_server(vec![("/setup.exe".into(), bytes.clone())]);
+        let mut local = data.clone();
+        local["url"] = Value::String(format!("{origin}/setup.exe"));
+        init_tls();
+        let download = old.restore_update(local).unwrap().unwrap();
+        let downloaded = tauri::async_runtime::block_on(async {
+            download.download(|_, _| {}, || {}).await.unwrap()
+        });
+        assert_eq!(downloaded.len(), bytes.len());
+        assert_eq!(hex::encode(Sha256::digest(&downloaded)), data["sha256"]);
         bytes[0] ^= 1;
         assert!(update.verify(&bytes).is_err());
         assert!(native(env!("CARGO_PKG_VERSION"))
