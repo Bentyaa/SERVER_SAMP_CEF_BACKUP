@@ -4,6 +4,64 @@ import { createHash, randomBytes } from 'node:crypto';
 const secret = () => randomBytes(32).toString('hex');
 const hex = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
 const hash = x => createHash('sha256').update(x).digest('hex');
+const snowflake = x => typeof x === 'string' && /^\d{15,22}$/.test(x);
+export const OWNER_ADMIN_LEVEL = 5;
+
+export async function syncOwnerRole(pool, { userId, discordId, isOwner, autoRevoke = true, ownerLevel = OWNER_ADMIN_LEVEL, log = console }) {
+  const [rows] = await pool.execute('SELECT role FROM users WHERE id=? LIMIT 1', [userId]);
+  if (!rows.length) return { changed: false, before: 0, after: 0 };
+  const before = Number(rows[0].role) || 0;
+  const nowIso = new Date().toISOString();
+
+  if (isOwner) {
+    if (before >= ownerLevel) return { changed: false, before, after: before };
+    await pool.execute('UPDATE users SET role=? WHERE id=?', [ownerLevel, userId]);
+    const summary = `Auto-rank Owner (Lv.${ownerLevel}) via Discord role (discord_id=${discordId}, role ${before}->${ownerLevel})`;
+    await pool.execute(
+      "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) VALUES ('discord_owner', 'owner_promote', NULL, NULL, ?, NULL, ?)",
+      [userId, summary.slice(0, 255)]
+    );
+    try {
+      await pool.execute(
+        "INSERT INTO discord_log_queue (channel_key, title, body, color_hex, actor_user_id, actor_char_id) VALUES ('admin', 'Auto-Rank Owner Aktif', ?, '#EAB308', ?, NULL)",
+        [summary, userId]
+      );
+    } catch {
+      // Queue log opsional; jangan gagalkan login bila tabel tidak ada di fixture minimal
+    }
+    log.info?.(`[OAUTH][OWNER] promoted user_id=${userId} discord_id=${discordId} role=${before}->${ownerLevel} at=${nowIso}`);
+    return { changed: true, action: 'owner_promote', before, after: ownerLevel };
+  }
+
+  if (!autoRevoke || before !== ownerLevel) {
+    return { changed: false, before, after: before };
+  }
+
+  const [audit] = await pool.execute(
+    "SELECT action FROM audit_logs WHERE category='discord_owner' AND target_user_id=? ORDER BY id DESC LIMIT 1",
+    [userId]
+  );
+  if (!audit.length || audit[0].action !== 'owner_promote') {
+    return { changed: false, before, after: before };
+  }
+
+  await pool.execute('UPDATE users SET role=0 WHERE id=? AND role=?', [userId, ownerLevel]);
+  const summary = `Auto-revoke Owner (Lv.${ownerLevel}->0) karena role Discord dicabut (discord_id=${discordId})`;
+  await pool.execute(
+    "INSERT INTO audit_logs (category, action, actor_user_id, actor_char_id, target_user_id, target_char_id, summary) VALUES ('discord_owner', 'owner_revoke', NULL, NULL, ?, NULL, ?)",
+    [userId, summary.slice(0, 255)]
+  );
+  try {
+    await pool.execute(
+      "INSERT INTO discord_log_queue (channel_key, title, body, color_hex, actor_user_id, actor_char_id) VALUES ('admin', 'Auto-Rank Owner Dicabut', ?, '#F59E0B', ?, NULL)",
+      [summary, userId]
+    );
+  } catch {
+    // Queue log opsional
+  }
+  log.info?.(`[OAUTH][OWNER] revoked user_id=${userId} discord_id=${discordId} role=${ownerLevel}->0 at=${nowIso}`);
+  return { changed: true, action: 'owner_revoke', before: ownerLevel, after: 0 };
+}
 
 export async function resolveAccount(pool, id) {
   if (typeof id !== 'string' || !/^\d{15,22}$/.test(id)) throw Error('identity');
@@ -19,10 +77,12 @@ export async function resolveAccount(pool, id) {
   return result.insertId;
 }
 
-export function roleGate({ token, guildId, roleId }, request = fetch) {
-  if (!token || ![guildId, roleId].every(x => /^\d{15,22}$/.test(x)) || guildId === roleId) throw Error('verify config');
+export function roleGate({ token, guildId, roleId, ownerRoleId = '' }, request = fetch) {
+  if (!token || ![guildId, roleId].every(snowflake) || guildId === roleId) throw Error('verify config');
+  const cleanOwnerRole = typeof ownerRoleId === 'string' ? ownerRoleId.trim() : '';
+  const ownerEnabled = snowflake(cleanOwnerRole) && cleanOwnerRole !== guildId;
   return async id => {
-    if (!/^\d{15,22}$/.test(id)) throw Error('identity');
+    if (!snowflake(id)) throw Error('identity');
     // A banned user cannot be a current guild member. No privileged ban-list access required.
     const result = await request('https://discord.com/api/v10/guilds/' + guildId + '/members/' + id, {
       headers: { Authorization: 'Bot ' + token }, redirect: 'error', signal: AbortSignal.timeout(8000),
@@ -31,10 +91,14 @@ export function roleGate({ token, guildId, roleId }, request = fetch) {
     if (!result.ok) throw Error('DISCORD_UNAVAILABLE');
     const m = await result.json();
     if (m.user?.id !== id || m.user.bot || m.pending || !m.roles?.includes(roleId)) throw Error('VERIFY_REQUIRED');
+    return {
+      ownerRoleEnabled: ownerEnabled,
+      isOwner: ownerEnabled && m.roles.includes(cleanOwnerRole),
+    };
   };
 }
 
-export function makeAuth({ pool, checkRole, origin, clientId, clientSecret, fetchImpl = fetch, now = Date.now }) {
+export function makeAuth({ pool, checkRole, origin, clientId, clientSecret, ownerAutoRevoke = true, fetchImpl = fetch, now = Date.now, log = console }) {
   if (typeof checkRole !== "function" || !clientId || !clientSecret || !/^https:\/\/[a-z0-9.-]+$/.test(origin)) throw Error('Konfigurasi OAuth belum lengkap');
   const redirect_uri = origin + '/callback';
   const pending = new Map();
@@ -106,10 +170,13 @@ export function makeAuth({ pool, checkRole, origin, clientId, clientSecret, fetc
       if (url.pathname === '/session') {
         const grant = consume(body.grant, 'grant');
         if (!hex(body.verifier) || hash(body.verifier) !== grant.proof) throw Error('proof');
-        await checkRole(grant.id);
+        const roleInfo = await checkRole(grant.id);
         const uid = await resolveAccount(pool, grant.id);
         const [blocked] = await pool.execute('SELECT 1 FROM bans WHERE user_id=? AND active=1 AND (expires_at IS NULL OR expires_at>NOW()) LIMIT 1',[uid]);
         if (blocked.length) throw Error('BANNED');
+        if (roleInfo?.ownerRoleEnabled) {
+          await syncOwnerRole(pool, { userId: uid, discordId: grant.id, isOwner: Boolean(roleInfo.isOwner), autoRevoke: ownerAutoRevoke, log });
+        }
         const session = secret();
         await pool.execute('DELETE FROM auth_sessions WHERE expires_at<=UTC_TIMESTAMP(6) LIMIT 100');
         await pool.execute('INSERT INTO auth_sessions(digest,user_id,discord_id,expires_at) VALUES(UNHEX(?),?,?,UTC_TIMESTAMP(6)+INTERVAL 30 DAY)',[hash(session),uid,grant.id]);
@@ -126,9 +193,12 @@ export function makeAuth({ pool, checkRole, origin, clientId, clientSecret, fetc
           'SELECT s.user_id, s.discord_id FROM auth_sessions s JOIN users u ON u.id=s.user_id AND BINARY u.discord_id=BINARY s.discord_id AND u.discord_verified=1 WHERE s.digest=UNHEX(?) AND s.expires_at>UTC_TIMESTAMP(6)', [digest]);
         if (!rows.length) throw Error('SESSION_INVALID');
         const { user_id: uid, discord_id: discord } = rows[0];
-        await checkRole(discord);
+        const roleInfo = await checkRole(discord);
         const [bans] = await pool.execute('SELECT 1 FROM bans WHERE user_id=? AND active=1 AND (expires_at IS NULL OR expires_at>NOW()) LIMIT 1',[uid]);
         if (bans.length) throw Error('BANNED');
+        if (roleInfo?.ownerRoleEnabled) {
+          await syncOwnerRole(pool, { userId: uid, discordId: discord, isOwner: Boolean(roleInfo.isOwner), autoRevoke: ownerAutoRevoke, log });
+        }
         if (url.pathname === '/resume') {
           const [update] = await pool.execute('UPDATE auth_sessions SET expires_at=UTC_TIMESTAMP(6)+INTERVAL 30 DAY WHERE digest=UNHEX(?) AND expires_at>UTC_TIMESTAMP(6)',[digest]);
           if (!update.affectedRows) throw Error('SESSION_INVALID');
