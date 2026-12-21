@@ -17,8 +17,8 @@
 - **Next Steps** — bagikan [installer Player 0.1.3](https://launcher-update.bentyaa.workers.dev/download/EVOSTATE-Voice-1.8.0-Launcher-0.1.3-setup.exe) di #download. Pengguna 0.1.2 perlu instal sekali. Pertahankan identitas aplikasi dan kunci signing saat merilis patch berikutnya.
 
 **Riwayat 2026-12-21 WIB.** Pembersihan lanjutan sisa 14 job (konstanta mati `job_config.inc`, `gPasarGasIcon`, landmark `pasar_gas`, SQL `027_cleanup_removed_jobs.sql`: hapus `world_labels` Oilman `17..20` & `world_doors` Recycler `6`, nonaktifkan Pasar `#1,#2,#7,#8`, aktifkan harga Petani `#53..#55` di Pasar `#5`) + dokumentasi handoff multi-agent `ANTIGRAVITY.md`.
-**Branch Aktif Server:** `feat/ux-pause-loading-discord-auth` dari `feat/ui-chat-modshop-inv-shop-locker` (160a592). AETHER terpisah, jangan stage `tools/ai-tester/`.
-**Branch Aktif Client Overlay:** feat/ux-pause-loading-discord-auth (51782a7 di origin).
+**Branch Aktif Server:** `main` (`19ff5c9`, pengembangan baru bercabang dari `main` di kedua repo). AETHER terpisah, jangan stage `tools/ai-tester/`.
+**Branch Aktif Client Overlay (`D:\omp-cef-custom`):** `main` == `origin/main` == `feat/ux-pause-loading-discord-auth` == `51782a7` (linear fast-forward, selaras `client.dll` `E49C34F3…`); `upstream/main` (`v1.4.2`, `baecbee`) dipisahkan ke branch referensi lokal `upstream-v1.4.2` untuk bahan *cherry-pick* selektif (`f1c7b03`, `554ef77`, `5a98a01`, `db668d4`, `3e6e09b`, `5f59e25`; hindari merge langsung `7830fdf` & `192062b` karena beririsan dengan patch D3D9/kursor custom).
 **Produksi Azure:** evostate-relay-vm Standard_B2ats_v2, play.novastate.my.id / 70.153.25.19. open.mp native i386 UDP 7022, SampVoice UDP 7023, artwork TCP 7025, CEF UDP 8022.
 **Target SampRyzen terdahulu:** Server **Linux (open.mp)** di SampRyzen/Pterodactyl `31.58.143.154:7022` — paket deploy siap unggah di `deploy_linux/` (**belum di-commit/push**, menunggu uji user). **`components/Cef.so` SUDAH dibangun ulang dari fork custom via WSL chroot Debian 11** (lihat §4.F).
 

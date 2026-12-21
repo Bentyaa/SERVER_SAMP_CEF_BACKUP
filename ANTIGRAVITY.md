@@ -73,8 +73,8 @@
 ## 3. Inventaris Lingkungan, Arsitektur, ID & Artefak Terkini (Tanpa Secret)
 
 ### Direktori Lokal
-- Server & UI Monorepo: `D:\SERVER_SAMP_CEF` (branch `feat/ux-pause-loading-discord-auth`)
-- Custom `omp-cef` C++ Client: `D:\omp-cef-custom` (branch `feat/ux-pause-loading-discord-auth`, commit `51782a7`)
+- Server & UI Monorepo: `D:\SERVER_SAMP_CEF` (`main`, pengembangan baru bercabang dari `main` di kedua repo)
+- Custom `omp-cef` C++ Client: `D:\omp-cef-custom` (`main` == `origin/main` == `feat/ux-pause-loading-discord-auth` == `51782a7`, linear fast-forward selaras `client.dll` `E49C34F3…`; referensi upstream `v1.4.2` `baecbee` di branch lokal `upstream-v1.4.2`)
 - Client Overlay GTA: `D:\gta\GTA SAMP ORI`
 - Backup Lokal: `D:\EVOSTATE-local-backups\`
 
@@ -131,8 +131,8 @@
 ## 5. Sedang Dikerjakan
 
 - **Agen Aktif:** Antigravity
-- **Branch:** `feat/ux-pause-loading-discord-auth`
-- **Status:** Selesai deploy produksi Azure (`3323f12`, SQL `027_cleanup_removed_jobs.sql`, `0 Error`, `0 QueryError`). Siap melanjutkan backlog prioritas (**P1** / **P2**).
+- **Branch:** `main` (pengembangan baru bercabang dari `main` di `D:\SERVER_SAMP_CEF` & `D:\omp-cef-custom`)
+- **Status:** Rekonsiliasi `main` di kedua repo selesai (`omp-cef-custom` linear fast-forward di `51782a7`, `upstream-v1.4.2` di `baecbee`). Siap melanjutkan backlog prioritas (**P2** / **P3**).
 
 ---
 
@@ -156,3 +156,4 @@
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `0f2943b` | LIVE (`evostate-auth`) | Auto-rank Owner Lv.5 dari role Discord `1564133160013267024`. |
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `cf4cfa4` | LIVE (`evostate-samp`) | Hapus 14 job, pertahankan Petani (`JOB_FARMER = 10`), SQL `026`. |
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `3323f12` | LIVE (`evostate-samp`) | Pembersihan sisa 14 job, SQL `027` (`world_labels`/`world_doors`/`pasar`), & `ANTIGRAVITY.md`. Backup: `cleanup-jobs-20261221-143118`. Next: P1 Launcher `0.1.3` / P2 uji `/resume` & `#verify`. |
+| 2026-12-22 | Antigravity | `main` | *(sync docs)* | Git only (no deploy) | Rekonsiliasi `omp-cef-custom` `main == origin/main == 51782a7` (linear FF, selaras `client.dll` `E49C34F3…`); `upstream/main` (`v1.4.2`, `baecbee`) dipisahkan ke branch lokal `upstream-v1.4.2` untuk *cherry-pick* selektif (`f1c7b03`, `554ef77`, `5a98a01`, `db668d4`, `3e6e09b`, `5f59e25`; hindari merge langsung `7830fdf` & `192062b`). Mulai sekarang pengembangan baru bercabang dari `main` di kedua repo. |
