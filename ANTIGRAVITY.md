@@ -108,7 +108,7 @@
 - `cut-20261218T042311Z/` (snapshot cutover 0.1.2)
 - `owner-rank-20261221-200355/`
 - `remove-jobs-20261221-135410/`
-- `cleanup-jobs-<timestamp>/` (dibuat pada tahap deploy sesi ini)
+- `cleanup-jobs-20261221-143118/` (snapshot pembersihan sisa 14 job & migrasi `027`)
 
 ---
 
@@ -132,7 +132,7 @@
 
 - **Agen Aktif:** Antigravity
 - **Branch:** `feat/ux-pause-loading-discord-auth`
-- **Status:** Menyelesaikan verifikasi, commit/push, dan deploy produksi Azure untuk pembersihan lanjutan 14 job (`027_cleanup_removed_jobs.sql`) + `ANTIGRAVITY.md`.
+- **Status:** Selesai deploy produksi Azure (`3323f12`, SQL `027_cleanup_removed_jobs.sql`, `0 Error`, `0 QueryError`). Siap melanjutkan backlog prioritas (**P1** / **P2**).
 
 ---
 
@@ -155,4 +155,4 @@
 | 2026-12-18 | Codex / Antigravity | `feat/ux-pause-loading-discord-auth` | `380854b` | LIVE (Azure 0.1.2) | Cutover EVOSTATE 0.1.2, Discord Auth, SQL 025, Launcher 0.1.2. |
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `0f2943b` | LIVE (`evostate-auth`) | Auto-rank Owner Lv.5 dari role Discord `1564133160013267024`. |
 | 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `cf4cfa4` | LIVE (`evostate-samp`) | Hapus 14 job, pertahankan Petani (`JOB_FARMER = 10`), SQL `026`. |
-| 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | *(pending deploy)* | Proses deploy | Pembersihan sisa 14 job, SQL `027`, & pembuatan `ANTIGRAVITY.md`. Next: P1 Launcher `0.1.3` / P2 uji `/resume` & `#verify`. |
+| 2026-12-21 | Antigravity | `feat/ux-pause-loading-discord-auth` | `3323f12` | LIVE (`evostate-samp`) | Pembersihan sisa 14 job, SQL `027` (`world_labels`/`world_doors`/`pasar`), & `ANTIGRAVITY.md`. Backup: `cleanup-jobs-20261221-143118`. Next: P1 Launcher `0.1.3` / P2 uji `/resume` & `#verify`. |
