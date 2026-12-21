@@ -678,12 +678,10 @@ new STREAMER_TAG_3D_TEXT_LABEL:gDeliveryDepotLbl = STREAMER_TAG_3D_TEXT_LABEL:IN
 new STREAMER_TAG_PICKUP:gDeliveryDepotPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
 new STREAMER_TAG_MAP_ICON:gDeliveryIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
 
-// Depot Sidejob (index = E_SIDEJOB_KIND: 1..4)
-// CATATAN: dimensi memakai konstanta angka (bukan elemen enum) supaya tag indeks
-// array tetap polos dan kompilasi bebas warning 213.
-new STREAMER_TAG_3D_TEXT_LABEL:gSideJobDepotLbl[SIDEJOB_DEPOT_SLOTS];
-new STREAMER_TAG_PICKUP:gSideJobDepotPickup[SIDEJOB_DEPOT_SLOTS];
-new STREAMER_TAG_MAP_ICON:gSideJobDepotIcon[SIDEJOB_DEPOT_SLOTS];
+stock bool:Job_IsSelectable(jobId)
+{
+    return (jobId == JOB_NONE || jobId == JOB_MINER || jobId == JOB_LUMBERJACK || jobId == JOB_BUS || jobId == JOB_FARMER);
+}
 
 stock Job_GetName(jobId, dest[], len)
 {
@@ -692,18 +690,8 @@ stock Job_GetName(jobId, dest[], len)
         case JOB_MINER:      format(dest, len, "Penambang");
         case JOB_LUMBERJACK: format(dest, len, "Tukang Kayu");
         case JOB_BUS:        format(dest, len, "Supir Bus");
-        case JOB_BUTCHER:    format(dest, len, "Pabrik Ayam");
-        case JOB_SAWIT:      format(dest, len, "Perkebunan Sawit");
-        case JOB_OILMAN:     format(dest, len, "Pekerja Minyak");
-        case JOB_HAULING:    format(dest, len, "Truk Kargo");
-        case JOB_TAILOR:      format(dest, len, "Penjahit");
-        case JOB_MILKER:      format(dest, len, "Peternak Susu");
-        case JOB_FARMER:      format(dest, len, "Petani");
-        case JOB_FISHERMAN:   format(dest, len, "Nelayan");
-        case JOB_RECYCLER:    format(dest, len, "Recycler Daur Ulang");
-        case JOB_MIXER:       format(dest, len, "Mixer Beton");
-        case JOB_ELECTRICIAN: format(dest, len, "Teknisi Listrik");
-        default:              format(dest, len, "Pengangguran");
+        case JOB_FARMER:     format(dest, len, "Petani");
+        default:             format(dest, len, "Pengangguran");
     }
 }
 
@@ -735,61 +723,18 @@ stock Job_CountOnlineDelivery()
     return cnt;
 }
 
-// Jumlah warga yang sedang menjalankan shift sidejob tertentu (untuk UI Disnaker)
-stock Job_CountOnlineSideJob(E_SIDEJOB_KIND:kind)
-{
-    if (kind <= SIDEJOB_NONE || kind >= SIDEJOB_KIND_COUNT) return 0;
-    new cnt = 0;
-    for (new idx = 0; idx < gConnectedCount; idx++)
-    {
-        new p = gConnectedPlayers[idx];
-        if (IsPlayerConnected(p) && gPlayer[p][pLoggedIn]
-            && gJobPlayer[p][jpSideActive] && gJobPlayer[p][jpSideKind] == kind)
-        {
-            cnt++;
-        }
-    }
-    return cnt;
-}
-
 // Forward declarations lintas-modul
 forward Job_SendUiState(playerid);
 forward Job_SendUiFeedback(playerid, bool:ok, const message[]);
 forward Job_OnJobVehicleDestroyed(vehicleid);
 forward Job_OnSecondTick();
 
-// Forward Sidejob Fase 3A (diimplementasikan di jobs/job_sidejobs.inc).
-// Wajib karena jobs/job_worker.inc di-include SEBELUM jobs/job_sidejobs.inc.
-forward SideJob_ResetPlayer(playerid);
-forward SideJob_CancelAll(playerid, bool:silent);
-forward SideJob_OnSecondTick();
-
-// Forward Pekerjaan Utama Fase 3B-1 (diimplementasikan di jobs/job_main_batch1.inc).
-forward JobMain_InitWorld();
-forward JobMain_DestroyWorld();
-forward JobMain_ResetPlayer(playerid);
-forward JobMain_CancelHauling(playerid, bool:silent);
-forward JobMain_OnSecondTick();
-forward JobMain_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate);
-forward bool:JobMain_OnEnterCheckpoint(playerid);
-forward bool:JobMain_OnVehicleDestroyed(vehicleid);
-forward bool:JobMain_MatchChickenHit(Float:hx, Float:hy, Float:hz, &outIdx);
-forward bool:JobMain_MatchSawitModelHit(Float:hx, Float:hy, Float:hz, Float:ex, Float:ey, Float:ez, &outIdx);
-forward bool:JobMain_MatchCowHit(Float:hx, Float:hy, Float:hz, &outIdx);
-forward bool:JobMain_MatchSurfaceHit(playerid, pInt, pVw, Float:hx, Float:hy, Float:hz, &outZone, &outSub);
-forward bool:JobMain_CheckHelpText(playerid, pInt, pVw, bool:inVeh);
-
-// Forward Pekerjaan DB & Mini-Game Fase 3C (diimplementasikan di jobs/job_db_minigames.inc)
+// Forward Pekerjaan Petani berbasis DB (diimplementasikan di jobs/job_db_minigames.inc)
 forward Job3C_InitWorld();
 forward Job3C_DestroyWorld();
 forward Job3C_ResetPlayer(playerid);
 forward Job3C_CancelAll(playerid, bool:silent);
 forward Job3C_OnSecondTick();
-forward Job3C_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate);
-forward bool:Job3C_OnEnterCheckpoint(playerid);
-forward bool:Job3C_OnVehicleDestroyed(vehicleid);
-forward OnJob3CMinigameResult(playerid, mode, ctxId, success, Float:value);
-forward Job3C_OnMinigameClosed(playerid);
 forward bool:Job3C_MatchModelHit(playerid, pInt, pVw, modelId, Float:hx, Float:hy, Float:hz, &outZone, &outSub);
 forward bool:Job3C_MatchSurfaceHit(playerid, pInt, pVw, Float:hx, Float:hy, Float:hz, &outZone, &outSub);
 forward bool:Job3C_CheckHelpText(playerid, pInt, pVw, bool:inVeh);

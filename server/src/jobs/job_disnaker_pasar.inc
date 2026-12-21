@@ -398,7 +398,7 @@ stock JobWorld_GetSellPrice(pasarType, itemId)
 // =========================================================================
 stock bool:Job_SelectPlayerJob(playerid, newJobId)
 {
-    if (newJobId < JOB_NONE || newJobId > JOB_MAX_ID)
+    if (!Job_IsSelectable(newJobId))
     {
         Job_SendUiFeedback(playerid, false, "Pilihan pekerjaan tidak valid.");
         return false;
@@ -409,12 +409,11 @@ stock bool:Job_SelectPlayerJob(playerid, newJobId)
         return false;
     }
 
-    // Hentikan kerja Bus / Kargo jika mengganti pekerjaan aktif
+    // Hentikan kerja Bus / Petani jika mengganti pekerjaan aktif
     if (gJobPlayer[playerid][jpBusActive])
     {
         CallLocalFunction("JobBus_CancelBySwitch", "i", playerid);
     }
-    JobMain_CancelHauling(playerid, false);
     Job3C_CancelAll(playerid, false);
 
     gPlayer[playerid][pJobId] = newJobId;
@@ -522,33 +521,9 @@ stock Job_SetGpsTarget(playerid, targetCode)
         case 6: { x = JOB_DELIVERY_DEPOT_X; y = JOB_DELIVERY_DEPOT_Y; z = JOB_DELIVERY_DEPOT_Z; format(label, sizeof(label), "Depot Kurir Paket (Sidejob)"); }
         case 7: { x = 830.4180; y = -1196.4800; z = 16.9935; format(label, sizeof(label), "Pasar Hasil Tambang (#3)"); }
         case 8: { x = 863.1860; y = -1209.6700; z = 16.9935; format(label, sizeof(label), "Pasar Kayu Kemas (#6)"); }
-        case 9:  { x = SIDEJOB_FORKLIFT_DEPOT_X; y = SIDEJOB_FORKLIFT_DEPOT_Y; z = SIDEJOB_FORKLIFT_DEPOT_Z; format(label, sizeof(label), "Depot Forklift (Sidejob)"); }
-        case 10: { x = SIDEJOB_MOWING_DEPOT_X;   y = SIDEJOB_MOWING_DEPOT_Y;   z = SIDEJOB_MOWING_DEPOT_Z;   format(label, sizeof(label), "Verona Mower Park (Sidejob)"); }
-        case 11: { x = SIDEJOB_SWEEPER_DEPOT_X;  y = SIDEJOB_SWEEPER_DEPOT_Y;  z = SIDEJOB_SWEEPER_DEPOT_Z;  format(label, sizeof(label), "Depot Sweeper Kota (Sidejob)"); }
-        case 12: { x = SIDEJOB_TRASH_DEPOT_X;    y = SIDEJOB_TRASH_DEPOT_Y;    z = SIDEJOB_TRASH_DEPOT_Z;    format(label, sizeof(label), "Depot Trashmaster (Sidejob)"); }
-        // Fase 3B-1: GPS 6 Pekerjaan Utama & Kios Pasar Komoditas
-        case 13: { x = JOB_BUTCHER_FARM_X;       y = JOB_BUTCHER_FARM_Y;       z = JOB_BUTCHER_FARM_Z;       format(label, sizeof(label), "Peternakan Kandang Ayam"); }
-        case 14: { x = JOB_BUTCHER_FACTORY_X;    y = JOB_BUTCHER_FACTORY_Y;    z = JOB_BUTCHER_FACTORY_Z;    format(label, sizeof(label), "Pabrik Potong & Kemas Ayam"); }
-        case 15: { x = 834.4920;                 y = -1187.6400;               z = 16.9935;                  format(label, sizeof(label), "Pasar Ayam Kemas (#4)"); }
-        case 16: { x = JOB_SAWIT_HQ_X;           y = JOB_SAWIT_HQ_Y;           z = JOB_SAWIT_HQ_Z;           format(label, sizeof(label), "Perkebunan & Pengolahan Sawit"); }
-        case 17: { x = 829.0550;                 y = -1211.2800;               z = 16.9935;                  format(label, sizeof(label), "Pasar Hasil Daur & Sawit (#2)"); }
-        case 18: { x = JOB_OIL_WELL_HUB_X;       y = JOB_OIL_WELL_HUB_Y;       z = JOB_OIL_WELL_HUB_Z;       format(label, sizeof(label), "Ladang Sumur Minyak Oilman"); }
-        case 19: { x = JOB_OIL_REFINERY_X;       y = JOB_OIL_REFINERY_Y;       z = JOB_OIL_REFINERY_Z;       format(label, sizeof(label), "Penyulingan Minyak Mentah"); }
-        case 20: { x = JOB_OIL_MIXING_X;         y = JOB_OIL_MIXING_Y;         z = JOB_OIL_MIXING_Z;         format(label, sizeof(label), "Kilang Tabung Gas Industri"); }
-        case 21: { x = 1929.9400;                y = -1776.3300;               z = 13.5469;                  format(label, sizeof(label), "Pasar Gas Kota Idlewood (#7)"); }
-        case 22: { x = JOB_HAULING_FOREMAN_X;    y = JOB_HAULING_FOREMAN_Y;    z = JOB_HAULING_FOREMAN_Z;    format(label, sizeof(label), "Dermaga Truk Kargo Easter Basin"); }
-        case 23: { x = JOB_TAILOR_ENTRY_X;       y = JOB_TAILOR_ENTRY_Y;       z = JOB_TAILOR_ENTRY_Z;       format(label, sizeof(label), "Workshop Penjahit Palomino Creek"); }
-        case 24: { x = 848.2660;                 y = -1210.2900;               z = 16.9935;                  format(label, sizeof(label), "Pasar Pakaian Tekstil (#1)"); }
-        case 25: { x = JOB_MILKER_HQ_X;          y = JOB_MILKER_HQ_Y;          z = JOB_MILKER_HQ_Z;          format(label, sizeof(label), "Peternakan Susu Blueberry Acres"); }
-        case 26: { x = 850.7960;                 y = -1187.6400;               z = 16.9935;                  format(label, sizeof(label), "Pasar Susu Olahan (#5)"); }
-        // Fase 3C: GPS 5 Pekerjaan DB & Mini-Game Khusus
+        case 26: { x = 850.7960;                 y = -1187.6400;               z = 16.9935;                  format(label, sizeof(label), "Pasar Pangan & Hasil Tani (#5)"); }
         case 27: { x = JOB3C_FARMER_SEED_X;      y = JOB3C_FARMER_SEED_Y;      z = JOB3C_FARMER_SEED_Z;      format(label, sizeof(label), "Toko Bibit Pertanian"); }
         case 28: { x = JOB3C_FARMER_LUMBUNG_X;   y = JOB3C_FARMER_LUMBUNG_Y;   z = JOB3C_FARMER_LUMBUNG_Z;   format(label, sizeof(label), "Lumbung & Ladang Flint County"); }
-        case 29: { x = JOB3C_FISHER_PIER_X;      y = JOB3C_FISHER_PIER_Y;      z = JOB3C_FISHER_PIER_Z;      format(label, sizeof(label), "Dermaga Nelayan"); }
-        case 30: { x = 850.8890;                 y = -1200.9100;               z = 16.9935;                  format(label, sizeof(label), "Pasar Ikan Nelayan (#8)"); }
-        case 31: { x = JOB3C_RECYCLER_HQ_X;      y = JOB3C_RECYCLER_HQ_Y;      z = JOB3C_RECYCLER_HQ_Z;      format(label, sizeof(label), "Pusat Daur Ulang Recycler"); }
-        case 32: { x = JOB3C_MIXER_HQ_X;         y = JOB3C_MIXER_HQ_Y;         z = JOB3C_MIXER_HQ_Z;         format(label, sizeof(label), "Batching Plant Mixer Beton"); }
-        case 33: { x = JOB3C_ELECTRIC_HQ_X;      y = JOB3C_ELECTRIC_HQ_Y;      z = JOB3C_ELECTRIC_HQ_Z;      format(label, sizeof(label), "Markas Teknisi Listrik PLN"); }
         default:
         {
             Job_SendUiFeedback(playerid, false, "Tujuan GPS pekerjaan tidak dikenal.");
@@ -559,16 +534,6 @@ stock Job_SetGpsTarget(playerid, targetCode)
     if (gJobPlayer[playerid][jpDelivActive])
     {
         Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat misi Kurir Paket sedang berjalan.");
-        return 0;
-    }
-    if (gJobPlayer[playerid][jpSideActive])
-    {
-        Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat shift sidejob sedang berjalan.");
-        return 0;
-    }
-    if (CallLocalFunction("JobHauling_IsActivePub", "i", playerid))
-    {
-        Job_SendUiFeedback(playerid, false, "GPS tidak dapat diubah saat kontrak Truk Kargo sedang berjalan.");
         return 0;
     }
 

@@ -10,13 +10,7 @@
 #include "jobs/job_disnaker_pasar.inc"
 #include "jobs/job_worker.inc"
 #include "jobs/job_cef.inc"
-// Sidejob Fase 3A (Forklift / Mowing / Sweeper / Trashmaster).
-// WAJIB setelah job_cef.inc (butuh Job_SendUiFeedback) dan sebelum lifestyle/oxtarget_system.inc
-// (ox_target memanggil SideJob_TryStart / SideJob_Stop).
-#include "jobs/job_sidejobs.inc"
-// Pekerjaan Utama Fase 3B-1 (Pabrik Ayam, Sawit, Oilman, Truk Kargo, Penjahit, Peternak Susu).
-#include "jobs/job_main_batch1.inc"
-// Pekerjaan DB & Mini-Game Fase 3C (Petani, Nelayan, Recycler, Mixer, Teknisi Listrik).
+// Pekerjaan Pertanian berbasis DB (`weeds` & `lumbung`) — Petani (JOB_FARMER = 10).
 #include "jobs/job_db_minigames.inc"
 
 stock Job_InitAll()
@@ -29,8 +23,6 @@ stock Job_InitAll()
         JobWorker_ResetPlayer(i);
     }
     JobWorld_LoadAllFromDb();
-    SideJob_InitAll();
-    JobMain_InitWorld();
     Job3C_InitWorld();
 }
 
@@ -45,8 +37,6 @@ stock Job_DestroyAll()
         }
     }
     JobWorld_DestroyAll();
-    SideJob_DestroyAll();
-    JobMain_DestroyWorld();
     Job3C_DestroyWorld();
 }
 
@@ -71,27 +61,12 @@ stock Job_OnPlayerDeath(playerid)
 stock Job_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
     JobWorker_OnPlayerStateChange(playerid, newstate, oldstate);
-    SideJob_OnPlayerStateChange(playerid, newstate, oldstate);
-    JobMain_OnPlayerStateChange(playerid, newstate, oldstate);
-    Job3C_OnPlayerStateChange(playerid, newstate, oldstate);
 }
 
 stock bool:Job_OnEnterCheckpoint(playerid)
 {
     if (!gPlayer[playerid][pLoggedIn]) return false;
     if (JobDelivery_OnEnterCP(playerid))
-    {
-        return true;
-    }
-    if (SideJob_OnEnterCheckpoint(playerid))
-    {
-        return true;
-    }
-    if (JobMain_OnEnterCheckpoint(playerid))
-    {
-        return true;
-    }
-    if (Job3C_OnEnterCheckpoint(playerid))
     {
         return true;
     }
@@ -469,13 +444,11 @@ CMD:jobstats(playerid, const params[])
     }
     static msg[256];
     format(msg, sizeof(msg),
-        "Pasar:%d Tarif:%d | Tambang:%d Kayu:%d Bus:%d Ayam:%d Sawit:%d Oil:%d Kargo:%d Tailor:%d Susu:%d | Kurir:%d",
+        "Pasar:%d Tarif:%d | Tambang:%d Kayu:%d Bus:%d Petani:%d | Kurir:%d",
         gPasarPointCount, gPasarPriceCount,
         Job_CountOnlineByJob(JOB_MINER), Job_CountOnlineByJob(JOB_LUMBERJACK),
-        Job_CountOnlineByJob(JOB_BUS), Job_CountOnlineByJob(JOB_BUTCHER),
-        Job_CountOnlineByJob(JOB_SAWIT), Job_CountOnlineByJob(JOB_OILMAN),
-        Job_CountOnlineByJob(JOB_HAULING), Job_CountOnlineByJob(JOB_TAILOR),
-        Job_CountOnlineByJob(JOB_MILKER), Job_CountOnlineDelivery());
+        Job_CountOnlineByJob(JOB_BUS), Job_CountOnlineByJob(JOB_FARMER),
+        Job_CountOnlineDelivery());
     Hud_Notify(playerid, "info", "Status Pekerjaan & Pasar", msg, 6000);
     return 1;
 }

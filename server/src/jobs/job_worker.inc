@@ -97,10 +97,6 @@ stock JobWorker_ResetPlayer(playerid)
     for (new i = 0; i < JOB_LUMBER_TREE_COUNT; i++) gLumberNodeCd[playerid][i] = 0;
     for (new i = 0; i < JOB_DELIVERY_STOPS; i++) gDelivRouteIdx[playerid][i] = 0;
 
-    // Reset state sidejob (objek dinamis, palet, rute, handle streamer).
-    // CATATAN: cooldown sidejob TIDAK ikut di-reset di sini (anti reconnect-farming).
-    SideJob_ResetPlayer(playerid);
-    JobMain_ResetPlayer(playerid);
     Job3C_ResetPlayer(playerid);
 }
 
@@ -170,8 +166,6 @@ stock JobDelivery_Cancel(playerid, const reason[], bool:silent = false)
 stock JobWorker_CancelAll(playerid, bool:silent = false)
 {
     JobWorker_StopWorkTimer(playerid, IsPlayerConnected(playerid));
-    SideJob_CancelAll(playerid, silent);
-    JobMain_CancelHauling(playerid, silent);
     Job3C_CancelAll(playerid, silent);
     JobBus_Cancel(playerid, "Pekerjaan Supir Bus dihentikan.", silent);
     JobDelivery_Cancel(playerid, "Sidejob Kurir Paket dihentikan.", silent);
@@ -954,14 +948,6 @@ public OnJobDeliveryPayDone(charId, playerid, ok, extraArg)
 // =========================================================================
 public Job_OnJobVehicleDestroyed(vehicleid)
 {
-    if (JobMain_OnVehicleDestroyed(vehicleid))
-    {
-        return 1;
-    }
-    if (Job3C_OnVehicleDestroyed(vehicleid))
-    {
-        return 1;
-    }
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new p = gConnectedPlayers[idx];
@@ -1020,8 +1006,6 @@ stock JobWorker_OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STAT
 
 public Job_OnSecondTick()
 {
-    SideJob_OnSecondTick();
-    JobMain_OnSecondTick();
     Job3C_OnSecondTick();
 
     for (new idx = 0; idx < gConnectedCount; idx++)

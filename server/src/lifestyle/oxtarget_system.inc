@@ -378,43 +378,7 @@ stock OxTarget_RegisterDefaultModels()
     OxTarget_AddModel(CARSTEAL_NPC_SKIN, "BROKER CAR STEAL", "carsteal_start", "Ambil Kontrak Car Steal", "car",
         4.5, OXMODEL_KIND_PED, 39);
 
-    // 7. NPC Foreman Sidejob Fase 3A (2 opsi per NPC: Mulai Sidejob & Akhiri Shift).
-    //    Syarat 0 fork: opsi dibatasi 3 per model -> 2 opsi aman untuk setiap foreman.
-    OxTarget_AddModel(SIDEJOB_SKIN_FORKLIFT, "FOREMAN GUDANG (FORKLIFT)", "side_start_forklift",
-        "Mulai Sidejob Forklift", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_FORKLIFT, "FOREMAN GUDANG (FORKLIFT)", "side_stop_forklift",
-        "Akhiri Shift Forklift", "cash", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_MOWING, "FOREMAN VERONA MOWER", "side_start_mowing",
-        "Mulai Sidejob Petani Rumput", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_MOWING, "FOREMAN VERONA MOWER", "side_stop_mowing",
-        "Akhiri Shift Petani Rumput", "cash", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_SWEEPER, "FOREMAN SWEEPER KOTA", "side_start_sweeper",
-        "Mulai Sidejob Sweeper Kota", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_SWEEPER, "FOREMAN SWEEPER KOTA", "side_stop_sweeper",
-        "Akhiri Shift Sweeper Kota", "cash", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_TRASHMASTER, "FOREMAN TRASHMASTER", "side_start_trashmaster",
-        "Mulai Sidejob Trashmaster", "wrench", 4.5, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(SIDEJOB_SKIN_TRASHMASTER, "FOREMAN TRASHMASTER", "side_stop_trashmaster",
-        "Akhiri Shift Trashmaster", "cash", 4.5, OXMODEL_KIND_PED, 0);
-
-    // 8. Fase 3B-1: Objek & NPC 6 Pekerjaan Utama (maks 3 opsi per model)
-    OxTarget_AddModel(JOB_BUTCHER_CHICKEN_MODEL, "AYAM TERNAK", "butcher_catch",
-        "Tangkap Ayam Hidup", "wrench", 4.4, OXMODEL_KIND_OBJECT, OXZONE_BUTCHER_CHICKEN);
-    static const sawitTreeModels[] = { 718, 1437 };
-    OxTarget_AddModels(sawitTreeModels, sizeof(sawitTreeModels),
-        "POHON KELAPA SAWIT", "sawit_harvest", "Panen Tandan Buah Sawit", "wrench",
-        5.5, OXMODEL_KIND_OBJECT, OXZONE_SAWIT_TREE);
-    OxTarget_AddModel(JOB_MILKER_COW_MODEL, "SAPI PERAH", "milker_milk",
-        "Perah Susu Segar", "wrench", 4.8, OXMODEL_KIND_OBJECT, OXZONE_MILKER_COW);
-
-    OxTarget_AddModel(JOB_HAULING_NPC_SKIN, "MANDOR KARGO PELABUHAN", "haul_start_fuel",
-        "Kontrak Kargo BBM (Tanker)", "car", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB_HAULING_NPC_SKIN, "MANDOR KARGO PELABUHAN", "haul_start_cargo",
-        "Kontrak Kargo Logistik (Kontainer)", "car", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB_HAULING_NPC_SKIN, "MANDOR KARGO PELABUHAN", "haul_cancel",
-        "Batalkan Kontrak Kargo", "cash", 5.0, OXMODEL_KIND_PED, 0);
-
-    // 9. Fase 3C: NPC & Objek DB 5 Pekerjaan (maks 3 opsi/model)
+    // 7. NPC & Objek Pekerjaan Petani (JOB_FARMER = 10 — Toko Bibit & Tanaman Ladang)
     OxTarget_AddModel(JOB3C_SKIN_FARMER, "TOKO BIBIT PERTANIAN", "farm_buy_padi",
         "Beli 2x Bibit Padi ($40)", "bag", 4.5, OXMODEL_KIND_PED, 0);
     OxTarget_AddModel(JOB3C_SKIN_FARMER, "TOKO BIBIT PERTANIAN", "farm_buy_cabe",
@@ -422,40 +386,10 @@ stock OxTarget_RegisterDefaultModels()
     OxTarget_AddModel(JOB3C_SKIN_FARMER, "TOKO BIBIT PERTANIAN", "farm_buy_tebu",
         "Beli 2x Bibit Tebu ($45)", "bag", 4.5, OXMODEL_KIND_PED, 0);
 
-    OxTarget_AddModel(JOB3C_SKIN_FISHER, "DERMAGA NELAYAN", "fish_start",
-        "Mulai Memancing (Mini-Game)", "wrench", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB3C_SKIN_FISHER, "DERMAGA NELAYAN", "fish_boat",
-        "Sewa / Kembalikan Perahu Reefer", "car", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB3C_SKIN_FISHER, "DERMAGA NELAYAN", "fish_gear",
-        "Beli Alat Pancing ($120)", "bag", 5.0, OXMODEL_KIND_PED, 0);
-
-    OxTarget_AddModel(JOB3C_SKIN_RECYCLER, "MANDOR DAUR ULANG", "rec_proc",
-        "Olah Sampah di Mesin Daur Ulang", "wrench", 5.0, OXMODEL_KIND_PED, 0);
-
-    OxTarget_AddModel(JOB3C_SKIN_MIXER, "MANDOR MIXER BETON", "mix_mini",
-        "Racik Adonan Beton (Mini-Game)", "wrench", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB3C_SKIN_MIXER, "MANDOR MIXER BETON", "mix_truck_start",
-        "Mulai Shift Truk Mixer (524)", "car", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB3C_SKIN_MIXER, "MANDOR MIXER BETON", "mix_truck_stop",
-        "Batalkan Shift Truk Mixer", "cash", 5.0, OXMODEL_KIND_PED, 0);
-
-    OxTarget_AddModel(JOB3C_SKIN_ELECTRIC, "MANDOR TEKNISI LISTRIK", "elec_start",
-        "Mulai Shift Listrik (Solo/Grup)", "wrench", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB3C_SKIN_ELECTRIC, "MANDOR TEKNISI LISTRIK", "elec_group",
-        "Info & Status Grup Listrik", "docs", 5.0, OXMODEL_KIND_PED, 0);
-    OxTarget_AddModel(JOB3C_SKIN_ELECTRIC, "MANDOR TEKNISI LISTRIK", "elec_stop",
-        "Akhiri Shift Teknisi Listrik", "cash", 5.0, OXMODEL_KIND_PED, 0);
-
     static const weedModels[] = { JOB3C_MODEL_WEED_PADI, JOB3C_MODEL_WEED_CABE, JOB3C_MODEL_WEED_TEBU };
     OxTarget_AddModels(weedModels, sizeof(weedModels),
         "TANAMAN LADANG", "farm_harvest", "Panen Tanaman Ladang", "wrench",
         4.2, OXMODEL_KIND_OBJECT, OXZONE_FARMER_WEED);
-    static const trashModels[] = { 1300, 1344 };
-    OxTarget_AddModels(trashModels, sizeof(trashModels),
-        "TITIK SAMPAH RECYCLER", "rec_collect", "Kumpulkan Rongsokan Daur Ulang", "bag",
-        4.5, OXMODEL_KIND_OBJECT, OXZONE_RECYCLER_TRASH);
-    OxTarget_AddModel(JOB3C_MODEL_SOCKET, "PANEL LISTRIK", "elec_fix",
-        "Perbaiki Panel Listrik (Mini-Game)", "wrench", 4.5, OXMODEL_KIND_OBJECT, OXZONE_ELECTRIC_SOCKET);
 
     printf("[OXTARGET] Registrasi Model ID selesai: %d model aktif untuk Native 3D Raycast.", gOxModelCount);
     return gOxModelCount;
@@ -561,31 +495,9 @@ public OxTarget_RebuildAreaMarkers()
     OxTarget_AddWorldActor(274, WORLD_RS_EXT_X, WORLD_RS_EXT_Y, WORLD_RS_EXT_Z, 230.0, 0, 0);
     OxTarget_AddWorldActor(274, WORLD_RS_INT_X, WORLD_RS_INT_Y, WORLD_RS_INT_Z, 180.0, WORLD_RS_INT_VW, WORLD_RS_INT_ID);
 
-    // NPC Foreman Sidejob Fase 3A (satu pereman per depot, skin berbeda agar mudah dibedakan)
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_FORKLIFT,
-        SIDEJOB_FORKLIFT_DEPOT_X, SIDEJOB_FORKLIFT_DEPOT_Y, SIDEJOB_FORKLIFT_DEPOT_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_MOWING,
-        SIDEJOB_MOWING_DEPOT_X, SIDEJOB_MOWING_DEPOT_Y, SIDEJOB_MOWING_DEPOT_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_SWEEPER,
-        SIDEJOB_SWEEPER_DEPOT_X, SIDEJOB_SWEEPER_DEPOT_Y, SIDEJOB_SWEEPER_DEPOT_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(SIDEJOB_SKIN_TRASHMASTER,
-        SIDEJOB_TRASH_DEPOT_X, SIDEJOB_TRASH_DEPOT_Y, SIDEJOB_TRASH_DEPOT_Z, 90.0, 0, 0);
-
-    // NPC Mandor Truk Kargo (Fase 3B-1 — Dermaga Easter Basin SF)
-    OxTarget_AddWorldActor(JOB_HAULING_NPC_SKIN,
-        JOB_HAULING_FOREMAN_X, JOB_HAULING_FOREMAN_Y, JOB_HAULING_FOREMAN_Z, JOB_HAULING_FOREMAN_A, 0, 0);
-
-    // 5 NPC Markas Pekerjaan Fase 3C
+    // NPC Toko Bibit Pertanian (Petani — JOB_FARMER = 10)
     OxTarget_AddWorldActor(JOB3C_SKIN_FARMER,
         JOB3C_FARMER_SEED_X, JOB3C_FARMER_SEED_Y, JOB3C_FARMER_SEED_Z, 180.0, 0, 0);
-    OxTarget_AddWorldActor(JOB3C_SKIN_FISHER,
-        JOB3C_FISHER_PIER_X, JOB3C_FISHER_PIER_Y, JOB3C_FISHER_PIER_Z, 180.0, 0, 0);
-    OxTarget_AddWorldActor(JOB3C_SKIN_RECYCLER,
-        JOB3C_RECYCLER_HQ_X - 1.5, JOB3C_RECYCLER_HQ_Y, JOB3C_RECYCLER_HQ_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(JOB3C_SKIN_MIXER,
-        JOB3C_MIXER_HQ_X, JOB3C_MIXER_HQ_Y, JOB3C_MIXER_HQ_Z, 90.0, 0, 0);
-    OxTarget_AddWorldActor(JOB3C_SKIN_ELECTRIC,
-        JOB3C_ELECTRIC_HQ_X, JOB3C_ELECTRIC_HQ_Y, JOB3C_ELECTRIC_HQ_Z, 90.0, 0, 0);
 
     printf("[OXTARGET] Terpasang %d NPC layanan untuk bidikan Otot Mata (0 marker kerucut merah).", gOxWorldActorCount);
     return 1;
@@ -1542,43 +1454,9 @@ static stock bool:OxTarget_MatchNativeHit(
                         outHitX = hx; outHitY = hy; outHitZ = hz;
                         return true;
                     }
-                    new jZone38 = 0, jSub38 = 0;
-                    if (JobMain_MatchSurfaceHit(playerid, pInt, pVw, hx, hy, hz, jZone38, jSub38))
-                    {
-                        outType = TARGET_TYPE_ZONE; outId = jZone38; outSubPart = jSub38;
-                        outHitX = hx; outHitY = hy; outHitZ = hz;
-                        return true;
-                    }
                     return false;
                 }
-                case OXZONE_BUTCHER_CHICKEN: // Ayam Ternak (19078)
-                {
-                    if (pInt != 0 || pVw != 0) return false;
-                    new cIdx = -1;
-                    if (!JobMain_MatchChickenHit(hx, hy, hz, cIdx)) return false;
-                    outType = TARGET_TYPE_ZONE; outId = OXZONE_BUTCHER_CHICKEN; outSubPart = cIdx;
-                    outHitX = hx; outHitY = hy; outHitZ = hz;
-                    return true;
-                }
-                case OXZONE_SAWIT_TREE: // Pohon Kelapa Sawit / Tangga Kebun (718 / 1437)
-                {
-                    if (pInt != 0 || pVw != 0) return false;
-                    new sIdx = -1;
-                    if (!JobMain_MatchSawitModelHit(hx, hy, hz, ex, ey, ez, sIdx)) return false;
-                    outType = TARGET_TYPE_ZONE; outId = OXZONE_SAWIT_TREE; outSubPart = sIdx;
-                    outHitX = hx; outHitY = hy; outHitZ = hz;
-                    return true;
-                }
-                case OXZONE_MILKER_COW: // Sapi Perah Blueberry (19833)
-                {
-                    if (pInt != 0 || pVw != 0) return false;
-                    new mIdx = -1;
-                    if (!JobMain_MatchCowHit(hx, hy, hz, mIdx)) return false;
-                    outType = TARGET_TYPE_ZONE; outId = OXZONE_MILKER_COW; outSubPart = mIdx;
-                    outHitX = hx; outHitY = hy; outHitZ = hz;
-                    return true;
-                }
-                case OXZONE_FARMER_WEED, OXZONE_RECYCLER_TRASH, OXZONE_ELECTRIC_SOCKET:
+                case OXZONE_FARMER_WEED:
                 {
                     new z3c = 0, s3c = 0;
                     if (!Job3C_MatchModelHit(playerid, pInt, pVw, modelId, hx, hy, hz, z3c, s3c)) return false;
@@ -1656,17 +1534,8 @@ static stock bool:OxTarget_MatchNativeHit(
                 outHitX = hx; outHitY = hy; outHitZ = hz;
                 return true;
             }
-            // Fase 3B-1: Meja Potong/Kemas Ayam, Mesin Sawit, Sumur/Kilang Minyak, Tailor, & Pengolahan Susu
+            // Petani: Lumbung Tani Flint
             new jZone = 0, jSub = 0;
-            if (JobMain_MatchSurfaceHit(playerid, pInt, pVw, hx, hy, hz, jZone, jSub))
-            {
-                outType = TARGET_TYPE_ZONE;
-                outId = jZone;
-                outSubPart = jSub;
-                outHitX = hx; outHitY = hy; outHitZ = hz;
-                return true;
-            }
-            // Fase 3C: Lumbung Tani, Mesin Recycler, & Batching Plant Mixer
             if (Job3C_MatchSurfaceHit(playerid, pInt, pVw, hx, hy, hz, jZone, jSub))
             {
                 outType = TARGET_TYPE_ZONE;
@@ -2099,157 +1968,13 @@ static stock bool:OxTarget_ScanFallbackZones(
             }
         }
 
-        // Fase 3B-1 Fallback: Stasiun Kerja 6 Pekerjaan Utama (dengan pelindung jarak & occlusion)
-        for (new i = 0; i < JOB_BUTCHER_CHICKEN_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gButcherChickenCoords[i][0], gButcherChickenCoords[i][1], gButcherChickenCoords[i][2]) > 3.8) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gButcherChickenCoords[i][0], gButcherChickenCoords[i][1], gButcherChickenCoords[i][2]) > (maxCamDist + 0.5)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gButcherChickenCoords[i][0], gButcherChickenCoords[i][1],
-                gButcherChickenCoords[i][2] - 0.6, gButcherChickenCoords[i][2] + 0.85, 0.72, 3.8, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_BUTCHER_CHICKEN; bestSubPart = i; bestX = gButcherChickenCoords[i][0]; bestY = gButcherChickenCoords[i][1]; bestZ = gButcherChickenCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_BUTCHER_CUT_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gButcherCutCoords[i][0], gButcherCutCoords[i][1], gButcherCutCoords[i][2]) > 3.6) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gButcherCutCoords[i][0], gButcherCutCoords[i][1], gButcherCutCoords[i][2]) > (maxCamDist + 0.6)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gButcherCutCoords[i][0], gButcherCutCoords[i][1],
-                gButcherCutCoords[i][2] - 0.9, gButcherCutCoords[i][2] + 0.85, 0.78, 3.6, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_BUTCHER_CUT; bestSubPart = i; bestX = gButcherCutCoords[i][0]; bestY = gButcherCutCoords[i][1]; bestZ = gButcherCutCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_BUTCHER_PACK_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gButcherPackCoords[i][0], gButcherPackCoords[i][1], gButcherPackCoords[i][2]) > 3.6) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gButcherPackCoords[i][0], gButcherPackCoords[i][1], gButcherPackCoords[i][2]) > (maxCamDist + 0.6)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gButcherPackCoords[i][0], gButcherPackCoords[i][1],
-                gButcherPackCoords[i][2] - 0.9, gButcherPackCoords[i][2] + 0.85, 0.78, 3.6, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_BUTCHER_PACK; bestSubPart = i; bestX = gButcherPackCoords[i][0]; bestY = gButcherPackCoords[i][1]; bestZ = gButcherPackCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_SAWIT_TREE_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gSawitTreeCoords[i][0], gSawitTreeCoords[i][1], gSawitTreeCoords[i][2]) > 4.6) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gSawitTreeCoords[i][0], gSawitTreeCoords[i][1], gSawitTreeCoords[i][2]) > (maxCamDist + 0.8)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gSawitTreeCoords[i][0], gSawitTreeCoords[i][1],
-                gSawitTreeCoords[i][2] - 0.9, gSawitTreeCoords[i][2] + 1.8, 0.90, 4.6, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_SAWIT_TREE; bestSubPart = i; bestX = gSawitTreeCoords[i][0]; bestY = gSawitTreeCoords[i][1]; bestZ = gSawitTreeCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_SAWIT_PROC_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gSawitProcCoords[i][0], gSawitProcCoords[i][1], gSawitProcCoords[i][2]) > 4.2) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gSawitProcCoords[i][0], gSawitProcCoords[i][1], gSawitProcCoords[i][2]) > (maxCamDist + 0.7)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gSawitProcCoords[i][0], gSawitProcCoords[i][1],
-                gSawitProcCoords[i][2] - 0.9, gSawitProcCoords[i][2] + 1.1, 0.85, 4.2, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_SAWIT_PROC; bestSubPart = i; bestX = gSawitProcCoords[i][0]; bestY = gSawitProcCoords[i][1]; bestZ = gSawitProcCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_OIL_WELL_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gOilWellCoords[i][0], gOilWellCoords[i][1], gOilWellCoords[i][2]) > 4.4) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gOilWellCoords[i][0], gOilWellCoords[i][1], gOilWellCoords[i][2]) > (maxCamDist + 0.8)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gOilWellCoords[i][0], gOilWellCoords[i][1],
-                gOilWellCoords[i][2] - 0.9, gOilWellCoords[i][2] + 1.3, 0.88, 4.4, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_OIL_WELL; bestSubPart = i; bestX = gOilWellCoords[i][0]; bestY = gOilWellCoords[i][1]; bestZ = gOilWellCoords[i][2]; }
-            }
-        }
-        if (GetPlayerDistanceFromPoint(playerid, JOB_OIL_REFINERY_X, JOB_OIL_REFINERY_Y, JOB_OIL_REFINERY_Z) <= 4.5
-            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, JOB_OIL_REFINERY_X, JOB_OIL_REFINERY_Y, JOB_OIL_REFINERY_Z) <= (maxCamDist + 0.8)))
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                JOB_OIL_REFINERY_X, JOB_OIL_REFINERY_Y, JOB_OIL_REFINERY_Z - 0.9, JOB_OIL_REFINERY_Z + 1.4, 0.95, 4.5, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_OIL_REFINERY; bestSubPart = 0; bestX = JOB_OIL_REFINERY_X; bestY = JOB_OIL_REFINERY_Y; bestZ = JOB_OIL_REFINERY_Z; }
-            }
-        }
-        if (GetPlayerDistanceFromPoint(playerid, JOB_OIL_MIXING_X, JOB_OIL_MIXING_Y, JOB_OIL_MIXING_Z) <= 4.5
-            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, JOB_OIL_MIXING_X, JOB_OIL_MIXING_Y, JOB_OIL_MIXING_Z) <= (maxCamDist + 0.8)))
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                JOB_OIL_MIXING_X, JOB_OIL_MIXING_Y, JOB_OIL_MIXING_Z - 0.9, JOB_OIL_MIXING_Z + 1.4, 0.95, 4.5, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_OIL_MIXING; bestSubPart = 0; bestX = JOB_OIL_MIXING_X; bestY = JOB_OIL_MIXING_Y; bestZ = JOB_OIL_MIXING_Z; }
-            }
-        }
-        for (new i = 0; i < JOB_TAILOR_SPIN_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gTailorSpinCoords[i][0], gTailorSpinCoords[i][1], gTailorSpinCoords[i][2]) > 3.5) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gTailorSpinCoords[i][0], gTailorSpinCoords[i][1], gTailorSpinCoords[i][2]) > (maxCamDist + 0.6)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gTailorSpinCoords[i][0], gTailorSpinCoords[i][1],
-                gTailorSpinCoords[i][2] - 0.9, gTailorSpinCoords[i][2] + 0.9, 0.72, 3.5, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_TAILOR_SPIN; bestSubPart = i; bestX = gTailorSpinCoords[i][0]; bestY = gTailorSpinCoords[i][1]; bestZ = gTailorSpinCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_TAILOR_SEW_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gTailorSewCoords[i][0], gTailorSewCoords[i][1], gTailorSewCoords[i][2]) > 3.5) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gTailorSewCoords[i][0], gTailorSewCoords[i][1], gTailorSewCoords[i][2]) > (maxCamDist + 0.6)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gTailorSewCoords[i][0], gTailorSewCoords[i][1],
-                gTailorSewCoords[i][2] - 0.9, gTailorSewCoords[i][2] + 0.9, 0.72, 3.5, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_TAILOR_SEW; bestSubPart = i; bestX = gTailorSewCoords[i][0]; bestY = gTailorSewCoords[i][1]; bestZ = gTailorSewCoords[i][2]; }
-            }
-        }
-        for (new i = 0; i < JOB_MILKER_COW_COUNT; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gMilkerCowCoords[i][0], gMilkerCowCoords[i][1], gMilkerCowCoords[i][2]) > 4.2) continue;
-            if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, gMilkerCowCoords[i][0], gMilkerCowCoords[i][1], gMilkerCowCoords[i][2]) > (maxCamDist + 0.7)) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gMilkerCowCoords[i][0], gMilkerCowCoords[i][1],
-                gMilkerCowCoords[i][2] - 0.95, gMilkerCowCoords[i][2] + 0.95, 0.95, 4.2, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_MILKER_COW; bestSubPart = i; bestX = gMilkerCowCoords[i][0]; bestY = gMilkerCowCoords[i][1]; bestZ = gMilkerCowCoords[i][2]; }
-            }
-        }
-        if (GetPlayerDistanceFromPoint(playerid, JOB_MILKER_PROC_X, JOB_MILKER_PROC_Y, JOB_MILKER_PROC_Z) <= 4.5
-            && (!useOcclusion || OxTarget_Dist3D(cx, cy, cz, JOB_MILKER_PROC_X, JOB_MILKER_PROC_Y, JOB_MILKER_PROC_Z) <= (maxCamDist + 0.8)))
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                JOB_MILKER_PROC_X, JOB_MILKER_PROC_Y, JOB_MILKER_PROC_Z - 0.9, JOB_MILKER_PROC_Z + 1.4, 0.95, 4.5, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_MILKER_PROC; bestSubPart = 0; bestX = JOB_MILKER_PROC_X; bestY = JOB_MILKER_PROC_Y; bestZ = JOB_MILKER_PROC_Z; }
-            }
-        }
-        // Fase 3C Fallback: Lumbung Tani (59), Mesin Daur Ulang Recycler (61), Batching Plant Mixer (62)
+        // Petani Fallback: Lumbung Tani Flint (59)
         if (GetPlayerDistanceFromPoint(playerid, JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z) <= 4.8)
         {
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z - 0.9, JOB3C_FARMER_LUMBUNG_Z + 1.4, 1.0, 4.8, score))
             {
                 if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_FARMER_LUMBUNG; bestSubPart = 0; bestX = JOB3C_FARMER_LUMBUNG_X; bestY = JOB3C_FARMER_LUMBUNG_Y; bestZ = JOB3C_FARMER_LUMBUNG_Z; }
-            }
-        }
-        for (new i = 0; i < 4; i++)
-        {
-            if (GetPlayerDistanceFromPoint(playerid, gRecyclerProcCoords[i][0], gRecyclerProcCoords[i][1], gRecyclerProcCoords[i][2]) > 4.6) continue;
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                gRecyclerProcCoords[i][0], gRecyclerProcCoords[i][1], gRecyclerProcCoords[i][2] - 0.9, gRecyclerProcCoords[i][2] + 1.4, 0.95, 4.6, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_RECYCLER_PROC; bestSubPart = i; bestX = gRecyclerProcCoords[i][0]; bestY = gRecyclerProcCoords[i][1]; bestZ = gRecyclerProcCoords[i][2]; }
-            }
-        }
-        if (GetPlayerDistanceFromPoint(playerid, JOB3C_MIXER_RETURN_X, JOB3C_MIXER_RETURN_Y, JOB3C_MIXER_RETURN_Z) <= 5.2)
-        {
-            if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
-                JOB3C_MIXER_RETURN_X, JOB3C_MIXER_RETURN_Y, JOB3C_MIXER_RETURN_Z - 0.9, JOB3C_MIXER_RETURN_Z + 1.6, 1.1, 5.2, score))
-            {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_MIXER_PLANT; bestSubPart = 0; bestX = JOB3C_MIXER_RETURN_X; bestY = JOB3C_MIXER_RETURN_Y; bestZ = JOB3C_MIXER_RETURN_Z; }
             }
         }
     }
@@ -2817,68 +2542,6 @@ static stock OxTarget_EmitTargetResult(
                 format(title, sizeof(title), "TUNGKU PEMUSNAHAN BUKTI SAPD");
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "sapd_melt", "Musnahkan Barang Bukti (/melt)", "badge", 0, 6.0);
             }
-            case OXZONE_BUTCHER_CHICKEN: // Ayam Ternak (46)
-            {
-                format(title, sizeof(title), "AYAM TERNAK");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "butcher_catch", "Tangkap Ayam Hidup (+2)", "wrench", bestSubPart, 4.5);
-            }
-            case OXZONE_BUTCHER_CUT: // Meja Potong Ayam (47)
-            {
-                format(title, sizeof(title), "MEJA POTONG AYAM");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "butcher_cut", "Potong Ayam Hidup (1x -> Daging + Bulu)", "wrench", bestSubPart, 4.2);
-            }
-            case OXZONE_BUTCHER_PACK: // Meja Kemas Ayam (48)
-            {
-                format(title, sizeof(title), "MEJA KEMAS AYAM");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "butcher_pack", "Kemas Ayam Potong (1x -> 2x Ayam Kemas)", "bag", bestSubPart, 4.2);
-            }
-            case OXZONE_SAWIT_TREE: // Pohon Kelapa Sawit (49)
-            {
-                format(title, sizeof(title), "POHON KELAPA SAWIT");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "sawit_harvest", "Panen Tandan Buah Sawit (+2)", "wrench", bestSubPart, 5.5);
-            }
-            case OXZONE_SAWIT_PROC: // Pengolahan Sawit (50)
-            {
-                format(title, sizeof(title), "MESIN PENGOLAHAN SAWIT");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "sawit_proc", "Olah 2x Tandan -> 2x Minyak Sawit Kemas", "bag", bestSubPart, 4.8);
-            }
-            case OXZONE_OIL_WELL: // Sumur Pompa Minyak (51)
-            {
-                format(title, sizeof(title), "SUMUR POMPA MINYAK");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "oil_pump", "Pompa Minyak Bumi Mentah (+2)", "wrench", bestSubPart, 5.0);
-            }
-            case OXZONE_OIL_REFINERY: // Penyulingan Minyak (52)
-            {
-                format(title, sizeof(title), "PENYULINGAN MINYAK");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "oil_refine", "Suling 2x Minyak Mentah -> 2x Petrol", "wrench", 0, 5.2);
-            }
-            case OXZONE_OIL_MIXING: // Kilang Gas Industri (53)
-            {
-                format(title, sizeof(title), "KILANG GAS INDUSTRI");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "oil_mix", "Isi 2x Petrol -> 2x Tabung Gas Industri", "bag", 0, 5.2);
-            }
-            case OXZONE_TAILOR_SPIN: // Mesin Pintal Benang (54)
-            {
-                format(title, sizeof(title), "MESIN PINTAL BENANG");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "tailor_spin", "Pintal Serat -> 2x Gulungan Benang", "wrench", bestSubPart, 4.2);
-            }
-            case OXZONE_TAILOR_SEW: // Meja Tenun & Jahit (55)
-            {
-                format(title, sizeof(title), "MEJA TENUN & JAHIT");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "tailor_weave", "Tenun 2x Benang -> 2x Lembaran Kain", "wrench", bestSubPart, 4.2);
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "tailor_sew", "Jahit 2x Kain -> 2x Pakaian Jadi", "bag", bestSubPart, 4.2);
-            }
-            case OXZONE_MILKER_COW: // Sapi Perah (56)
-            {
-                format(title, sizeof(title), "SAPI PERAH BLUEBERRY");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "milker_milk", "Perah Susu Sapi Segar (+2)", "wrench", bestSubPart, 4.8);
-            }
-            case OXZONE_MILKER_PROC: // Pengolahan Susu (57)
-            {
-                format(title, sizeof(title), "PENGOLAHAN SUSU BLUEBERRY");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "milker_pasteur", "Pasteurisasi 2x Susu Segar -> Susu Murni", "wrench", 0, 5.2);
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "milker_pack", "Kemas 2x Susu Murni -> Susu Olahan Kemas", "bag", 0, 5.2);
-            }
             case OXZONE_FARMER_WEED: // Tanaman Ladang (58)
             {
                 format(title, sizeof(title), "TANAMAN LADANG");
@@ -2890,26 +2553,6 @@ static stock OxTarget_EmitTargetResult(
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "lumbung_deposit", "Setor 2x Hasil Panen (+$240)", "cash", 0, 4.8);
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "lumbung_withdraw", "Ambil 2x Stok Panen Lumbung", "bag", 0, 4.8);
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "farm_plant", "Tanam Bibit di Ladang", "wrench", 0, 4.8);
-            }
-            case OXZONE_RECYCLER_TRASH: // 79 Titik Sampah DB (60)
-            {
-                format(title, sizeof(title), "TITIK SAMPAH RECYCLER");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "rec_collect", "Kumpulkan Rongsokan (+2)", "bag", bestSubPart, 4.5);
-            }
-            case OXZONE_RECYCLER_PROC: // 4 Mesin Daur Ulang (61)
-            {
-                format(title, sizeof(title), "MESIN DAUR ULANG RECYCLER");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "rec_proc", "Olah 2x Rongsokan -> Material Daur", "wrench", bestSubPart, 4.8);
-            }
-            case OXZONE_MIXER_PLANT: // Batching Plant Mixer (62)
-            {
-                format(title, sizeof(title), "BATCHING PLANT MIXER");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "mix_mini", "Racik Adonan Beton (Mini-Game)", "wrench", 0, 5.5);
-            }
-            case OXZONE_ELECTRIC_SOCKET: // 15 Panel Listrik DB (64)
-            {
-                format(title, sizeof(title), "PANEL LISTRIK KOTA");
-                OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "elec_fix", "Perbaiki Panel Listrik (Mini-Game)", "wrench", bestSubPart, 4.5);
             }
         }
     }
@@ -3296,14 +2939,6 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "lumber_chop", true)) { PC_EmulateCommand(playerid, "/tebang"); return 1; }
     if (!strcmp(action, "deliv_start", true)) { PC_EmulateCommand(playerid, "/mulaikurir"); return 1; }
     if (!strcmp(action, "deliv_carry_box", true)) { JobDelivery_ToggleCarryBox(playerid); return 1; }
-    if (!strcmp(action, "side_start_forklift", true)) { SideJob_TryStart(playerid, SIDEJOB_FORKLIFT); return 1; }
-    if (!strcmp(action, "side_start_mowing", true)) { SideJob_TryStart(playerid, SIDEJOB_MOWING); return 1; }
-    if (!strcmp(action, "side_start_sweeper", true)) { SideJob_TryStart(playerid, SIDEJOB_SWEEPER); return 1; }
-    if (!strcmp(action, "side_start_trashmaster", true)) { SideJob_TryStart(playerid, SIDEJOB_TRASHMASTER); return 1; }
-    if (!strcmp(action, "side_stop_forklift", true)) { SideJob_StopByKind(playerid, SIDEJOB_FORKLIFT); return 1; }
-    if (!strcmp(action, "side_stop_mowing", true)) { SideJob_StopByKind(playerid, SIDEJOB_MOWING); return 1; }
-    if (!strcmp(action, "side_stop_sweeper", true)) { SideJob_StopByKind(playerid, SIDEJOB_SWEEPER); return 1; }
-    if (!strcmp(action, "side_stop_trashmaster", true)) { SideJob_StopByKind(playerid, SIDEJOB_TRASHMASTER); return 1; }
     if (!strcmp(action, "crime_rob", true)) { PC_EmulateCommand(playerid, "/rampok"); return 1; }
     if (!strcmp(action, "crime_ladang", true)) { PC_EmulateCommand(playerid, "/panen"); return 1; }
     if (!strcmp(action, "crime_olah_kanabis", true)) { PC_EmulateCommand(playerid, "/olahkanabis"); return 1; }
@@ -3481,26 +3116,7 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "fam_garage", true)) { Family_OpenGarageForPlayer(playerid, targetId); return 1; }
     if (!strcmp(action, "fam_wash", true)) { Family_StartRedMoneyWash(playerid, gPlayer[playerid][pRedMoney]); return 1; }
 
-    // Fase 3B-1: Aksi Otot Mata 6 Pekerjaan Utama
-    if (!strcmp(action, "butcher_catch", true))  { JobButcher_TryCatch(playerid, targetId); return 1; }
-    if (!strcmp(action, "butcher_cut", true))    { JobButcher_TryCut(playerid, targetId); return 1; }
-    if (!strcmp(action, "butcher_pack", true))   { JobButcher_TryPack(playerid, targetId); return 1; }
-    if (!strcmp(action, "sawit_harvest", true))  { JobSawit_TryHarvest(playerid, targetId); return 1; }
-    if (!strcmp(action, "sawit_proc", true))     { JobSawit_TryProcess(playerid, targetId); return 1; }
-    if (!strcmp(action, "oil_pump", true))       { JobOil_TryPump(playerid, targetId); return 1; }
-    if (!strcmp(action, "oil_refine", true))     { JobOil_TryRefine(playerid); return 1; }
-    if (!strcmp(action, "oil_mix", true))        { JobOil_TryMixGas(playerid); return 1; }
-    if (!strcmp(action, "haul_start_fuel", true)){ JobHauling_Start(playerid, 1); return 1; }
-    if (!strcmp(action, "haul_start_cargo", true)){ JobHauling_Start(playerid, 2); return 1; }
-    if (!strcmp(action, "haul_cancel", true))    { JobHauling_StopByPlayer(playerid); return 1; }
-    if (!strcmp(action, "tailor_spin", true))    { JobTailor_TrySpin(playerid, targetId); return 1; }
-    if (!strcmp(action, "tailor_weave", true))   { JobTailor_TryWeave(playerid, targetId); return 1; }
-    if (!strcmp(action, "tailor_sew", true))     { JobTailor_TrySew(playerid, targetId); return 1; }
-    if (!strcmp(action, "milker_milk", true))    { JobMilker_TryMilk(playerid, targetId); return 1; }
-    if (!strcmp(action, "milker_pasteur", true)) { JobMilker_TryPasteurize(playerid); return 1; }
-    if (!strcmp(action, "milker_pack", true))    { JobMilker_TryPackMilk(playerid); return 1; }
-
-    // Fase 3C: Aksi Otot Mata 5 Pekerjaan DB & Mini-Game Khusus
+    // Aksi Otot Mata Pekerjaan Petani (JOB_FARMER = 10)
     if (!strcmp(action, "farm_buy_padi", true))    { Job3C_FarmerBuySeed(playerid, 1); return 1; }
     if (!strcmp(action, "farm_buy_cabe", true))    { Job3C_FarmerBuySeed(playerid, 2); return 1; }
     if (!strcmp(action, "farm_buy_tebu", true))    { Job3C_FarmerBuySeed(playerid, 3); return 1; }
@@ -3508,18 +3124,6 @@ public OnTargetSelect(playerid, browserid, optionId)
     if (!strcmp(action, "farm_harvest", true))     { Job3C_FarmerHarvest(playerid, targetId); return 1; }
     if (!strcmp(action, "lumbung_deposit", true))  { Job3C_LumbungDeposit(playerid); return 1; }
     if (!strcmp(action, "lumbung_withdraw", true)) { Job3C_LumbungWithdraw(playerid); return 1; }
-    if (!strcmp(action, "fish_start", true))       { Job3C_FisherStart(playerid); return 1; }
-    if (!strcmp(action, "fish_boat", true))        { Job3C_FisherToggleBoat(playerid); return 1; }
-    if (!strcmp(action, "fish_gear", true))        { Job3C_FisherBuyGear(playerid); return 1; }
-    if (!strcmp(action, "rec_collect", true))      { Job3C_RecyclerCollect(playerid, targetId); return 1; }
-    if (!strcmp(action, "rec_proc", true))         { Job3C_RecyclerProcess(playerid, targetId); return 1; }
-    if (!strcmp(action, "mix_mini", true))         { Job3C_MixerStartMini(playerid); return 1; }
-    if (!strcmp(action, "mix_truck_start", true))  { Job3C_MixerToggleTruck(playerid, true); return 1; }
-    if (!strcmp(action, "mix_truck_stop", true))   { Job3C_MixerToggleTruck(playerid, false); return 1; }
-    if (!strcmp(action, "elec_start", true))       { Job3C_ElectricStartShift(playerid); return 1; }
-    if (!strcmp(action, "elec_group", true))       { Job3C_ElectricShowGroupInfo(playerid); return 1; }
-    if (!strcmp(action, "elec_stop", true))        { Job3C_ElectricStopShift(playerid); return 1; }
-    if (!strcmp(action, "elec_fix", true))         { Job3C_ElectricFixSocket(playerid, targetId); return 1; }
     return 1;
 }
 

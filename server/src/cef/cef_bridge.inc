@@ -1282,12 +1282,6 @@ public CefBridge_CloseMinigame(playerid)
     gPlayer[playerid][pMinigameOpen] = false;
     gPlayer[playerid][pLastModalCloseTick] = GetTickCount();
     CefBridge_SyncEscapeCapture(playerid);
-    // Selalu laporkan penutupan ke modul sidejob: melepas pembekuan kendaraan,
-    // membuka kunci checkpoint, dan memberi toast (0 silent close).
-    // Modul sidejob mengabaikan panggilan ini bila `minigame:result` sudah
-    // diproses lebih dulu (sesi dianggap bersih).
-    CallLocalFunction("SideJob_OnMinigameClosed", "i", playerid);
-    CallLocalFunction("Job3C_OnMinigameClosed", "i", playerid);
     return 1;
 }
 
@@ -1309,14 +1303,9 @@ public OnCefMinigameClose(playerid, browserid)
 
 public OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value)
 {
+    #pragma unused mode, ctxId, success, value
     if (browserid != BROWSER_ID_MINIGAME) return 1;
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pMinigameOpen]) return 1;
-
-    // Semua hasil divalidasi ulang oleh modul sidejob (jenis shift, ctxId, dan status shift).
-    CallLocalFunction("OnSideJobMinigameResult", "iiiif",
-        playerid, mode, ctxId, success, value);
-    CallLocalFunction("OnJob3CMinigameResult", "iiiif",
-        playerid, mode, ctxId, success, value);
 
     CefBridge_CloseMinigame(playerid);
     return 1;
