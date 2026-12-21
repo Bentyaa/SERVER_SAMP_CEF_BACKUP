@@ -2,7 +2,7 @@
 
 > **Dokumen Handoff Induk (Single Source of Truth)**
 > Dibaca otomatis di awal setiap sesi / pergantian akun Antigravity, dan **wajib diperbarui** setiap selesai tugas yang mengubah kode, build, atau konfigurasi (lihat `.agent/rules/context-sync.md` & `AGENTS.md`).
-> **Handoff Multi-Agent:** Lihat [ANTIGRAVITY.md](file:///D:/SERVER_SAMP_CEF/ANTIGRAVITY.md) untuk panduan & log handoff khusus Antigravity (ruang `CODEX.md` disiapkan terpisah untuk dibuat oleh Codex).
+> **Handoff Multi-Agent:** Lihat [ANTIGRAVITY.md](file:///D:/SERVER_SAMP_CEF/ANTIGRAVITY.md) untuk panduan & log handoff khusus Antigravity dan [CODEX.md](CODEX.md) untuk panduan & log handoff khusus Codex.
 
 **Terakhir Diperbarui:** 2026-12-21 WIB. Launcher 0.1.3 perbaikan e486f22, kandidat Worker 1124da28-6af8-4a25-b4ad-df18155e781b. Live 100% pada 22.23 WIB. Versi sebelumnya fa281857-d0da-4b9e-aba7-2bfd093daa22 (0.1.2).
 
