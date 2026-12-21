@@ -156,7 +156,7 @@ CMD:pasar(playerid, const params[])
     new pIdx = JobWorld_FindNearestPasar(playerid, 4.5);
     if (pIdx == -1)
     {
-        Hud_Notify(playerid, "warning", "Pasar Kota", "Datangi salah satu dari 8 kios Pasar Kota (ikon $ di peta) untuk menjual hasil kerja.", 4500);
+        Hud_Notify(playerid, "warning", "Pasar Kota", "Datangi salah satu kios Pasar Kota (ikon $ di peta) untuk menjual hasil kerja.", 4500);
         return 1;
     }
     JobCef_OpenMode(playerid, JOB_UI_PASAR, pIdx);
@@ -320,7 +320,7 @@ CMD:gotopasar(playerid, const params[])
             return 1;
         }
     }
-    Hud_Notify(playerid, "error", "Teleport Pasar", "ID Pasar tidak ditemukan (gunakan 1 sampai 8).", 3800);
+    Hud_Notify(playerid, "error", "Teleport Pasar", "ID Pasar aktif tidak ditemukan (gunakan 3 sampai 6).", 3800);
     return 1;
 }
 

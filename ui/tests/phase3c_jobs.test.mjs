@@ -123,10 +123,22 @@ test("P3C-04 — Petani (ID 10) tetap aktif di Disnaker & Peta; tepat 14 job dih
     "job_oilman_sumur", "job_oilman_suling", "job_oilman_gas",
     "job_kargo", "job_tailor", "job_susu",
     "job_nelayan", "job_recycler", "job_mixer", "job_listrik",
+    "pasar_gas",
   ];
   for (const lmId of removedLandmarks) {
     assert.equal(CITY_LANDMARKS.some((l) => l.id === lmId), false, `CITY_LANDMARKS tidak boleh lagi memuat ${lmId}`);
   }
+
+  // Verifikasi SQL 027_cleanup_removed_jobs.sql idempoten & menyimpan backup rollback
+  const sql027 = fs.readFileSync(path.join(REPO_ROOT, "server/sql/027_cleanup_removed_jobs.sql"), "utf8");
+  assert.equal(/^\s*USE\s+/im.test(sql027), false, "027 dilarang memakai USE");
+  assert.equal(/^\s*DROP\s+TABLE\b/im.test(sql027), false, "027 dilarang memakai DROP TABLE");
+  assert.ok(sql027.includes("DELETE FROM world_labels WHERE id IN (17, 18, 19, 20);"));
+  assert.ok(sql027.includes("DELETE FROM world_doors WHERE id = 6 AND name = 'Recycler';"));
+  assert.ok(sql027.includes("UPDATE pasar_points SET active = 0 WHERE id IN (1, 2, 7, 8);"));
+  assert.ok(sql027.includes("Pasar Pangan & Hasil Tani"));
+  assert.ok(sql027.includes("INSERT IGNORE INTO world_labels"), "027 wajib menyimpan backup rollback world_labels");
+  assert.ok(sql027.includes("INSERT IGNORE INTO world_doors"), "027 wajib menyimpan backup rollback world_doors");
 
   const parsed = parseJobStatePayload(JSON.stringify({
     mode: "disnaker",

@@ -54,7 +54,6 @@ stock JobWorld_InitHandles()
     gDisnakerPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
     gDisnakerIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     gPasarHubIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
-    gPasarGasIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     gMinerWashLbl = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     gLumberIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
     gBusIcon = STREAMER_TAG_MAP_ICON:INVALID_STREAMER_ID;
@@ -110,7 +109,6 @@ stock JobWorld_DestroyAll()
     JobWorld_SafeDestroyPickup(gDisnakerPickup);
     JobWorld_SafeDestroyIcon(gDisnakerIcon);
     JobWorld_SafeDestroyIcon(gPasarHubIcon);
-    JobWorld_SafeDestroyIcon(gPasarGasIcon);
     JobWorld_SafeDestroyLabel(gMinerWashLbl);
     JobWorld_SafeDestroyIcon(gLumberIcon);
     JobWorld_SafeDestroyIcon(gBusIcon);
@@ -275,9 +273,8 @@ stock JobWorld_SpawnStaticJobPoints()
     gDeliveryDepotPickup = CreateDynamicPickup(1239, 1, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 0, 0);
     gDeliveryIcon = CreateDynamicMapIcon(JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z, 51, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
-    // 6. Ikon Radar Pasar Hub & Pasar Gas
+    // 6. Ikon Radar Pasar Hub
     gPasarHubIcon = CreateDynamicMapIcon(844.5000, -1201.0000, 16.9935, 52, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
-    gPasarGasIcon = CreateDynamicMapIcon(1929.9400, -1776.3300, 13.5469, 52, 0, 0, 0, -1, 200.0, MAPICON_LOCAL);
 }
 
 stock JobWorld_LoadAllFromDb()
