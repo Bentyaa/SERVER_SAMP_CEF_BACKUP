@@ -57,6 +57,7 @@
 #include "vehicles/carsteal.inc"
 #include "inventory/crafting_system.inc"
 #include "lifestyle/oxtarget_system.inc"
+#include "lifestyle/oxtarget_manager.inc"
 #include "hud/hud_helptext.inc"
 #include "hud/pause_system.inc"
 #include "voice/voice_system.inc"
@@ -119,6 +120,7 @@ public OnGameModeInit()
     Craft_InitAll();
     Voice_InitAll();
     OxTarget_RebuildAreaMarkers();
+    OxTargetMgr_Init();
     SetTimer("OxTarget_RebuildAreaMarkers", 2500, false);
 
     gHudTimer = SetTimer("OnHudTick", 500, true);
@@ -151,6 +153,7 @@ public OnGameModeExit()
         mysql_tquery(gDbHandle, "UPDATE characters SET is_online=0 WHERE is_online<>0");
     }
 
+    OxTargetMgr_Shutdown();
     OxTarget_DestroyAreaMarkers();
     Voice_DestroyAll();
     Craft_DestroyAll();
@@ -242,6 +245,7 @@ public OnPlayerDisconnect(playerid, reason)
     CefBridge_ClosePause(playerid);
     CefBridge_CloseHud(playerid);
     ProgressBar_Cancel(playerid, false);
+    OxTargetMgr_OnDisconnect(playerid);
     OxTarget_OnPlayerDisconnect(playerid);
     Voice_OnPlayerDisconnect(playerid);
     Craft_ResetPlayer(playerid);
@@ -358,6 +362,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     CefBridge_CloseModshop(playerid);
     CefBridge_CloseCrafting(playerid);
     CarSteal_CancelMission(playerid, "Anda pingsan saat menjalankan kontrak Car Steal.");
+    OxTargetMgr_OnDeath(playerid);
     OxTarget_OnPlayerDeath(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
@@ -406,6 +411,15 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         );
     }
     return 1;
+}
+
+public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if (OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, inputtext))
+    {
+        return 1;
+    }
+    return 0;
 }
 
 public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)

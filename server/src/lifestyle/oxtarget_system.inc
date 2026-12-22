@@ -69,7 +69,8 @@ enum E_OXTARGET_TYPE
     TARGET_TYPE_GLOBAL_PLAYER,
     TARGET_TYPE_GLOBAL_VEHICLE,
     TARGET_TYPE_ZONE,
-    TARGET_TYPE_MODEL
+    TARGET_TYPE_MODEL,
+    TARGET_TYPE_CUSTOM_RULE
 };
 
 enum E_OXMODEL_KIND
@@ -188,6 +189,16 @@ static gOxCarryTimer[MAX_PLAYERS] = { -1, ... };
 
 // State ID Player di Atas Kepala saat menahan ALT (per-player 3D Text)
 static PlayerText3D:gOxHeadIdLabels[MAX_PLAYERS][OXTARGET_MAX_HEAD_IDS];
+
+// Forward bridge hooks ke oxtarget_manager.inc (override/custom rules DB hybrid, 0 query saat scan)
+forward bool:OxTargetMgr_IsModelEnabled(modelId, E_OXMODEL_KIND:kind);
+forward bool:OxTargetMgr_IsZoneEnabled(zoneCode);
+forward bool:OxTargetMgr_MatchCustomNative(playerid, pInt, pVw, E_OXNATIVE_HIT_KIND:kind, modelId, Float:hx, Float:hy, Float:hz, Float:hitDist, &outRuleSlot);
+forward bool:OxTargetMgr_ScanCustomPoints(playerid, pInt, pVw, Float:cx, Float:cy, Float:cz, Float:fx, Float:fy, Float:fz, bool:useOcclusion, Float:camHitDist, &Float:bestScore, &outRuleSlot, &Float:outX, &Float:outY, &Float:outZ);
+forward bool:OxTargetMgr_ApplyModelOverride(modelId, E_OXMODEL_KIND:kind, title[], titleLen, &Float:maxDist, action0[], actionLen, label0[], labelLen, icon0[], iconLen, &overrideParam);
+forward bool:OxTargetMgr_ApplyZoneOverride(zoneCode, title[], titleLen, &Float:maxDist, &bool:hasLabel, label[], labelLen, &bool:hasIcon, icon[], iconLen, &bool:hasAction, action[], actionLen, &overrideParam);
+forward bool:OxTargetMgr_GetCustomRuleForEmit(ruleSlot, title[], titleLen, action[], actionLen, label[], labelLen, icon[], iconLen, &Float:maxDist, &actionParam);
+forward bool:OxTargetMgr_GetVehModelRule(vehModelId, action[], actionLen, label[], labelLen, icon[], iconLen, &Float:maxDist, &actionParam);
 static gOxHeadIdTargets[MAX_PLAYERS][OXTARGET_MAX_HEAD_IDS];
 static gOxHeadIdCount[MAX_PLAYERS];
 static PlayerText3D:gOxSelfIdLabel[MAX_PLAYERS] = { PlayerText3D:INVALID_3DTEXT_ID, ... };
@@ -1177,9 +1188,15 @@ static stock bool:OxTarget_MatchNativeHit(
 
         // 2b. NPC Dinamis (NPC Paycheck 9, NPC Rental 171, NPC Asuransi 187, NPC Dokter 274, atau ped model kustom)
         new mSlot = OxTarget_FindModelEntry(modelId, OXMODEL_KIND_PED);
-        if (mSlot != -1 && hitDist <= gOxModels[mSlot][omMaxDist])
+        if (mSlot != -1 && OxTargetMgr_IsModelEnabled(modelId, OXMODEL_KIND_PED))
         {
+            new Float:effPedDist = gOxModels[mSlot][omMaxDist];
+            new _ovT[64], _ovA[24], _ovL[64], _ovI[24], _ovP = 0;
+            OxTargetMgr_ApplyModelOverride(modelId, OXMODEL_KIND_PED, _ovT, sizeof(_ovT), effPedDist, _ovA, sizeof(_ovA), _ovL, sizeof(_ovL), _ovI, sizeof(_ovI), _ovP);
+            if (hitDist <= effPedDist)
+            {
             new zCode = gOxModels[mSlot][omZoneCode];
+            if (zCode > 0 && !OxTargetMgr_IsZoneEnabled(zCode)) return false;
             if (zCode == 2) // NPC Paycheck / Loket Payday Balai Kota (skin 9 di world_actors)
             {
                 if (pInt == 0 && pVw == 0 && OxTarget_Dist3D(ECON_PAYDAY_POINT_X, ECON_PAYDAY_POINT_Y, ECON_PAYDAY_POINT_Z, ex, ey, ez) <= 3.5)
@@ -1276,6 +1293,16 @@ static stock bool:OxTarget_MatchNativeHit(
             outSubPart = modelId;
             outHitX = hx; outHitY = hy; outHitZ = hz;
             return true;
+            }
+        }
+        new customRuleSlot = -1;
+        if (OxTargetMgr_MatchCustomNative(playerid, pInt, pVw, kind, modelId, hx, hy, hz, hitDist, customRuleSlot))
+        {
+            outType = TARGET_TYPE_CUSTOM_RULE;
+            outId = customRuleSlot;
+            outSubPart = modelId;
+            outHitX = hx; outHitY = hy; outHitZ = hz;
+            return true;
         }
         return false;
     }
@@ -1284,9 +1311,16 @@ static stock bool:OxTarget_MatchNativeHit(
     if (kind == OXRAY_BUILDING || kind == OXRAY_OBJECT)
     {
         new mSlot = OxTarget_FindModelEntry(modelId, OXMODEL_KIND_OBJECT);
-        if (mSlot != -1 && hitDist <= gOxModels[mSlot][omMaxDist])
+        new Float:effObjDist = (mSlot != -1) ? gOxModels[mSlot][omMaxDist] : 0.0;
+        if (mSlot != -1 && OxTargetMgr_IsModelEnabled(modelId, OXMODEL_KIND_OBJECT))
+        {
+            new _ovT[64], _ovA[24], _ovL[64], _ovI[24], _ovP = 0;
+            OxTargetMgr_ApplyModelOverride(modelId, OXMODEL_KIND_OBJECT, _ovT, sizeof(_ovT), effObjDist, _ovA, sizeof(_ovA), _ovL, sizeof(_ovL), _ovI, sizeof(_ovI), _ovP);
+        }
+        if (mSlot != -1 && OxTargetMgr_IsModelEnabled(modelId, OXMODEL_KIND_OBJECT) && hitDist <= effObjDist)
         {
             new zCode = gOxModels[mSlot][omZoneCode];
+            if (zCode > 0 && !OxTargetMgr_IsZoneEnabled(zCode)) return false;
             switch (zCode)
             {
                 case 3: // Mesin ATM (otomatis kenali semua ATM bawaan map & mapping baru tanpa daftar koordinat!)
@@ -1544,6 +1578,17 @@ static stock bool:OxTarget_MatchNativeHit(
                 outHitX = hx; outHitY = hy; outHitZ = hz;
                 return true;
             }
+        }
+
+        // Aturan kustom DB (custom:model / custom:object)
+        new customObjRule = -1;
+        if (OxTargetMgr_MatchCustomNative(playerid, pInt, pVw, kind, modelId, hx, hy, hz, hitDist, customObjRule))
+        {
+            outType = TARGET_TYPE_CUSTOM_RULE;
+            outId = customObjRule;
+            outSubPart = modelId;
+            outHitX = hx; outHitY = hy; outHitZ = hz;
+            return true;
         }
     }
     return false;
@@ -2025,7 +2070,22 @@ static stock bool:OxTarget_ScanFallbackZones(
         }
     }
 
+    // Pindai titik/NPC kustom dari cache DB ox_target_rules (0 query DB saat tick)
+    new mgrRuleSlot = -1;
+    new Float:mgrX = 0.0, Float:mgrY = 0.0, Float:mgrZ = 0.0;
+    if (OxTargetMgr_ScanCustomPoints(playerid, pInt, pVw, cx, cy, cz, fx, fy, fz,
+        useOcclusion, camHitDist, bestScore, mgrRuleSlot, mgrX, mgrY, mgrZ))
+    {
+        bestType = TARGET_TYPE_CUSTOM_RULE;
+        bestId = mgrRuleSlot;
+        bestSubPart = 0;
+        bestX = mgrX;
+        bestY = mgrY;
+        bestZ = mgrZ;
+    }
+
     if (bestType == TARGET_TYPE_NONE) return false;
+    if (bestType == TARGET_TYPE_ZONE && !OxTargetMgr_IsZoneEnabled(bestId)) return false;
     outType = bestType;
     outId = bestId;
     outSubPart = bestSubPart;
@@ -2108,6 +2168,10 @@ static stock OxTarget_EmitTargetResult(
     {
         format(sig, sizeof(sig), "M:%d:%d", modelSlot, bestSubPart);
     }
+    else if (bestType == TARGET_TYPE_CUSTOM_RULE && bestId >= 0)
+    {
+        format(sig, sizeof(sig), "CR:%d:%d", bestId, bestSubPart);
+    }
     else
     {
         format(sig, sizeof(sig), "NONE");
@@ -2125,7 +2189,7 @@ static stock OxTarget_EmitTargetResult(
     format(gTargetState[playerid][ptLastSig], 64, "%s", sig);
 
     gTargetState[playerid][ptOptCount] = 0;
-    if (bestPid == INVALID_PLAYER_ID && bestVid == INVALID_VEHICLE_ID && zoneCode == 0 && modelSlot < 0)
+    if (bestPid == INVALID_PLAYER_ID && bestVid == INVALID_VEHICLE_ID && zoneCode == 0 && modelSlot < 0 && bestType != TARGET_TYPE_CUSTOM_RULE)
     {
         gTargetState[playerid][ptEntityId] = -1;
         gTargetState[playerid][ptSubPart] = 0;
@@ -2283,6 +2347,22 @@ static stock OxTarget_EmitTargetResult(
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "veh_cs_lockpick", "Bobol Kunci Kendaraan (Car Steal)", "lock", bestVid, 5.5);
         }
     }
+    else if (bestType == TARGET_TYPE_CUSTOM_RULE && bestId >= 0)
+    {
+        new rAction[24], rLabel[64], rIcon[24], Float:rDist = 3.5, rParam = 0;
+        if (!OxTargetMgr_GetCustomRuleForEmit(bestId, title, sizeof(title), rAction, sizeof(rAction), rLabel, sizeof(rLabel), rIcon, sizeof(rIcon), rDist, rParam))
+        {
+            gTargetState[playerid][ptEntityId] = -1;
+            gTargetState[playerid][ptSubPart] = 0;
+            gTargetState[playerid][ptEntityType] = TARGET_TYPE_NONE;
+            CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:leftTarget");
+            return 1;
+        }
+        gTargetState[playerid][ptEntityId] = bestId;
+        gTargetState[playerid][ptSubPart] = rParam;
+        gTargetState[playerid][ptEntityType] = TARGET_TYPE_CUSTOM_RULE;
+        OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), rAction, rLabel, rIcon, rParam, rDist);
+    }
     else if (modelSlot >= 0 && modelSlot < gOxModelCount && gOxModels[modelSlot][omUsed])
     {
         gTargetState[playerid][ptEntityId] = modelSlot;
@@ -2291,11 +2371,17 @@ static stock OxTarget_EmitTargetResult(
         format(title, sizeof(title), "%s", gOxModels[modelSlot][omTitle]);
 
         new Float:mDist = gOxModels[modelSlot][omMaxDist];
+        new mAct0[24], mLbl0[64], mIco0[24], mParam = bestSubPart;
+        format(mAct0, sizeof(mAct0), "%s", gOxModels[modelSlot][omOptAction0]);
+        format(mLbl0, sizeof(mLbl0), "%s", gOxModels[modelSlot][omOptLabel0]);
+        format(mIco0, sizeof(mIco0), "%s", gOxModels[modelSlot][omOptIcon0]);
+        OxTargetMgr_ApplyModelOverride(gOxModels[modelSlot][omModelId], gOxModels[modelSlot][omKind],
+            title, sizeof(title), mDist, mAct0, sizeof(mAct0), mLbl0, sizeof(mLbl0), mIco0, sizeof(mIco0), mParam);
+
         new optN = gOxModels[modelSlot][omOptCount];
         if (optN >= 1)
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
-                gOxModels[modelSlot][omOptAction0], gOxModels[modelSlot][omOptLabel0], gOxModels[modelSlot][omOptIcon0],
-                bestSubPart, mDist);
+                mAct0, mLbl0, mIco0, mParam, mDist);
         if (optN >= 2)
             OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
                 gOxModels[modelSlot][omOptAction1], gOxModels[modelSlot][omOptLabel1], gOxModels[modelSlot][omOptIcon1],
@@ -2554,6 +2640,50 @@ static stock OxTarget_EmitTargetResult(
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "lumbung_withdraw", "Ambil 2x Stok Panen Lumbung", "bag", 0, 4.8);
                 OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "farm_plant", "Tanam Bibit di Ladang", "wrench", 0, 4.8);
             }
+        }
+        // Terapkan override label/radius/ikon/aksi dari cache DB (builtin:zone:<zoneCode>) jika ada
+        if (zoneCode > 0 && gTargetState[playerid][ptOptCount] > 0)
+        {
+            new Float:zDist = gTargetOpts[playerid][0][oxOptMaxDist];
+            new bool:zHasLbl = false, bool:zHasIco = false, bool:zHasAct = false;
+            new zLbl[64], zIco[24], zAct[24], zParam = 0;
+            if (OxTargetMgr_ApplyZoneOverride(zoneCode, title, sizeof(title), zDist,
+                zHasLbl, zLbl, sizeof(zLbl), zHasIco, zIco, sizeof(zIco), zHasAct, zAct, sizeof(zAct), zParam))
+            {
+                if (zHasLbl) format(title, sizeof(title), "%s", zLbl);
+                gTargetOpts[playerid][0][oxOptMaxDist] = zDist;
+                if (zHasAct && zAct[0] != '\0')
+                {
+                    format(gTargetOpts[playerid][0][oxOptAction], 24, "%s", zAct);
+                    if (zParam != 0) gTargetOpts[playerid][0][oxOptTargetId] = zParam;
+                }
+                if (zHasLbl || zHasIco || zHasAct)
+                {
+                    // Rebuild JSON opsi ke-0 agar label/ikon/aksi override tampil konsisten di UI (1 opsi = 1 tombol)
+                    new firstAction[24], firstTargetId, Float:firstDist, bool:firstKeep;
+                    format(firstAction, sizeof(firstAction), "%s", gTargetOpts[playerid][0][oxOptAction]);
+                    firstTargetId = gTargetOpts[playerid][0][oxOptTargetId];
+                    firstDist = gTargetOpts[playerid][0][oxOptMaxDist];
+                    firstKeep = gTargetOpts[playerid][0][oxOptKeepOpen];
+                    if (gTargetState[playerid][ptOptCount] == 1)
+                    {
+                        optsJson[0] = '\0';
+                        gTargetState[playerid][ptOptCount] = 0;
+                        OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
+                            firstAction, zHasLbl ? zLbl : title, zHasIco ? zIco : "default", firstTargetId, firstDist, firstKeep);
+                    }
+                }
+            }
+        }
+    }
+
+    // Opsi tambahan khusus vehicle_model dari cache DB (tidak menghapus aksi kendaraan bawaan)
+    if (bestVid != INVALID_VEHICLE_ID)
+    {
+        new vmAct[24], vmLbl[64], vmIco[24], Float:vmDist = 4.8, vmParam = 0;
+        if (OxTargetMgr_GetVehModelRule(GetVehicleModel(bestVid), vmAct, sizeof(vmAct), vmLbl, sizeof(vmLbl), vmIco, sizeof(vmIco), vmDist, vmParam))
+        {
+            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), vmAct, vmLbl, vmIco, (vmParam != 0) ? vmParam : bestVid, vmDist);
         }
     }
 
@@ -2860,7 +2990,7 @@ public OnTargetSelect(playerid, browserid, optionId)
             return 1;
         }
     }
-    else if (eType == TARGET_TYPE_MODEL)
+    else if (eType == TARGET_TYPE_MODEL || eType == TARGET_TYPE_CUSTOM_RULE)
     {
         if (!IsPlayerInRangeOfPoint(playerid, maxDist + 1.0,
             gTargetState[playerid][ptHitX], gTargetState[playerid][ptHitY], gTargetState[playerid][ptHitZ]))
@@ -3185,3 +3315,70 @@ CMD:lepasgendong(playerid, const params[])
     return 1;
 }
 alias:lepasgendong("uncarry", "turunkan")
+
+// Read-only accessor untuk modul oxtarget_manager.inc (tanpa membuka variabel static)
+stock OxTarget_GetBuiltinModelCount()
+{
+    return gOxModelCount;
+}
+
+stock bool:OxTarget_GetBuiltinModelInfo(
+    slot, &modelId, &E_OXMODEL_KIND:kind, &zoneCode, &Float:maxDist,
+    title[], titleLen, action0[], actionLen, label0[], labelLen, icon0[], iconLen)
+{
+    if (slot < 0 || slot >= gOxModelCount || !gOxModels[slot][omUsed]) return false;
+    modelId = gOxModels[slot][omModelId];
+    kind = gOxModels[slot][omKind];
+    zoneCode = gOxModels[slot][omZoneCode];
+    maxDist = gOxModels[slot][omMaxDist];
+    format(title, titleLen, "%s", gOxModels[slot][omTitle]);
+    format(action0, actionLen, "%s", gOxModels[slot][omOptAction0]);
+    format(label0, labelLen, "%s", gOxModels[slot][omOptLabel0]);
+    format(icon0, iconLen, "%s", gOxModels[slot][omOptIcon0]);
+    return true;
+}
+
+stock OxTarget_GetWorldActorCount()
+{
+    return gOxWorldActorCount;
+}
+
+stock STREAMER_TAG_ACTOR:OxTarget_GetWorldActorHandle(slot)
+{
+    if (slot < 0 || slot >= gOxWorldActorCount) return STREAMER_TAG_ACTOR:INVALID_STREAMER_ID;
+    return gOxWorldActors[slot];
+}
+
+stock bool:OxTarget_GetLastNativeRay(
+    playerid, &bool:hasClient, &ageMs, &E_OXNATIVE_HIT_KIND:kind, &modelId,
+    &Float:hx, &Float:hy, &Float:hz, &Float:dist, &Float:ex, &Float:ey, &Float:ez)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return false;
+    hasClient = gNativeRay[playerid][nrHasClient];
+    if (!hasClient || gNativeRay[playerid][nrLastTick] == 0)
+    {
+        ageMs = 999999;
+        kind = OXRAY_NONE;
+        modelId = 0;
+        return false;
+    }
+    ageMs = GetTickCount() - gNativeRay[playerid][nrLastTick];
+    if (ageMs < 0) ageMs = 999999;
+    kind = gNativeRay[playerid][nrKind];
+    modelId = gNativeRay[playerid][nrModelId];
+    hx = gNativeRay[playerid][nrHitX];
+    hy = gNativeRay[playerid][nrHitY];
+    hz = gNativeRay[playerid][nrHitZ];
+    dist = gNativeRay[playerid][nrDist];
+    ex = gNativeRay[playerid][nrEntX];
+    ey = gNativeRay[playerid][nrEntY];
+    ez = gNativeRay[playerid][nrEntZ];
+    return (kind != OXRAY_NONE);
+}
+
+stock OxTarget_ForceRefreshPlayer(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return 0;
+    gTargetState[playerid][ptLastSig][0] = '\0';
+    return 1;
+}
