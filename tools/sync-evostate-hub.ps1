@@ -491,7 +491,7 @@ try {
                 "| Waktu WIB | Event | Repo | Branch / Hash | BackupTag / Artefak | Status |",
                 "|---|---|---|---|---|---|"
             ) -join "`r`n"
-            Set-Content -LiteralPath $syncLogFile -Value ($header + "`r`n") -Encoding UTF8
+            Set-Content -LiteralPath $syncLogFile -Value $header -Encoding UTF8
         }
         Add-Content -LiteralPath $syncLogFile -Value $logRow -Encoding UTF8
         Write-Host "[SYNC-HUB] Selesai ($Event / $Repo): $bhCol [$stCol]"
