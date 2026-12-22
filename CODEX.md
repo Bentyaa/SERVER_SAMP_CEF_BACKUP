@@ -23,6 +23,7 @@
   Dilarang membuat aplikasi baru atau mereset token bot.
 - Hindari Launcher Dev 15 Desember lama dan restore-original.ps1 lama untuk bermain live.
 - **Aturan Wajib Update `CODEX.md` (Setiap Selesai Tugas):** Setiap kali Codex selesai mengerjakan tugas **apa pun** (perubahan C++/Launcher/Worker, skrip rilis, audit read-only, perbaikan bug, dokumentasi, build, maupun Git — sekecil apa pun), Codex **WAJIB** langsung memperbarui `CODEX.md` secara **append-only** (tambahkan entri bertanggal WIB berisi ringkasan tugas, file/commit/hash, status verifikasi/publish, dan *next step* — tanpa menghapus riwayat lama) **sebelum** mengakhiri sesi/laporan. *(Catatan: pada sesi berikutnya, tambahkan pula entri rekonsiliasi `omp-cef-custom` `main == 51782a7` bila belum tercatat).*
+- **Aturan Sinkronisasi Otomatis Hub (`D:\New-Project\PROJECT-SAMP-EVOSTATE\`):** Folder kerja utama tetap `D:\SERVER_SAMP_CEF` (dan `D:\omp-cef-custom` untuk C++). Hook `post-commit` menyinkronkan setiap commit lokal secara otomatis ke `01-REPOS\`. Setiap kali selesai **`git push`**, jalankan `pwsh -File D:\SERVER_SAMP_CEF\tools\sync-evostate-hub.ps1 -Event push -Repo <server|cef|all>` (atau `powershell -NoProfile -ExecutionPolicy Bypass -File ...` bila `pwsh` tidak tersedia). Setiap kali selesai **deploy Azure**, jalankan skrip dengan `-Event deploy -BackupTag "<tag>"` (sertakan `-ProductionMainAmx` + `-ExpectedSha256` bila `main.amx` berubah). Setiap kali selesai **rilis publik Launcher**, jalankan `-Event release` setelah Worker 100% aktif.
 
 ## Inventaris
 
