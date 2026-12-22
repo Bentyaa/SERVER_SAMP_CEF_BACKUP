@@ -284,7 +284,18 @@ stock bool:OxTargetMgr_IsLoaded()
     return gOxMgrLoaded;
 }
 
-forward OnOxMgrRulesLoaded(notifyPlayerId);
+static gOxMgrDraft[E_OXMGR_RULE];
+static gOxMgrPendingSlot = -1;
+static bool:gOxMgrPendingDelete;
+static gOxMgrPendingAction[24], gOxMgrPendingBefore[192];
+static gOxMgrPendingPlayer = INVALID_PLAYER_ID, gOxMgrPendingSession, gOxMgrPendingUser;
+static gOxMgrSession[MAX_PLAYERS];
+static gOxMgrActiveDialog[MAX_PLAYERS], gOxMgrActiveTargetKey[MAX_PLAYERS][65];
+static bool:gOxMgrReading;
+
+forward OnOxMgrRulesLoaded();
+forward OnOxMgrMutation();
+forward OnOxMgrVerifyUpdate();
 forward OnOxMgrDebugTick(playerid);
 
 // =============================================================================
@@ -304,6 +315,26 @@ static stock bool:OxTargetMgr_CheckOwner(playerid, const context[] = "oxtarget_m
         return false;
     }
     return true;
+}
+
+static stock bool:OxTargetMgr_ParseUInt(const input[], limit, &value)
+{
+    if (!input[0]) return false;
+    value = 0;
+    for (new i = 0; input[i]; i++)
+    {
+        new digit = input[i] - '0';
+        if (digit < 0 || digit > 9 || digit > limit || value > (limit - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    return true;
+}
+
+static stock bool:OxTargetMgr_ValidRadius(playerid, Float:radius)
+{
+    if (OxTarget_IsFinite(radius) && radius >= 1.0 && radius <= 10.0) return true;
+    Hud_Notify(playerid, "error", "Radius", "Radius harus 1.0 sampai 10.0 meter.", 3500);
+    return false;
 }
 
 static stock Float:OxTargetMgr_ClampRadius(Float:r)
@@ -336,6 +367,41 @@ static stock OxTargetMgr_FindActionIdx(const actionKey[])
         if (!strcmp(actionKey, gOxMgrActions[i][oaKey], true)) return i;
     }
     return -1;
+}
+
+static stock bool:OxTargetMgr_ActionParam(const action[], E_OXMGR_TYPE:type, const input[], &value)
+{
+    new idx = OxTargetMgr_FindActionIdx(action);
+    if (idx < 0) return false;
+    value = 0;
+    if (gOxMgrActions[idx][oaNeedsEntity])
+    {
+        // Rules may use the resolved vehicle, never a configured runtime entity ID.
+        return type == OXTYPE_VEHICLE_MODEL && !strcmp(action, "veh_", true, 4)
+            && strcmp(action, "veh_sell_hint", true) != 0 && !input[0];
+    }
+    if ((type == OXTYPE_MODEL || type == OXTYPE_VEHICLE_MODEL)
+        && (!strcmp(action, "open_atm", true) || !strcmp(action, "spbu_", true, 5))) return false;
+    if (!strcmp(action, "farm_harvest", true))
+        return OxTargetMgr_ParseUInt(input, JOB3C_MAX_WEEDS - 1, value);
+    if (!strcmp(action, "craft_open", true))
+    {
+        if (!input[0]) { value = -1; return true; }
+        return OxTargetMgr_ParseUInt(input, sizeof(gCraftBenches) - 1, value);
+    }
+
+    // Property actions retain their built-in encoded target. Family actions
+    // resolve their own persistent entity from server state at execution time.
+    if (!strcmp(action, "prop_", true, 5)) return false;
+    return !input[0];
+}
+
+static stock bool:OxTargetMgr_ValidateDraftAction(playerid, const action[], E_OXMGR_TYPE:type, const param[])
+{
+    new value;
+    if (OxTargetMgr_ActionParam(action, type, param, value)) return true;
+    Hud_Notify(playerid, "error", "Aksi target", "Aksi, tipe target, atau parameter tidak cocok. Gunakan /oxactions.", 4000);
+    return false;
 }
 
 static stock OxTargetMgr_TypeToStr(E_OXMGR_TYPE:t, dest[], len)
@@ -450,6 +516,7 @@ static stock OxTargetMgr_SummarizeRule(slot, dest[], len)
 
 static stock OxTargetMgr_RefreshAllPlayers()
 {
+    gOxTargetRuleVersion++;
     for (new idx = 0; idx < gConnectedCount; idx++)
     {
         new p = gConnectedPlayers[idx];
@@ -460,13 +527,34 @@ static stock OxTargetMgr_RefreshAllPlayers()
 static stock OxTargetMgr_SanitizeText(const raw[], dest[], len)
 {
     new out = 0;
-    for (new i = 0; raw[i] != '\0' && out < len - 1; i++)
+    for (new i = 0; raw[i]; )
     {
-        new ch = raw[i] & 0xFF;
-        if (ch < 32 || ch == 127 || ch == '"' || ch == '\\' || ch == '\'') continue;
-        dest[out++] = ch;
+        new ch = raw[i] & 255, width = 1;
+        if (ch < 32 || ch == 127) { i++; continue; }
+        if (ch >= 128)
+        {
+            if (ch >= 0xC2 && ch <= 0xDF) width = 2;
+            else if (ch >= 0xE0 && ch <= 0xEF) width = 3;
+            else if (ch >= 0xF0 && ch <= 0xF4) width = 4;
+            else { i++; continue; }
+            new bool:valid = true;
+            for (new j = 1; j < width; j++)
+            {
+                new byte = raw[i + j] & 255;
+                if (byte < 0x80 || byte > 0xBF
+                    || (j == 1 && ((ch == 0xE0 && byte < 0xA0) || (ch == 0xED && byte > 0x9F)
+                        || (ch == 0xF0 && byte < 0x90) || (ch == 0xF4 && byte > 0x8F))))
+                {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid) { i++; continue; }
+        }
+        if (out + width >= len) break;
+        for (new j = 0; j < width; j++) dest[out++] = raw[i++];
     }
-    dest[out] = '\0';
+    dest[out] = 0;
 }
 
 static stock OxTargetMgr_GetDefaultZoneTitle(zoneCode, title[], titleLen, action[], actionLen)
@@ -538,7 +626,10 @@ stock OxTargetMgr_Shutdown()
 
 stock OxTargetMgr_OnDisconnect(playerid)
 {
+    gOxMgrActiveDialog[playerid] = 0;
+    gOxMgrActiveTargetKey[playerid][0] = 0;
     OxTargetMgr_StopDebug(playerid, false);
+    gOxMgrSession[playerid]++;
     gOxMgrDebug[playerid][odSelectedKey][0] = '\0';
     gOxMgrDebug[playerid][odListCount] = 0;
     return 1;
@@ -546,27 +637,70 @@ stock OxTargetMgr_OnDisconnect(playerid)
 
 stock OxTargetMgr_OnDeath(playerid)
 {
+    gOxMgrActiveDialog[playerid] = 0;
+    gOxMgrActiveTargetKey[playerid][0] = 0;
     OxTargetMgr_StopDebug(playerid, false);
     return 1;
 }
 
+static stock OxTargetMgr_SetRequester(playerid)
+{
+    gOxMgrPendingPlayer = playerid;
+    if (playerid != INVALID_PLAYER_ID)
+    {
+        gOxMgrPendingSession = gOxMgrSession[playerid];
+        gOxMgrPendingUser = gPlayer[playerid][pUserId];
+    }
+    else gOxMgrPendingUser = 0;
+}
+
+static stock bool:OxTargetMgr_NotifyRequester(bool:ok, const message[])
+{
+    new p = gOxMgrPendingPlayer;
+    if (p == INVALID_PLAYER_ID || !IsPlayerConnected(p)
+        || gOxMgrSession[p] != gOxMgrPendingSession || gPlayer[p][pUserId] != gOxMgrPendingUser
+        || !gPlayer[p][pLoggedIn] || Admin_GetLevel(p) < 5) return false;
+    Hud_Notify(p, ok ? "success" : "error", "ox_target", message, 3500);
+    return true;
+}
+
+static stock bool:OxTargetMgr_CanWrite(playerid)
+{
+    if (!gOxMgrReading && gOxMgrPendingSlot < 0 && gOxMgrLoaded && Db_IsConnected()) return true;
+    Hud_Notify(playerid, "error", "ox_target", "DB belum siap atau operasi lain sedang diproses. Coba lagi setelah cache dimuat.", 3500);
+    return false;
+}
+
 stock OxTargetMgr_LoadFromDB(notifyPlayerId = INVALID_PLAYER_ID)
 {
-    if (!Db_IsConnected())
+    if (gOxMgrReading || gOxMgrPendingSlot >= 0 || !Db_IsConnected())
     {
-        print("[OXMGR] DB tidak terhubung; memakai definisi bawaan ox_target (0 override).");
+        if (notifyPlayerId != INVALID_PLAYER_ID)
+            Hud_Notify(notifyPlayerId, "error", "ox_target Reload", "DB belum siap atau operasi lain sedang diproses.", 3500);
         return 0;
     }
-    new q[512];
-    mysql_format(gDbHandle, q, sizeof(q),
-        "SELECT id, target_key, source_type, target_type, COALESCE(model_id, -99999) AS model_id_n, world_x, world_y, world_z, offset_x, offset_y, offset_z, radius, virtual_world, interior, COALESCE(npc_ref, -99999) AS npc_ref_n, label, icon, action_key, action_param, priority, is_enabled, updated_by FROM ox_target_rules ORDER BY priority DESC, id ASC LIMIT %d",
-        OXMGR_MAX_RULES);
-    mysql_tquery(gDbHandle, q, "OnOxMgrRulesLoaded", "i", notifyPlayerId);
+    OxTargetMgr_SetRequester(notifyPlayerId);
+    gOxMgrReading = true;
+    if (!mysql_tquery(gDbHandle,
+        "SELECT id, target_key, source_type, target_type, COALESCE(model_id, -99999) AS model_id_n, world_x, world_y, world_z, offset_x, offset_y, offset_z, radius, virtual_world, interior, COALESCE(npc_ref, -99999) AS npc_ref_n, label, icon, action_key, action_param, priority, is_enabled, updated_by FROM ox_target_rules ORDER BY priority DESC, id ASC LIMIT 129",
+        "OnOxMgrRulesLoaded"))
+    {
+        gOxMgrReading = false;
+        OxTargetMgr_NotifyRequester(false, "Pembacaan aturan DB gagal.");
+        return 0;
+    }
     return 1;
 }
 
-public OnOxMgrRulesLoaded(notifyPlayerId)
+public OnOxMgrRulesLoaded()
 {
+    if (!gOxMgrReading) return 1;
+    gOxMgrReading = false;
+    if (mysql_errno(gDbHandle) != 0 || cache_num_rows() > OXMGR_MAX_RULES)
+    {
+        OxTargetMgr_NotifyRequester(false, "Reload DB gagal atau aturan melebihi kapasitas.");
+        return 1;
+    }
     OxTargetMgr_DestroyRuleActors();
     for (new i = 0; i < OXMGR_MAX_RULES; i++)
     {
@@ -634,42 +768,156 @@ public OnOxMgrRulesLoaded(notifyPlayerId)
     OxTargetMgr_RefreshAllPlayers();
     printf("[OXMGR] Cache dimuat: %d aturan DB (%d nonaktif, %d NPC kustom aktif).", loaded, disabledCount, customActors);
 
-    if (notifyPlayerId != INVALID_PLAYER_ID && IsPlayerConnected(notifyPlayerId))
+    if (gOxMgrPendingUser > 0)
+        OxTargetMgr_WriteAudit(gOxMgrPendingUser, "reload", "ALL", "-", "RELOAD_CACHE");
+    OxTargetMgr_NotifyRequester(true, "Cache aturan berhasil dimuat.");
+    return 1;
+}
+
+static stock OxTargetMgr_PrepareDraft(slot)
+{
+    if (gOxRules[slot][orUsed]) gOxMgrDraft = gOxRules[slot];
+    else
     {
-        new msg[128];
-        format(msg, sizeof(msg), "Reload cache selesai: %d aturan DB (%d NPC kustom, %d nonaktif).", loaded, customActors, disabledCount);
-        Hud_Notify(notifyPlayerId, "success", "ox_target Reload", msg, 3500);
+        static const empty[E_OXMGR_RULE];
+        gOxMgrDraft = empty;
+        gOxMgrDraft[orActorHandle] = STREAMER_TAG_ACTOR:INVALID_STREAMER_ID;
+    }
+}
+
+static stock OxTargetMgr_FinishMutation(bool:ok)
+{
+    new slot = gOxMgrPendingSlot;
+    if (slot < 0) return 1;
+    gOxMgrPendingSlot = -1;
+    if (!ok)
+    {
+        OxTargetMgr_NotifyRequester(false, "Perubahan aturan ditolak atau gagal disimpan ke DB.");
+        return 1;
+    }
+
+    new after[192];
+    if (gOxMgrPendingDelete)
+    {
+        if (IsValidDynamicActor(gOxRules[slot][orActorHandle]))
+            DestroyDynamicActor(gOxRules[slot][orActorHandle]);
+        gOxRules[slot][orActorHandle] = STREAMER_TAG_ACTOR:INVALID_STREAMER_ID;
+        gOxRules[slot][orUsed] = false;
+        gOxRuleCount--;
+        format(after, sizeof(after), "DIHAPUS");
+    }
+    else
+    {
+        if (!gOxRules[slot][orUsed]) gOxRuleCount++;
+        gOxRules[slot] = gOxMgrDraft;
+        OxTargetMgr_SpawnRuleActor(slot);
+        OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
+    }
+    OxTargetMgr_RefreshAllPlayers();
+    OxTargetMgr_WriteAudit(gOxMgrPendingUser, gOxMgrPendingAction, gOxMgrDraft[orKey], gOxMgrPendingBefore, after);
+    OxTargetMgr_NotifyRequester(true, "Perubahan aturan tersimpan di DB.");
+    return 1;
+}
+
+public OnOxMgrMutation()
+{
+    if (gOxMgrPendingSlot < 0) return 1;
+    if (mysql_errno(gDbHandle) != 0) return OxTargetMgr_FinishMutation(false);
+    if (gOxMgrPendingDelete) return OxTargetMgr_FinishMutation(cache_affected_rows() == 1);
+    if (gOxMgrDraft[orId] == 0)
+    {
+        if (cache_affected_rows() != 1 || cache_insert_id() == 0) return OxTargetMgr_FinishMutation(false);
+        gOxMgrDraft[orId] = cache_insert_id();
+        return OxTargetMgr_FinishMutation(true);
+    }
+    if (cache_affected_rows() == 1) return OxTargetMgr_FinishMutation(true);
+
+    // MariaDB returns zero for an UPDATE that leaves every column unchanged.
+    new query[256];
+    mysql_format(gDbHandle, query, sizeof(query), "SELECT id FROM ox_target_rules WHERE id=%d AND target_key='%e'",
+        gOxMgrDraft[orId], gOxMgrDraft[orKey]);
+    if (!mysql_tquery(gDbHandle, query, "OnOxMgrVerifyUpdate")) return OxTargetMgr_FinishMutation(false);
+    return 1;
+}
+
+public OnOxMgrVerifyUpdate()
+{
+    if (gOxMgrPendingSlot < 0) return 1;
+    return OxTargetMgr_FinishMutation(mysql_errno(gDbHandle) == 0 && cache_num_rows() == 1);
+}
+
+forward OxTargetMgr_OnQueryError(const callback[]);
+public OxTargetMgr_OnQueryError(const callback[])
+{
+    if (!strcmp(callback, "OnOxMgrMutation") || !strcmp(callback, "OnOxMgrVerifyUpdate"))
+        return OxTargetMgr_FinishMutation(false);
+    if (!strcmp(callback, "OnOxMgrRulesLoaded") || !strcmp(callback, "OnOxMgrExport"))
+    {
+        gOxMgrReading = false;
+        OxTargetMgr_NotifyRequester(false, "Pembacaan aturan DB gagal.");
     }
     return 1;
 }
 
-stock OxTargetMgr_PersistRule(slot)
+static stock OxTargetMgr_Submit(playerid, slot, const action[], bool:remove = false)
 {
-    if (!Db_IsConnected() || slot < 0 || slot >= OXMGR_MAX_RULES || !gOxRules[slot][orUsed]) return 0;
-    new srcStr[12], typeStr[16];
     static q[1792];
-    format(srcStr, sizeof(srcStr), "%s", (gOxRules[slot][orSource] == OXSRC_BUILTIN) ? "builtin" : "custom");
-    OxTargetMgr_TypeToStr(gOxRules[slot][orType], typeStr, sizeof(typeStr));
-
-    mysql_format(gDbHandle, q, sizeof(q),
-        "INSERT INTO ox_target_rules (target_key,source_type,target_type,model_id,world_x,world_y,world_z,offset_x,offset_y,offset_z,radius,virtual_world,interior,npc_ref,label,icon,action_key,action_param,priority,is_enabled,updated_by) VALUES ('%e','%e','%e',NULLIF(%d,-99999),%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%d,%d,NULLIF(%d,-99999),'%e','%e','%e','%e',%d,%d,%d) ON DUPLICATE KEY UPDATE source_type=VALUES(source_type),target_type=VALUES(target_type),model_id=VALUES(model_id),world_x=VALUES(world_x),world_y=VALUES(world_y),world_z=VALUES(world_z),offset_x=VALUES(offset_x),offset_y=VALUES(offset_y),offset_z=VALUES(offset_z),radius=VALUES(radius),virtual_world=VALUES(virtual_world),interior=VALUES(interior),npc_ref=VALUES(npc_ref),label=VALUES(label),icon=VALUES(icon),action_key=VALUES(action_key),action_param=VALUES(action_param),priority=VALUES(priority),is_enabled=VALUES(is_enabled),updated_by=VALUES(updated_by)",
-        gOxRules[slot][orKey], srcStr, typeStr,
-        gOxRules[slot][orHasModel] ? gOxRules[slot][orModelId] : -99999,
-        gOxRules[slot][orX], gOxRules[slot][orY], gOxRules[slot][orZ],
-        gOxRules[slot][orOffX], gOxRules[slot][orOffY], gOxRules[slot][orOffZ],
-        gOxRules[slot][orRadius], gOxRules[slot][orVw], gOxRules[slot][orInt],
-        gOxRules[slot][orHasNpcRef] ? gOxRules[slot][orNpcRef] : -99999,
-        gOxRules[slot][orLabel], gOxRules[slot][orIcon], gOxRules[slot][orActionKey],
-        gOxRules[slot][orActionParam], gOxRules[slot][orPriority],
-        gOxRules[slot][orEnabled] ? 1 : 0, gOxRules[slot][orUpdatedBy]);
-    mysql_tquery(gDbHandle, q);
+    new srcStr[12], typeStr[16];
+    OxTargetMgr_SetRequester(playerid);
+    gOxMgrPendingSlot = slot;
+    gOxMgrPendingDelete = remove;
+    format(gOxMgrPendingAction, sizeof(gOxMgrPendingAction), "%s", action);
+    OxTargetMgr_SummarizeRule(slot, gOxMgrPendingBefore, sizeof(gOxMgrPendingBefore));
+    if (remove)
+    {
+        mysql_format(gDbHandle, q, sizeof(q), "DELETE FROM ox_target_rules WHERE id=%d AND target_key='%e'",
+            gOxMgrDraft[orId], gOxMgrDraft[orKey]);
+    }
+    else
+    {
+        format(srcStr, sizeof(srcStr), "%s", (gOxMgrDraft[orSource] == OXSRC_BUILTIN) ? "builtin" : "custom");
+        OxTargetMgr_TypeToStr(gOxMgrDraft[orType], typeStr, sizeof(typeStr));
+        if (gOxMgrDraft[orId] == 0)
+        {
+            mysql_format(gDbHandle, q, sizeof(q),
+                "INSERT INTO ox_target_rules (target_key,source_type,target_type,model_id,world_x,world_y,world_z,offset_x,offset_y,offset_z,radius,virtual_world,interior,npc_ref,label,icon,action_key,action_param,priority,is_enabled,updated_by) VALUES ('%e','%e','%e',NULLIF(%d,-99999),%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%d,%d,NULLIF(%d,-99999),'%e','%e','%e','%e',%d,%d,%d)",
+                gOxMgrDraft[orKey], srcStr, typeStr,
+        gOxMgrDraft[orHasModel] ? gOxMgrDraft[orModelId] : -99999,
+        gOxMgrDraft[orX], gOxMgrDraft[orY], gOxMgrDraft[orZ],
+        gOxMgrDraft[orOffX], gOxMgrDraft[orOffY], gOxMgrDraft[orOffZ],
+        gOxMgrDraft[orRadius], gOxMgrDraft[orVw], gOxMgrDraft[orInt],
+        gOxMgrDraft[orHasNpcRef] ? gOxMgrDraft[orNpcRef] : -99999,
+        gOxMgrDraft[orLabel], gOxMgrDraft[orIcon], gOxMgrDraft[orActionKey],
+        gOxMgrDraft[orActionParam], gOxMgrDraft[orPriority],
+        gOxMgrDraft[orEnabled] ? 1 : 0, gOxMgrDraft[orUpdatedBy]);
+        }
+        else
+        {
+            mysql_format(gDbHandle, q, sizeof(q),
+                "UPDATE ox_target_rules SET target_key='%e',source_type='%e',target_type='%e',model_id=NULLIF(%d,-99999),world_x=%.3f,world_y=%.3f,world_z=%.3f,offset_x=%.3f,offset_y=%.3f,offset_z=%.3f,radius=%.2f,virtual_world=%d,interior=%d,npc_ref=NULLIF(%d,-99999),label='%e',icon='%e',action_key='%e',action_param='%e',priority=%d,is_enabled=%d,updated_by=%d WHERE id=%d",
+                gOxMgrDraft[orKey], srcStr, typeStr,
+        gOxMgrDraft[orHasModel] ? gOxMgrDraft[orModelId] : -99999,
+        gOxMgrDraft[orX], gOxMgrDraft[orY], gOxMgrDraft[orZ],
+        gOxMgrDraft[orOffX], gOxMgrDraft[orOffY], gOxMgrDraft[orOffZ],
+        gOxMgrDraft[orRadius], gOxMgrDraft[orVw], gOxMgrDraft[orInt],
+        gOxMgrDraft[orHasNpcRef] ? gOxMgrDraft[orNpcRef] : -99999,
+        gOxMgrDraft[orLabel], gOxMgrDraft[orIcon], gOxMgrDraft[orActionKey],
+        gOxMgrDraft[orActionParam], gOxMgrDraft[orPriority],
+        gOxMgrDraft[orEnabled] ? 1 : 0, gOxMgrDraft[orUpdatedBy], gOxMgrDraft[orId]);
+        }
+    }
+    if (!mysql_tquery(gDbHandle, q, "OnOxMgrMutation")) return OxTargetMgr_FinishMutation(false);
     return 1;
 }
 
 static stock OxTargetMgr_EnsureBuiltinRule(const key[], adminUserId)
 {
     new slot = OxTargetMgr_FindRuleByKey(key);
-    if (slot != -1) return slot;
+    if (slot != -1)
+    {
+        OxTargetMgr_PrepareDraft(slot);
+        return slot;
+    }
 
     slot = OxTargetMgr_AllocRuleSlot();
     if (slot == -1) return -1;
@@ -681,7 +929,7 @@ static stock OxTargetMgr_EnsureBuiltinRule(const key[], adminUserId)
 
     if (!strcmp(key, "builtin:model:", true, 14))
     {
-        modelId = strval(key[14]);
+        if (!OxTargetMgr_ParseUInt(key[14], 25000, modelId) || !modelId) return -1;
         hasModel = true;
         t = OXTYPE_MODEL;
         new bCount = OxTarget_GetBuiltinModelCount();
@@ -701,7 +949,7 @@ static stock OxTargetMgr_EnsureBuiltinRule(const key[], adminUserId)
     }
     else if (!strcmp(key, "builtin:ped:", true, 12))
     {
-        modelId = strval(key[12]);
+        if (!OxTargetMgr_ParseUInt(key[12], 311, modelId)) return -1;
         hasModel = true; hasNpc = true; npcRef = modelId;
         t = OXTYPE_NPC;
         new bCount = OxTarget_GetBuiltinModelCount();
@@ -721,7 +969,8 @@ static stock OxTargetMgr_EnsureBuiltinRule(const key[], adminUserId)
     }
     else if (!strcmp(key, "builtin:zone:", true, 13))
     {
-        new zCode = strval(key[13]);
+        new zCode;
+        if (!OxTargetMgr_ParseUInt(key[13], 255, zCode)) return -1;
         t = OXTYPE_POINT;
         rad = 4.2;
         OxTargetMgr_GetDefaultZoneTitle(zCode, lbl, sizeof(lbl), act, sizeof(act));
@@ -731,29 +980,30 @@ static stock OxTargetMgr_EnsureBuiltinRule(const key[], adminUserId)
         return -1;
     }
 
-    gOxRules[slot][orUsed] = true;
-    gOxRules[slot][orId] = 0;
-    format(gOxRules[slot][orKey], 65, "%s", key);
-    gOxRules[slot][orSource] = OXSRC_BUILTIN;
-    gOxRules[slot][orType] = t;
-    gOxRules[slot][orHasModel] = hasModel;
-    gOxRules[slot][orModelId] = modelId;
-    gOxRules[slot][orX] = 0.0; gOxRules[slot][orY] = 0.0; gOxRules[slot][orZ] = 0.0;
-    gOxRules[slot][orOffX] = 0.0; gOxRules[slot][orOffY] = 0.0; gOxRules[slot][orOffZ] = 0.0;
-    gOxRules[slot][orRadius] = OxTargetMgr_ClampRadius(rad);
-    gOxRules[slot][orVw] = 0; gOxRules[slot][orInt] = 0;
-    gOxRules[slot][orHasNpcRef] = hasNpc;
-    gOxRules[slot][orNpcRef] = npcRef;
-    format(gOxRules[slot][orLabel], 65, "%s", lbl);
-    format(gOxRules[slot][orIcon], 25, "%s", "default");
-    if (OxTargetMgr_IsValidIcon(ico)) format(gOxRules[slot][orIcon], 25, "%s", ico);
-    format(gOxRules[slot][orActionKey], 33, "%s", act);
-    gOxRules[slot][orActionParam][0] = '\0';
-    gOxRules[slot][orPriority] = 0;
-    gOxRules[slot][orEnabled] = true;
-    gOxRules[slot][orUpdatedBy] = adminUserId;
-    gOxRules[slot][orActorHandle] = STREAMER_TAG_ACTOR:INVALID_STREAMER_ID;
-    gOxRuleCount++;
+    if (act[0] == 0) return -1;
+    OxTargetMgr_PrepareDraft(slot);
+    gOxMgrDraft[orUsed] = true;
+    gOxMgrDraft[orId] = 0;
+    format(gOxMgrDraft[orKey], 65, "%s", key);
+    gOxMgrDraft[orSource] = OXSRC_BUILTIN;
+    gOxMgrDraft[orType] = t;
+    gOxMgrDraft[orHasModel] = hasModel;
+    gOxMgrDraft[orModelId] = modelId;
+    gOxMgrDraft[orX] = 0.0; gOxMgrDraft[orY] = 0.0; gOxMgrDraft[orZ] = 0.0;
+    gOxMgrDraft[orOffX] = 0.0; gOxMgrDraft[orOffY] = 0.0; gOxMgrDraft[orOffZ] = 0.0;
+    gOxMgrDraft[orRadius] = OxTargetMgr_ClampRadius(rad);
+    gOxMgrDraft[orVw] = 0; gOxMgrDraft[orInt] = 0;
+    gOxMgrDraft[orHasNpcRef] = hasNpc;
+    gOxMgrDraft[orNpcRef] = npcRef;
+    format(gOxMgrDraft[orLabel], 65, "%s", lbl);
+    format(gOxMgrDraft[orIcon], 25, "%s", "default");
+    if (OxTargetMgr_IsValidIcon(ico)) format(gOxMgrDraft[orIcon], 25, "%s", ico);
+    format(gOxMgrDraft[orActionKey], 33, "%s", act);
+    gOxMgrDraft[orActionParam][0] = '\0';
+    gOxMgrDraft[orPriority] = 0;
+    gOxMgrDraft[orEnabled] = true;
+    gOxMgrDraft[orUpdatedBy] = adminUserId;
+    gOxMgrDraft[orActorHandle] = STREAMER_TAG_ACTOR:INVALID_STREAMER_ID;
     return slot;
 }
 
@@ -800,13 +1050,11 @@ public bool:OxTargetMgr_ApplyModelOverride(
     {
         format(icon0, iconLen, "%s", gOxRules[slot][orIcon]);
     }
-    if (gOxRules[slot][orActionKey][0] != '\0' && OxTargetMgr_FindActionIdx(gOxRules[slot][orActionKey]) != -1)
+    new parsed;
+    if (OxTargetMgr_ActionParam(gOxRules[slot][orActionKey], gOxRules[slot][orType], gOxRules[slot][orActionParam], parsed))
     {
         format(action0, actionLen, "%s", gOxRules[slot][orActionKey]);
-    }
-    if (gOxRules[slot][orActionParam][0] != '\0')
-    {
-        overrideParam = strval(gOxRules[slot][orActionParam]);
+        if (gOxRules[slot][orActionParam][0]) overrideParam = parsed;
     }
     return true;
 }
@@ -835,14 +1083,12 @@ public bool:OxTargetMgr_ApplyZoneOverride(
         hasIcon = true;
         format(icon, iconLen, "%s", gOxRules[slot][orIcon]);
     }
-    if (gOxRules[slot][orActionKey][0] != '\0' && OxTargetMgr_FindActionIdx(gOxRules[slot][orActionKey]) != -1)
+    new parsed;
+    if (OxTargetMgr_ActionParam(gOxRules[slot][orActionKey], gOxRules[slot][orType], gOxRules[slot][orActionParam], parsed))
     {
         hasAction = true;
         format(action, actionLen, "%s", gOxRules[slot][orActionKey]);
-    }
-    if (gOxRules[slot][orActionParam][0] != '\0')
-    {
-        overrideParam = strval(gOxRules[slot][orActionParam]);
+        if (gOxRules[slot][orActionParam][0] || parsed == -1) overrideParam = parsed;
     }
     return true;
 }
@@ -933,7 +1179,7 @@ public bool:OxTargetMgr_GetCustomRuleForEmit(
     {
         return false;
     }
-    if (OxTargetMgr_FindActionIdx(gOxRules[ruleSlot][orActionKey]) == -1) return false;
+    if (!OxTargetMgr_ActionParam(gOxRules[ruleSlot][orActionKey], gOxRules[ruleSlot][orType], gOxRules[ruleSlot][orActionParam], actionParam)) return false;
 
     format(title, titleLen, "%s", gOxRules[ruleSlot][orLabel]);
     format(action, actionLen, "%s", gOxRules[ruleSlot][orActionKey]);
@@ -941,8 +1187,34 @@ public bool:OxTargetMgr_GetCustomRuleForEmit(
     format(icon, iconLen, "%s", "default");
     if (OxTargetMgr_IsValidIcon(gOxRules[ruleSlot][orIcon])) format(icon, iconLen, "%s", gOxRules[ruleSlot][orIcon]);
     maxDist = gOxRules[ruleSlot][orRadius];
-    actionParam = (gOxRules[ruleSlot][orActionParam][0] != '\0') ? strval(gOxRules[ruleSlot][orActionParam]) : 0;
     return true;
+}
+
+public bool:OxTargetMgr_ValidateCustomSelection(playerid, slot, const action[], param)
+{
+    if (slot < 0 || slot >= OXMGR_MAX_RULES || !gOxRules[slot][orUsed]
+        || !gOxRules[slot][orEnabled] || gOxRules[slot][orSource] != OXSRC_CUSTOM
+        || strcmp(action, gOxRules[slot][orActionKey], true)) return false;
+    new E_OXMGR_TYPE:type = gOxRules[slot][orType], currentParam;
+    if (!OxTargetMgr_ActionParam(action, type, gOxRules[slot][orActionParam], currentParam)
+        || currentParam != param) return false;
+    if (type == OXTYPE_MODEL)
+    {
+        // Global model hints cannot establish a trusted ATM or fuel anchor.
+        new bool:hasClient, age, E_OXNATIVE_HIT_KIND:kind, model;
+        new Float:hx, Float:hy, Float:hz, Float:dist, Float:ex, Float:ey, Float:ez;
+        return OxTarget_GetLastNativeRay(playerid, hasClient, age, kind, model, hx, hy, hz, dist, ex, ey, ez)
+            && (kind == OXRAY_OBJECT || kind == OXRAY_BUILDING)
+            && model == gOxRules[slot][orModelId]
+            && IsPlayerInRangeOfPoint(playerid, gOxRules[slot][orRadius], hx, hy, hz);
+    }
+    if (type != OXTYPE_POINT && type != OXTYPE_NPC && type != OXTYPE_OBJECT) return false;
+    if (gOxRules[slot][orVw] != GetPlayerVirtualWorld(playerid)
+        || gOxRules[slot][orInt] != GetPlayerInterior(playerid)) return false;
+    if (type == OXTYPE_NPC && !IsValidDynamicActor(gOxRules[slot][orActorHandle])) return false;
+    return IsPlayerInRangeOfPoint(playerid, gOxRules[slot][orRadius],
+        gOxRules[slot][orX] + gOxRules[slot][orOffX], gOxRules[slot][orY] + gOxRules[slot][orOffY],
+        gOxRules[slot][orZ] + gOxRules[slot][orOffZ]);
 }
 
 public bool:OxTargetMgr_GetVehModelRule(
@@ -954,13 +1226,12 @@ public bool:OxTargetMgr_GetVehModelRule(
     {
         if (!gOxRules[i][orUsed] || !gOxRules[i][orEnabled]) continue;
         if (gOxRules[i][orType] != OXTYPE_VEHICLE_MODEL || !gOxRules[i][orHasModel] || gOxRules[i][orModelId] != vehModelId) continue;
-        if (OxTargetMgr_FindActionIdx(gOxRules[i][orActionKey]) == -1) continue;
+        if (!OxTargetMgr_ActionParam(gOxRules[i][orActionKey], OXTYPE_VEHICLE_MODEL, gOxRules[i][orActionParam], actionParam)) continue;
         format(action, actionLen, "%s", gOxRules[i][orActionKey]);
         format(label, labelLen, "%s", gOxRules[i][orLabel]);
         format(icon, iconLen, "%s", "car");
         if (OxTargetMgr_IsValidIcon(gOxRules[i][orIcon])) format(icon, iconLen, "%s", gOxRules[i][orIcon]);
         maxDist = gOxRules[i][orRadius];
-        actionParam = (gOxRules[i][orActionParam][0] != '\0') ? strval(gOxRules[i][orActionParam]) : 0;
         return true;
     }
     return false;
@@ -1216,6 +1487,16 @@ static stock OxTargetMgr_RenderDebugLabels(playerid, Float:px, Float:py, Float:p
 // =============================================================================
 // Dialog Helpers (SA-MP Native Dialogs — 100% stabil & tanpa perubahan CEF)
 // =============================================================================
+static stock OxTargetMgr_OpenDialog(playerid, dialogid, DIALOG_STYLE:style, const title[], const body[], const button1[], const button2[])
+{
+    gOxMgrActiveDialog[playerid] = 0;
+    gOxMgrActiveTargetKey[playerid][0] = 0;
+    if (!ShowPlayerDialog(playerid, dialogid, style, title, body, button1, button2)) return 0;
+    gOxMgrActiveDialog[playerid] = dialogid;
+    format(gOxMgrActiveTargetKey[playerid], 65, "%s", gOxMgrDebug[playerid][odSelectedKey]);
+    return 1;
+}
+
 static stock OxTargetMgr_ShowMainMenu(playerid)
 {
     new body[640];
@@ -1233,7 +1514,7 @@ static stock OxTargetMgr_ShowMainMenu(playerid)
         11. Export Backup JSON (/oxexport)",
         gOxRuleCount, OxTarget_GetBuiltinModelCount(), sizeof(gOxMgrActions),
         gOxMgrDebug[playerid][odActive] ? "ON" : "OFF");
-    ShowPlayerDialog(playerid, DIALOG_OXMGR_MAIN, DIALOG_STYLE_LIST,
+    OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_MAIN, DIALOG_STYLE_LIST,
         "{38BDF8}ox_target Manager & Inspector {FFFFFF}(Owner Lv.5)", body, "Pilih", "Tutup");
 }
 
@@ -1253,7 +1534,7 @@ static stock OxTargetMgr_ShowActionsDialog(playerid, const categoryFilter[] = ""
         if (strlen(body) + strlen(line) >= sizeof(body) - 16) break;
         strcat(body, line, sizeof(body));
     }
-    ShowPlayerDialog(playerid, DIALOG_OXMGR_ACTIONS, DIALOG_STYLE_TABLIST_HEADERS,
+    OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_ACTIONS, DIALOG_STYLE_TABLIST_HEADERS,
         "{38BDF8}Whitelist Action Key ox_target", body, "Kembali", "Tutup");
 }
 
@@ -1333,7 +1614,7 @@ static stock OxTargetMgr_ShowRuleList(playerid, const mode[] = "all", const filt
 
     new dlgTitle[96];
     format(dlgTitle, sizeof(dlgTitle), "{38BDF8}ox_target List {FFFFFF}(%s | hal %d)", mode, page + 1);
-    ShowPlayerDialog(playerid, DIALOG_OXMGR_LIST, DIALOG_STYLE_TABLIST_HEADERS, dlgTitle, body, "Detail", "Tutup");
+    OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_LIST, DIALOG_STYLE_TABLIST_HEADERS, dlgTitle, body, "Detail", "Tutup");
     return 1;
 }
 
@@ -1374,7 +1655,7 @@ static stock OxTargetMgr_ShowRuleDetail(playerid, const key[])
     }
     new title[96];
     format(title, sizeof(title), "{38BDF8}Detail: {FFFFFF}%s", key);
-    ShowPlayerDialog(playerid, DIALOG_OXMGR_RULE_DETAIL, DIALOG_STYLE_LIST, title, body, "Pilih", "Kembali");
+    OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_RULE_DETAIL, DIALOG_STYLE_LIST, title, body, "Pilih", "Kembali");
 }
 
 static stock OxTargetMgr_RunInspect(playerid)
@@ -1382,11 +1663,13 @@ static stock OxTargetMgr_RunInspect(playerid)
     new bool:hasClient = false, ageMs = 999999, E_OXNATIVE_HIT_KIND:rKind = OXRAY_NONE, rModel = 0;
     new Float:hx, Float:hy, Float:hz, Float:rDist, Float:ex, Float:ey, Float:ez;
     new bool:freshNative = OxTarget_GetLastNativeRay(playerid, hasClient, ageMs, rKind, rModel, hx, hy, hz, rDist, ex, ey, ez);
+    if (freshNative && ageMs > 2500)
+        Hud_Notify(playerid, "info", "Sampel native kedaluwarsa", "Gerakkan kamera sedikit sambil menahan ALT lalu ulangi /oxinspect.", 4500);
 
     new info[1024], stStr[20], actStr[32], foundKey[65];
     foundKey[0] = '\0';
 
-    if (freshNative && ageMs <= 2500 && rModel > 0 && (rKind == OXRAY_BUILDING || rKind == OXRAY_OBJECT || rKind == OXRAY_PED || rKind == OXRAY_VEHICLE))
+    if (freshNative && ageMs <= 2500 && (rModel > 0 || rKind == OXRAY_PED) && (rKind == OXRAY_BUILDING || rKind == OXRAY_OBJECT || rKind == OXRAY_PED || rKind == OXRAY_VEHICLE))
     {
         new kName[16];
         switch (rKind)
@@ -1400,6 +1683,14 @@ static stock OxTargetMgr_RunInspect(playerid)
         new E_OXMODEL_KIND:mk = (rKind == OXRAY_PED) ? OXMODEL_KIND_PED : OXMODEL_KIND_OBJECT;
         OxTargetMgr_GetModelDebugStatus(rModel, mk, stStr, sizeof(stStr), actStr, sizeof(actStr));
         OxTargetMgr_GetRuleKeyForModel(rModel, mk, foundKey, sizeof(foundKey));
+        if (rKind == OXRAY_VEHICLE)
+        {
+            format(foundKey, sizeof(foundKey), "custom:veh:%d", rModel);
+            new slot = OxTargetMgr_FindRuleByKey(foundKey);
+            format(stStr, sizeof(stStr), "%s", slot == -1 ? "BELUM" : (gOxRules[slot][orEnabled] ? "CUSTOM" : "NONAKTIF"));
+            if (slot == -1) format(actStr, sizeof(actStr), "-");
+            else format(actStr, sizeof(actStr), "%s", gOxRules[slot][orActionKey]);
+        }
         format(info, sizeof(info),
             "{38BDF8}Sumber:{FFFFFF} Native 3D Raycast (client.dll, usia %dms)\n\
             {38BDF8}Tipe Entitas:{FFFFFF} %s\n\
@@ -1412,7 +1703,7 @@ static stock OxTargetMgr_RunInspect(playerid)
             {94A3B8}Klik 'Kelola' untuk edit/toggle atau /oxaddmodel %d <action> 3.5 <label>",
             ageMs, kName, rModel, foundKey, rDist, hx, hy, hz, ex, ey, ez, stStr, actStr, rModel);
         format(gOxMgrDebug[playerid][odSelectedKey], 65, "%s", foundKey);
-        ShowPlayerDialog(playerid, DIALOG_OXMGR_INSPECT, DIALOG_STYLE_MSGBOX,
+        OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_INSPECT, DIALOG_STYLE_MSGBOX,
             "{38BDF8}ox_target Inspector", info, "Kelola", "Tutup");
         return 1;
     }
@@ -1536,7 +1827,7 @@ static stock OxTargetMgr_RunInspect(playerid)
             bx, by, bz, gOxRules[bestId][orEnabled] ? "[AKTIF]" : "[NONAKTIF]", gOxRules[bestId][orActionKey]);
     }
     format(gOxMgrDebug[playerid][odSelectedKey], 65, "%s", foundKey);
-    ShowPlayerDialog(playerid, DIALOG_OXMGR_INSPECT, DIALOG_STYLE_MSGBOX,
+    OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_INSPECT, DIALOG_STYLE_MSGBOX,
         "{38BDF8}ox_target Inspector", info, "Kelola", "Tutup");
     return 1;
 }
@@ -1561,7 +1852,8 @@ static stock OxTargetMgr_TeleportToRule(playerid, const key[])
     // Cek NPC layanan bawaan bila key = builtin:ped:<skin>
     if (!strcmp(key, "builtin:ped:", true, 12))
     {
-        new skin = strval(key[12]);
+        new skin;
+        if (!OxTargetMgr_ParseUInt(key[12], 311, skin)) return 0;
         new wCount = OxTarget_GetWorldActorCount();
         for (new i = 0; i < wCount; i++)
         {
@@ -1584,64 +1876,99 @@ static stock OxTargetMgr_TeleportToRule(playerid, const key[])
     return 0;
 }
 
+static const gOxMgrExportColumns[][16] =
+{
+    "id", "target_key", "source_type", "target_type", "model_id", "world_x", "world_y", "world_z", "offset_x", "offset_y", "offset_z", "radius", "virtual_world", "interior", "npc_ref", "label", "icon", "action_key", "action_param", "priority", "is_enabled", "updated_by", "created_at", "updated_at"
+};
+static bool:gOxMgrExportSql;
+static gOxMgrExportSeq;
+
+forward OnOxMgrExport();
+
 static stock OxTargetMgr_ExportToFile(playerid, const fmt[] = "json")
 {
-    new fname[96];
-    format(fname, sizeof(fname), "oxtarget_export_%d.%s", GetTickCount(), (!strcmp(fmt, "sql", true)) ? "sql" : "json");
-    new File:fh = fopen(fname, io_write);
-    if (!fh)
+    if (!OxTargetMgr_CanWrite(playerid)) return 0;
+    new bool:sql = !strcmp(fmt, "sql", true);
+    if (!sql && strcmp(fmt, "json", true))
     {
-        Hud_Notify(playerid, "error", "ox_target Export", "Gagal membuka file export di scriptfiles/.", 3500);
+        Hud_Notify(playerid, "error", "Ox Target Export", "Gunakan /oxexport [json|sql].", 3500);
         return 0;
     }
-
-    new exported = 0;
-    if (!strcmp(fmt, "sql", true))
-    {
-        fwrite(fh, "-- Export ox_target_rules (non-secret)\n");
-        for (new i = 0; i < OXMGR_MAX_RULES; i++)
-        {
-            if (!gOxRules[i][orUsed]) continue;
-            new line[512], tStr[16];
-            OxTargetMgr_TypeToStr(gOxRules[i][orType], tStr, sizeof(tStr));
-            format(line, sizeof(line),
-                "INSERT INTO ox_target_rules (target_key,source_type,target_type,model_id,world_x,world_y,world_z,offset_x,offset_y,offset_z,radius,virtual_world,interior,npc_ref,label,icon,action_key,action_param,priority,is_enabled) VALUES ('%s','%s','%s',%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%d,%d,%d,'%s','%s','%s','%s',%d,%d);\n",
-                gOxRules[i][orKey], (gOxRules[i][orSource] == OXSRC_BUILTIN) ? "builtin" : "custom", tStr,
-                gOxRules[i][orModelId], gOxRules[i][orX], gOxRules[i][orY], gOxRules[i][orZ],
-                gOxRules[i][orOffX], gOxRules[i][orOffY], gOxRules[i][orOffZ],
-                gOxRules[i][orRadius], gOxRules[i][orVw], gOxRules[i][orInt], gOxRules[i][orNpcRef],
-                gOxRules[i][orLabel], gOxRules[i][orIcon], gOxRules[i][orActionKey], gOxRules[i][orActionParam],
-                gOxRules[i][orPriority], gOxRules[i][orEnabled] ? 1 : 0);
-            fwrite(fh, line);
-            exported++;
-        }
-    }
+    // MariaDB serializes scalar values from the persisted snapshot. Hex SQL
+    // literals are independent of NO_BACKSLASH_ESCAPES and preserve UTF-8.
+    OxTargetMgr_SetRequester(playerid);
+    gOxMgrReading = true;
+    gOxMgrExportSql = sql;
+    new queued;
+    if (sql)
+        queued = mysql_tquery(gDbHandle, "SELECT COALESCE(CAST(id AS CHAR),'NULL') AS id,CONCAT('CONVERT(X',CHAR(39),HEX(target_key),CHAR(39),' USING utf8mb4)') AS target_key,CONCAT('CONVERT(X',CHAR(39),HEX(source_type),CHAR(39),' USING utf8mb4)') AS source_type,CONCAT('CONVERT(X',CHAR(39),HEX(target_type),CHAR(39),' USING utf8mb4)') AS target_type,COALESCE(CAST(model_id AS CHAR),'NULL') AS model_id,COALESCE(CAST((world_x + 0e0) AS CHAR),'NULL') AS world_x,COALESCE(CAST((world_y + 0e0) AS CHAR),'NULL') AS world_y,COALESCE(CAST((world_z + 0e0) AS CHAR),'NULL') AS world_z,COALESCE(CAST((offset_x + 0e0) AS CHAR),'NULL') AS offset_x,COALESCE(CAST((offset_y + 0e0) AS CHAR),'NULL') AS offset_y,COALESCE(CAST((offset_z + 0e0) AS CHAR),'NULL') AS offset_z,COALESCE(CAST((radius + 0e0) AS CHAR),'NULL') AS radius,COALESCE(CAST(virtual_world AS CHAR),'NULL') AS virtual_world,COALESCE(CAST(interior AS CHAR),'NULL') AS interior,COALESCE(CAST(npc_ref AS CHAR),'NULL') AS npc_ref,CONCAT('CONVERT(X',CHAR(39),HEX(label),CHAR(39),' USING utf8mb4)') AS label,CONCAT('CONVERT(X',CHAR(39),HEX(icon),CHAR(39),' USING utf8mb4)') AS icon,CONCAT('CONVERT(X',CHAR(39),HEX(action_key),CHAR(39),' USING utf8mb4)') AS action_key,CONCAT('CONVERT(X',CHAR(39),HEX(action_param),CHAR(39),' USING utf8mb4)') AS action_param,COALESCE(CAST(priority AS CHAR),'NULL') AS priority,COALESCE(CAST(is_enabled AS CHAR),'NULL') AS is_enabled,COALESCE(CAST(updated_by AS CHAR),'NULL') AS updated_by,CONCAT('FROM_UNIXTIME(',UNIX_TIMESTAMP(created_at),')') AS created_at,CONCAT('FROM_UNIXTIME(',UNIX_TIMESTAMP(updated_at),')') AS updated_at FROM ox_target_rules ORDER BY id", "OnOxMgrExport");
     else
+        queued = mysql_tquery(gDbHandle, "SELECT COALESCE(JSON_EXTRACT(JSON_OBJECT('v',id),'$.v'),'null') AS id,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',target_key),'$.v'),'null') AS target_key,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',source_type),'$.v'),'null') AS source_type,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',target_type),'$.v'),'null') AS target_type,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',model_id),'$.v'),'null') AS model_id,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(world_x + 0e0)),'$.v'),'null') AS world_x,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(world_y + 0e0)),'$.v'),'null') AS world_y,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(world_z + 0e0)),'$.v'),'null') AS world_z,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(offset_x + 0e0)),'$.v'),'null') AS offset_x,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(offset_y + 0e0)),'$.v'),'null') AS offset_y,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(offset_z + 0e0)),'$.v'),'null') AS offset_z,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',(radius + 0e0)),'$.v'),'null') AS radius,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',virtual_world),'$.v'),'null') AS virtual_world,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',interior),'$.v'),'null') AS interior,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',npc_ref),'$.v'),'null') AS npc_ref,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',label),'$.v'),'null') AS label,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',icon),'$.v'),'null') AS icon,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',action_key),'$.v'),'null') AS action_key,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',action_param),'$.v'),'null') AS action_param,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',priority),'$.v'),'null') AS priority,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',is_enabled),'$.v'),'null') AS is_enabled,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',updated_by),'$.v'),'null') AS updated_by,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',UNIX_TIMESTAMP(created_at)),'$.v'),'null') AS created_at,COALESCE(JSON_EXTRACT(JSON_OBJECT('v',UNIX_TIMESTAMP(updated_at)),'$.v'),'null') AS updated_at FROM ox_target_rules ORDER BY id", "OnOxMgrExport");
+    if (!queued)
     {
-        fwrite(fh, "[\n");
-        for (new i = 0; i < OXMGR_MAX_RULES; i++)
-        {
-            if (!gOxRules[i][orUsed]) continue;
-            new line[512], tStr[16];
-            OxTargetMgr_TypeToStr(gOxRules[i][orType], tStr, sizeof(tStr));
-            format(line, sizeof(line),
-                "  %s{\"target_key\":\"%s\",\"source\":\"%s\",\"type\":\"%s\",\"model_id\":%d,\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,\"off_x\":%.3f,\"off_y\":%.3f,\"off_z\":%.3f,\"radius\":%.2f,\"vw\":%d,\"int\":%d,\"label\":\"%s\",\"icon\":\"%s\",\"action_key\":\"%s\",\"action_param\":\"%s\",\"enabled\":%d}\n",
-                (exported > 0) ? "," : "",
-                gOxRules[i][orKey], (gOxRules[i][orSource] == OXSRC_BUILTIN) ? "builtin" : "custom", tStr,
-                gOxRules[i][orModelId], gOxRules[i][orX], gOxRules[i][orY], gOxRules[i][orZ],
-                gOxRules[i][orOffX], gOxRules[i][orOffY], gOxRules[i][orOffZ],
-                gOxRules[i][orRadius], gOxRules[i][orVw], gOxRules[i][orInt],
-                gOxRules[i][orLabel], gOxRules[i][orIcon], gOxRules[i][orActionKey], gOxRules[i][orActionParam],
-                gOxRules[i][orEnabled] ? 1 : 0);
-            fwrite(fh, line);
-            exported++;
-        }
-        fwrite(fh, "]\n");
+        gOxMgrReading = false;
+        OxTargetMgr_NotifyRequester(false, "Ekspor DB gagal dijadwalkan.");
     }
-    fclose(fh);
-    new msg[160];
-    format(msg, sizeof(msg), "Export %d aturan selesai ke server/scriptfiles/%s", exported, fname);
-    Hud_Notify(playerid, "success", "ox_target Export", msg, 4500);
+    return queued;
+}
+
+public OnOxMgrExport()
+{
+    if (!gOxMgrReading) return 1;
+    gOxMgrReading = false;
+    if (mysql_errno(gDbHandle) != 0)
+    {
+        OxTargetMgr_NotifyRequester(false, "Pembacaan data ekspor gagal.");
+        return 1;
+    }
+    new name[96];
+    do
+    {
+        format(name, sizeof(name), "oxtarget_export_%d_%d.%s", gettime(), ++gOxMgrExportSeq,
+            gOxMgrExportSql ? "sql" : "json");
+    } while (fexist(name));
+
+    new File:file = fopen(name, io_write);
+    if (!file)
+    {
+        OxTargetMgr_NotifyRequester(false, "File ekspor gagal dibuka.");
+        return 1;
+    }
+    static const insert[] = "INSERT INTO ox_target_rules (id,target_key,source_type,target_type,model_id,world_x,world_y,world_z,offset_x,offset_y,offset_z,radius,virtual_world,interior,npc_ref,label,icon,action_key,action_param,priority,is_enabled,updated_by,created_at,updated_at) VALUES (";
+    // Per-field buffer. VARCHAR(96) has at most 384 UTF-8 bytes,
+    // SQL hex doubles that size, and JSON control escapes use six bytes per char.
+    new field[832], key[28], rows = cache_num_rows();
+    static const sqlHeader[] = "SET time_zone = '+00:00';\n";
+    new bool:ok = gOxMgrExportSql ? fwrite(file, sqlHeader) == strlen(sqlHeader) : fwrite(file, "[\n") == 2;
+    for (new row = 0; row < rows && ok; row++)
+    {
+        if (!gOxMgrExportSql && row) ok = fwrite(file, ",\n") == 2;
+        if (ok) ok = gOxMgrExportSql ? fwrite(file, insert) == strlen(insert) : fwrite(file, "{") == 1;
+        for (new col = 0; col < sizeof(gOxMgrExportColumns) && ok; col++)
+        {
+            if (col) ok = fwrite(file, ",") == 1;
+            if (ok && !gOxMgrExportSql)
+            {
+                format(key, sizeof(key), "\"%s\":", gOxMgrExportColumns[col]);
+                ok = fwrite(file, key) == strlen(key);
+            }
+            field[0] = 0;
+            cache_get_value_name(row, gOxMgrExportColumns[col], field, sizeof(field));
+            if (ok) ok = (field[0] != 0 && fwrite(file, field) == strlen(field));
+        }
+        if (ok) ok = gOxMgrExportSql ? fwrite(file, ");\n") == 3 : fwrite(file, "}") == 1;
+    }
+    if (ok && !gOxMgrExportSql) ok = fwrite(file, "\n]\n") == 3;
+    fclose(file);
+    if (!ok)
+    {
+        fremove(name);
+        OxTargetMgr_NotifyRequester(false, "File ekspor gagal ditulis lengkap.");
+        return 1;
+    }
+    new message[128];
+    format(message, sizeof(message), "Ekspor selesai di scriptfiles/%s.", name);
+    OxTargetMgr_NotifyRequester(true, message);
     return 1;
 }
 
@@ -1651,7 +1978,15 @@ static stock OxTargetMgr_ExportToFile(playerid, const fmt[] = "json")
 stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, const inputtext[])
 {
     if (dialogid < DIALOG_OXMGR_MAIN || dialogid > DIALOG_OXMGR_CONFIRM_DEL) return false;
+    if (playerid < 0 || playerid >= MAX_PLAYERS) return true;
     if (!OxTargetMgr_CheckOwner(playerid, "oxtarget_dialog")) return true;
+    if (gOxMgrActiveDialog[playerid] != dialogid) return true;
+    gOxMgrActiveDialog[playerid] = 0;
+    new activeKey[65];
+    format(activeKey, sizeof(activeKey), "%s", gOxMgrActiveTargetKey[playerid]);
+    gOxMgrActiveTargetKey[playerid][0] = 0;
+    if (response && (dialogid == DIALOG_OXMGR_CONFIRM_RESET || dialogid == DIALOG_OXMGR_CONFIRM_DEL)
+        && (!activeKey[0] || listitem > 0)) return true;
 
     switch (dialogid)
     {
@@ -1660,14 +1995,14 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
             if (!response) return true;
             switch (listitem)
             {
-                case 0: ShowPlayerDialog(playerid, DIALOG_OXMGR_SEARCH, DIALOG_STYLE_INPUT, "{38BDF8}Cari Aturan ox_target", "Masukkan kata kunci (target_key / label / action_key):", "Cari", "Kembali");
+                case 0: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_SEARCH, DIALOG_STYLE_INPUT, "{38BDF8}Cari Aturan ox_target", "Masukkan kata kunci (target_key / label / action_key):", "Cari", "Kembali");
                 case 1: OxTargetMgr_RunInspect(playerid);
                 case 2: PC_EmulateCommand(playerid, "/oxnear 15");
                 case 3: OxTargetMgr_ShowRuleList(playerid, "all", "", 0);
                 case 4: OxTargetMgr_ShowActionsDialog(playerid);
-                case 5: ShowPlayerDialog(playerid, DIALOG_OXMGR_ADD_MODEL, DIALOG_STYLE_INPUT, "{38BDF8}Tambah Model ID", "Format: <model_id> <action_key> <radius> <label>\nContoh: 1215 open_shop 3.5 Toko Keren", "Simpan", "Kembali");
-                case 6: ShowPlayerDialog(playerid, DIALOG_OXMGR_ADD_POINT, DIALOG_STYLE_INPUT, "{38BDF8}Tambah Titik (Posisi Sekarang)", "Format: <action_key> <radius> <label>\nContoh: open_atm 3.5 ATM Khusus", "Simpan", "Kembali");
-                case 7: ShowPlayerDialog(playerid, DIALOG_OXMGR_ADD_NPC, DIALOG_STYLE_INPUT, "{38BDF8}Tambah NPC Kustom", "Format: <skin_id> <action_key> <radius> <label>\nContoh: 171 open_rental 4.0 Sewa Cepat", "Simpan", "Kembali");
+                case 5: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_ADD_MODEL, DIALOG_STYLE_INPUT, "{38BDF8}Tambah Model ID", "Format: <model_id> <action_key> <radius> <label>\nContoh: 1215 open_shop 3.5 Toko Keren", "Simpan", "Kembali");
+                case 6: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_ADD_POINT, DIALOG_STYLE_INPUT, "{38BDF8}Tambah Titik (Posisi Sekarang)", "Format: <action_key> <radius> <label>\nContoh: open_atm 3.5 ATM Khusus", "Simpan", "Kembali");
+                case 7: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_ADD_NPC, DIALOG_STYLE_INPUT, "{38BDF8}Tambah NPC Kustom", "Format: <skin_id> <action_key> <radius> <label>\nContoh: 171 open_rental 4.0 Sewa Cepat", "Simpan", "Kembali");
                 case 8: PC_EmulateCommand(playerid, gOxMgrDebug[playerid][odActive] ? "/oxdebug off" : "/oxdebug on");
                 case 9: PC_EmulateCommand(playerid, "/oxreload");
                 case 10: OxTargetMgr_ExportToFile(playerid, "json");
@@ -1680,6 +2015,7 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
             OxTargetMgr_ShowRuleList(playerid, "all", inputtext, 0);
             return true;
         }
+        case DIALOG_OXMGR_NEAR: return true;
         case DIALOG_OXMGR_ACTIONS:
         {
             if (response) OxTargetMgr_ShowMainMenu(playerid);
@@ -1696,9 +2032,9 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
         }
         case DIALOG_OXMGR_INSPECT:
         {
-            if (response && gOxMgrDebug[playerid][odSelectedKey][0] != '\0')
+            if (response && activeKey[0] != '\0')
             {
-                OxTargetMgr_ShowRuleDetail(playerid, gOxMgrDebug[playerid][odSelectedKey]);
+                OxTargetMgr_ShowRuleDetail(playerid, activeKey);
             }
             return true;
         }
@@ -1706,13 +2042,13 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
         {
             if (!response) { OxTargetMgr_ShowMainMenu(playerid); return true; }
             new key[65];
-            format(key, sizeof(key), "%s", gOxMgrDebug[playerid][odSelectedKey]);
+            format(key, sizeof(key), "%s", activeKey);
             switch (listitem)
             {
-                case 0: ShowPlayerDialog(playerid, DIALOG_OXMGR_EDIT_LABEL, DIALOG_STYLE_INPUT, "{38BDF8}Edit Label", "Masukkan label baru (maks 60 karakter):", "Simpan", "Batal");
-                case 1: ShowPlayerDialog(playerid, DIALOG_OXMGR_EDIT_RADIUS, DIALOG_STYLE_INPUT, "{38BDF8}Edit Radius", "Masukkan radius baru (1.0 - 10.0 meter):", "Simpan", "Batal");
-                case 2: ShowPlayerDialog(playerid, DIALOG_OXMGR_EDIT_ACTION, DIALOG_STYLE_INPUT, "{38BDF8}Edit Action Key", "Format: <action_key> [action_param]\nCek daftar resmi via /oxactions", "Simpan", "Batal");
-                case 3: ShowPlayerDialog(playerid, DIALOG_OXMGR_EDIT_ICON, DIALOG_STYLE_INPUT, "{38BDF8}Edit Ikon Offline", "Pilih: person, cash, medical, heart, car, door, lock, trunk, bank, shop, docs, bag, wrench, badge, carry, music, default", "Simpan", "Batal");
+                case 0: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_EDIT_LABEL, DIALOG_STYLE_INPUT, "{38BDF8}Edit Label", "Masukkan label baru (maks 60 karakter):", "Simpan", "Batal");
+                case 1: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_EDIT_RADIUS, DIALOG_STYLE_INPUT, "{38BDF8}Edit Radius", "Masukkan radius baru (1.0 - 10.0 meter):", "Simpan", "Batal");
+                case 2: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_EDIT_ACTION, DIALOG_STYLE_INPUT, "{38BDF8}Edit Action Key", "Format: <action_key> [action_param]\nCek daftar resmi via /oxactions", "Simpan", "Batal");
+                case 3: OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_EDIT_ICON, DIALOG_STYLE_INPUT, "{38BDF8}Edit Ikon Offline", "Pilih: person, cash, medical, heart, car, door, lock, trunk, bank, shop, docs, bag, wrench, badge, carry, music, default", "Simpan", "Batal");
                 case 4: { new c[96]; format(c, sizeof(c), "/oxmove %s", key); PC_EmulateCommand(playerid, c); }
                 case 5: { new c[96]; format(c, sizeof(c), "/oxtoggle %s", key); PC_EmulateCommand(playerid, c); }
                 case 6: { new c[96]; format(c, sizeof(c), "/oxtp %s", key); PC_EmulateCommand(playerid, c); }
@@ -1721,12 +2057,12 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
                     new slot = OxTargetMgr_FindRuleByKey(key);
                     if (slot != -1 && gOxRules[slot][orSource] == OXSRC_BUILTIN)
                     {
-                        ShowPlayerDialog(playerid, DIALOG_OXMGR_CONFIRM_RESET, DIALOG_STYLE_MSGBOX,
+                        OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_CONFIRM_RESET, DIALOG_STYLE_MSGBOX,
                             "{FBBF24}Konfirmasi Reset Default", "Reset override ini kembali ke konfigurasi bawaan kode Pawn?", "Reset", "Batal");
                     }
                     else if (slot != -1)
                     {
-                        ShowPlayerDialog(playerid, DIALOG_OXMGR_CONFIRM_DEL, DIALOG_STYLE_MSGBOX,
+                        OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_CONFIRM_DEL, DIALOG_STYLE_MSGBOX,
                             "{EF4444}Konfirmasi Hapus Aturan", "Hapus aturan kustom ini dari database?", "Hapus", "Batal");
                     }
                     else OxTargetMgr_ShowMainMenu(playerid);
@@ -1737,28 +2073,28 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
         case DIALOG_OXMGR_EDIT_LABEL:
         {
             if (!response) return true;
-            new c[160]; format(c, sizeof(c), "/oxsetlabel %s %s", gOxMgrDebug[playerid][odSelectedKey], inputtext);
+            new c[160]; format(c, sizeof(c), "/oxsetlabel %s %s", activeKey, inputtext);
             PC_EmulateCommand(playerid, c);
             return true;
         }
         case DIALOG_OXMGR_EDIT_RADIUS:
         {
             if (!response) return true;
-            new c[128]; format(c, sizeof(c), "/oxsetradius %s %s", gOxMgrDebug[playerid][odSelectedKey], inputtext);
+            new c[128]; format(c, sizeof(c), "/oxsetradius %s %s", activeKey, inputtext);
             PC_EmulateCommand(playerid, c);
             return true;
         }
         case DIALOG_OXMGR_EDIT_ACTION:
         {
             if (!response) return true;
-            new c[160]; format(c, sizeof(c), "/oxsetaction %s %s", gOxMgrDebug[playerid][odSelectedKey], inputtext);
+            new c[160]; format(c, sizeof(c), "/oxsetaction %s %s", activeKey, inputtext);
             PC_EmulateCommand(playerid, c);
             return true;
         }
         case DIALOG_OXMGR_EDIT_ICON:
         {
             if (!response) return true;
-            new c[128]; format(c, sizeof(c), "/oxseticon %s %s", gOxMgrDebug[playerid][odSelectedKey], inputtext);
+            new c[128]; format(c, sizeof(c), "/oxseticon %s %s", activeKey, inputtext);
             PC_EmulateCommand(playerid, c);
             return true;
         }
@@ -1786,14 +2122,14 @@ stock bool:OxTargetMgr_OnDialogResponse(playerid, dialogid, response, listitem, 
         case DIALOG_OXMGR_CONFIRM_RESET:
         {
             if (!response) return true;
-            new c[96]; format(c, sizeof(c), "/oxreset %s", gOxMgrDebug[playerid][odSelectedKey]);
+            new c[96]; format(c, sizeof(c), "/oxreset %s", activeKey);
             PC_EmulateCommand(playerid, c);
             return true;
         }
         case DIALOG_OXMGR_CONFIRM_DEL:
         {
             if (!response) return true;
-            new c[96]; format(c, sizeof(c), "/oxdel %s", gOxMgrDebug[playerid][odSelectedKey]);
+            new c[96]; format(c, sizeof(c), "/oxdel %s", activeKey);
             PC_EmulateCommand(playerid, c);
             return true;
         }
@@ -1833,9 +2169,11 @@ CMD:oxdebug(playerid, const params[])
     if (!strcmp(arg, "on", true) || !strcmp(arg, "1", true)) r = OXMGR_DEBUG_DEFAULT_RADIUS;
     else
     {
-        r = floatstr(arg);
-        if (r < 5.0) r = 5.0;
-        if (r > OXMGR_DEBUG_MAX_RADIUS) r = OXMGR_DEBUG_MAX_RADIUS;
+        if (sscanf(arg, "f", r) || !OxTarget_IsFinite(r) || r < 5.0 || r > OXMGR_DEBUG_MAX_RADIUS)
+        {
+            Hud_Notify(playerid, "error", "ox_target Debug", "Radius debug harus 5.0 sampai 40.0 meter.", 3500);
+            return 1;
+        }
     }
     gOxMgrDebug[playerid][odActive] = true;
     gOxMgrDebug[playerid][odRadius] = r;
@@ -1853,10 +2191,13 @@ CMD:oxnear(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxnear")) return 1;
     new Float:rad = 15.0;
-    if (!sscanf(params, "f", rad))
+    if (params[0])
     {
-        if (rad < 2.0) rad = 2.0;
-        if (rad > 50.0) rad = 50.0;
+        if (sscanf(params, "f", rad) || !OxTarget_IsFinite(rad) || rad < 2.0 || rad > 50.0)
+        {
+            Hud_Notify(playerid, "error", "ox_target Near", "Radius pencarian harus 2.0 sampai 50.0 meter.", 3500);
+            return 1;
+        }
     }
     new Float:px, Float:py, Float:pz;
     GetPlayerPos(playerid, px, py, pz);
@@ -1928,7 +2269,7 @@ CMD:oxnear(playerid, const params[])
     }
     new title[80];
     format(title, sizeof(title), "{38BDF8}Target Terdekat (radius %.1fm, %d hasil)", rad, shown);
-    ShowPlayerDialog(playerid, DIALOG_OXMGR_NEAR, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Tutup", "");
+    OxTargetMgr_OpenDialog(playerid, DIALOG_OXMGR_NEAR, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Tutup", "");
     return 1;
 }
 
@@ -1986,6 +2327,7 @@ CMD:oxtarget(playerid, const params[])
 CMD:oxaddmodel(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxaddmodel")) return 1;
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
     new modelRaw[16], actKey[33], Float:rad, rawLbl[65];
     if (sscanf(params, "s[16]s[33]fS()[65]", modelRaw, actKey, rad, rawLbl))
     {
@@ -1998,7 +2340,8 @@ CMD:oxaddmodel(playerid, const params[])
         return 1;
     }
     new bool:isVeh = (!strcmp(modelRaw, "v:", true, 2));
-    new modelId = isVeh ? strval(modelRaw[2]) : strval(modelRaw);
+    new modelId;
+    if (!(isVeh ? OxTargetMgr_ParseUInt(modelRaw[2], 611, modelId) : OxTargetMgr_ParseUInt(modelRaw, 25000, modelId))) modelId = 0;
     if (isVeh && (modelId < 400 || modelId > 611))
     {
         Hud_Notify(playerid, "error", "Model Kendaraan", "Model kendaraan harus antara 400..611.", 3500);
@@ -2010,7 +2353,9 @@ CMD:oxaddmodel(playerid, const params[])
         return 1;
     }
 
-    new key[65], lbl[65], before[192], after[192];
+    if (!OxTargetMgr_ValidRadius(playerid, rad)
+        || !OxTargetMgr_ValidateDraftAction(playerid, actKey, isVeh ? OXTYPE_VEHICLE_MODEL : OXTYPE_MODEL, "")) return 1;
+    new key[65], lbl[65];
     format(key, sizeof(key), isVeh ? "custom:veh:%d" : "custom:model:%d", modelId);
     new slot = OxTargetMgr_FindRuleByKey(key);
     new bool:isNew = (slot == -1);
@@ -2020,40 +2365,32 @@ CMD:oxaddmodel(playerid, const params[])
         Hud_Notify(playerid, "error", "Kapasitas Penuh", "Batas maksimum aturan ox_target (128) telah tercapai.", 3500);
         return 1;
     }
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
+    OxTargetMgr_PrepareDraft(slot);
     OxTargetMgr_SanitizeText(rawLbl, lbl, sizeof(lbl));
     new aIdx = OxTargetMgr_FindActionIdx(actKey);
     if (lbl[0] == '\0') format(lbl, sizeof(lbl), "%s", gOxMgrActions[aIdx][oaDefaultLabel]);
 
-    gOxRules[slot][orUsed] = true;
-    format(gOxRules[slot][orKey], 65, "%s", key);
-    gOxRules[slot][orSource] = OXSRC_CUSTOM;
-    gOxRules[slot][orType] = isVeh ? OXTYPE_VEHICLE_MODEL : OXTYPE_MODEL;
-    gOxRules[slot][orHasModel] = true;
-    gOxRules[slot][orModelId] = modelId;
-    gOxRules[slot][orRadius] = OxTargetMgr_ClampRadius(rad);
-    format(gOxRules[slot][orLabel], 65, "%s", lbl);
-    format(gOxRules[slot][orIcon], 25, "%s", gOxMgrActions[aIdx][oaDefaultIcon]);
-    format(gOxRules[slot][orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
-    gOxRules[slot][orActionParam][0] = '\0';
-    gOxRules[slot][orEnabled] = true;
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    if (isNew) gOxRuleCount++;
+    gOxMgrDraft[orUsed] = true;
+    format(gOxMgrDraft[orKey], 65, "%s", key);
+    gOxMgrDraft[orSource] = OXSRC_CUSTOM;
+    gOxMgrDraft[orType] = isVeh ? OXTYPE_VEHICLE_MODEL : OXTYPE_MODEL;
+    gOxMgrDraft[orHasModel] = true;
+    gOxMgrDraft[orModelId] = modelId;
+    gOxMgrDraft[orRadius] = rad;
+    format(gOxMgrDraft[orLabel], 65, "%s", lbl);
+    format(gOxMgrDraft[orIcon], 25, "%s", gOxMgrActions[aIdx][oaDefaultIcon]);
+    format(gOxMgrDraft[orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
+    gOxMgrDraft[orActionParam][0] = '\0';
+    gOxMgrDraft[orEnabled] = true;
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
 
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], isNew ? "add" : "edit", key, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-
-    new msg[160];
-    format(msg, sizeof(msg), "Aturan %s tersimpan (model=%d, action=%s, r=%.1fm).", key, modelId, gOxRules[slot][orActionKey], gOxRules[slot][orRadius]);
-    Hud_Notify(playerid, "success", "ox_target Saved", msg, 4000);
-    return 1;
+    return OxTargetMgr_Submit(playerid, slot, isNew ? "add" : "edit");
 }
 
 CMD:oxaddpoint(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxaddpoint")) return 1;
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
     new actKey[33], Float:rad, rawLbl[65];
     if (sscanf(params, "s[33]fS()[65]", actKey, rad, rawLbl))
     {
@@ -2066,6 +2403,8 @@ CMD:oxaddpoint(playerid, const params[])
         Hud_Notify(playerid, "error", "Action Tidak Valid", "action_key tidak ada di whitelist. Cek /oxactions.", 4000);
         return 1;
     }
+    if (!OxTargetMgr_ValidRadius(playerid, rad)
+        || !OxTargetMgr_ValidateDraftAction(playerid, actKey, OXTYPE_POINT, "")) return 1;
     new slot = OxTargetMgr_AllocRuleSlot();
     if (slot == -1)
     {
@@ -2073,56 +2412,50 @@ CMD:oxaddpoint(playerid, const params[])
         return 1;
     }
 
+    OxTargetMgr_PrepareDraft(slot);
     new Float:px, Float:py, Float:pz;
     GetPlayerPos(playerid, px, py, pz);
-    new key[65], lbl[65], after[192];
-    format(key, sizeof(key), "custom:pt:%d", gOxMgrNextSeq++);
+    new key[65], lbl[65];
+    do { format(key, sizeof(key), "custom:pt:%d", gOxMgrNextSeq++); }
+    while (OxTargetMgr_FindRuleByKey(key) != -1);
     OxTargetMgr_SanitizeText(rawLbl, lbl, sizeof(lbl));
     if (lbl[0] == '\0') format(lbl, sizeof(lbl), "%s", gOxMgrActions[aIdx][oaDefaultLabel]);
 
-    gOxRules[slot][orUsed] = true;
-    format(gOxRules[slot][orKey], 65, "%s", key);
-    gOxRules[slot][orSource] = OXSRC_CUSTOM;
-    gOxRules[slot][orType] = OXTYPE_POINT;
-    gOxRules[slot][orHasModel] = false;
-    gOxRules[slot][orModelId] = 0;
-    gOxRules[slot][orX] = px; gOxRules[slot][orY] = py; gOxRules[slot][orZ] = pz;
-    gOxRules[slot][orOffX] = 0.0; gOxRules[slot][orOffY] = 0.0; gOxRules[slot][orOffZ] = 0.0;
-    gOxRules[slot][orRadius] = OxTargetMgr_ClampRadius(rad);
-    gOxRules[slot][orVw] = GetPlayerVirtualWorld(playerid);
-    gOxRules[slot][orInt] = GetPlayerInterior(playerid);
-    gOxRules[slot][orHasNpcRef] = false;
-    gOxRules[slot][orNpcRef] = 0;
-    format(gOxRules[slot][orLabel], 65, "%s", lbl);
-    format(gOxRules[slot][orIcon], 25, "%s", gOxMgrActions[aIdx][oaDefaultIcon]);
-    format(gOxRules[slot][orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
-    gOxRules[slot][orActionParam][0] = '\0';
-    gOxRules[slot][orPriority] = 10;
-    gOxRules[slot][orEnabled] = true;
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    gOxRuleCount++;
+    gOxMgrDraft[orUsed] = true;
+    format(gOxMgrDraft[orKey], 65, "%s", key);
+    gOxMgrDraft[orSource] = OXSRC_CUSTOM;
+    gOxMgrDraft[orType] = OXTYPE_POINT;
+    gOxMgrDraft[orHasModel] = false;
+    gOxMgrDraft[orModelId] = 0;
+    gOxMgrDraft[orX] = px; gOxMgrDraft[orY] = py; gOxMgrDraft[orZ] = pz;
+    gOxMgrDraft[orOffX] = 0.0; gOxMgrDraft[orOffY] = 0.0; gOxMgrDraft[orOffZ] = 0.0;
+    gOxMgrDraft[orRadius] = rad;
+    gOxMgrDraft[orVw] = GetPlayerVirtualWorld(playerid);
+    gOxMgrDraft[orInt] = GetPlayerInterior(playerid);
+    gOxMgrDraft[orHasNpcRef] = false;
+    gOxMgrDraft[orNpcRef] = 0;
+    format(gOxMgrDraft[orLabel], 65, "%s", lbl);
+    format(gOxMgrDraft[orIcon], 25, "%s", gOxMgrActions[aIdx][oaDefaultIcon]);
+    format(gOxMgrDraft[orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
+    gOxMgrDraft[orActionParam][0] = '\0';
+    gOxMgrDraft[orPriority] = 10;
+    gOxMgrDraft[orEnabled] = true;
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
 
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "add", key, "BARU", after);
-    OxTargetMgr_RefreshAllPlayers();
-
-    new msg[160];
-    format(msg, sizeof(msg), "Titik %s dibuat di posisi Anda (r=%.1fm, action=%s).", key, gOxRules[slot][orRadius], gOxRules[slot][orActionKey]);
-    Hud_Notify(playerid, "success", "ox_target Saved", msg, 4200);
-    return 1;
+    return OxTargetMgr_Submit(playerid, slot, "add");
 }
 
 CMD:oxaddnpc(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxaddnpc")) return 1;
-    new skinId, actKey[33], Float:rad, rawLbl[65];
-    if (sscanf(params, "is[33]fS()[65]", skinId, actKey, rad, rawLbl))
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
+    new skinId, skinRaw[16], actKey[33], Float:rad, rawLbl[65];
+    if (sscanf(params, "s[16]s[33]fS()[65]", skinRaw, actKey, rad, rawLbl))
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxaddnpc <skin_id> <action_key> <radius> <label>", 4000);
         return 1;
     }
-    if (skinId < 0 || skinId > 311)
+    if (!OxTargetMgr_ParseUInt(skinRaw, 311, skinId))
     {
         Hud_Notify(playerid, "error", "Skin ID", "Skin NPC harus antara 0..311.", 3500);
         return 1;
@@ -2133,6 +2466,8 @@ CMD:oxaddnpc(playerid, const params[])
         Hud_Notify(playerid, "error", "Action Tidak Valid", "action_key tidak ada di whitelist. Cek /oxactions.", 4000);
         return 1;
     }
+    if (!OxTargetMgr_ValidRadius(playerid, rad)
+        || !OxTargetMgr_ValidateDraftAction(playerid, actKey, OXTYPE_NPC, "")) return 1;
     new slot = OxTargetMgr_AllocRuleSlot();
     if (slot == -1)
     {
@@ -2140,143 +2475,128 @@ CMD:oxaddnpc(playerid, const params[])
         return 1;
     }
 
+    OxTargetMgr_PrepareDraft(slot);
     new Float:px, Float:py, Float:pz;
     GetPlayerPos(playerid, px, py, pz);
-    new key[65], lbl[65], after[192];
-    format(key, sizeof(key), "custom:npc:%d", gOxMgrNextSeq++);
+    new key[65], lbl[65];
+    do { format(key, sizeof(key), "custom:npc:%d", gOxMgrNextSeq++); }
+    while (OxTargetMgr_FindRuleByKey(key) != -1);
     OxTargetMgr_SanitizeText(rawLbl, lbl, sizeof(lbl));
     if (lbl[0] == '\0') format(lbl, sizeof(lbl), "%s", gOxMgrActions[aIdx][oaDefaultLabel]);
 
-    gOxRules[slot][orUsed] = true;
-    format(gOxRules[slot][orKey], 65, "%s", key);
-    gOxRules[slot][orSource] = OXSRC_CUSTOM;
-    gOxRules[slot][orType] = OXTYPE_NPC;
-    gOxRules[slot][orHasModel] = true;
-    gOxRules[slot][orModelId] = skinId;
-    gOxRules[slot][orX] = px; gOxRules[slot][orY] = py; gOxRules[slot][orZ] = pz;
-    gOxRules[slot][orOffX] = 0.0; gOxRules[slot][orOffY] = 0.0; gOxRules[slot][orOffZ] = 0.0;
-    gOxRules[slot][orRadius] = OxTargetMgr_ClampRadius(rad);
-    gOxRules[slot][orVw] = GetPlayerVirtualWorld(playerid);
-    gOxRules[slot][orInt] = GetPlayerInterior(playerid);
-    gOxRules[slot][orHasNpcRef] = true;
-    gOxRules[slot][orNpcRef] = skinId;
-    format(gOxRules[slot][orLabel], 65, "%s", lbl);
-    format(gOxRules[slot][orIcon], 25, "%s", gOxMgrActions[aIdx][oaDefaultIcon]);
-    format(gOxRules[slot][orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
-    gOxRules[slot][orActionParam][0] = '\0';
-    gOxRules[slot][orPriority] = 10;
-    gOxRules[slot][orEnabled] = true;
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    gOxRuleCount++;
+    gOxMgrDraft[orUsed] = true;
+    format(gOxMgrDraft[orKey], 65, "%s", key);
+    gOxMgrDraft[orSource] = OXSRC_CUSTOM;
+    gOxMgrDraft[orType] = OXTYPE_NPC;
+    gOxMgrDraft[orHasModel] = true;
+    gOxMgrDraft[orModelId] = skinId;
+    gOxMgrDraft[orX] = px; gOxMgrDraft[orY] = py; gOxMgrDraft[orZ] = pz;
+    gOxMgrDraft[orOffX] = 0.0; gOxMgrDraft[orOffY] = 0.0; gOxMgrDraft[orOffZ] = 0.0;
+    gOxMgrDraft[orRadius] = rad;
+    gOxMgrDraft[orVw] = GetPlayerVirtualWorld(playerid);
+    gOxMgrDraft[orInt] = GetPlayerInterior(playerid);
+    gOxMgrDraft[orHasNpcRef] = true;
+    gOxMgrDraft[orNpcRef] = skinId;
+    format(gOxMgrDraft[orLabel], 65, "%s", lbl);
+    format(gOxMgrDraft[orIcon], 25, "%s", gOxMgrActions[aIdx][oaDefaultIcon]);
+    format(gOxMgrDraft[orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
+    gOxMgrDraft[orActionParam][0] = '\0';
+    gOxMgrDraft[orPriority] = 10;
+    gOxMgrDraft[orEnabled] = true;
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
 
-    OxTargetMgr_SpawnRuleActor(slot);
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "add", key, "BARU", after);
-    OxTargetMgr_RefreshAllPlayers();
-
-    new msg[160];
-    format(msg, sizeof(msg), "NPC %s (skin %d) di-spawn & disimpan (action=%s).", key, skinId, gOxRules[slot][orActionKey]);
-    Hud_Notify(playerid, "success", "ox_target Saved", msg, 4200);
-    return 1;
+    return OxTargetMgr_Submit(playerid, slot, "add");
 }
 
 CMD:oxsetlabel(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxsetlabel")) return 1;
-    new key[65], rawLbl[65], lbl[65], before[192], after[192];
-    if (sscanf(params, "s[65]s[65]", key, rawLbl))
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
+    new key[65], rawLbl[65], lbl[65];
+    if (sscanf(params, "s[65]S()[65]", key, rawLbl))
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxsetlabel <target_key> <label baru>", 3500);
         return 1;
     }
-    new slot = OxTargetMgr_FindRuleByKey(key);
-    if (slot == -1) slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
+    new slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
     if (slot == -1)
     {
         Hud_Notify(playerid, "error", "Tidak Ditemukan", "target_key tidak valid atau kapasitas penuh.", 3500);
         return 1;
     }
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
     OxTargetMgr_SanitizeText(rawLbl, lbl, sizeof(lbl));
     if (lbl[0] == '\0')
     {
         Hud_Notify(playerid, "error", "Label Kosong", "Label tidak boleh kosong.", 3000);
         return 1;
     }
-    format(gOxRules[slot][orLabel], 65, "%s", lbl);
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "edit", key, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Updated", "Label berhasil diperbarui & disimpan ke DB.", 3000);
-    return 1;
+    format(gOxMgrDraft[orLabel], 65, "%s", lbl);
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "edit");
 }
 
 CMD:oxsetradius(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxsetradius")) return 1;
-    new key[65], Float:rad, before[192], after[192];
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
+    new key[65], Float:rad;
     if (sscanf(params, "s[65]f", key, rad))
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxsetradius <target_key> <1.0 - 10.0>", 3500);
         return 1;
     }
-    new slot = OxTargetMgr_FindRuleByKey(key);
-    if (slot == -1) slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
+    if (!OxTargetMgr_ValidRadius(playerid, rad)) return 1;
+    new slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
     if (slot == -1)
     {
         Hud_Notify(playerid, "error", "Tidak Ditemukan", "target_key tidak valid.", 3200);
         return 1;
     }
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    gOxRules[slot][orRadius] = OxTargetMgr_ClampRadius(rad);
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "edit", key, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    new msg[96];
-    format(msg, sizeof(msg), "Radius %s diatur ke %.2f m.", key, gOxRules[slot][orRadius]);
-    Hud_Notify(playerid, "success", "ox_target Updated", msg, 3000);
-    return 1;
+    gOxMgrDraft[orRadius] = rad;
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "edit");
 }
 
 CMD:oxsetoffset(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxsetoffset")) return 1;
-    new key[65], Float:ox, Float:oy, Float:oz, before[192], after[192];
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
+    new key[65], Float:ox, Float:oy, Float:oz;
     if (sscanf(params, "s[65]fff", key, ox, oy, oz))
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxsetoffset <target_key> <ox> <oy> <oz> (batas -5.0..5.0)", 3800);
         return 1;
     }
-    new slot = OxTargetMgr_FindRuleByKey(key);
-    if (slot == -1) slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
+    new slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
     if (slot == -1)
     {
         Hud_Notify(playerid, "error", "Tidak Ditemukan", "target_key tidak valid.", 3200);
         return 1;
     }
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    gOxRules[slot][orOffX] = OxTargetMgr_ClampOffset(ox);
-    gOxRules[slot][orOffY] = OxTargetMgr_ClampOffset(oy);
-    gOxRules[slot][orOffZ] = OxTargetMgr_ClampOffset(oz);
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_SpawnRuleActor(slot);
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "edit", key, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Updated", "Offset posisi berhasil disimpan.", 3000);
-    return 1;
+    if (gOxMgrDraft[orSource] != OXSRC_CUSTOM || (gOxMgrDraft[orType] != OXTYPE_POINT
+        && gOxMgrDraft[orType] != OXTYPE_NPC && gOxMgrDraft[orType] != OXTYPE_OBJECT))
+    {
+        Hud_Notify(playerid, "error", "Offset", "Offset hanya diterapkan pada titik, NPC, atau aturan object kustom.", 3500);
+        return 1;
+    }
+    if (!OxTarget_IsFinite(ox) || !OxTarget_IsFinite(oy) || !OxTarget_IsFinite(oz)
+        || floatabs(ox) > 5.0 || floatabs(oy) > 5.0 || floatabs(oz) > 5.0)
+    {
+        Hud_Notify(playerid, "error", "Offset", "Setiap offset harus -5.0 sampai 5.0 meter.", 3500);
+        return 1;
+    }
+    gOxMgrDraft[orOffX] = ox;
+    gOxMgrDraft[orOffY] = oy;
+    gOxMgrDraft[orOffZ] = oz;
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "edit");
 }
 
 CMD:oxsetaction(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxsetaction")) return 1;
-    new key[65], actKey[33], rawParam[97], before[192], after[192];
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
+    new key[65], actKey[33], rawParam[97];
     if (sscanf(params, "s[65]s[33]S()[97]", key, actKey, rawParam))
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxsetaction <target_key> <action_key> [param]", 3800);
@@ -2288,29 +2608,24 @@ CMD:oxsetaction(playerid, const params[])
         Hud_Notify(playerid, "error", "Action Tidak Valid", "action_key tidak terdaftar di whitelist. Cek /oxactions.", 4000);
         return 1;
     }
-    new slot = OxTargetMgr_FindRuleByKey(key);
-    if (slot == -1) slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
+    new slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
     if (slot == -1)
     {
         Hud_Notify(playerid, "error", "Tidak Ditemukan", "target_key tidak valid.", 3200);
         return 1;
     }
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    format(gOxRules[slot][orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
-    OxTargetMgr_SanitizeText(rawParam, gOxRules[slot][orActionParam], 97);
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "edit", key, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Updated", "Action key & parameter berhasil disimpan.", 3200);
-    return 1;
+    if (!OxTargetMgr_ValidateDraftAction(playerid, actKey, gOxMgrDraft[orType], rawParam)) return 1;
+    format(gOxMgrDraft[orActionKey], 33, "%s", gOxMgrActions[aIdx][oaKey]);
+    OxTargetMgr_SanitizeText(rawParam, gOxMgrDraft[orActionParam], 97);
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "edit");
 }
 
 CMD:oxseticon(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxseticon")) return 1;
-    new key[65], ico[25], before[192], after[192];
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
+    new key[65], ico[25];
     if (sscanf(params, "s[65]s[25]", key, ico))
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxseticon <target_key> <icon>", 3500);
@@ -2321,27 +2636,21 @@ CMD:oxseticon(playerid, const params[])
         Hud_Notify(playerid, "error", "Ikon Tidak Valid", "Ikon valid: person, cash, medical, heart, car, door, lock, trunk, bank, shop, docs, bag, wrench, badge, carry, music, default.", 5000);
         return 1;
     }
-    new slot = OxTargetMgr_FindRuleByKey(key);
-    if (slot == -1) slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
+    new slot = OxTargetMgr_EnsureBuiltinRule(key, gPlayer[playerid][pUserId]);
     if (slot == -1)
     {
         Hud_Notify(playerid, "error", "Tidak Ditemukan", "target_key tidak valid.", 3200);
         return 1;
     }
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    format(gOxRules[slot][orIcon], 25, "%s", ico);
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "edit", key, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Updated", "Ikon offline berhasil diperbarui.", 3000);
-    return 1;
+    format(gOxMgrDraft[orIcon], 25, "%s", ico);
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "edit");
 }
 
 CMD:oxmove(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxmove")) return 1;
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
     if (params[0] == '\0')
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxmove <target_key>", 3200);
@@ -2353,54 +2662,38 @@ CMD:oxmove(playerid, const params[])
         Hud_Notify(playerid, "warning", "ox_target Move", "Hanya aturan custom point/npc/object yang dapat dipindahkan posisinya.", 3800);
         return 1;
     }
-    new before[192], after[192];
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    GetPlayerPos(playerid, gOxRules[slot][orX], gOxRules[slot][orY], gOxRules[slot][orZ]);
-    gOxRules[slot][orVw] = GetPlayerVirtualWorld(playerid);
-    gOxRules[slot][orInt] = GetPlayerInterior(playerid);
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_SpawnRuleActor(slot);
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "edit", params, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Moved", "Posisi target dipindahkan ke lokasi Anda sekarang.", 3200);
-    return 1;
+    OxTargetMgr_PrepareDraft(slot);
+    GetPlayerPos(playerid, gOxMgrDraft[orX], gOxMgrDraft[orY], gOxMgrDraft[orZ]);
+    gOxMgrDraft[orVw] = GetPlayerVirtualWorld(playerid);
+    gOxMgrDraft[orInt] = GetPlayerInterior(playerid);
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "edit");
 }
 
 CMD:oxtoggle(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxtoggle")) return 1;
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
     if (params[0] == '\0')
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxtoggle <target_key>", 3200);
         return 1;
     }
-    new slot = OxTargetMgr_FindRuleByKey(params);
-    if (slot == -1) slot = OxTargetMgr_EnsureBuiltinRule(params, gPlayer[playerid][pUserId]);
+    new slot = OxTargetMgr_EnsureBuiltinRule(params, gPlayer[playerid][pUserId]);
     if (slot == -1)
     {
         Hud_Notify(playerid, "error", "Tidak Ditemukan", "target_key tidak valid.", 3200);
         return 1;
     }
-    new before[192], after[192];
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    gOxRules[slot][orEnabled] = !gOxRules[slot][orEnabled];
-    gOxRules[slot][orUpdatedBy] = gPlayer[playerid][pUserId];
-    OxTargetMgr_SpawnRuleActor(slot);
-    OxTargetMgr_PersistRule(slot);
-    OxTargetMgr_SummarizeRule(slot, after, sizeof(after));
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "toggle", params, before, after);
-    OxTargetMgr_RefreshAllPlayers();
-    new msg[128];
-    format(msg, sizeof(msg), "Status %s kini: %s", params, gOxRules[slot][orEnabled] ? "AKTIF" : "NONAKTIF");
-    Hud_Notify(playerid, "success", "ox_target Toggle", msg, 3200);
-    return 1;
+    gOxMgrDraft[orEnabled] = !gOxMgrDraft[orEnabled];
+    gOxMgrDraft[orUpdatedBy] = gPlayer[playerid][pUserId];
+    return OxTargetMgr_Submit(playerid, slot, "toggle");
 }
 
 CMD:oxreset(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxreset")) return 1;
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
     if (params[0] == '\0')
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxreset <builtin_target_key>", 3200);
@@ -2412,27 +2705,14 @@ CMD:oxreset(playerid, const params[])
         Hud_Notify(playerid, "warning", "ox_target Reset", "Override bawaan tidak ditemukan. Untuk aturan custom gunakan /oxdel.", 3800);
         return 1;
     }
-    new before[192];
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    gOxRules[slot][orUsed] = false;
-    if (gOxRuleCount > 0) gOxRuleCount--;
-
-    if (Db_IsConnected())
-    {
-        new q[256];
-        mysql_format(gDbHandle, q, sizeof(q),
-            "DELETE FROM ox_target_rules WHERE target_key='%e' AND source_type='builtin'", params);
-        mysql_tquery(gDbHandle, q);
-    }
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "reset", params, before, "KEMBALI_KE_DEFAULT");
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Reset", "Override dihapus; target kembali ke pengaturan bawaan Pawn.", 3500);
-    return 1;
+    OxTargetMgr_PrepareDraft(slot);
+    return OxTargetMgr_Submit(playerid, slot, "reset", true);
 }
 
 CMD:oxdel(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxdel")) return 1;
+    if (!OxTargetMgr_CanWrite(playerid)) return 1;
     if (params[0] == '\0')
     {
         Hud_Notify(playerid, "info", "Penggunaan", "/oxdel <custom_target_key>", 3200);
@@ -2449,34 +2729,14 @@ CMD:oxdel(playerid, const params[])
         Hud_Notify(playerid, "warning", "Ditolak", "Target bawaan tidak boleh dihapus; gunakan /oxtoggle atau /oxreset.", 3800);
         return 1;
     }
-    new before[192];
-    OxTargetMgr_SummarizeRule(slot, before, sizeof(before));
-    if (gOxRules[slot][orActorHandle] != STREAMER_TAG_ACTOR:INVALID_STREAMER_ID)
-    {
-        if (IsValidDynamicActor(gOxRules[slot][orActorHandle])) DestroyDynamicActor(gOxRules[slot][orActorHandle]);
-        gOxRules[slot][orActorHandle] = STREAMER_TAG_ACTOR:INVALID_STREAMER_ID;
-    }
-    gOxRules[slot][orUsed] = false;
-    if (gOxRuleCount > 0) gOxRuleCount--;
-
-    if (Db_IsConnected())
-    {
-        new q[256];
-        mysql_format(gDbHandle, q, sizeof(q),
-            "DELETE FROM ox_target_rules WHERE target_key='%e' AND source_type='custom'", params);
-        mysql_tquery(gDbHandle, q);
-    }
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "delete", params, before, "DIHAPUS");
-    OxTargetMgr_RefreshAllPlayers();
-    Hud_Notify(playerid, "success", "ox_target Deleted", "Aturan kustom dihapus dari cache & DB.", 3200);
-    return 1;
+    OxTargetMgr_PrepareDraft(slot);
+    return OxTargetMgr_Submit(playerid, slot, "delete", true);
 }
 
 CMD:oxreload(playerid, const params[])
 {
     #pragma unused params
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxreload")) return 1;
-    OxTargetMgr_WriteAudit(gPlayer[playerid][pUserId], "reload", "ALL", "-", "RELOAD_CACHE");
     OxTargetMgr_LoadFromDB(playerid);
     return 1;
 }
@@ -2484,6 +2744,6 @@ CMD:oxreload(playerid, const params[])
 CMD:oxexport(playerid, const params[])
 {
     if (!OxTargetMgr_CheckOwner(playerid, "cmd_oxexport")) return 1;
-    OxTargetMgr_ExportToFile(playerid, params);
+    OxTargetMgr_ExportToFile(playerid, params[0] ? params : "json");
     return 1;
 }

@@ -45,6 +45,7 @@ db.ini
 secrets.ini
 server/config.json
 server/config.local.json
+server/scriptfiles/oxtarget_export_*
 server/scriptfiles/db.ini
 server/scriptfiles/secrets.ini
 

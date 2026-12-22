@@ -21,7 +21,7 @@ Dokumen ini menjelaskan cara menggunakan sistem **in-game `ox_target` Manager & 
 2. **Inspeksi 1 Target di Depan Kamera:**
    - Arahkan kamera (atau tahan `ALT`) menghadap objek/bangunan/NPC, lalu ketik **`/oxinspect`**.
    - Jika klien mengirim hit terbaru dari **`CWorld::ProcessLineOfSight`**, `/oxinspect` menampilkan **Model ID presisi** termasuk untuk **bangunan statis GTA:SA**.
-   - Jika tidak ada hit native segar, `/oxinspect` memindai objek dinamis streamer (`mapping.pwn`), NPC layanan, dan aturan kustom di depan kamera.
+   - Usia sampel native maksimal **2.500 ms**. Jika sudah kedaluwarsa, gerakkan kamera sedikit sambil menahan ALT lalu ulangi. Jika tidak ada hit native segar, `/oxinspect` memindai objek dinamis streamer (`mapping.pwn`), NPC layanan, dan aturan kustom di depan kamera.
    - Klik tombol **Kelola** untuk langsung mengedit, memindahkan, atau menonaktifkan target tersebut.
 
 3. **Menu Utama Interaktif:**
@@ -35,9 +35,9 @@ Dokumen ini menjelaskan cara menggunakan sistem **in-game `ox_target` Manager & 
 | Perintah | Fungsi |
 | :--- | :--- |
 | `/oxdebug [on\|off\|radius]` | Nyalakan/matikan overlay 3D per-player (`5.0`–`40.0m`, maks `18` label terdekat). |
-| `/oxnear [radius]` | Tampilkan dialog tabel seluruh objek dinamis, NPC, dan titik kustom terdekat beserta koordinat. |
+| `/oxnear [radius]` | Tampilkan objek dinamis, NPC, dan aturan kustom terdekat. Radius 2–50 m, default 15 m. |
 | `/oxinspect` | Inspeksi 1 objek/bangunan/NPC/kendaraan tepat di depan arah pandang kamera (`Model ID`, `ID`, jarak, status). |
-| `/oxlist [mode] [filter]` | Daftar aturan (`mode`: `all`, `builtin`, `custom`, `override`, `disabled`, `model`, `npc`, `point`). |
+| `/oxlist [mode] [filter]` | Maksimal 15 hasil per pencarian, tanpa navigasi halaman (`mode`: `all`, `builtin`, `custom`, `override`, `disabled`, `model`, `npc`, `point`). |
 | `/oxactions [kategori]` | Tampilkan daftar resmi **whitelist `action_key`** yang boleh dipakai. |
 | `/oxtp <target_key>` | Teleport ke koordinat target (`custom:pt:*`, `custom:npc:*`, atau `builtin:ped:*`). |
 
@@ -50,17 +50,19 @@ Dokumen ini menjelaskan cara menggunakan sistem **in-game `ox_target` Manager & 
 | `/oxaddnpc <skin_id> <action_key> <radius> <label>` | `/oxaddnpc 171 open_rental 4.0 Sewa Cepat` |
 | `/oxsetlabel <target_key> <label baru>` | `/oxsetlabel builtin:model:2942 Mesin ATM Baru` |
 | `/oxsetradius <target_key> <1.0-10.0>` | `/oxsetradius builtin:model:2942 4.5` |
-| `/oxsetoffset <target_key> <ox> <oy> <oz>` | `/oxsetoffset custom:pt:1 0.0 0.0 0.5` |
+| `/oxsetoffset <target_key> <ox> <oy> <oz>` | Setiap sumbu ±5 m. Khusus titik, NPC, dan aturan DB bertipe `object` kustom karena tipe lain tidak memakai offset. |
 | `/oxsetaction <target_key> <action_key> [param]` | `/oxsetaction custom:pt:1 open_shop` |
 | `/oxseticon <target_key> <icon>` | `/oxseticon builtin:model:2942 bank` |
-| `/oxmove <target_key>` | Pindahkan `custom:pt:*` / `custom:npc:*` / `custom:obj:*` ke posisi Anda sekarang. |
+| `/oxmove <target_key>` | Pindahkan titik, NPC, atau koordinat aturan DB bertipe `object`. CLI tidak membuat aturan `object` dan perintah ini tidak memindahkan objek streamer di `mapping.pwn`. |
 | `/oxtoggle <target_key>` | Aktifkan/nonaktifkan target tanpa menghapusnya. |
 | `/oxreset <builtin_target_key>` | Hapus override DB untuk target bawaan agar kembali ke default Pawn. |
 | `/oxdel <custom_target_key>` | Hapus aturan `custom:*` (ditolak untuk `builtin:*`). |
 | `/oxreload` | Muat ulang cache DB `ox_target_rules` ke RAM & spawn ulang NPC kustom. |
-| `/oxexport [json\|sql]` | Simpan cadangan aturan aktif ke `server/scriptfiles/oxtarget_export_<tick>.json\|.sql`. |
+| `/oxexport [json\|sql]` | Ekspor seluruh aturan tersimpan, aktif maupun nonaktif, ke `server/scriptfiles/oxtarget_export_<waktu>_<urutan>.json\|.sql`. Default JSON, menu hanya menawarkan JSON. |
 
 ---
+
+Aksi entitas kendaraan hanya tersedia untuk aturan model kendaraan yang memakai kendaraan terpilih. Aksi yang membutuhkan pemain dan aksi properti tetap memakai konteks bawaan. `farm_harvest` memerlukan indeks slot tanaman. `craft_open` menerima indeks meja opsional.
 
 ## 3. Format `target_key` Stabil
 
@@ -85,8 +87,8 @@ Sinkron 1-ke-1 dengan `ICON_GLYPHS` pada `ui/src/pages/oxtarget/oxtarget.js`:
 
 - **Objek Dinamis (`CreateDynamicObject` / `mapping.pwn`):** Terbaca penuh oleh `/oxdebug`, `/oxnear`, dan `/oxinspect` lengkap dengan `objectid`, `Model ID`, koordinat, VW, dan Interior.
 - **Bangunan Default GTA:SA / `CreateObject` Statis:** Tidak terdaftar di slot streamer server. Gunakan **`/oxinspect`** sambil menahan **`ALT`** menghadap bangunan tersebut agar `client.dll` (`CWorld::ProcessLineOfSight`) mengirimkan **`Model ID`** yang tepat, lalu daftarkan lewat `/oxaddmodel` atau `/oxaddpoint`.
-- **14 Job yang Dihapus:** Tidak diaktifkan kembali. Whitelist `action_key` hanya memuat aksi dari sistem aktif (`Penambang #1`, `Tukang Kayu #2`, `Supir Bus #3`, `Petani #10`, `Kurir Paket`, `8 Faksi`, `Crime`, `Family`, `Properti`, `Kendaraan`, dan interaksi warga).
+- **Job aktif** mencakup Penambang #1, Tukang Kayu #2, Supir Bus #3, Petani #10, dan Kurir Paket. Bus mulai/batal via `/mulaibus` dan `/batalbus`. Whitelist job ox_target memuat aksi tambang, kayu, tani, dan kurir. Ke-14 job yang dihapus tetap nonaktif.
 - **Perilaku Default:** Selama tabel `ox_target_rules` kosong, seluruh **72 model** dan **6 NPC layanan** bawaan berjalan **100% identik** tanpa perubahan.
 - **Audit Perubahan:** Setiap perintah tambah, ubah, toggle, reset, hapus, dan reload dicatat ke tabel **`ox_target_audit`** (`before_summary` & `after_summary`).
 
-> **Catatan:** Jangan jalankan `git add` pada file hasil `/oxexport` (`server/scriptfiles/oxtarget_export_*`) kecuali memang dibutuhkan untuk backup terencana.
+> Hasil ekspor diabaikan Git. JSON menyimpan `created_at` dan `updated_at` sebagai detik Unix. SQL memuat semua kolom dan ID asli untuk pemulihan ke tabel kosong. Uji impor di database sementara.

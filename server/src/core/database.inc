@@ -152,6 +152,7 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 {
     printf("[DB][QueryError %d] cb='%s' err='%s'", errorid, callback, error);
     Econ_OnQueryError(errorid, error, callback, handle);
+    if (handle == gDbHandle) CallLocalFunction("OxTargetMgr_OnQueryError", "s", callback);
     return 1;
 }
 

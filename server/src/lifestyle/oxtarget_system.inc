@@ -145,6 +145,9 @@ enum E_OXVERIFIED_ANCHOR
 
 enum E_OXTARGET_OPT_SLOT
 {
+    oxOptLabel[65],
+    oxOptIcon[25],
+    bool:oxOptVehicleRule,
     oxOptId,
     oxOptAction[24],
     oxOptTargetId,
@@ -166,6 +169,9 @@ enum E_PLAYER_TARGET_STATE
     Float:ptHitY,
     Float:ptHitZ,
     ptOptCount,
+    ptRuleVersion,
+    ptRuleWorld,
+    ptRuleInterior,
     ptLastSig[64]
 };
 
@@ -191,6 +197,8 @@ static gOxCarryTimer[MAX_PLAYERS] = { -1, ... };
 static PlayerText3D:gOxHeadIdLabels[MAX_PLAYERS][OXTARGET_MAX_HEAD_IDS];
 
 // Forward bridge hooks ke oxtarget_manager.inc (override/custom rules DB hybrid, 0 query saat scan)
+new gOxTargetRuleVersion;
+forward bool:OxTargetMgr_ValidateCustomSelection(playerid, slot, const action[], param);
 forward bool:OxTargetMgr_IsModelEnabled(modelId, E_OXMODEL_KIND:kind);
 forward bool:OxTargetMgr_IsZoneEnabled(zoneCode);
 forward bool:OxTargetMgr_MatchCustomNative(playerid, pInt, pVw, E_OXNATIVE_HIT_KIND:kind, modelId, Float:hx, Float:hy, Float:hz, Float:hitDist, &outRuleSlot);
@@ -956,34 +964,67 @@ static stock bool:OxTarget_RayHitsCylinder(
 
 static stock OxTarget_AddOption(playerid, json[], maxLen, const action[], const label[], const icon[], targetId, Float:maxDist, bool:keepOpen = false)
 {
+    #pragma unused json, maxLen
     new idx = gTargetState[playerid][ptOptCount];
     if (idx >= OXTARGET_MAX_PLAYER_OPTS) return 0;
-
-    new optId = idx + 1;
-    gTargetOpts[playerid][idx][oxOptId] = optId;
+    gTargetOpts[playerid][idx][oxOptId] = idx + 1;
     format(gTargetOpts[playerid][idx][oxOptAction], 24, "%s", action);
+    format(gTargetOpts[playerid][idx][oxOptLabel], 65, "%s", label);
+    format(gTargetOpts[playerid][idx][oxOptIcon], 25, "%s", icon);
     gTargetOpts[playerid][idx][oxOptTargetId] = targetId;
     gTargetOpts[playerid][idx][oxOptMaxDist] = maxDist;
     gTargetOpts[playerid][idx][oxOptKeepOpen] = keepOpen;
+    gTargetOpts[playerid][idx][oxOptVehicleRule] = false;
     gTargetState[playerid][ptOptCount]++;
+    return 1;
+}
 
-    new escLabel[96], entry[240];
-    Lifestyle_EscapeJson(label, escLabel, sizeof(escLabel));
-    if (keepOpen)
+static stock OxTarget_SerializeOptions(playerid, json[], maxLen)
+{
+    json[0] = 0;
+    new label[132], entry[240];
+    for (new i = 0; i < gTargetState[playerid][ptOptCount]; i++)
     {
-        format(entry, sizeof(entry),
-            "%s{\"id\":%d,\"label\":\"%s\",\"icon\":\"%s\",\"keepOpen\":true}",
-            (idx > 0) ? "," : "", optId, escLabel, icon);
+        Lifestyle_EscapeJson(gTargetOpts[playerid][i][oxOptLabel], label, sizeof(label));
+        format(entry, sizeof(entry), "%s{\"id\":%d,\"label\":\"%s\",\"icon\":\"%s\"%s}",
+            i ? "," : "", gTargetOpts[playerid][i][oxOptId], label, gTargetOpts[playerid][i][oxOptIcon],
+            gTargetOpts[playerid][i][oxOptKeepOpen] ? ",\"keepOpen\":true" : "");
+        if (strlen(json) + strlen(entry) >= maxLen)
+        {
+            gTargetState[playerid][ptOptCount] = i;
+            break;
+        }
+        strcat(json, entry, maxLen);
+    }
+}
+
+static stock OxTarget_AddVehicleRule(playerid, json[], maxLen, const action[], const label[], const icon[], vehicleid, Float:dist)
+{
+    new count = gTargetState[playerid][ptOptCount], i;
+    for (i = 0; i < count; i++)
+    {
+        if (gTargetOpts[playerid][i][oxOptTargetId] == vehicleid
+            && !strcmp(gTargetOpts[playerid][i][oxOptAction], action, true)) break;
+    }
+    if (i == count)
+    {
+        // When full, reserve the last option for the explicit model rule.
+        if (i == OXTARGET_MAX_PLAYER_OPTS) i--;
+        gTargetState[playerid][ptOptCount] = i;
+        OxTarget_AddOption(playerid, json, maxLen, action, label, icon, vehicleid, dist);
     }
     else
     {
-        format(entry, sizeof(entry),
-            "%s{\"id\":%d,\"label\":\"%s\",\"icon\":\"%s\"}",
-            (idx > 0) ? "," : "", optId, escLabel, icon);
+        format(gTargetOpts[playerid][i][oxOptLabel], 65, "%s", label);
+        format(gTargetOpts[playerid][i][oxOptIcon], 25, "%s", icon);
+        gTargetOpts[playerid][i][oxOptMaxDist] = dist;
     }
-    if (strlen(json) + strlen(entry) + 8 >= maxLen) return 0;
-    strcat(json, entry, maxLen);
-    return 1;
+    gTargetOpts[playerid][i][oxOptVehicleRule] = true;
+}
+
+stock bool:OxTarget_IsFinite(Float:value)
+{
+    return ((_:value & 0x7F800000) != 0x7F800000);
 }
 
 // 0 = motor/sepeda/tanpa pintu, 1 = mobil 2 pintu, 2 = mobil 4 pintu
@@ -1633,7 +1674,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (useOcclusion && OxTarget_Dist3D(cx, cy, cz, bx, by, bz) > maxCamDist) continue;
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz, bx, by, bz - 0.90, bz + 0.35, OXTARGET_RAY_BANK_RAD, OXTARGET_RAY_BANK_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 1; bestSubPart = i; bestX = bx; bestY = by; bestZ = bz; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(1)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 1; bestSubPart = i; bestX = bx; bestY = by; bestZ = bz; }
             }
         }
 
@@ -1645,7 +1686,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z - 0.90, VEH_SHOWROOM_Z + 0.35,
                 OXTARGET_RAY_SHOWROOM_RAD, OXTARGET_RAY_SHOWROOM_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 4; bestSubPart = 0; bestX = VEH_SHOWROOM_X; bestY = VEH_SHOWROOM_Y; bestZ = VEH_SHOWROOM_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(4)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 4; bestSubPart = 0; bestX = VEH_SHOWROOM_X; bestY = VEH_SHOWROOM_Y; bestZ = VEH_SHOWROOM_Z; }
             }
         }
 
@@ -1659,7 +1700,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gFactions[fid][fdDutyZ] - 0.90, gFactions[fid][fdDutyZ] + 0.35,
                 OXTARGET_RAY_DUTY_RAD, OXTARGET_RAY_DUTY_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 7; bestSubPart = fid; bestX = gFactions[fid][fdDutyX]; bestY = gFactions[fid][fdDutyY]; bestZ = gFactions[fid][fdDutyZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(7)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 7; bestSubPart = fid; bestX = gFactions[fid][fdDutyX]; bestY = gFactions[fid][fdDutyY]; bestZ = gFactions[fid][fdDutyZ]; }
             }
         }
 
@@ -1671,7 +1712,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z - 0.90, JOB_DISNAKER_Z + 0.35,
                 OXTARGET_RAY_DISNAKER_RAD, OXTARGET_RAY_DISNAKER_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 8; bestSubPart = 0; bestX = JOB_DISNAKER_X; bestY = JOB_DISNAKER_Y; bestZ = JOB_DISNAKER_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(8)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 8; bestSubPart = 0; bestX = JOB_DISNAKER_X; bestY = JOB_DISNAKER_Y; bestZ = JOB_DISNAKER_Z; }
             }
         }
 
@@ -1685,7 +1726,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gMinerLeburCoords[i][2] - 0.90, gMinerLeburCoords[i][2] + 0.45,
                 OXTARGET_RAY_LEBUR_RAD, OXTARGET_RAY_LEBUR_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 11; bestSubPart = i; bestX = gMinerLeburCoords[i][0]; bestY = gMinerLeburCoords[i][1]; bestZ = gMinerLeburCoords[i][2]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(11)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 11; bestSubPart = i; bestX = gMinerLeburCoords[i][0]; bestY = gMinerLeburCoords[i][1]; bestZ = gMinerLeburCoords[i][2]; }
             }
         }
 
@@ -1699,7 +1740,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gLumberProcCoords[i][2] - 0.90, gLumberProcCoords[i][2] + 0.40,
                 OXTARGET_RAY_LPROC_RAD, OXTARGET_RAY_LPROC_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 15; bestSubPart = i; bestX = gLumberProcCoords[i][0]; bestY = gLumberProcCoords[i][1]; bestZ = gLumberProcCoords[i][2]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(15)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 15; bestSubPart = i; bestX = gLumberProcCoords[i][0]; bestY = gLumberProcCoords[i][1]; bestZ = gLumberProcCoords[i][2]; }
             }
         }
 
@@ -1713,7 +1754,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gFactions[fid][fdBrankasZ] - 0.90, gFactions[fid][fdBrankasZ] + 0.35,
                 OXTARGET_RAY_BRANKAS_RAD, OXTARGET_RAY_BRANKAS_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 16; bestSubPart = fid; bestX = gFactions[fid][fdBrankasX]; bestY = gFactions[fid][fdBrankasY]; bestZ = gFactions[fid][fdBrankasZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(16)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 16; bestSubPart = fid; bestX = gFactions[fid][fdBrankasX]; bestY = gFactions[fid][fdBrankasY]; bestZ = gFactions[fid][fdBrankasZ]; }
             }
         }
 
@@ -1725,7 +1766,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z - 0.90, FACTION_COMP_STORE_Z + 0.35,
                 OXTARGET_RAY_COMP_RAD, OXTARGET_RAY_COMP_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 17; bestSubPart = 0; bestX = FACTION_COMP_STORE_X; bestY = FACTION_COMP_STORE_Y; bestZ = FACTION_COMP_STORE_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(17)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 17; bestSubPart = 0; bestX = FACTION_COMP_STORE_X; bestY = FACTION_COMP_STORE_Y; bestZ = FACTION_COMP_STORE_Z; }
             }
         }
 
@@ -1737,7 +1778,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 CRIME_BLACKMARKET_X, CRIME_BLACKMARKET_Y, CRIME_BLACKMARKET_Z - 0.90, CRIME_BLACKMARKET_Z + 0.35,
                 OXTARGET_RAY_BM_RAD, OXTARGET_RAY_BM_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 18; bestSubPart = 0; bestX = CRIME_BLACKMARKET_X; bestY = CRIME_BLACKMARKET_Y; bestZ = CRIME_BLACKMARKET_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(18)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 18; bestSubPart = 0; bestX = CRIME_BLACKMARKET_X; bestY = CRIME_BLACKMARKET_Y; bestZ = CRIME_BLACKMARKET_Z; }
             }
         }
 
@@ -1749,7 +1790,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z - 0.60, JOB_DELIVERY_DEPOT_Z + 1.45,
                 OXTARGET_RAY_DELIV_RAD, OXTARGET_RAY_DELIV_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 22; bestSubPart = 0; bestX = JOB_DELIVERY_DEPOT_X; bestY = JOB_DELIVERY_DEPOT_Y; bestZ = JOB_DELIVERY_DEPOT_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(22)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 22; bestSubPart = 0; bestX = JOB_DELIVERY_DEPOT_X; bestY = JOB_DELIVERY_DEPOT_Y; bestZ = JOB_DELIVERY_DEPOT_Z; }
             }
         }
 
@@ -1761,7 +1802,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 CRIME_KANABIS_OLAH_X, CRIME_KANABIS_OLAH_Y, CRIME_KANABIS_OLAH_Z - 0.85, CRIME_KANABIS_OLAH_Z + 0.75,
                 OXTARGET_RAY_OLAHK_RAD, OXTARGET_RAY_OLAHK_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 25; bestSubPart = 0; bestX = CRIME_KANABIS_OLAH_X; bestY = CRIME_KANABIS_OLAH_Y; bestZ = CRIME_KANABIS_OLAH_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(25)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 25; bestSubPart = 0; bestX = CRIME_KANABIS_OLAH_X; bestY = CRIME_KANABIS_OLAH_Y; bestZ = CRIME_KANABIS_OLAH_Z; }
             }
         }
 
@@ -1773,7 +1814,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 CRIME_URANIUM_MIX_X, CRIME_URANIUM_MIX_Y, CRIME_URANIUM_MIX_Z - 0.85, CRIME_URANIUM_MIX_Z + 1.35,
                 OXTARGET_RAY_MIXU_RAD, OXTARGET_RAY_MIXU_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 27; bestSubPart = 0; bestX = CRIME_URANIUM_MIX_X; bestY = CRIME_URANIUM_MIX_Y; bestZ = CRIME_URANIUM_MIX_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(27)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 27; bestSubPart = 0; bestX = CRIME_URANIUM_MIX_X; bestY = CRIME_URANIUM_MIX_Y; bestZ = CRIME_URANIUM_MIX_Z; }
             }
         }
     }
@@ -1790,7 +1831,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             gPublicGarages[i][pgPosZ] - 0.90, gPublicGarages[i][pgPosZ] + 0.35,
             OXTARGET_RAY_GARAGE_RAD, OXTARGET_RAY_GARAGE_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 5; bestSubPart = i; bestX = gPublicGarages[i][pgPosX]; bestY = gPublicGarages[i][pgPosY]; bestZ = gPublicGarages[i][pgPosZ]; }
+            if (score < bestScore && OxTargetMgr_IsZoneEnabled(5)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 5; bestSubPart = i; bestX = gPublicGarages[i][pgPosX]; bestY = gPublicGarages[i][pgPosY]; bestZ = gPublicGarages[i][pgPosZ]; }
         }
     }
 
@@ -1806,7 +1847,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             gShops[i][shPosZ] - 0.90, gShops[i][shPosZ] + 0.35,
             OXTARGET_RAY_SHOP_RAD, OXTARGET_RAY_SHOP_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 6; bestSubPart = i; bestX = gShops[i][shPosX]; bestY = gShops[i][shPosY]; bestZ = gShops[i][shPosZ]; }
+            if (score < bestScore && OxTargetMgr_IsZoneEnabled(6)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 6; bestSubPart = i; bestX = gShops[i][shPosX]; bestY = gShops[i][shPosY]; bestZ = gShops[i][shPosZ]; }
         }
     }
 
@@ -1822,7 +1863,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             gStorages[i][stPosZ] - 0.90, gStorages[i][stPosZ] + 0.35,
             OXTARGET_RAY_LOKER_RAD, OXTARGET_RAY_LOKER_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 13; bestSubPart = i; bestX = gStorages[i][stPosX]; bestY = gStorages[i][stPosY]; bestZ = gStorages[i][stPosZ]; }
+            if (score < bestScore && OxTargetMgr_IsZoneEnabled(13)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 13; bestSubPart = i; bestX = gStorages[i][stPosX]; bestY = gStorages[i][stPosY]; bestZ = gStorages[i][stPosZ]; }
         }
     }
 
@@ -1838,7 +1879,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             gPasarPoints[i][ppPosZ] - 0.90, gPasarPoints[i][ppPosZ] + 0.35,
             OXTARGET_RAY_PASAR_RAD, OXTARGET_RAY_PASAR_DIST, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 14; bestSubPart = i; bestX = gPasarPoints[i][ppPosX]; bestY = gPasarPoints[i][ppPosY]; bestZ = gPasarPoints[i][ppPosZ]; }
+            if (score < bestScore && OxTargetMgr_IsZoneEnabled(14)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 14; bestSubPart = i; bestX = gPasarPoints[i][ppPosX]; bestY = gPasarPoints[i][ppPosY]; bestZ = gPasarPoints[i][ppPosZ]; }
         }
     }
 
@@ -1855,7 +1896,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gWorldDoors[i][wdExtZ] - 0.95, gWorldDoors[i][wdExtZ] + 1.35,
                 OXTARGET_RAY_DOOR_RAD, OXTARGET_RAY_DOOR_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 29; bestSubPart = i; bestX = gWorldDoors[i][wdExtX]; bestY = gWorldDoors[i][wdExtY]; bestZ = gWorldDoors[i][wdExtZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(29)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 29; bestSubPart = i; bestX = gWorldDoors[i][wdExtX]; bestY = gWorldDoors[i][wdExtY]; bestZ = gWorldDoors[i][wdExtZ]; }
             }
         }
         if ((gWorldDoors[i][wdIntX] != 0.0 || gWorldDoors[i][wdIntY] != 0.0 || gWorldDoors[i][wdIntZ] != 0.0)
@@ -1868,7 +1909,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gWorldDoors[i][wdIntZ] - 0.95, gWorldDoors[i][wdIntZ] + 1.35,
                 OXTARGET_RAY_DOOR_RAD, OXTARGET_RAY_DOOR_DIST, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 30; bestSubPart = i; bestX = gWorldDoors[i][wdIntX]; bestY = gWorldDoors[i][wdIntY]; bestZ = gWorldDoors[i][wdIntZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(30)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 30; bestSubPart = i; bestX = gWorldDoors[i][wdIntX]; bestY = gWorldDoors[i][wdIntY]; bestZ = gWorldDoors[i][wdIntZ]; }
             }
         }
     }
@@ -1885,7 +1926,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gPropHouses[i][phExtX], gPropHouses[i][phExtY],
                 gPropHouses[i][phExtZ] - 0.90, gPropHouses[i][phExtZ] + 1.25, 0.72, 2.8, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 32; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phExtX]; bestY = gPropHouses[i][phExtY]; bestZ = gPropHouses[i][phExtZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(32)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 32; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phExtX]; bestY = gPropHouses[i][phExtY]; bestZ = gPropHouses[i][phExtZ]; }
             }
         }
         if (pVw >= PROP_VW_HOUSE_BASE && gPropHouses[i][phIntInt] == pInt && gPropHouses[i][phIntVw] == pVw)
@@ -1897,7 +1938,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                     gPropHouses[i][phIntX], gPropHouses[i][phIntY],
                     gPropHouses[i][phIntZ] - 0.90, gPropHouses[i][phIntZ] + 1.25, 0.72, 3.0, score))
                 {
-                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 33; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phIntX]; bestY = gPropHouses[i][phIntY]; bestZ = gPropHouses[i][phIntZ]; }
+                    if (score < bestScore && OxTargetMgr_IsZoneEnabled(33)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 33; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phIntX]; bestY = gPropHouses[i][phIntY]; bestZ = gPropHouses[i][phIntZ]; }
                 }
             }
             if (GetPlayerDistanceFromPoint(playerid, gPropHouses[i][phSafeX], gPropHouses[i][phSafeY], gPropHouses[i][phSafeZ]) <= 3.2
@@ -1907,7 +1948,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                     gPropHouses[i][phSafeX], gPropHouses[i][phSafeY],
                     gPropHouses[i][phSafeZ] - 0.90, gPropHouses[i][phSafeZ] + 0.85, 0.75, 3.2, score))
                 {
-                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 34; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phSafeX]; bestY = gPropHouses[i][phSafeY]; bestZ = gPropHouses[i][phSafeZ]; }
+                    if (score < bestScore && OxTargetMgr_IsZoneEnabled(34)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 34; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_HOUSE, i); bestX = gPropHouses[i][phSafeX]; bestY = gPropHouses[i][phSafeY]; bestZ = gPropHouses[i][phSafeZ]; }
                 }
             }
         }
@@ -1923,7 +1964,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 gPropRusuns[i][prExtX], gPropRusuns[i][prExtY],
                 gPropRusuns[i][prExtZ] - 0.90, gPropRusuns[i][prExtZ] + 1.25, 0.70, 2.6, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 32; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = gPropRusuns[i][prExtX]; bestY = gPropRusuns[i][prExtY]; bestZ = gPropRusuns[i][prExtZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(32)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 32; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = gPropRusuns[i][prExtX]; bestY = gPropRusuns[i][prExtY]; bestZ = gPropRusuns[i][prExtZ]; }
             }
         }
         if (pVw >= PROP_VW_RUSUN_BASE && pVw < PROP_VW_HOUSE_BASE && gPropRusuns[i][prIntInt] == pInt && gPropRusuns[i][prIntVw] == pVw)
@@ -1935,7 +1976,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                     gPropRusuns[i][prIntX], gPropRusuns[i][prIntY],
                     gPropRusuns[i][prIntZ] - 0.90, gPropRusuns[i][prIntZ] + 1.25, 0.72, 3.0, score))
                 {
-                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 33; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = gPropRusuns[i][prIntX]; bestY = gPropRusuns[i][prIntY]; bestZ = gPropRusuns[i][prIntZ]; }
+                    if (score < bestScore && OxTargetMgr_IsZoneEnabled(33)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 33; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = gPropRusuns[i][prIntX]; bestY = gPropRusuns[i][prIntY]; bestZ = gPropRusuns[i][prIntZ]; }
                 }
             }
             if (GetPlayerDistanceFromPoint(playerid, PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y, PROP_RUSUN_SAFE_Z) <= 3.2
@@ -1945,7 +1986,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                     PROP_RUSUN_SAFE_X, PROP_RUSUN_SAFE_Y,
                     PROP_RUSUN_SAFE_Z - 0.95, PROP_RUSUN_SAFE_Z + 0.95, 0.80, 3.2, score))
                 {
-                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 34; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = PROP_RUSUN_SAFE_X; bestY = PROP_RUSUN_SAFE_Y; bestZ = PROP_RUSUN_SAFE_Z; }
+                    if (score < bestScore && OxTargetMgr_IsZoneEnabled(34)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 34; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_RUSUN, i); bestX = PROP_RUSUN_SAFE_X; bestY = PROP_RUSUN_SAFE_Y; bestZ = PROP_RUSUN_SAFE_Z; }
                 }
             }
         }
@@ -1960,7 +2001,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             gPropGarages[i][pgrPosX], gPropGarages[i][pgrPosY],
             gPropGarages[i][pgrPosZ] - 0.85, gPropGarages[i][pgrPosZ] + 1.15, 0.60, 3.2, score))
         {
-            if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 35; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_GARAGE, i); bestX = gPropGarages[i][pgrPosX]; bestY = gPropGarages[i][pgrPosY]; bestZ = gPropGarages[i][pgrPosZ]; }
+            if (score < bestScore && OxTargetMgr_IsZoneEnabled(35)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 35; bestSubPart = Prop_EncodeTargetSub(PROP_TYPE_GARAGE, i); bestX = gPropGarages[i][pgrPosX]; bestY = gPropGarages[i][pgrPosY]; bestZ = gPropGarages[i][pgrPosZ]; }
         }
     }
 
@@ -1973,7 +2014,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 VEH_IMPOUND_NPC_X, VEH_IMPOUND_NPC_Y, VEH_IMPOUND_NPC_Z - 0.90, VEH_IMPOUND_NPC_Z + 0.95, 0.72, 4.2, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 37; bestSubPart = 0; bestX = VEH_IMPOUND_NPC_X; bestY = VEH_IMPOUND_NPC_Y; bestZ = VEH_IMPOUND_NPC_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(37)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 37; bestSubPart = 0; bestX = VEH_IMPOUND_NPC_X; bestY = VEH_IMPOUND_NPC_Y; bestZ = VEH_IMPOUND_NPC_Z; }
             }
         }
         for (new b = 0; b < CRAFT_MAX_BENCHES; b++)
@@ -1983,7 +2024,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gCraftBenches[b][cbX], gCraftBenches[b][cbY], gCraftBenches[b][cbZ] - 0.95, gCraftBenches[b][cbZ] + 0.75, 0.82, 3.6, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 38; bestSubPart = b; bestX = gCraftBenches[b][cbX]; bestY = gCraftBenches[b][cbY]; bestZ = gCraftBenches[b][cbZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(38)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 38; bestSubPart = b; bestX = gCraftBenches[b][cbX]; bestY = gCraftBenches[b][cbY]; bestZ = gCraftBenches[b][cbZ]; }
             }
         }
         if (GetPlayerDistanceFromPoint(playerid, CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z) <= 4.2
@@ -1992,7 +2033,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 CARSTEAL_NPC_X, CARSTEAL_NPC_Y, CARSTEAL_NPC_Z - 0.90, CARSTEAL_NPC_Z + 0.95, 0.72, 4.2, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 39; bestSubPart = 0; bestX = CARSTEAL_NPC_X; bestY = CARSTEAL_NPC_Y; bestZ = CARSTEAL_NPC_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(39)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 39; bestSubPart = 0; bestX = CARSTEAL_NPC_X; bestY = CARSTEAL_NPC_Y; bestZ = CARSTEAL_NPC_Z; }
             }
         }
         // Fase 2C Fallback: Cuci RedMoney (44) & Tungku Pemusnahan Bukti SAPD (45)
@@ -2001,7 +2042,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 REDMONEY_WASH_X, REDMONEY_WASH_Y, REDMONEY_WASH_Z - 1.0, REDMONEY_WASH_Z + 1.2, 1.1, 4.5, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 44; bestSubPart = 1; bestX = REDMONEY_WASH_X; bestY = REDMONEY_WASH_Y; bestZ = REDMONEY_WASH_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(44)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 44; bestSubPart = 1; bestX = REDMONEY_WASH_X; bestY = REDMONEY_WASH_Y; bestZ = REDMONEY_WASH_Z; }
             }
         }
         if (GetPlayerDistanceFromPoint(playerid, FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z) <= 5.5)
@@ -2009,7 +2050,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 FAC2C_MELT_X, FAC2C_MELT_Y, FAC2C_MELT_Z - 1.0, FAC2C_MELT_Z + 1.5, 1.3, 5.5, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 45; bestSubPart = 0; bestX = FAC2C_MELT_X; bestY = FAC2C_MELT_Y; bestZ = FAC2C_MELT_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(45)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 45; bestSubPart = 0; bestX = FAC2C_MELT_X; bestY = FAC2C_MELT_Y; bestZ = FAC2C_MELT_Z; }
             }
         }
 
@@ -2019,7 +2060,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 JOB3C_FARMER_LUMBUNG_X, JOB3C_FARMER_LUMBUNG_Y, JOB3C_FARMER_LUMBUNG_Z - 0.9, JOB3C_FARMER_LUMBUNG_Z + 1.4, 1.0, 4.8, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_FARMER_LUMBUNG; bestSubPart = 0; bestX = JOB3C_FARMER_LUMBUNG_X; bestY = JOB3C_FARMER_LUMBUNG_Y; bestZ = JOB3C_FARMER_LUMBUNG_Z; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(OXZONE_FARMER_LUMBUNG)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = OXZONE_FARMER_LUMBUNG; bestSubPart = 0; bestX = JOB3C_FARMER_LUMBUNG_X; bestY = JOB3C_FARMER_LUMBUNG_Y; bestZ = JOB3C_FARMER_LUMBUNG_Z; }
             }
         }
     }
@@ -2033,7 +2074,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gFamilies[i][fmExtX], gFamilies[i][fmExtY], gFamilies[i][fmExtZ] - 0.9, gFamilies[i][fmExtZ] + 1.4, 0.95, 4.0, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 40; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmExtX]; bestY = gFamilies[i][fmExtY]; bestZ = gFamilies[i][fmExtZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(40)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 40; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmExtX]; bestY = gFamilies[i][fmExtY]; bestZ = gFamilies[i][fmExtZ]; }
             }
         }
         if (pInt == gFamilies[i][fmIntInt] && pVw == gFamilies[i][fmIntVw])
@@ -2043,7 +2084,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                     gFamilies[i][fmIntX], gFamilies[i][fmIntY], gFamilies[i][fmIntZ] - 0.9, gFamilies[i][fmIntZ] + 1.4, 0.95, 4.0, score))
                 {
-                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 41; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmIntX]; bestY = gFamilies[i][fmIntY]; bestZ = gFamilies[i][fmIntZ]; }
+                    if (score < bestScore && OxTargetMgr_IsZoneEnabled(41)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 41; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmIntX]; bestY = gFamilies[i][fmIntY]; bestZ = gFamilies[i][fmIntZ]; }
                 }
             }
             if (GetPlayerDistanceFromPoint(playerid, gFamilies[i][fmBrankasX], gFamilies[i][fmBrankasY], gFamilies[i][fmBrankasZ]) <= 4.0)
@@ -2051,7 +2092,7 @@ static stock bool:OxTarget_ScanFallbackZones(
                 if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                     gFamilies[i][fmBrankasX], gFamilies[i][fmBrankasY], gFamilies[i][fmBrankasZ] - 0.9, gFamilies[i][fmBrankasZ] + 1.2, 0.95, 4.0, score))
                 {
-                    if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 42; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmBrankasX]; bestY = gFamilies[i][fmBrankasY]; bestZ = gFamilies[i][fmBrankasZ]; }
+                    if (score < bestScore && OxTargetMgr_IsZoneEnabled(42)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 42; bestSubPart = gFamilies[i][fmId]; bestX = gFamilies[i][fmBrankasX]; bestY = gFamilies[i][fmBrankasY]; bestZ = gFamilies[i][fmBrankasZ]; }
                 }
             }
         }
@@ -2065,7 +2106,7 @@ static stock bool:OxTarget_ScanFallbackZones(
             if (OxTarget_RayHitsCylinder(cx, cy, cz, fx, fy, fz,
                 gFamilyGarages[g][fgPosX], gFamilyGarages[g][fgPosY], gFamilyGarages[g][fgPosZ] - 0.9, gFamilyGarages[g][fgPosZ] + 1.4, 1.1, 5.0, score))
             {
-                if (score < bestScore) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 43; bestSubPart = gFamilyGarages[g][fgId]; bestX = gFamilyGarages[g][fgPosX]; bestY = gFamilyGarages[g][fgPosY]; bestZ = gFamilyGarages[g][fgPosZ]; }
+                if (score < bestScore && OxTargetMgr_IsZoneEnabled(43)) { bestScore = score; bestType = TARGET_TYPE_ZONE; bestId = 43; bestSubPart = gFamilyGarages[g][fgId]; bestX = gFamilyGarages[g][fgPosX]; bestY = gFamilyGarages[g][fgPosY]; bestZ = gFamilyGarages[g][fgPosZ]; }
             }
         }
     }
@@ -2085,7 +2126,6 @@ static stock bool:OxTarget_ScanFallbackZones(
     }
 
     if (bestType == TARGET_TYPE_NONE) return false;
-    if (bestType == TARGET_TYPE_ZONE && !OxTargetMgr_IsZoneEnabled(bestId)) return false;
     outType = bestType;
     outId = bestId;
     outSubPart = bestSubPart;
@@ -2198,7 +2238,7 @@ static stock OxTarget_EmitTargetResult(
         return 1;
     }
 
-    new title[80], escTitle[96], optsJson[1536], json[1792];
+    new title[80], escTitle[96], optsJson[2688], json[2944];
     optsJson[0] = '\0';
 
     if (bestPid != INVALID_PLAYER_ID)
@@ -2646,7 +2686,7 @@ static stock OxTarget_EmitTargetResult(
         {
             new Float:zDist = gTargetOpts[playerid][0][oxOptMaxDist];
             new bool:zHasLbl = false, bool:zHasIco = false, bool:zHasAct = false;
-            new zLbl[64], zIco[24], zAct[24], zParam = 0;
+            new zLbl[64], zIco[24], zAct[24], zParam = gTargetOpts[playerid][0][oxOptTargetId];
             if (OxTargetMgr_ApplyZoneOverride(zoneCode, title, sizeof(title), zDist,
                 zHasLbl, zLbl, sizeof(zLbl), zHasIco, zIco, sizeof(zIco), zHasAct, zAct, sizeof(zAct), zParam))
             {
@@ -2655,24 +2695,10 @@ static stock OxTarget_EmitTargetResult(
                 if (zHasAct && zAct[0] != '\0')
                 {
                     format(gTargetOpts[playerid][0][oxOptAction], 24, "%s", zAct);
-                    if (zParam != 0) gTargetOpts[playerid][0][oxOptTargetId] = zParam;
+                    gTargetOpts[playerid][0][oxOptTargetId] = zParam;
                 }
-                if (zHasLbl || zHasIco || zHasAct)
-                {
-                    // Rebuild JSON opsi ke-0 agar label/ikon/aksi override tampil konsisten di UI (1 opsi = 1 tombol)
-                    new firstAction[24], firstTargetId, Float:firstDist, bool:firstKeep;
-                    format(firstAction, sizeof(firstAction), "%s", gTargetOpts[playerid][0][oxOptAction]);
-                    firstTargetId = gTargetOpts[playerid][0][oxOptTargetId];
-                    firstDist = gTargetOpts[playerid][0][oxOptMaxDist];
-                    firstKeep = gTargetOpts[playerid][0][oxOptKeepOpen];
-                    if (gTargetState[playerid][ptOptCount] == 1)
-                    {
-                        optsJson[0] = '\0';
-                        gTargetState[playerid][ptOptCount] = 0;
-                        OxTarget_AddOption(playerid, optsJson, sizeof(optsJson),
-                            firstAction, zHasLbl ? zLbl : title, zHasIco ? zIco : "default", firstTargetId, firstDist, firstKeep);
-                    }
-                }
+                if (zHasLbl) format(gTargetOpts[playerid][0][oxOptLabel], 65, "%s", zLbl);
+                if (zHasIco) format(gTargetOpts[playerid][0][oxOptIcon], 25, "%s", zIco);
             }
         }
     }
@@ -2683,10 +2709,14 @@ static stock OxTarget_EmitTargetResult(
         new vmAct[24], vmLbl[64], vmIco[24], Float:vmDist = 4.8, vmParam = 0;
         if (OxTargetMgr_GetVehModelRule(GetVehicleModel(bestVid), vmAct, sizeof(vmAct), vmLbl, sizeof(vmLbl), vmIco, sizeof(vmIco), vmDist, vmParam))
         {
-            OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), vmAct, vmLbl, vmIco, (vmParam != 0) ? vmParam : bestVid, vmDist);
+            OxTarget_AddVehicleRule(playerid, optsJson, sizeof(optsJson), vmAct, vmLbl, vmIco, bestVid, vmDist);
         }
     }
 
+    gTargetState[playerid][ptRuleVersion] = gOxTargetRuleVersion;
+    gTargetState[playerid][ptRuleWorld] = GetPlayerVirtualWorld(playerid);
+    gTargetState[playerid][ptRuleInterior] = GetPlayerInterior(playerid);
+    OxTarget_SerializeOptions(playerid, optsJson, sizeof(optsJson));
     Lifestyle_EscapeJson(title, escTitle, sizeof(escTitle));
     format(json, sizeof(json), "{\"title\":\"%s\",\"options\":[%s]}", escTitle, optsJson);
     CEF_EmitEvent(playerid, BROWSER_ID_OXTARGET, "target:setTarget", CEF_STR(json));
@@ -2746,7 +2776,7 @@ static stock OxTarget_EvaluateTarget(playerid)
 
 public OnOxTargetRaycastHit(playerid, browserid, const payload[])
 {
-    #pragma unused browserid
+    if (browserid != BROWSER_ID_OXTARGET) return 1;
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn])
     {
         return 1;
@@ -2768,6 +2798,21 @@ public OnOxTargetRaycastHit(playerid, browserid, const payload[])
     else if (!strcmp(entityType, "object", true)) kind = OXRAY_OBJECT;
     else if (!strcmp(entityType, "vehicle", true)) kind = OXRAY_VEHICLE;
     else if (!strcmp(entityType, "ped", true)) kind = OXRAY_PED;
+
+    else if (strcmp(entityType, "none", true)) return 1;
+
+    if (!OxTarget_IsFinite(hx) || !OxTarget_IsFinite(hy) || !OxTarget_IsFinite(hz)
+        || !OxTarget_IsFinite(ex) || !OxTarget_IsFinite(ey) || !OxTarget_IsFinite(ez)
+        || !OxTarget_IsFinite(distance) || distance < 0.0 || distance > 32.0) return 1;
+    if (kind == OXRAY_VEHICLE && (modelId < 400 || modelId > 611)) return 1;
+    if (kind == OXRAY_PED && (modelId < 0 || modelId > 311)) return 1;
+    if ((kind == OXRAY_OBJECT || kind == OXRAY_BUILDING) && (modelId < 1 || modelId > 25000)) return 1;
+    if (kind != OXRAY_NONE)
+    {
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if (OxTarget_Dist3D(px, py, pz, hx, hy, hz) > 32.0) return 1;
+    }
 
     gNativeRay[playerid][nrHasClient] = true;
     gNativeRay[playerid][nrLastTick] = GetTickCount();
@@ -2935,6 +2980,13 @@ public OnTargetSelect(playerid, browserid, optionId)
         OxTarget_ForceClose(playerid);
         return 1;
     }
+    if (gTargetState[playerid][ptRuleVersion] != gOxTargetRuleVersion)
+    {
+        OxTarget_ForceClose(playerid);
+        Hud_Notify(playerid, "info", "Otot Mata", "Target diperbarui. Buka kembali menu.", 2800);
+        return 1;
+    }
+
     new foundIdx = -1;
     for (new i = 0; i < gTargetState[playerid][ptOptCount]; i++)
     {
@@ -2956,6 +3008,45 @@ public OnTargetSelect(playerid, browserid, optionId)
     targetId = gTargetOpts[playerid][foundIdx][oxOptTargetId];
     maxDist = gTargetOpts[playerid][foundIdx][oxOptMaxDist];
     new E_OXTARGET_TYPE:eType = gTargetState[playerid][ptEntityType];
+
+    if (eType == TARGET_TYPE_CUSTOM_RULE || gTargetOpts[playerid][foundIdx][oxOptVehicleRule])
+    {
+        if (gTargetState[playerid][ptRuleWorld] != GetPlayerVirtualWorld(playerid)
+            || gTargetState[playerid][ptRuleInterior] != GetPlayerInterior(playerid))
+        {
+            OxTarget_ForceClose(playerid);
+            return 1;
+        }
+        if (eType == TARGET_TYPE_CUSTOM_RULE)
+        {
+            if (!OxTargetMgr_ValidateCustomSelection(playerid, gTargetState[playerid][ptEntityId], action, targetId))
+            {
+                OxTarget_ForceClose(playerid);
+                return 1;
+            }
+        }
+        else
+        {
+            new currentAction[24], unusedLabel[65], unusedIcon[25], Float:currentRadius, unusedParam;
+            new Float:vx, Float:vy, Float:vz;
+            if (targetId != gTargetState[playerid][ptEntityId] || !IsValidVehicle(targetId)
+                || GetVehicleVirtualWorld(targetId) != GetPlayerVirtualWorld(playerid)
+                || GetVehicleInterior(targetId) != GetPlayerInterior(playerid)
+                || !OxTargetMgr_GetVehModelRule(GetVehicleModel(targetId), currentAction, sizeof(currentAction),
+                    unusedLabel, sizeof(unusedLabel), unusedIcon, sizeof(unusedIcon), currentRadius, unusedParam)
+                || strcmp(currentAction, action, true))
+            {
+                OxTarget_ForceClose(playerid);
+                return 1;
+            }
+            GetVehiclePos(targetId, vx, vy, vz);
+            if (!IsPlayerInRangeOfPoint(playerid, currentRadius, vx, vy, vz))
+            {
+                OxTarget_ForceClose(playerid);
+                return 1;
+            }
+        }
+    }
 
     // Validasi ulang jarak server-side (anti-exploit)
     if (eType == TARGET_TYPE_GLOBAL_PLAYER)
