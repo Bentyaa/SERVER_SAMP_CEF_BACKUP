@@ -1,5 +1,5 @@
 /**
- * Kota Impian Roleplay — Desktop Launcher Controller (Tauri v2, Vanilla ES Module)
+ * EVOSTATE ROLEPLAY — Desktop Launcher Controller (Tauri v2, Vanilla ES Module)
  * Terhubung ke command & event Rust Tauri v2:
  *   load_config, save_config, detect_gta_folder, pick_gta_folder,
  *   validate_gta_folder, query_server_status, query_online_players,
@@ -13,7 +13,6 @@ const listen = window.__TAURI__?.event?.listen;
 const getCurrentWindow = window.__TAURI__?.window?.getCurrentWindow;
 
 const DISCORD_STORAGE_KEY = "ki_launcher_discord_url";
-const DEFAULT_DISCORD_PLACEHOLDER = "https://discord.gg/kotaimpian-placeholder";
 
 // Server produksi EVOSTATE ROLEPLAY (Azure Indonesia Central).
 const DEFAULT_SERVER_HOST = "play.novastate.my.id";
@@ -41,7 +40,6 @@ const btnGtaTop = $("btnGtaTop");
 const statusDot = $("statusDot");
 const headerPlayersText = $("headerPlayersText");
 const headerPingText = $("headerPingText");
-const btnSettings = $("btnSettings");
 
 // Elemen Beranda
 const hostnameText = $("hostnameText");
@@ -142,6 +140,7 @@ let isDeveloperBuild = false;
 
 // Konfigurasi infrastruktur aktif (diisi dari `config.json` / endpoint remote).
 let activeConfig = null;
+let savedGtaConfig = null;
 
 // Elemen Developer-only (panel payload remote config).
 const devToolsPanel = $("devToolsPanel");
@@ -376,8 +375,8 @@ function syncSummaryReadouts() {
   quickManifestState.className = cfg.manifest_url ? "ok" : "warn";
 
   const discordVal = discordUrlInput.value.trim();
-  discordUrlPreview.textContent = discordVal || `${DEFAULT_DISCORD_PLACEHOLDER} (belum diatur)`;
-  discordUrlPreview.title = discordVal || "Atur link Discord Kota Impian di Pengaturan";
+  discordUrlPreview.textContent = discordVal || "Tautan belum diatur";
+  discordUrlPreview.title = discordVal || "Atur link Discord EVOSTATE di Pengaturan";
 }
 
 function setGtaHint(ok, text, pathStr = "") {
@@ -477,13 +476,17 @@ function setBaseGameRunning(running) {
 // ==========================================================================
 // 1. Navigasi Tab & Kontrol Window Frameless (Tauri v2)
 // ==========================================================================
+const heroVideo = $("evoHeroVideo");
+heroVideo.addEventListener("playing", () => heroVideo.classList.add("is-playing"));
+heroVideo.addEventListener("error", () => heroVideo.classList.remove("is-playing"));
+
 function activateView(viewId) {
   document.querySelectorAll(".nav-tabs .ki-tab").forEach((tab) => {
     const active = tab.dataset.tab === viewId;
     tab.classList.toggle("is-active", active);
     tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
   });
-  btnSettings.classList.toggle("is-active", viewId === "settings");
   document.querySelectorAll(".views-wrap .view").forEach((view) => {
     view.classList.toggle("is-active", view.id === `view-${viewId}`);
   });
@@ -492,14 +495,23 @@ function activateView(viewId) {
   }
 }
 
-document.querySelectorAll(".nav-tabs .ki-tab").forEach((tab) => {
+const navigationTabs = [...document.querySelectorAll(".nav-tabs .ki-tab")];
+navigationTabs.forEach((tab, index) => {
   tab.addEventListener("click", () => activateView(tab.dataset.tab));
+  tab.addEventListener("keydown", (event) => {
+    let next;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") next = index + 1;
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = index - 1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = navigationTabs.length - 1;
+    else return;
+    event.preventDefault();
+    const target = navigationTabs[(next + navigationTabs.length) % navigationTabs.length];
+    activateView(target.dataset.tab);
+    target.focus();
+  });
 });
 
-btnSettings.addEventListener("click", () => {
-  const isAlreadyOpen = btnSettings.classList.contains("is-active");
-  activateView(isAlreadyOpen ? "home" : "settings");
-});
 
 $("btnGoSettings").addEventListener("click", () => activateView("settings"));
 $("updGoSettingsBtn").addEventListener("click", () => activateView("settings"));
@@ -546,7 +558,7 @@ async function handlePickGtaFolder() {
       syncSummaryReadouts();
       if (valid) {
         try {
-          await invoke("save_config", { config: getCurrentConfigFromForm() });
+          await saveLauncherConfig(getCurrentConfigFromForm());
         } catch {
           // Pengaturan tetap bisa disimpan manual lewat tab Pengaturan
         }
@@ -567,7 +579,7 @@ async function handleDetectGtaFolder() {
       syncSummaryReadouts();
       if (valid) {
         try {
-          await invoke("save_config", { config: getCurrentConfigFromForm() });
+          await saveLauncherConfig(getCurrentConfigFromForm());
         } catch {
           // Abaikan jika gagal simpan otomatis
         }
@@ -594,7 +606,7 @@ async function refreshServerStatus() {
     if (res.online) {
       statusText.textContent = "Online";
       statusText.className = "ki-badge ki-badge--success";
-      hostnameText.textContent = res.hostname || "Kota Impian Roleplay";
+      hostnameText.textContent = res.hostname || "EVOSTATE ROLEPLAY";
       playersText.textContent = `${res.players} / ${res.max_players}`;
       pingText.textContent = `${res.ping_ms} ms`;
       gamemodeText.textContent = res.gamemode || "Roleplay ID";
@@ -767,7 +779,7 @@ async function runBaseGameDownload() {
   setStatusLine(baseGameMsg, "Menyiapkan unduhan paket GTA dasar...", "");
 
   try {
-    await invoke("save_config", { config: getCurrentConfigFromForm() });
+    await saveLauncherConfig(getCurrentConfigFromForm());
     const report = await invoke("install_base_game", { targetDir: target, package: pkg });
     if (baseGameDoneVal) baseGameDoneVal.textContent = `${report.files_installed} file`;
     if (baseGameTargetPath) baseGameTargetPath.textContent = report.installed_path;
@@ -802,7 +814,7 @@ async function pickAndInstallBaseGameZip() {
   setStatusLine(baseGameMsg, "Memasang GTA dari arsip lokal yang dipilih...", "");
 
   try {
-    await invoke("save_config", { config: getCurrentConfigFromForm() });
+    await saveLauncherConfig(getCurrentConfigFromForm());
     const report = await invoke("install_base_game_from_file", {
       archivePath: picked,
       targetDir: target,
@@ -848,10 +860,6 @@ async function openBaseGameInBrowser() {
 //    Paket GTA dasar TERTANAM di biner: pemain baru cukup menekan
 //    satu tombol "Download GTA Dasar (1,16 GB)" tanpa membuka Pengaturan.
 // ---------------------------------------------------------------------------
-function setHomeDownloadVisible(visible) {
-  if (homeDownloadCard) homeDownloadCard.hidden = !visible;
-}
-
 function setHomeDownloadProgress(pct) {
   const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
   if (homeDownloadProgressFill) homeDownloadProgressFill.style.width = `${clamped}%`;
@@ -867,29 +875,36 @@ function setHomeDownloadRunning(running) {
   if (running && homeDownloadProgress) homeDownloadProgress.hidden = false;
 }
 
-/**
- * Tampilkan kartu Download GTA Dasar bila `gta_sa.exe` belum ditemukan di
- * folder instalasi Mode B.
- */
-async function refreshHomeDownloadCard() {
-  if (!homeDownloadCard) return;
-  const cfg = getCurrentConfigFromForm();
-  const target = cfg.gta_install_dir || DEFAULT_INSTALL_DIR;
+async function saveLauncherConfig(config) {
+  await invoke("save_config", { config });
+  savedGtaConfig = config;
+  await refreshHomeDownloadCard();
+}
 
-  let gtaPresent = false;
-  if (invoke) {
+async function refreshHomeDownloadCard() {
+  const config = savedGtaConfig;
+  const path = config?.gta_source_mode === GTA_MODE_SERVER
+    ? config.gta_install_dir || DEFAULT_INSTALL_DIR
+    : config?.gta_path;
+  let hasGta = false;
+  if (invoke && path) {
     try {
-      const res = await invoke("validate_gta_folder", { path: target });
-      gtaPresent = Boolean(res && res.valid);
+      const result = await invoke("validate_gta_folder", { path });
+      hasGta = Boolean(result?.valid);
     } catch {
-      gtaPresent = false;
+      // Keep the setup option in Home if the saved folder is unavailable.
     }
   }
+  if (config !== savedGtaConfig) return;
 
-  setHomeDownloadVisible(!gtaPresent);
-  if (homeDownloadSize) {
-    homeDownloadSize.textContent = formatBytes(DEFAULT_BASE_GAME.size_bytes);
-  }
+  const home = $("homeBaseGameSlot");
+  const settings = $("settingsBaseGameSlot");
+  const destination = hasGta ? settings : home;
+  if (homeDownloadCard.parentElement !== destination) destination.append(homeDownloadCard);
+  home.hidden = hasGta;
+  settings.hidden = !hasGta;
+  $("baseGameCardTitle").textContent = hasGta ? "Paket GTA Dasar" : "Belum punya GTA San Andreas?";
+  if (homeDownloadSize) homeDownloadSize.textContent = formatBytes(DEFAULT_BASE_GAME.size_bytes);
 }
 
 async function runHomeBaseGameDownload() {
@@ -904,7 +919,7 @@ async function runHomeBaseGameDownload() {
   setStatusLine(homeDownloadMsg, "Menyiapkan unduhan paket GTA dasar (1,16 GB)...", "");
 
   try {
-    await invoke("save_config", { config: getCurrentConfigFromForm() });
+    await saveLauncherConfig(getCurrentConfigFromForm());
     const report = await invoke("install_base_game", { targetDir: target, package: pkg });
     setStatusLine(
       homeDownloadMsg,
@@ -959,7 +974,7 @@ async function pickAndInstallBaseGameZipFromHome() {
   setStatusLine(homeDownloadMsg, "Memasang GTA dari arsip .zip lokal yang dipilih...", "");
 
   try {
-    await invoke("save_config", { config: getCurrentConfigFromForm() });
+    await saveLauncherConfig(getCurrentConfigFromForm());
     const report = await invoke("install_base_game_from_file", {
       archivePath: picked,
       targetDir: target,
@@ -1125,7 +1140,7 @@ playBtn.addEventListener("click", async () => {
   playBtn.disabled = true;
   verifyBtn.disabled = true;
   try {
-    await invoke("save_config", { config: cfg });
+    await saveLauncherConfig(cfg);
     if (!cfg.gta_path) throw new Error("Pilih folder GTA terlebih dahulu.");
     await runSyncClientFiles(cfg.gta_path, true);
     setStatusLine(launchMessage, "Memeriksa sesi Discord. Jika diminta, login di browser dan biarkan Launcher terbuka.", "");
@@ -1163,7 +1178,7 @@ $("saveConfigBtn").addEventListener("click", async () => {
     // Pada build Player, keenam nilai infrastruktur SELALU berasal dari
     // `activeConfig` (hasil sinkronisasi endpoint / cache), sehingga nilai
     // hasil edit manual pemain DIABAIKAN.
-    await invoke("save_config", { config: getCurrentConfigFromForm() });
+    await saveLauncherConfig(getCurrentConfigFromForm());
     setStatusLine(settingsMsg, "Konfigurasi launcher tersimpan.", "is-ok");
     await Promise.all([refreshServerStatus(), loadNews()]);
   } catch (err) {
@@ -1193,7 +1208,7 @@ $("discordCardBtn").addEventListener("click", async () => {
   }
   try {
     await invoke("open_url", { url });
-    setStatusLine(launchMessage, "Membuka tautan Discord Kota Impian di browser...", "is-ok");
+    setStatusLine(launchMessage, "Membuka tautan Discord EVOSTATE di browser...", "is-ok");
   } catch (err) {
     setStatusLine(launchMessage, `Gagal membuka URL Discord: ${err}`, "is-err");
   }
@@ -1726,6 +1741,7 @@ async function bootstrap() {
     syncSummaryReadouts();
     setStatusLine(launchMessage, "Mode pratinjau HTML (jalankan melalui aplikasi Tauri untuk fitur penuh).", "");
     syncPlayersTab();
+    await refreshHomeDownloadCard();
     return;
   }
 
@@ -1759,6 +1775,7 @@ async function bootstrap() {
     activeConfig = cfg;
   }
   if (!activeConfig) activeConfig = cfg;
+  savedGtaConfig = cfg;
 
   gtaPathInput.value = cfg.gta_path || "";
   nicknameInput.value = cfg.nickname || "Warga_Baru";
@@ -1787,7 +1804,7 @@ async function bootstrap() {
   baseGameShaInput.value = bg.sha256 || DEFAULT_BASE_GAME.sha256;
   baseGameSizeInput.value = String(bg.size_bytes || DEFAULT_BASE_GAME.size_bytes);
   baseGameConfigHint.textContent =
-    "Paket GTA dasar sudah terisi otomatis (1,16 GB). Cukup tekan 'Download GTA Dasar' di Beranda.";
+    "Paket GTA Dasar tersedia bila Anda perlu mengunduh atau memasang ulang GTA.";
   baseGameConfigHint.className = "ki-hint ok";
 
   applyBuildMode();
@@ -1796,8 +1813,8 @@ async function bootstrap() {
   if (cfg.gta_path && savedMode === GTA_MODE_LOCAL) {
     await validatePath(cfg.gta_path);
   }
-  await runSyncClientFiles().catch(() => {});
   await refreshHomeDownloadCard();
+  await runSyncClientFiles().catch(() => {});
   await Promise.all([refreshServerStatus(), loadNews()]);
   updateSortIndicators();
   updatePlayersHeader();

@@ -4,10 +4,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kota Impian Roleplay — Launcher</title>
+  <title>EVOSTATE ROLEPLAY — Launcher</title>
   <link rel="stylesheet" href="./shared/theme.css" />
   <link rel="stylesheet" href="./shared/components.css" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./evostate.css" />
 </head>
 
 <body>
@@ -17,19 +18,10 @@
          ==================================================================== -->
     <header class="titlebar" data-tauri-drag-region>
       <div class="brand" data-tauri-drag-region="deep">
-        <picture>
-          <source srcset="./assets/brand/logo-128.webp" type="image/webp" />
-          <img class="brand-logo" src="./assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
-        </picture>
-        <span class="brand-name ki-heading">KOTA IMPIAN <b>LAUNCHER</b></span>
+        <img class="brand-logo" src="./assets/brand/evo-emblem.jpg" alt="" />
+        <span class="brand-name">EVOSTATE <b>LAUNCHER</b></span>
         <span class="ver-pill" id="launcherVersionPill" title="Versi Launcher aktif">v–</span>
       </div>
-
-      <nav class="ki-tabs nav-tabs" role="tablist" aria-label="Navigasi Launcher">
-        <button class="ki-tab is-active" type="button" role="tab" aria-selected="true" data-tab="home">Beranda</button>
-        <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="updater">Pembaruan</button>
-        <button class="ki-tab" type="button" role="tab" aria-selected="false" data-tab="players">Pemain</button>
-      </nav>
 
       <div class="win-controls">
         <span class="gta-path-chip unset" id="gtaPathChip" title="Folder GTA San Andreas belum diatur">GTA:SA: belum
@@ -44,15 +36,6 @@
           <span class="pill-ping" id="headerPingText">- ms</span>
         </div>
 
-        <button class="gear-btn" id="btnSettings" type="button" title="Pengaturan Launcher"
-          aria-label="Pengaturan Launcher">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-        </button>
-
         <div class="window-orbs">
           <button class="orb orb--min" id="btnMin" type="button" title="Perkecil"
             aria-label="Perkecil jendela"><i>&#8722;</i></button>
@@ -62,40 +45,40 @@
       </div>
     </header>
 
-    <!-- ====================================================================
-         2. COMPACT HERO BANNER (0 backdrop-filter, bg-splash.webp, tanpa GIF)
-         ==================================================================== -->
-    <section class="hero-banner" aria-label="Identitas Server Kota Impian Roleplay">
-      <picture class="hero-bg">
-        <source srcset="./assets/brand/bg-splash.webp" type="image/webp" />
-        <img src="./assets/brand/bg-splash.jpg" alt="" />
-      </picture>
-      <div class="hero-content">
-        <picture class="hero-logo">
-          <source srcset="./assets/brand/logo-512.webp" type="image/webp" />
-          <img src="./assets/brand/logo-512.png" alt="Kota Impian Roleplay" />
-        </picture>
-        <div class="hero-meta">
-          <h1 class="ki-heading ki-heading--gold">Kota Impian Roleplay</h1>
-          <p class="hero-sub">SA-MP 0.3.DL-R1 &bull; open.mp + omp-cef v1.4.1 &bull; Peluncuran Aman Metode A</p>
-        </div>
-      </div>
-    </section>
+    <aside class="evo-rail" aria-label="Navigasi Launcher">
+      <nav class="nav-tabs" role="tablist" aria-label="Navigasi Launcher">
+        <button class="ki-tab is-active" type="button" role="tab" aria-selected="true" id="tab-home" aria-controls="view-home" tabindex="0" data-tab="home"><span aria-hidden="true">⌂</span> Beranda</button>
+        <button class="ki-tab" type="button" role="tab" aria-selected="false" id="tab-updater" aria-controls="view-updater" tabindex="-1" data-tab="updater"><span aria-hidden="true">↓</span> Pembaruan</button>
+        <button class="ki-tab" type="button" role="tab" aria-selected="false" id="tab-players" aria-controls="view-players" tabindex="-1" data-tab="players"><span aria-hidden="true">◉</span> Pemain</button>
+        <button class="ki-tab" type="button" id="btnSettings" role="tab" aria-selected="false" aria-controls="view-settings" tabindex="-1" data-tab="settings"><span aria-hidden="true">⚙</span> Pengaturan</button>
+      </nav>
+    </aside>
 
-    <!-- ====================================================================
-         3. MAIN VIEWS (Maks 1 panel backdrop-filter aktif per view -> total <= 2)
-         ==================================================================== -->
     <main class="views-wrap">
       <!-- VIEW 1: BERANDA -->
-      <section class="view is-active" id="view-home">
+      <section class="view is-active" id="view-home" role="tabpanel" aria-labelledby="tab-home">
+        <section class="evo-hero" aria-labelledby="evo-hero-title">
+          <div class="evo-hero-art" aria-hidden="true">
+            <video id="evoHeroVideo" autoplay muted loop playsinline preload="auto" poster="./assets/brand/evo-emblem.jpg" src="./assets/brand/evo-shield.mp4"></video>
+          </div>
+          <div class="evo-hero-copy">
+            <p class="evo-game">MULTIPLAYER · SA-MP</p>
+            <h1 id="evo-hero-title">EVOSTATE <em>ROLEPLAY</em></h1>
+            <div class="evo-launch">
+              <button class="ki-btn ki-btn--primary play-cta" id="playBtn" type="button">MAIN <span aria-hidden="true">→</span></button>
+              <span>Masuk dengan Discord</span>
+            </div>
+            <div class="panel-status-msg" id="launchMessage" role="status"></div>
+          </div>
+        </section>
         <div class="home-top">
           <!-- Kartu Server Utama (Backdrop-Filter Layer #2) -->
           <article class="glass-card glass-card--strong glass-card--interactive server-panel" data-tilt
             data-tilt-max="3.2">
             <div class="panel-head">
               <div>
-                <h2 class="ki-heading" id="hostnameText">Kota Impian Roleplay</h2>
-                <div class="panel-sub" id="serverEndpointText">127.0.0.1:7777</div>
+                <h2 class="ki-heading" id="hostnameText">EVOSTATE ROLEPLAY</h2>
+                <div class="panel-sub" id="serverEndpointText">play.novastate.my.id:7022</div>
               </div>
               <span class="ki-badge" id="statusText">Memeriksa...</span>
             </div>
@@ -119,20 +102,18 @@
               </div>
             </div>
 
-            <div class="panel-status-msg" id="launchMessage">Masuk dengan Discord. Biarkan Launcher terbuka hingga karakter muncul.</div>
-
             <div class="panel-actions">
-              <button class="ki-btn ki-btn--secondary ki-btn--sm" id="refreshStatusBtn" type="button">Segarkan
-                Status</button>
-              <button class="ki-btn ki-btn--primary play-cta" id="playBtn" type="button">Main</button>
-              <button class="ki-btn" id="logoutDiscord" type="button">Logout Discord</button>
+              <button class="ki-btn ki-btn--secondary ki-btn--sm" id="refreshStatusBtn" type="button">Segarkan</button>
+
+              <button class="ki-btn" id="logoutDiscord" type="button">Keluar Discord</button>
             </div>
 
             <!-- MODE B: UNDUH GTA DASAR LANGSUNG DARI BERANDA (1 TOMBOL) -->
-            <div class="home-download-card" id="homeDownloadCard" hidden>
+            <div id="homeBaseGameSlot" hidden>
+            <div class="home-download-card" id="homeDownloadCard">
               <div class="home-download-head">
                 <div>
-                  <h3 class="ki-heading">Belum punya GTA San Andreas?</h3>
+                  <h3 class="ki-heading"><span id="baseGameCardTitle">Belum punya GTA San Andreas?</span></h3>
                   <p class="panel-sub">Unduh paket GTA dasar (1,16 GB) langsung dari server. SHA-256 diverifikasi
                     otomatis sebelum file diekstrak.</p>
                 </div>
@@ -158,6 +139,7 @@
                   Unduhan</button>
               </div>
               <div class="panel-status-msg" id="homeDownloadMsg"></div>
+            </div>
             </div>
           </article>
 
@@ -193,7 +175,7 @@
                 </svg>
               </span>
               <span class="discord-copy">
-                <strong class="ki-heading">Discord Kota Impian</strong>
+                <strong class="ki-heading">Discord EVOSTATE</strong>
                 <small id="discordUrlPreview">URL belum diatur (placeholder)</small>
               </span>
             </button>
@@ -213,7 +195,7 @@
       </section>
 
       <!-- VIEW 2: UPDATE CEF -->
-      <section class="view" id="view-updater">
+      <section class="view" id="view-updater" role="tabpanel" aria-labelledby="tab-updater">
         <!-- Backdrop-Filter Layer #2 saat tab aktif -->
         <article class="glass-card glass-card--strong scroll-panel" data-tilt="sheen">
           <div class="panel-head">
@@ -335,7 +317,7 @@
       </section>
 
       <!-- VIEW 3: PEMAIN ONLINE (Virtual Scroll XSS-Safe) -->
-      <section class="view" id="view-players">
+      <section class="view" id="view-players" role="tabpanel" aria-labelledby="tab-players">
         <!-- Backdrop-Filter Layer #2 saat tab aktif -->
         <article class="glass-card glass-card--strong players-panel" data-tilt="sheen">
           <div class="panel-head">
@@ -412,7 +394,7 @@
       </section>
 
       <!-- VIEW 4: PENGATURAN (dibuka lewat ikon roda gigi) -->
-      <section class="view" id="view-settings">
+      <section class="view" id="view-settings" role="tabpanel" aria-labelledby="btnSettings">
         <!-- Backdrop-Filter Layer #2 saat tab aktif -->
         <article class="glass-card glass-card--strong scroll-panel" data-tilt="sheen">
           <div class="panel-head">
@@ -441,7 +423,7 @@
                   autocomplete="off" />
                 <input id="portInput" class="ki-input" type="number" min="1" max="65535" placeholder="7022" />
               </div>
-              <small class="ki-hint">Server produksi Kota Impian: play.novastate.my.id port 7022. Boleh diubah bila
+              <small class="ki-hint">Server produksi EVOSTATE: play.novastate.my.id port 7022. Boleh diubah bila
                 perlu.</small>
             </div>
 
@@ -557,6 +539,10 @@
 
         <!-- [DEV-ONLY] Payload siap unggah ke Worker Cloudflare `launcher-update`.
              Hanya dirender pada build Developer (feature Cargo `dev-tools`). -->
+        <details class="base-game-settings" id="settingsBaseGameSlot" hidden>
+          <summary>Unduh atau pasang ulang GTA Dasar</summary>
+        </details>
+
         <article class="glass-card glass-card--strong scroll-panel" id="devToolsPanel" data-dev-only hidden>
           <div class="panel-head">
             <div>
@@ -579,7 +565,6 @@
 
           <div class="panel-status-msg" id="devToolsMsg"></div>
         </article>
-
 
       </section>
     </main>

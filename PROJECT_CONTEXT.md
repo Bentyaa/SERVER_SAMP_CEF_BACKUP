@@ -47,6 +47,10 @@
 
 ---
 
+## Rilis Launcher 0.1.4 · 23 Des 2026 WIB
+
+Launcher 0.1.4 live 100% pada Worker launcher-update versi cfed5e82-5d06-4339-9819-b201cdd4f738. Animasi logo berulang otomatis. Kartu GTA Dasar berpindah ke Pengaturan setelah folder valid tersimpan. Verifikasi publik 21/21 SHA-256 cocok. SHA-256 installer Player B83112456AC39D8FD0F74BCF86392D5FC6BE112C8C19B943643303898A21C774, Developer internal 34839FC74588B6415BE65071AF9D0B0BB8FB85C6BB4ECA87060F8327F4F862DE. Uji antarmuka lokal mencakup autoplay, penyimpanan gagal, folder valid, dan folder tak tersedia.
+
 ## 1. Ringkasan & Arsitektur Proyek
 
 **Kota Impian Roleplay** adalah ekosistem server GTA San Andreas Multiplayer bergaya FiveM berbahasa Indonesia dengan arsitektur berikut:

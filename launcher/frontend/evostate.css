@@ -1,0 +1,190 @@
+/* EVOSTATE palette. Shared component tokens retain their existing names. */
+:root {
+  color-scheme: dark;
+  --evo-obsidian: #090914;
+  --evo-slate: #131426;
+  --evo-peach: #ff9e7d;
+  --evo-coral: #ff6e6b;
+  --evo-magenta: #d946ef;
+  --evo-violet: #7c3aed;
+  --evo-cyan: #22d3ee;
+  --evo-text: #f8fafc;
+  --evo-muted: #94a3b8;
+  --evo-border: #f8fafc20;
+  --evo-sunset: linear-gradient(105deg, var(--evo-peach), var(--evo-coral) 34%, var(--evo-magenta) 70%, var(--evo-violet));
+  --ki-navy-deep: var(--evo-obsidian); --ki-navy-deep-rgb: 9, 9, 20;
+  --ki-navy-base: var(--evo-slate); --ki-navy-base-rgb: 19, 20, 38;
+  --ki-navy-surface: #17182c; --ki-navy-surface-rgb: 23, 24, 44;
+  --ki-navy-elevated: #1d1c34; --ki-navy-elevated-rgb: 29, 28, 52;
+  --ki-gold-bright: var(--evo-peach); --ki-gold-bright-rgb: 255, 158, 125;
+  --ki-gold-mid: var(--evo-coral); --ki-gold-mid-rgb: 255, 110, 107;
+  --ki-gold-flat: var(--evo-magenta); --ki-gold-flat-rgb: 217, 70, 239;
+  --ki-gold-dark: var(--evo-violet); --ki-gold-dark-rgb: 124, 58, 237;
+  --ki-gold-deep: #4c1d95; --ki-gold-deep-rgb: 76, 29, 149;
+  --ki-silver-light: var(--evo-text); --ki-silver-light-rgb: 248, 250, 252;
+  --ki-silver-mid: var(--evo-muted); --ki-silver-mid-rgb: 148, 163, 184;
+  --ki-silver-muted: var(--evo-muted); --ki-silver-muted-rgb: 148, 163, 184;
+  --ki-indigo-night: var(--evo-violet); --ki-indigo-night-rgb: 124, 58, 237;
+  --ki-purple-night: var(--evo-magenta); --ki-purple-night-rgb: 217, 70, 239;
+  --ki-orange-warm: var(--evo-coral); --ki-orange-warm-rgb: 255, 110, 107;
+  --ki-orange-bright: var(--evo-peach); --ki-orange-bright-rgb: 255, 158, 125;
+  --ki-gold-gradient: var(--evo-sunset);
+  --ki-gold-gradient-hover: linear-gradient(105deg,#ffbba5,#ff8780,#eb7af6);
+  --ki-focus-ring: 0 0 0 2px var(--evo-obsidian), 0 0 0 4px var(--evo-cyan);
+}
+
+.app-shell {
+  display: grid;
+  grid-template: 57px minmax(0, 1fr) / 172px minmax(0, 1fr);
+  border-color: var(--evo-border);
+  background: radial-gradient(ellipse at 82% 0%, #25143b 0%, transparent 52%), var(--evo-obsidian);
+}
+.titlebar {
+  grid-column: 1 / -1;
+  height: auto;
+  background: #0e0e1c;
+  border-bottom: 1px solid var(--evo-border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.brand { gap: 10px; }
+.brand-logo { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+.brand-name { font-size: 13px; font-weight: 750; letter-spacing: .065em; }
+.brand-name b { color: var(--evo-muted); font-size: 10px; font-weight: 650; }
+.win-controls { margin-left: auto; }
+.evo-rail {
+  min-width: 0;
+  padding: 20px 12px;
+  background: #0e0e1b;
+  border-right: 1px solid var(--evo-border);
+}
+.evo-rail .nav-tabs { display: grid; gap: 7px; }
+.evo-rail .ki-tab {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  min-height: 42px;
+  padding: 0 11px;
+  color: var(--evo-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  box-shadow: none;
+  text-shadow: none;
+}
+.evo-rail .ki-tab span { width: 18px; font-size: 18px; color: var(--evo-peach); text-align: center; }
+.evo-rail .ki-tab:hover { background: #fff1; color: var(--evo-text); }
+.evo-rail .ki-tab.is-active {
+  color: var(--evo-text);
+  border-color: #d946ef45;
+  background: linear-gradient(105deg,#ff6e6b22,#7c3aed22);
+}
+.evo-rail .ki-tab:focus-visible,
+.ki-btn:focus-visible { outline: 2px solid var(--evo-cyan); outline-offset: 2px; }
+
+.views-wrap { min-width: 0; padding: 18px 20px 20px; }
+#view-home.is-active { overflow: auto; padding: 1px 3px 4px; scrollbar-width: thin; }
+#view-home .home-top { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+#view-home .news-panel { flex: none; }
+#view-home .news-list { min-height: 42px; max-height: 190px; overflow: auto; }
+.glass-card:not(.discord-card) {
+  border: 1px solid var(--evo-border);
+  background: var(--evo-slate);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.glass-card::before, .glass-card::after { display: none; }
+.ki-heading--gold { color: var(--evo-peach); }
+.ki-badge--gold { color: var(--evo-peach); }
+#view-home .panel-head .ki-heading { letter-spacing: .025em; }
+.server-panel .metrics-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.server-panel .metric-well { min-width: 0; }
+.server-panel .metric-well b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#view-home .server-panel, #view-home .readiness-card { padding: 13px 15px; gap: 10px; }
+
+.evo-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 258px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #d946ef48;
+  border-radius: 17px;
+  background: linear-gradient(118deg,#15142a 15%,#1f162e 58%,#130d28);
+}
+.evo-hero::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 2px;
+  background: var(--evo-sunset);
+}
+.evo-hero-art {
+  position: absolute;
+  inset: 0 0 0 44%;
+  background: #111124 url("./assets/brand/evo-emblem.jpg") center / min(100%, 365px) auto no-repeat;
+}
+.evo-hero-art video { display: block; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+.evo-hero-art video.is-playing { visibility: visible; }
+.evo-hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#1b152c,transparent 36%), linear-gradient(0deg,#110e1e88,transparent 34%);
+}
+.evo-hero-copy { position: relative; z-index: 1; width: 57%; padding: 25px 0 22px 32px; }
+.evo-game { color: var(--evo-cyan); font-size: 10px; font-weight: 800; letter-spacing: .15em; margin: 0 0 8px; }
+.evo-hero h1 {
+  margin: 0 0 18px;
+  font: 800 clamp(40px, 5.6vw, 74px)/.82 var(--ki-font-heading);
+  letter-spacing: -.018em;
+}
+.evo-hero h1 em { display: block; font-style: normal; color: var(--evo-peach); }
+.evo-launch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.evo-launch > span { color: var(--evo-muted); font-size: 11px; font-weight: 650; }
+.evo-launch .play-cta {
+  display: inline-flex; justify-content: space-between; align-items: center;
+  flex: 0 0 146px; min-height: 44px; padding: 8px 16px;
+  background: linear-gradient(105deg,var(--evo-peach),var(--evo-coral));
+  color: var(--evo-obsidian); border: 0; box-shadow: none;
+  letter-spacing: .08em; text-shadow: none; font-size: 15px;
+}
+.evo-launch .play-cta:hover:not(:disabled) { background: #ffb39b; }
+.evo-launch .play-cta span { font-size: 19px; }
+.evo-hero .panel-status-msg { max-width: 360px; margin-top: 8px; font-size: 11px; }
+.evo-hero .panel-status-msg:empty { display: none; }
+.base-game-settings {
+  flex: none;
+  padding: 12px 15px;
+  border: 1px solid var(--evo-border);
+  border-radius: 10px;
+  background: var(--evo-slate);
+}
+.base-game-settings[hidden], #homeBaseGameSlot[hidden] { display: none; }
+.base-game-settings summary { cursor: pointer; color: var(--evo-peach); font-weight: 700; }
+.base-game-settings #homeDownloadCard { margin-top: 12px; }
+#view-settings.is-active { overflow-y: auto; scrollbar-width: thin; }
+
+#releaseProgress .ki-progress { background: var(--evo-slate); border: 1px solid var(--evo-border); }
+
+@media (max-width: 950px) {
+  .app-shell { grid-template-columns: 148px minmax(0,1fr); }
+  .gta-path-chip { display: none; }
+  .evo-hero-copy { padding-left: 24px; }
+}
+@media (max-width: 720px) {
+  .app-shell { grid-template: 52px auto minmax(0,1fr) / minmax(0,1fr); }
+  .evo-rail { padding: 7px 10px; border-right: none; border-bottom: 1px solid var(--evo-border); }
+  .evo-rail .nav-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; }
+  .evo-rail .ki-tab { padding: 0 4px; min-height: 34px; justify-content: center; }
+  .evo-rail .ki-tab span, .brand-name b, #btnGtaTop { display: none; }
+  .views-wrap { padding: 10px; }
+  .evo-hero-copy { width: 72%; padding-left: 17px; }
+  .evo-hero-art { inset-inline-start: 33%; }
+  .evo-hero-art::after { background: linear-gradient(90deg,#1b152c,#1b152c33); }
+  #view-home .home-top { grid-template-columns: minmax(0,1fr); }
+}
