@@ -40,6 +40,7 @@
 #define CEF_URL_PROPERTY            "http://cef/rp_ui/pages/property/index.html"
 #define CEF_URL_MODSHOP             "http://cef/rp_ui/pages/modshop/index.html"
 #define CEF_URL_CRAFTING            "http://cef/rp_ui/pages/crafting/index.html"
+#define CEF_URL_ROBBERY             "http://cef/rp_ui/pages/robbery/index.html"
 #define CEF_URL_MINIGAME            "http://cef/rp_ui/pages/minigame/index.html"
 #define CEF_URL_RADIO               "http://cef/rp_ui/pages/radio/index.html"
 

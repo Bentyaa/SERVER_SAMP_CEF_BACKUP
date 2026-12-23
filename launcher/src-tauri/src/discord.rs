@@ -7,6 +7,40 @@ use tokio::{
     time::timeout,
 };
 
+const LIVE_AUTH_ORIGIN: &str = "https://auth.novastate.my.id";
+
+fn auth_origin() -> Result<&'static str, String> {
+    let origin =
+        option_env!("EVO_AUTH_ORIGIN").ok_or("Endpoint OAuth belum dikonfigurasi saat build.")?;
+    let host = origin
+        .strip_prefix("https://")
+        .filter(|host| {
+            host.contains('.')
+                && host.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-'
+                })
+        })
+        .ok_or("Endpoint OAuth harus berupa origin HTTPS tanpa path.")?;
+    reqwest::Url::parse(origin).map_err(|_| format!("Hostname OAuth tidak valid: {host}"))?;
+    Ok(origin)
+}
+
+pub fn validate_target(loopback: bool) -> Result<(), String> {
+    validate_auth_target(loopback, auth_origin()? == LIVE_AUTH_ORIGIN, cfg!(feature = "dev-tools"))
+}
+
+fn validate_auth_target(loopback: bool, live_auth: bool, developer: bool) -> Result<(), String> {
+    match (loopback, live_auth, developer) {
+        (true, false, true) | (false, true, _) => Ok(()),
+        (true, _, _) => Err(
+            "Target lokal memerlukan Launcher Developer yang dibangun dengan OAuth staging. Launcher ini tidak bisa mengirim tiket yang dapat dibaca database lokal.".into(),
+        ),
+        (false, false, _) => Err(
+            "Launcher OAuth staging hanya dapat masuk ke server lokal 127.0.0.1:7777.".into(),
+        ),
+    }
+}
+
 fn valid(s: &str) -> bool {
     s.len() == 64
         && s.bytes()
@@ -46,11 +80,7 @@ async fn callback(listener: TcpListener) -> Result<String, String> {
 }
 
 async fn post(path: &str, body: Value, field: &str) -> Result<String, String> {
-    let base =
-        option_env!("EVO_AUTH_ORIGIN").ok_or("Endpoint OAuth belum dikonfigurasi saat build.")?;
-    if !base.starts_with("https://") {
-        return Err("Endpoint OAuth harus HTTPS".into());
-    }
+    let base = auth_origin()?;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::none())
@@ -165,8 +195,17 @@ fn protect(bytes: &[u8], encrypt: bool) -> Result<Vec<u8>, String> {
 }
 
 fn store() -> Result<winreg::RegKey, String> {
+    let origin = auth_origin()?;
+    let path = if origin == LIVE_AUTH_ORIGIN {
+        r"Software\EVOSTATE\Launcher".to_owned()
+    } else {
+        format!(
+            r"Software\EVOSTATE\Launcher\Staging\{}",
+            &origin["https://".len()..]
+        )
+    };
     winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
-        .create_subkey(r"Software\EVOSTATE\Launcher")
+        .create_subkey(path)
         .map(|x| x.0)
         .map_err(|_| "Tidak dapat mengakses profil Windows".into())
 }
@@ -266,6 +305,16 @@ pub async fn authorize(dir: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn oauth_origin_must_match_target_environment() {
+        assert!(validate_auth_target(false, true, false).is_ok());
+        assert!(validate_auth_target(false, true, true).is_ok());
+        assert!(validate_auth_target(true, false, true).is_ok());
+        assert!(validate_auth_target(true, true, true).is_err());
+        assert!(validate_auth_target(true, false, false).is_err());
+        assert!(validate_auth_target(false, false, true).is_err());
+    }
     #[test]
     fn windows_session_roundtrip() {
         let input = b"opaque fixture";

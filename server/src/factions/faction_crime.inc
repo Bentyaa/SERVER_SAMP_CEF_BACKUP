@@ -252,7 +252,7 @@ static stock bool:Crime_CanStartAction(playerid)
     {
         return false;
     }
-    if (gFactionPlayer[playerid][fpCrimeAct] != CRIME_ACT_NONE || gFactionPlayer[playerid][fpTxBusy] || Inv_IsTxBusy(playerid))
+    if (gFactionPlayer[playerid][fpCrimeAct] != CRIME_ACT_NONE || gFactionPlayer[playerid][fpTxBusy] || Inv_IsTxBusy(playerid) || Robbery_Active(playerid, 0))
     {
         Hud_Notify(playerid, "warning", "Aktivitas", "Tunggu aktivitas atau transaksi Anda sebelumnya selesai.", 3200);
         return false;
@@ -263,6 +263,16 @@ static stock bool:Crime_CanStartAction(playerid)
 // =========================================================================
 // 1. Perampokan Brankas Toko (11 titik)
 // =========================================================================
+public bool:Crime_ValidRobberyTarget(playerid, node)
+{
+    return node >= 0 && node < gRobberyCount && gRobberyNodes[node][cnActive]
+        && !gRobberyNodes[node][cnCooldownSec]
+        && !(gPlayer[playerid][pFactionId] == FACTION_SAPD && gFactionPlayer[playerid][fpDuty])
+        && GetPlayerInterior(playerid) == gRobberyNodes[node][cnInterior]
+        && GetPlayerVirtualWorld(playerid) == gRobberyNodes[node][cnVirtualWorld]
+        && IsPlayerInRangeOfPoint(playerid, 3.0, gRobberyNodes[node][cnPosX], gRobberyNodes[node][cnPosY], gRobberyNodes[node][cnPosZ]);
+}
+
 stock bool:Crime_TryRobbery(playerid)
 {
     new found = -1;
@@ -293,19 +303,29 @@ stock bool:Crime_TryRobbery(playerid)
         return true;
     }
 
-    gFactionPlayer[playerid][fpCrimeAct] = CRIME_ACT_ROBBERY;
-    gFactionPlayer[playerid][fpCrimeNodeIdx] = found;
-    ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
-    gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_ROB_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
-    Hud_StartProgress(playerid, "Membobol Brankas Toko...", CRIME_ROB_MS, false);
+    if (!Robbery_Open(playerid, ROBBERY_SAFE, found))
+    {
+        Hud_Notify(playerid, "warning", "Perampokan", "CEF harus siap dan aktivitas lain harus selesai.", 3800);
+        return true;
+    }
 
     // Kirim alarm ke seluruh SAPD ON DUTY
     new alarm[160];
     format(alarm, sizeof(alarm), "ALARM PERAMPOKAN! %s (#%d) sedang dibobol! Segera kirim unit SAPD!",
         gRobberyNodes[found][cnLabel], gRobberyNodes[found][cnId]);
     Faction_Broadcast(FACTION_SAPD, "danger", "ALARM PERAMPOKAN", alarm, true, true);
-    Hud_Notify(playerid, "warning", "Membobol Brankas", "Sedang membobol brankas (6 detik)... Alarm polisi telah berbunyi!", 5500);
+    Hud_Notify(playerid, "warning", "Membobol Brankas", "Selesaikan minigame. Alarm polisi telah berbunyi!", 5500);
     return true;
+}
+
+stock Crime_StartRobberyWork(playerid, node)
+{
+    if (!Crime_CanStartAction(playerid) || !Crime_ValidRobberyTarget(playerid, node)) return;
+    gFactionPlayer[playerid][fpCrimeAct] = CRIME_ACT_ROBBERY;
+    gFactionPlayer[playerid][fpCrimeNodeIdx] = node;
+    ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
+    gFactionPlayer[playerid][fpCrimeTimer] = SetTimerEx("OnCrimeWorkDone", CRIME_ROB_MS, false, "ii", playerid, gFactionPlayer[playerid][fpSessionSeq]);
+    Hud_StartProgress(playerid, "Membobol Brankas Toko...", CRIME_ROB_MS, false);
 }
 
 // =========================================================================
@@ -549,10 +569,12 @@ public OnCrimeWorkDone(playerid, seq)
     {
         case CRIME_ACT_ROBBERY:
         {
-            if (nodeIdx >= 0 && nodeIdx < gRobberyCount)
+            if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || !Crime_ValidRobberyTarget(playerid, nodeIdx))
             {
-                gRobberyNodes[nodeIdx][cnCooldownSec] = CRIME_ROB_COOLDOWN_SEC;
+                Hud_Notify(playerid, "warning", "Perampokan", "Pembobolan batal karena kondisi atau target berubah.", 3800);
+                return 1;
             }
+            gRobberyNodes[nodeIdx][cnCooldownSec] = CRIME_ROB_COOLDOWN_SEC;
             new loot = CRIME_ROB_MIN_PAY + random((CRIME_ROB_MAX_PAY - CRIME_ROB_MIN_PAY) + 1);
             Crime_AddWanted(playerid, 2);
             if (!Inv_JobGrantItem(playerid, INV_ITEM_RED_MONEY, loot, "Hasil Perampokan Brankas", "OnCrimeRobPayDone", loot))

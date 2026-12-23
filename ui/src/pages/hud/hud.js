@@ -8,7 +8,7 @@ import {
     BLIP_TYPES,
     CITY_LANDMARKS,
     MAP_STYLE_STORAGE_KEY,
-    createBlipSvgElement,
+    createBlipElement,
     formatDistanceMeters
 } from '../../shared/map-data.js';
 import {
@@ -554,7 +554,7 @@ import {
             blip.style.top = `${pt.py.toFixed(2)}px`;
             blip.style.zIndex = lm.major ? '6' : '4';
             blip.title = lm.name;
-            blip.appendChild(createBlipSvgElement(document, lm.type, lm.major ? 10 : 8));
+            blip.appendChild(createBlipElement(document, lm.type, lm.major ? 10 : 8));
             DOM.mmLandmarks.appendChild(blip);
             const effectiveRange = lm.subCluster ? Math.min(meta.minimapRange || 460, 180) : (meta.minimapRange || 800);
             minimapState.landmarkItems.push({

@@ -1,3 +1,5 @@
+import { blipAssetUrl } from "./blip-mapping.js";
+
 /**
  * Data Lokasi Kota Impian Roleplay & Ikon Blip Vektor Gaya GTA V (0 innerHTML, 100% lokal)
  * Seluruh koordinat (x, y) diaudit 1:1 terhadap modul Pawn & migrasi SQL server.
@@ -1007,7 +1009,20 @@ export function formatDistanceMeters(meters) {
 /**
  * Buat elemen ikon blip SVG gaya GTA V tanpa innerHTML (aman XSS & CEF).
  */
-export function createBlipSvgElement(doc, typeKey, size = 14) {
+export function createBlipElement(doc, typeKey, size = 14) {
+  const icon = doc.createElement("img");
+  icon.width = Math.round(size);
+  icon.height = Math.round(size);
+  icon.alt = "";
+  icon.setAttribute("aria-hidden", "true");
+  icon.addEventListener("error", () => {
+    icon.replaceWith(createBlipFallback(doc, typeKey, size));
+  }, { once: true });
+  icon.src = blipAssetUrl(typeKey);
+  return icon;
+}
+
+function createBlipFallback(doc, typeKey, size) {
   const meta = BLIP_TYPES[typeKey] || BLIP_TYPES.gov;
   if (!doc || typeof doc.createElementNS !== "function") {
     const fallback = doc.createElement("span");

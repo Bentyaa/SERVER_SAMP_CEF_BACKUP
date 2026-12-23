@@ -1751,7 +1751,7 @@ body.tuff-editor-active .tuff-drag-group:active {
     transform-origin: center center;
 }
 
-.tuff-mm-blip svg {
+.tuff-mm-blip :is(svg, img) {
     width: 10px;
     height: 10px;
     display: block;
@@ -1765,7 +1765,7 @@ body.tuff-editor-active .tuff-drag-group:active {
     opacity: 0.94;
 }
 
-.tuff-mm-blip.is-minor svg {
+.tuff-mm-blip.is-minor :is(svg, img) {
     width: 8px;
     height: 8px;
 }

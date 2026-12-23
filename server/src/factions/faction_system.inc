@@ -9,6 +9,7 @@
 #include "factions/faction_config.inc"
 #include "factions/faction_core.inc"
 #include "factions/faction_services.inc"
+#include "factions/robbery_minigame.inc"
 #include "factions/faction_crime.inc"
 #include "factions/family_system.inc"
 #include "factions/faction_phase2c.inc"
@@ -40,6 +41,7 @@ stock Faction_DestroyAll()
 
 stock Faction_OnPlayerConnect(playerid)
 {
+    Robbery_ResetChoice(playerid);
     FactionCore_ResetPlayer(playerid);
     Family_ResetPlayer(playerid);
     FacP2C_ResetPlayer(playerid);
@@ -47,6 +49,7 @@ stock Faction_OnPlayerConnect(playerid)
 
 stock Faction_OnPlayerDisconnect(playerid)
 {
+    Robbery_Cancel(playerid);
     FactionCore_OnDisconnectDutyLog(playerid);
     CefBridge_CloseFaction(playerid);
     FactionCore_ResetPlayer(playerid);
@@ -88,6 +91,7 @@ public Faction_ApplyLoadedIcJail(playerid, remSec, const reason[])
 
 stock Faction_OnPlayerDeath(playerid)
 {
+    Robbery_Cancel(playerid);
     CefBridge_CloseFaction(playerid);
     if (gFactionPlayer[playerid][fpCrimeTimer] != -1)
     {
@@ -108,6 +112,8 @@ public Faction_OnSecondTick()
     {
         new p = gConnectedPlayers[idx];
         if (!IsPlayerConnected(p) || !gPlayer[p][pLoggedIn]) continue;
+
+        Robbery_Check(p);
 
         if (gFactionPlayer[p][fpIcJailed])
         {

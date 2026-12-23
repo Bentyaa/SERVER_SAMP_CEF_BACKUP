@@ -3,6 +3,7 @@
 #endif
 #define _SRC_CEF_BRIDGE_INC
 
+forward bool:Robbery_Active(playerid, kind);
 forward OnCefMinigameUiReady(playerid, browserid);
 forward OnCefMinigameClose(playerid, browserid);
 forward OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value);
@@ -272,6 +273,9 @@ stock CefBridge_Init()
     CEF_RegisterEvent("craft:start", "OnCefCraftStart", Argument_Integer);
 
     // Fondasi Minigame CEF (BROWSER_ID_MINIGAME = 1028 — Fase 3A/3B/3C)
+    CEF_RegisterEvent("robbery:ready", "OnRobberyReady");
+    CEF_RegisterEvent("robbery:close", "OnRobberyClose", Argument_Integer);
+    CEF_RegisterEvent("robbery:input", "OnRobberyInput", Argument_Integer, Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("minigame:ui_ready", "OnCefMinigameUiReady");
     CEF_RegisterEvent("minigame:close", "OnCefMinigameClose");
     CEF_RegisterEvent("minigame:result", "OnCefMinigameResult", Argument_Integer, Argument_Integer, Argument_Integer, Argument_Float);
@@ -1256,6 +1260,7 @@ public CefBridge_OpenMinigame(playerid, mode, ctxId)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)) return 0;
     if (!gPlayer[playerid][pCefReady] || !gPlayer[playerid][pLoggedIn]) return 0;
+    if (Robbery_Active(playerid, 0)) return 0;
     if (gPlayer[playerid][pMinigameOpen]) return 1;
     if (mode < 0 || mode > 3) return 0;
 
@@ -1277,6 +1282,7 @@ forward CefBridge_CloseMinigame(playerid);
 public CefBridge_CloseMinigame(playerid)
 {
     if (!gPlayer[playerid][pMinigameOpen]) return 0;
+    Robbery_Clear(playerid);
     CEF_FocusBrowser(playerid, BROWSER_ID_MINIGAME, false);
     CEF_DestroyBrowser(playerid, BROWSER_ID_MINIGAME);
     gPlayer[playerid][pMinigameOpen] = false;
@@ -1287,7 +1293,7 @@ public CefBridge_CloseMinigame(playerid)
 
 public OnCefMinigameUiReady(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_MINIGAME) return 1;
+    if (browserid != BROWSER_ID_MINIGAME || Robbery_Active(playerid, 0)) return 1;
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pMinigameOpen]) return 1;
     // UI sudah siap: server kirim event "minigame:ready" agar UI mulai merender panel.
     CEF_EmitEvent(playerid, BROWSER_ID_MINIGAME, "minigame:ready");
@@ -1296,7 +1302,7 @@ public OnCefMinigameUiReady(playerid, browserid)
 
 public OnCefMinigameClose(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_MINIGAME) return 1;
+    if (browserid != BROWSER_ID_MINIGAME || Robbery_Active(playerid, 0)) return 1;
     CefBridge_CloseMinigame(playerid);
     return 1;
 }
@@ -1304,7 +1310,7 @@ public OnCefMinigameClose(playerid, browserid)
 public OnCefMinigameResult(playerid, browserid, mode, ctxId, success, Float:value)
 {
     #pragma unused mode, ctxId, success, value
-    if (browserid != BROWSER_ID_MINIGAME) return 1;
+    if (browserid != BROWSER_ID_MINIGAME || Robbery_Active(playerid, 0)) return 1;
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pMinigameOpen]) return 1;
 
     CefBridge_CloseMinigame(playerid);

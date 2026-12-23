@@ -578,7 +578,7 @@ body {
   transition: box-shadow 0.14s ease, border-color 0.14s ease;
 }
 
-.tuff-map-poi svg {
+.tuff-map-poi :is(svg, img) {
   width: 10.5px;
   height: 10.5px;
   display: block;
@@ -593,7 +593,7 @@ body {
   z-index: 4;
 }
 
-.tuff-map-poi.is-minor svg {
+.tuff-map-poi.is-minor :is(svg, img) {
   width: 8.2px;
   height: 8.2px;
 }
@@ -987,7 +987,7 @@ body {
   flex-shrink: 0;
 }
 
-.tuff-lm-icon svg {
+.tuff-lm-icon :is(svg, img) {
   width: 13px;
   height: 13px;
   display: block;

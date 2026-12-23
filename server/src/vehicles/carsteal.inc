@@ -136,6 +136,7 @@ stock CarSteal_OnPlayerDisconnect(playerid)
 stock CarSteal_CancelMission(playerid, const reason[])
 {
     if (!gCarSteal[playerid][csActive]) return;
+    Robbery_Cancel(playerid, ROBBERY_VEHICLE);
     CarSteal_ResetPlayer(playerid, true);
     if (IsPlayerConnected(playerid))
     {
@@ -306,6 +307,15 @@ stock bool:CarSteal_StartContract(playerid)
     return true;
 }
 
+public bool:CarSteal_ValidRobberyTarget(playerid, vid)
+{
+    if (!CarSteal_IsTargetVehicleForPlayer(playerid, vid) || !IsValidVehicle(vid)
+        || GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != GetVehicleVirtualWorld(vid)) return false;
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    return GetVehicleDistanceFromPoint(vid, x, y, z) <= 6.5;
+}
+
 stock bool:CarSteal_StartLockpick(playerid, vid)
 {
     if (!CarSteal_IsTargetVehicleForPlayer(playerid, vid))
@@ -318,7 +328,7 @@ stock bool:CarSteal_StartLockpick(playerid, vid)
         Hud_Notify(playerid, "warning", "Car Steal", "Turun terlebih dahulu untuk membobol pintu kendaraan.", 3600);
         return false;
     }
-    if (ProgressBar_IsActive(playerid) || Inv_IsTxBusy(playerid))
+    if (ProgressBar_IsActive(playerid) || Inv_IsTxBusy(playerid) || gFactionPlayer[playerid][fpCrimeAct] != CRIME_ACT_NONE)
     {
         Hud_Notify(playerid, "warning", "Car Steal", "Selesaikan aksi Anda sebelumnya terlebih dahulu.", 3500);
         return false;
@@ -329,15 +339,26 @@ stock bool:CarSteal_StartLockpick(playerid, vid)
         return false;
     }
 
+    if (!CarSteal_ValidRobberyTarget(playerid, vid) || !Robbery_Open(playerid, ROBBERY_VEHICLE, vid))
+    {
+        Hud_Notify(playerid, "warning", "Car Steal", "Dekati target dan pastikan CEF siap serta aktivitas lain selesai.", 3800);
+        return false;
+    }
+    return true;
+}
+
+stock CarSteal_StartLockpickWork(playerid, vid)
+{
+    if (!CarSteal_ValidRobberyTarget(playerid, vid) || ProgressBar_IsActive(playerid) || Inv_IsTxBusy(playerid)) return;
     ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, 0, SYNC_ALL);
     ProgressBar_Start(playerid, "Membobol Kunci Kendaraan (Kunci T)...", 8000, "OnCarStealLockpickDone", vid, 0, true);
-    return true;
 }
 
 public OnCarStealLockpickDone(playerid, vid, unusedArg)
 {
     #pragma unused unusedArg
-    if (!IsPlayerConnected(playerid) || gPlayer[playerid][pKnockedDown]) return 1;
+    if (!IsPlayerConnected(playerid) || gPlayer[playerid][pKnockedDown]
+        || gFactionPlayer[playerid][fpCuffed] || GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return 1;
     ClearAnimations(playerid, SYNC_ALL);
 
     if (!CarSteal_IsTargetVehicleForPlayer(playerid, vid) || !IsValidVehicle(vid))
@@ -345,9 +366,7 @@ public OnCarStealLockpickDone(playerid, vid, unusedArg)
         Hud_Notify(playerid, "warning", "Car Steal", "Kendaraan target sudah tidak tersedia.", 3800);
         return 1;
     }
-    new Float:px, Float:py, Float:pz;
-    GetPlayerPos(playerid, px, py, pz);
-    if (GetVehicleDistanceFromPoint(vid, px, py, pz) > 6.5)
+    if (!CarSteal_ValidRobberyTarget(playerid, vid))
     {
         Hud_Notify(playerid, "warning", "Car Steal", "Anda terlalu jauh dari kendaraan saat membobol kunci.", 3800);
         return 1;

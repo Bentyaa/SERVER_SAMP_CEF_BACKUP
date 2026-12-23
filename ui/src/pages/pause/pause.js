@@ -12,7 +12,7 @@ import {
   BLIP_TYPES,
   CITY_LANDMARKS,
   MAP_STYLE_STORAGE_KEY,
-  createBlipSvgElement,
+  createBlipElement,
   formatDistanceMeters,
   mapPctToWorld,
   worldToMapPct,
@@ -269,7 +269,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
     if (mapInfoIcon) {
       mapInfoIcon.textContent = "";
       mapInfoIcon.style.setProperty("--blip-bg", meta.bg);
-      mapInfoIcon.appendChild(createBlipSvgElement(doc, lm.type, 17));
+      mapInfoIcon.appendChild(createBlipElement(doc, lm.type, 17));
     }
     if (mapInfoTitle) mapInfoTitle.textContent = lm.name;
     if (mapInfoCategory) mapInfoCategory.textContent = meta.label;
@@ -466,7 +466,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
       dot.style.top = `${pos.top.toFixed(2)}%`;
       dot.setAttribute("data-lm-id", lm.id);
       dot.title = `${lm.name} (${lm.area})`;
-      dot.appendChild(createBlipSvgElement(doc, lm.type, lm.major ? 10.5 : 8.2));
+      dot.appendChild(createBlipElement(doc, lm.type, lm.major ? 10.5 : 8.2));
 
       // 1 Klik = tampilkan Info Card lokasi (TIDAK memasang GPS)
       dot.addEventListener("click", (ev) => {
@@ -522,7 +522,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
       const icWrap = doc.createElement("span");
       icWrap.className = "tuff-lm-icon";
       icWrap.style.setProperty("--blip-bg", meta.bg);
-      icWrap.appendChild(createBlipSvgElement(doc, lm.type, 13));
+      icWrap.appendChild(createBlipElement(doc, lm.type, 13));
 
       const copy = doc.createElement("span");
       copy.className = "tuff-lm-copy";

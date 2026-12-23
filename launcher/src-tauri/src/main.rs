@@ -349,6 +349,7 @@ async fn launch_game(gta_path: String, host: String, port: u16, nickname: String
     {
         return Err("Server di luar daftar EVOSTATE".into());
     }
+    discord::validate_target(host == "127.0.0.1")?;
     discord::authorize(Path::new(&gta_path)).await?;
     gta::launch_game_method_a(&gta_path, &host, port, &nickname)
 }
