@@ -239,10 +239,12 @@ stock Pause_PushState(playerid)
         format(mapStyle, sizeof(mapStyle), "postal");
     }
 
-    new json[768];
+    new hours, minutes, seconds;
+    gettime(hours, minutes, seconds);
+    new json[832];
     format(json, sizeof(json),
-        "{\"name\":\"%s\",\"id\":%d,\"cash\":%d,\"bank\":%d,\"job\":\"%s\",\"location\":\"%s\",\"online\":%d,\"maxPlayers\":%d,\"ping\":%d,\"x\":%.2f,\"y\":%.2f,\"serverAddress\":\"%s\",\"mapStyle\":\"%s\",\"jobCpActive\":%s,\"jobCpX\":%.2f,\"jobCpY\":%.2f,\"jobCpKind\":%d,\"wpActive\":%s,\"wpX\":%.2f,\"wpY\":%.2f,\"cpActive\":%s,\"cpX\":%.2f,\"cpY\":%.2f,\"cpKind\":%d}",
-        escName, playerid, gPlayer[playerid][pCash], gPlayer[playerid][pBank],
+        "{\"time\":\"%02d:%02d\",\"name\":\"%s\",\"id\":%d,\"cash\":%d,\"bank\":%d,\"job\":\"%s\",\"location\":\"%s\",\"online\":%d,\"maxPlayers\":%d,\"ping\":%d,\"x\":%.2f,\"y\":%.2f,\"serverAddress\":\"%s\",\"mapStyle\":\"%s\",\"jobCpActive\":%s,\"jobCpX\":%.2f,\"jobCpY\":%.2f,\"jobCpKind\":%d,\"wpActive\":%s,\"wpX\":%.2f,\"wpY\":%.2f,\"cpActive\":%s,\"cpX\":%.2f,\"cpY\":%.2f,\"cpKind\":%d}",
+        hours, minutes, escName, playerid, gPlayer[playerid][pCash], gPlayer[playerid][pBank],
         escJob, escLoc, gConnectedCount, maxP, GetPlayerPing(playerid), px, py, SERVER_ADDRESS_DISPLAY,
         mapStyle,
         gPlayer[playerid][pJobCpActive] ? "true" : "false", gPlayer[playerid][pJobCpX], gPlayer[playerid][pJobCpY], gPlayer[playerid][pJobCpKind],

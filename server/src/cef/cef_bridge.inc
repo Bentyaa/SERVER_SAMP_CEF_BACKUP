@@ -523,9 +523,12 @@ public OnCefLoadingUiReady(playerid, browserid)
         gPlayer[playerid][pLoadingStart] = GetTickCount();
         gPlayer[playerid][pLoadingReady] = true;
     }
+    new nickname[MAX_PLAYER_NAME + 1];
+    GetPlayerName(playerid, nickname, sizeof(nickname));
     CEF_EmitEvent(playerid, browserid, "loadingscreen:init",
         CEF_INT(Loading_Minimum(playerid)), CEF_INT(Db_IsConnected() && gPlayer[playerid][pCefReady]),
-        CEF_INT(Loading_CanEnter(playerid)));
+        CEF_INT(Loading_CanEnter(playerid)), CEF_STR(nickname), CEF_INT(gConnectedCount),
+        CEF_INT(GetMaxPlayers()), CEF_INT(GetPlayerPing(playerid)));
     return 1;
 }
 

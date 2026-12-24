@@ -1,6 +1,6 @@
 /**
- * HUD Kota Impian Roleplay — Full Tuff HUD (Default) + GTA VI HUD Style (Utuh) + GF-UI Overlays
- * 100% Vanilla ES Module, 0 innerHTML, 0 backdrop-filter, 0 animasi infinite, bridge omp-cef.
+ * HUD EVOSTATE ROLEPLAY — Full Tuff HUD (Default) + GTA VI HUD Style (Utuh) + GF-UI Overlays
+ * 100% Vanilla ES Module, 0 innerHTML, 0 backdrop-filter, bridge omp-cef.
  */
 import { showItemDelta } from '../../shared/item-delta.js';
 import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
@@ -43,6 +43,10 @@ import {
 
     const DEFAULT_SETTINGS = {
         hudStyle: 'classic',
+        fps: '60',
+        waypointMode: 'ALWAYS',
+        muteAlerts: false,
+        hideOverlay: false,
         mapMode: 'ALWAYS',
         mapShape: 'square',
         mapStyle: 'postal',
@@ -77,16 +81,16 @@ import {
             oxygen: 99
         },
         colors: {
-            health: '#ff635c',
+            health: '#ff6e6b',
             armor: '#f0f7fa',
-            hunger: '#ffd373',
-            thirst: '#00d0ff',
-            stress: '#b672ff',
-            stamina: '#c4ff48',
-            oxygen: '#00ffa6',
-            speed: '#c4ff48',
-            fuel: '#ffd373',
-            engine: '#00ffa6'
+            hunger: '#ff9e7d',
+            thirst: '#22d3ee',
+            stress: '#d946ef',
+            stamina: '#ff9e7d',
+            oxygen: '#22d3ee',
+            speed: '#ff9e7d',
+            fuel: '#ff9e7d',
+            engine: '#22d3ee'
         },
         layout: {
             playerInfo: { dx: 0, dy: 0, scale: 1 },
@@ -194,7 +198,7 @@ import {
         speedo4: $('tuff-speedo-4'),
         speedArc: $('tuff-speed-arc'),
         fuelArc: $('tuff-fuel-arc'),
-        gearVal: $('tuff-gear-val'),
+        dialFuel: $('evo-dial-fuel'),
         speedVal: $('speed-value'),
         speedUnit: $('speed-unit'),
         fuelPct: $('tuff-fuel-pct'),
@@ -311,6 +315,89 @@ import {
     // ==========================================
     // Helpers
     // ==========================================
+    const frame = document.createElement('iframe');
+    frame.id = 'pack-hud';
+    frame.title = 'EVOSTATE HUD';
+    let packReady = false;
+    let packOpen = false;
+    const pending = new Map();
+    function sendPack(type, payload = {}) {
+        if (packReady) frame.contentWindow.postMessage({type, ...payload}, '*');
+        else {
+            const previous = pending.get(type);
+            if (type === 'player') payload.fields = {...previous?.fields, ...payload.fields};
+            pending.set(type, {...previous, ...payload});
+        }
+    }
+    function setPackFocus(open) {
+        packOpen = open;
+        frame.classList.toggle('interactive', open);
+        if (open) {
+            frame.focus();
+            sendPack('openSettings', {inVehicle:vehicleState.show});
+        } else {
+            frame.blur();
+            lastSettingsClose = performance.now();
+            emitCef('hud:closeSettings');
+        }
+    }
+    const radarKey = 'evostate.tuff.radar.v1';
+    function moveRadar(pos) {
+        if (!pos || ![pos.x, pos.y, pos.width, pos.height].every(Number.isFinite)) return;
+        const width = Math.min(innerWidth, Math.max(80, pos.width));
+        const height = Math.min(innerHeight, Math.max(60, pos.height));
+        Object.assign(DOM.minimapWrap.style, {
+            left: Math.max(0, Math.min(innerWidth - width, pos.x)) + 'px',
+            top: Math.max(0, Math.min(innerHeight - height, pos.y)) + 'px',
+            width: width + 'px', height: height + 'px', transform: 'none'
+        });
+    }
+    function anchorRadar() {
+        const rect = DOM.minimapWrap.getBoundingClientRect();
+        sendPack('setMinimapAnchor', {action:'setMinimapAnchor', data:{
+            x:rect.left, y:rect.top, width:rect.width, height:rect.height
+        }, resX:innerWidth, resY:innerHeight, defaultLeft:rect.left});
+    }
+    window.addEventListener('message', event => {
+        if (event.source !== frame.contentWindow) return;
+        const {name, data} = event.data;
+        if (name === 'ready') {
+            packReady = true;
+            try { moveRadar(JSON.parse(localStorage.getItem(radarKey))); } catch {}
+            document.body.classList.add('pack-ready');
+            for (const [type, payload] of pending) sendPack(type, payload);
+            pending.clear();
+            anchorRadar();
+        } else if (name === 'PreviewMinimapPos' || name === 'SaveMinimapPos') {
+            moveRadar(data.pos);
+            if (name === 'SaveMinimapPos') {
+                localStorage.setItem(radarKey, JSON.stringify(data.pos));
+                anchorRadar();
+            }
+        } else if (name === 'ResetMinimap' || name === 'ResetUIPositions') {
+            localStorage.removeItem(radarKey);
+            DOM.minimapWrap.removeAttribute('style');
+            anchorRadar();
+        } else if (name === 'ExitSettings' && packOpen) setPackFocus(false);
+        else if (name === 'ToggleHudVisibility') {
+            sendPack('setHudVisibility',data);
+            DOM.minimapWrap.style.visibility = data.visible ? '' : 'hidden';
+        } else if (name === 'preferences' || name === 'PreviewSettings') {
+            settings.mapMode = data.MAP || settings.mapMode;
+            settings.mapShape = data.MAPTYPE === 'CIRCLE' ? 'circle' : 'square';
+            DOM.minimapWrap.dataset.mapShape = settings.mapShape;
+            if (name === 'preferences') {
+                settings.fps = data.FPS;
+                settings.lowFuelAlert = !!data.LOWFUELWARNING;
+                settings.seatbeltAlert = !!data.SEATBELTWARNING;
+                settings.waypointMode = data.WAYPOINT;
+            }
+            applyMinimapVisibility();
+            requestAnimationFrame(anchorRadar);
+        }
+    });
+    window.addEventListener('resize', anchorRadar);
+
     function formatCurrency(amount) {
         const number = parseInt(amount, 10) || 0;
         return '$' + number.toLocaleString('en-US');
@@ -342,10 +429,10 @@ import {
     }
 
     // Ganti bentuk SVG ring status secara aman tanpa innerHTML
-    function rebuildStatusRingGeometry(styleNum) {
-        const statKeys = Object.keys(DOM.stats);
+    function rebuildStatusRingGeometry(styleNum, stats = DOM.stats) {
+        const statKeys = Object.keys(stats);
         for (const key of statKeys) {
-            const item = DOM.stats[key];
+            const item = stats[key];
             if (!item || !item.el) continue;
             const svg = item.el.querySelector('.tuff-stat-ring');
             if (!svg) continue;
@@ -353,7 +440,13 @@ import {
 
             let bgEl;
             let fgEl;
-            if (styleNum === 4) {
+            if (styleNum === 1) {
+                bgEl = document.createElementNS(SVG_NS, 'path');
+                fgEl = document.createElementNS(SVG_NS, 'path');
+                for (const el of [bgEl, fgEl]) {
+                    el.setAttribute('d', 'M22 2.64 H11.44 Q2.64 2.64 2.64 11.44 V32.56 Q2.64 41.36 11.44 41.36 H32.56 Q41.36 41.36 41.36 32.56 V11.44 Q41.36 2.64 32.56 2.64 Z');
+                }
+            } else if (styleNum === 4 || styleNum === 5) {
                 bgEl = document.createElementNS(SVG_NS, 'circle');
                 fgEl = document.createElementNS(SVG_NS, 'circle');
                 for (const el of [bgEl, fgEl]) {
@@ -363,12 +456,12 @@ import {
                     el.setAttribute('transform', 'rotate(-90 22 22)');
                 }
             } else if (styleNum === 2) {
-                const pts = '22,3 33,3 42,22 33,41 11,41 2,22 11,3';
+                const pts = '22,2 40,12 40,32 22,42 4,32 4,12';
                 bgEl = document.createElementNS(SVG_NS, 'polygon');
                 fgEl = document.createElementNS(SVG_NS, 'polygon');
                 bgEl.setAttribute('points', pts);
                 fgEl.setAttribute('points', pts);
-            } else if (styleNum === 5) {
+            } else if (styleNum === 3) {
                 const pts = '22,3 41,22 22,41 3,22';
                 bgEl = document.createElementNS(SVG_NS, 'polygon');
                 fgEl = document.createElementNS(SVG_NS, 'polygon');
@@ -388,7 +481,7 @@ import {
 
             bgEl.setAttribute('class', 'tuff-ring-bg');
             fgEl.setAttribute('class', 'tuff-ring-fg');
-            fgEl.setAttribute('id', `tuff-ring-${key}`);
+            if (stats === DOM.stats) fgEl.setAttribute('id', `tuff-ring-${key}`);
             svg.append(bgEl, fgEl);
             item.ring = fgEl;
         }
@@ -396,17 +489,9 @@ import {
 
     function setRingStroke(ringEl, pct) {
         if (!ringEl) return;
-        let len = 140;
-        try {
-            if (typeof ringEl.getTotalLength === 'function') {
-                const measured = ringEl.getTotalLength();
-                if (measured > 0) len = measured;
-            }
-        } catch {
-            len = 140;
-        }
-        ringEl.style.strokeDasharray = `${len.toFixed(2)}`;
-        ringEl.style.strokeDashoffset = `${(len * (1 - clampPct(pct) / 100)).toFixed(2)}`;
+        ringEl.setAttribute('pathLength', '100');
+        ringEl.style.strokeDasharray = '100';
+        ringEl.style.strokeDashoffset = String(100 - clampPct(pct));
     }
 
     // ==========================================
@@ -473,7 +558,7 @@ import {
     }
 
     // ==========================================
-    // CEF Minimap Engine (FiveM / GTA V Style — 60 FPS dt-lerp + Ikon Blip SVG + A* GPS Route)
+    // CEF Minimap Engine (60 FPS dt-lerp + Ikon Blip SVG + A* GPS Route)
     // ==========================================
     const minimapState = {
         targetX: 1480.42,
@@ -664,6 +749,15 @@ import {
         return { x: vx * scale, y: vy * scale, outside: true };
     }
 
+    // Local coordinates stay independent of the editor scale.
+    let radarSize = null;
+    if (DOM.mmViewport && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(([entry]) => {
+            radarSize = entry.contentRect;
+            renderMinimapFrame();
+        }).observe(DOM.mmViewport);
+    }
+
     function renderMinimapFrame() {
         if (!DOM.mmWorld || !DOM.minimapWrap || DOM.minimapWrap.classList.contains('hidden')) {
             return;
@@ -711,7 +805,7 @@ import {
             DOM.mmPlayerArrow.style.transform = `translate(-50%, -50%) rotate(${relDeg.toFixed(1)}deg)`;
         }
 
-        const rect = DOM.mmViewport ? DOM.mmViewport.getBoundingClientRect() : null;
+        const rect = radarSize;
         const halfW = rect && rect.width > 16 ? (rect.width / 2) : 116;
         const halfH = rect && rect.height > 16 ? (rect.height / 2) : 80;
         const isCircle = settings.hudStyle !== 'gta6' && settings.mapShape === 'circle';
@@ -756,6 +850,13 @@ import {
 
             if (distEl) {
                 distEl.classList.remove('hidden');
+                if (distEl === DOM.mmTargetDist) {
+                    const distance = (distM / 1000).toFixed(1);
+                    if (distance !== distEl.dataset.km) {
+                        distEl.dataset.km = distance;
+                        sendPack('updateSpeedometer', {WayPoint:distance});
+                    }
+                }
                 distEl.textContent = prefixLabel ? `${prefixLabel} ${formatDistanceMeters(distM)}` : formatDistanceMeters(distM);
             }
 
@@ -805,6 +906,11 @@ import {
     function stepMinimapAnimation(ts) {
         minimapState.rafId = null;
         const now = typeof ts === 'number' ? ts : performance.now();
+        const interval = 1000 / ([30, 60, 90].includes(+settings.fps) ? +settings.fps : 60);
+        if (minimapState.lastRafMs && now - minimapState.lastRafMs < interval - 1) {
+            minimapState.rafId = requestAnimationFrame(stepMinimapAnimation);
+            return;
+        }
         const dt = minimapState.lastRafMs > 0 ? Math.min(0.05, Math.max(0.004, (now - minimapState.lastRafMs) / 1000)) : 0.016;
         minimapState.lastRafMs = now;
 
@@ -932,6 +1038,7 @@ import {
             minimapState.nativeWpRoute = null;
         }
 
+        sendPack('setWayPoint', {status:nextActive});
         minimapState.wpActive = nextActive;
         minimapState.wpX = nextX;
         minimapState.wpY = nextY;
@@ -1052,7 +1159,7 @@ import {
         const map = [
             ['playerInfo', DOM.playerInfo, false],
             ['compass', DOM.compass, true],
-            ['status', DOM.statusGroup, true],
+            ['status', DOM.statusGroup, false],
             ['vehicle', DOM.vehicleGroup, false],
             ['minimap', DOM.minimapWrap, false]
         ];
@@ -1069,8 +1176,14 @@ import {
     }
 
     function applySettings() {
-        const isGta6 = settings.hudStyle === 'gta6';
+        const isGta6 = !editorActive && settings.hudStyle === 'gta6';
         document.body.classList.toggle('hud-style-gta6', isGta6);
+        document.body.classList.toggle('evo-hide', settings.hideOverlay && !editorActive);
+        $('hud-hide').setAttribute('aria-pressed', String(settings.hideOverlay));
+        $('hud-mute').setAttribute('aria-pressed', String(settings.muteAlerts));
+        const voice = $('kirp-voice-pill');
+        const voiceParent = isGta6 ? DOM.hudContainer : DOM.statusGroup;
+        if (voice.parentNode !== voiceParent) voiceParent.prepend(voice);
         if (DOM.gta6Root) DOM.gta6Root.hidden = !isGta6;
 
         // Cinematic Bars
@@ -1103,7 +1216,7 @@ import {
         }
 
         // Status Style & Colors
-        const stStyle = Math.max(1, Math.min(6, parseInt(settings.statusStyle, 10) || 1));
+        const stStyle = Math.max(1, Math.min(7, parseInt(settings.statusStyle, 10) || 1));
         if (DOM.statusGroup) {
             DOM.statusGroup.classList.toggle('hidden', settings.hideStatus && !editorActive);
             DOM.statusGroup.setAttribute('data-status-style', String(stStyle));
@@ -1147,12 +1260,10 @@ import {
         syncSettingsControlsUI();
         updateStatusUI();
         updateVehicleUI();
-        syncMinimapWithServer();
-        renderMinimapFrame();
     }
 
     function syncSettingsControlsUI() {
-        const isGta6 = settings.hudStyle === 'gta6';
+        const isGta6 = !editorActive && settings.hudStyle === 'gta6';
         document.querySelectorAll('.hud-model-btn').forEach((btn) => {
             btn.classList.toggle('active', btn.getAttribute('data-hud-style') === (isGta6 ? 'gta6' : 'classic'));
         });
@@ -1218,8 +1329,8 @@ import {
             hunger: editorActive || vals.hunger <= th.hunger,
             thirst: editorActive || vals.thirst <= th.thirst,
             stress: editorActive || (vals.stress > 0 && vals.stress >= th.stress),
-            stamina: editorActive || vals.stamina <= th.stamina,
-            oxygen: editorActive || vals.oxygen <= th.oxygen
+            stamina: editorActive || (vals.stamina < 100 && vals.stamina <= th.stamina),
+            oxygen: editorActive || (vals.oxygen < 100 && vals.oxygen <= th.oxygen)
         };
 
         for (const key of Object.keys(DOM.stats)) {
@@ -1227,10 +1338,12 @@ import {
             if (!item || !item.el) continue;
             const pct = clampPct(vals[key]);
             item.el.classList.toggle('hidden', !visibilityRules[key]);
+            item.el.dataset.value = pct + '%';
+            item.el.style.setProperty('--level', pct + '%');
             if (key === 'stress') {
-                item.el.classList.toggle('is-low', pct >= 70);
+                item.el.classList.toggle('is-low', pct >= 80);
             } else {
-                item.el.classList.toggle('is-low', pct > 0 && pct <= 20);
+                item.el.classList.toggle('is-low', pct <= 20);
             }
             if (key === 'health') {
                 item.el.classList.toggle('is-dead', pct <= 0);
@@ -1271,13 +1384,17 @@ import {
         if (typeof armor !== 'undefined' && armor !== null) statusState.armor = parseInt(armor, 10) || 0;
         if (typeof hunger !== 'undefined' && hunger !== null) statusState.hunger = parseInt(hunger, 10) || 0;
         if (typeof thirst !== 'undefined' && thirst !== null) statusState.thirst = parseInt(thirst, 10) || 0;
-        if (typeof stamina !== 'undefined' && stamina !== null) statusState.stamina = parseInt(stamina, 10);
-        if (typeof oxygen !== 'undefined' && oxygen !== null) statusState.oxygen = parseInt(oxygen, 10);
+        if (typeof stamina !== 'undefined' && stamina !== null) statusState.stamina = clampPct(stamina);
+        if (typeof oxygen !== 'undefined' && oxygen !== null) statusState.oxygen = clampPct(oxygen);
         if (typeof stress !== 'undefined' && stress !== null) statusState.stress = parseInt(stress, 10) || 0;
+        const v = statusState;
+        sendPack('player', {fields:{Health:v.health, Armor:v.armor, Hunger:v.hunger, Thrist:v.thirst,
+            Stamina:v.stamina, Oxygen:v.oxygen, Stress:v.stress}});
         updateStatusUI();
     }
 
     function updateInfo(name, id, cash, bank) {
+        sendPack('player', {fields:{ID:id, Money:cash, Bank:bank}});
         if (typeof name !== 'undefined' && name !== null) {
             if (DOM.serverName) DOM.serverName.textContent = String(name);
             if (DOM.gta6ServerName) DOM.gta6ServerName.textContent = String(name).toUpperCase();
@@ -1300,6 +1417,9 @@ import {
     }
 
     function updateMeta(jobText, headingText, zoneText, streetText, postalText) {
+        sendPack('player', {fields:{Job:jobText}});
+        sendPack('updateSpeedometer', {heading:headingText, street:streetText, zone:zoneText});
+        sendPack('updatePostal', {code:postalText});
         if (DOM.jobValue && typeof jobText === 'string' && jobText.trim() !== '') {
             DOM.jobValue.textContent = jobText.trim();
         }
@@ -1312,14 +1432,34 @@ import {
         if (DOM.compassStreet && typeof streetText === 'string') {
             const clean = streetText.trim();
             DOM.compassStreet.textContent = clean;
-            DOM.compassStreet.classList.toggle('hidden', clean === '');
+            DOM.compassStreet.parentElement.classList.toggle('hidden', clean === '');
         }
         if (DOM.postalVal && typeof postalText === 'string' && postalText.trim() !== '') {
             DOM.postalVal.textContent = postalText.trim();
         }
     }
 
+    let serverClock = false;
+    function updateTelemetry(time, date, online, weapon, ammo, weaponId) {
+        sendPack('player', {fields:{Time:time, Date:date}});
+        sendPack(weaponId > 0 && ammo > 0 ? 'updateAmmo' : 'hideAmmo', {ammoTotal:ammo});
+        if (/^\d{2}:\d{2}$/.test(time) && /^\d{2}\/\d{2}\/\d{4}$/.test(date)) {
+            serverClock = true;
+            DOM.clockValue.textContent = time;
+            DOM.dateValue.textContent = date;
+        }
+        const count = $('hud-online');
+        count.hidden = !Number.isInteger(online) || online < 0;
+        count.textContent = count.hidden ? '' : online + ' online ·';
+        const line = $('hud-weapon');
+        const armed = weaponId > 0 && typeof weapon === 'string' && weapon.trim();
+        const hasAmmo = weaponId >= 16 && weaponId <= 43 && Number.isInteger(ammo) && ammo >= 0;
+        line.classList.toggle('hidden', !armed);
+        line.textContent = armed ? weapon + (hasAmmo ? ' · ' + ammo : '') : '';
+    }
+
     function updateLocalClock() {
+        if (serverClock) return;
         const now = new Date();
         const hh = String(now.getHours()).padStart(2, '0');
         const mm = String(now.getMinutes()).padStart(2, '0');
@@ -1330,17 +1470,26 @@ import {
         if (DOM.dateValue) DOM.dateValue.textContent = `${dd}/${mo}/${yyyy}`;
     }
 
-    function updateVehicleUI() {
+    function updateVehicleUI(visibilityChanged = true) {
         const showGta6Veh = Boolean(!settings.hideSpeedo && vehicleState.show);
         const showTuffVeh = Boolean(editorActive || (!settings.hideSpeedo && vehicleState.show));
 
         if (DOM.gta6Vehicle) DOM.gta6Vehicle.hidden = !showGta6Veh;
-        if (DOM.vehicleGroup) DOM.vehicleGroup.classList.toggle('hidden', !showTuffVeh);
+        const group = DOM.vehicleGroup;
+        if (showTuffVeh) {
+            group.classList.remove('hidden', 'evo-leaving');
+        } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            group.classList.add('hidden');
+        } else if (!group.classList.contains('hidden')) {
+            group.classList.add('evo-leaving');
+        }
 
-        // Update compass/postal/minimap when vehicle state changes
-        if (DOM.compass) DOM.compass.classList.toggle('hidden', !shouldShowByMode(settings.compassMode));
-        if (DOM.postalChip) DOM.postalChip.classList.toggle('hidden', !shouldShowByMode(settings.postalMode));
-        syncMinimapWithServer();
+        DOM.minimapWrap.classList.toggle('hide-waypoint', !shouldShowByMode(settings.waypointMode));
+        if (visibilityChanged) {
+            DOM.compass.classList.toggle('hidden', !shouldShowByMode(settings.compassMode));
+            DOM.postalChip.classList.toggle('hidden', !shouldShowByMode(settings.postalMode));
+            syncMinimapWithServer();
+        }
 
         if (!showTuffVeh && !showGta6Veh) return;
 
@@ -1350,14 +1499,6 @@ import {
         const displaySpeed = isKmh ? rawSpeed : Math.round(rawSpeed * 0.621371);
         const fuelPct = clampPct(vehicleState.fuel);
         const engPct = clampPct(vehicleState.engine);
-
-        let gear = 'N';
-        if (!vehicleState.engineOn && displaySpeed === 0 && !editorActive) gear = 'P';
-        else if (rawSpeed >= 150) gear = '5';
-        else if (rawSpeed >= 105) gear = '4';
-        else if (rawSpeed >= 65) gear = '3';
-        else if (rawSpeed >= 30) gear = '2';
-        else if (rawSpeed > 2) gear = '1';
 
         // Sync GTA VI Vehicle HUD (100% Utuh)
         if (DOM.gta6Speed) DOM.gta6Speed.textContent = String(displaySpeed);
@@ -1394,22 +1535,23 @@ import {
         // Style 1: Tuff Arc Dial
         if (DOM.speedVal) DOM.speedVal.textContent = String(displaySpeed);
         if (DOM.speedUnit) DOM.speedUnit.textContent = unit;
-        if (DOM.gearVal) DOM.gearVal.textContent = gear;
         if (DOM.fuelPct) DOM.fuelPct.textContent = `${fuelPct}%`;
         if (DOM.enginePct) DOM.enginePct.textContent = `${engPct}%`;
+        $('evo-needle').style.transform = 'rotate(' + (270 * speedRatio) + 'deg)';
+        DOM.dialFuel.textContent = fuelPct + '%';
+        DOM.dialFuel.classList.toggle('is-low', fuelPct <= 20);
         if (DOM.speedArc) {
-            DOM.speedArc.style.strokeDashoffset = (348.72 * (1 - speedRatio)).toFixed(2);
+            DOM.speedArc.style.strokeDashoffset = (100 * (1 - speedRatio)).toFixed(2);
             DOM.speedArc.classList.toggle('is-redline', speedRatio >= 0.82);
         }
         if (DOM.fuelArc) {
-            DOM.fuelArc.style.strokeDashoffset = (87.96 * (1 - fuelPct / 100)).toFixed(2);
+            DOM.fuelArc.style.strokeDashoffset = (100 - fuelPct).toFixed(2);
             DOM.fuelArc.classList.toggle('is-low', fuelPct <= 20);
         }
 
-        // Style 2: Tuff RPM Segmented Bar
+        // Style 2: Tuff Speed Segmented Bar
         if (DOM.s2Speed) DOM.s2Speed.textContent = String(displaySpeed).padStart(3, '0');
         if (DOM.s2Unit) DOM.s2Unit.textContent = unit;
-        if (DOM.s2Gear) DOM.s2Gear.textContent = gear;
         if (DOM.s2Fuel) DOM.s2Fuel.style.width = `${fuelPct}%`;
         if (DOM.s2Eng) DOM.s2Eng.style.width = `${engPct}%`;
         if (DOM.s2FuelTxt) DOM.s2FuelTxt.textContent = `${fuelPct}%`;
@@ -1424,7 +1566,6 @@ import {
         // Style 3: Tuff Ticked Circle
         if (DOM.s3Speed) DOM.s3Speed.textContent = String(displaySpeed);
         if (DOM.s3Unit) DOM.s3Unit.textContent = unit;
-        if (DOM.s3Gear) DOM.s3Gear.textContent = gear;
         if (DOM.s3Arc) DOM.s3Arc.style.strokeDashoffset = (364.42 * (1 - speedRatio)).toFixed(2);
         if (DOM.s3FuelRing) DOM.s3FuelRing.style.strokeDashoffset = (100.53 * (1 - fuelPct / 100)).toFixed(2);
         if (DOM.s3EngRing) DOM.s3EngRing.style.strokeDashoffset = (100.53 * (1 - engPct / 100)).toFixed(2);
@@ -1432,7 +1573,6 @@ import {
         // Style 4: Tuff Minimal Digital
         if (DOM.s4Speed) DOM.s4Speed.textContent = String(displaySpeed).padStart(3, '0');
         if (DOM.s4Unit) DOM.s4Unit.textContent = unit;
-        if (DOM.s4Gear) DOM.s4Gear.textContent = gear;
         if (DOM.s4Fuel) DOM.s4Fuel.style.width = `${fuelPct}%`;
         if (DOM.s4Eng) DOM.s4Eng.style.width = `${engPct}%`;
 
@@ -1460,8 +1600,8 @@ import {
 
         // Peringatan suara ringan anti-spam (hanya saat berkendara nyata)
         const nowTs = Date.now();
-        if (vehicleState.show && vehicleState.engineOn) {
-            if (settings.lowFuelAlert && fuelPct <= 15 && nowTs - lastLowFuelChimeAt > 15000) {
+        if (!settings.muteAlerts && vehicleState.show && vehicleState.engineOn) {
+            if (settings.lowFuelAlert && fuelPct <= 20 && nowTs - lastLowFuelChimeAt > 15000) {
                 lastLowFuelChimeAt = nowTs;
                 playTuffCue(TUFF_AUDIO_LOWFUEL, 0.14);
             }
@@ -1473,15 +1613,20 @@ import {
     }
 
     function updateVehicle(show, speed, fuel, engine, seatbelt, engineOn, lightsOn, locked) {
+        const changed = vehicleState.show !== Boolean(show);
         vehicleState.show = Boolean(show);
-        vehicleState.speed = parseInt(speed, 10) || 0;
+        vehicleState.speed = Math.max(0, parseInt(speed, 10) || 0);
         vehicleState.fuel = parseInt(fuel, 10) || 0;
         vehicleState.engine = parseInt(engine, 10) || 0;
         vehicleState.seatbelt = Boolean(seatbelt);
         if (typeof engineOn !== 'undefined') vehicleState.engineOn = Boolean(engineOn);
         if (typeof lightsOn !== 'undefined') vehicleState.lightsOn = Boolean(lightsOn);
         if (typeof locked !== 'undefined') vehicleState.locked = Boolean(locked);
-        updateVehicleUI();
+        const v = vehicleState;
+        if (changed) sendPack('toggleSpeedometer', {visible:v.show, inVehicle:v.show});
+        sendPack('updateSpeedometer', {speed:v.speed, fuel:v.fuel, engineHealth:v.engine,
+            engineRunning:v.engineOn, seatbelt:v.seatbelt, lightsOn:v.lightsOn, doorLocked:v.locked});
+        updateVehicleUI(changed);
     }
 
     // ==========================================
@@ -1962,8 +2107,18 @@ import {
     }
 
     function toggleSettings(visible) {
-        const isVisible = typeof visible === 'boolean' ? visible : !DOM.settingsMenu.classList.contains('visible');
+        if (packReady && !packOpen && !DOM.settingsMenu.classList.contains('visible') && !visible) return;
+        if (packOpen || (packReady && settings.hudStyle !== 'gta6' && visible)) {
+            if (visible) setPackFocus(true);
+            else sendPack('escape');
+            return;
+        }
+        const isVisible = Boolean(visible);
+        document.querySelector('.hud-detail[open]')?.close();
+        showStyleOptions(false);
+        if (!isVisible && !editorActive && !DOM.settingsMenu.classList.contains('visible')) return;
         if (editorActive && !isVisible) {
+            saveSettings();
             editorActive = false;
             document.body.classList.remove('tuff-editor-active');
             if (DOM.editorBar) DOM.editorBar.classList.add('hidden');
@@ -1971,11 +2126,14 @@ import {
         }
         if (isVisible) {
             DOM.settingsMenu.classList.add('visible');
+            DOM.closeBtn.focus({ preventScroll: true });
             DOM.hudContainer.style.pointerEvents = 'auto';
             syncSettingsControlsUI();
         } else {
             DOM.settingsMenu.classList.remove('visible');
             DOM.hudContainer.style.pointerEvents = 'none';
+            document.activeElement?.blur();
+            lastSettingsClose = performance.now();
             emitCef('hud:closeSettings');
         }
         applySettings();
@@ -2057,10 +2215,60 @@ import {
         }
     }
 
+    function showStyleOptions(open) {
+        document.querySelector('.status-options').hidden = open;
+        document.querySelector('.style-options').hidden = !open;
+        $('chooseStatus').textContent = open ? 'Go Back' : 'Choose';
+        document.querySelector('.tuff-set-body').scrollTop = 0;
+        if (!open) return;
+        for (const btn of document.querySelectorAll('[data-status-pick]')) {
+            const style = Number(btn.dataset.statusPick);
+            const row = document.createElement('span');
+            row.className = 'tuff-status-group sample-row';
+            row.dataset.statusStyle = style;
+            const samples = {};
+            for (const key of ['health','armor','hunger','thirst','oxygen','stress','stamina']) {
+                const el = DOM.stats[key].el.cloneNode(true);
+                el.className = 'tuff-stat';
+                el.dataset.value = '100%';
+                el.removeAttribute('id');
+                for (const child of el.querySelectorAll('[id]')) {
+                    const old = child.id;
+                    child.id = 'sample-' + style + '-' + old;
+                    for (const use of el.querySelectorAll('[filter],[mask],[clip-path],[fill]')) {
+                        for (const attr of ['filter','mask','clip-path','fill']) {
+                            if (use.getAttribute(attr) === 'url(#' + old + ')') {
+                                use.setAttribute(attr, 'url(#' + child.id + ')');
+                            }
+                        }
+                    }
+                }
+                el.querySelector('.tuff-stat-bar-fill').style.width = '100%';
+                el.querySelector('.tuff-stat-vfill').style.height = '100%';
+                row.append(el);
+                samples[key] = {el};
+            }
+            rebuildStatusRingGeometry(style, samples);
+            btn.replaceChildren(row);
+            btn.setAttribute('aria-label', 'Style ' + style);
+        }
+    }
+
+    function setupStatusDialogs() {
+        $('chooseStatus').onclick = () => showStyleOptions(document.querySelector('.style-options').hidden);
+        for (const [trigger, id] of [['editInfo','infoDetails'], ['editVisibility','visibilityDetails']]) {
+            const dialog = $(id);
+            $(trigger).onclick = () => dialog.showModal();
+            dialog.querySelector('button.tuff-set-close').onclick = () => dialog.close();
+        }
+    }
+
     function setupSettingsEvents() {
+        setupStatusDialogs();
         // 3 Tuff Settings Tabs
         document.querySelectorAll('.tuff-set-tab').forEach((tab) => {
             tab.addEventListener('click', () => {
+                showStyleOptions(false);
                 const target = tab.getAttribute('data-tab');
                 document.querySelectorAll('.tuff-set-tab').forEach((t) => {
                     const act = t === tab;
@@ -2200,6 +2408,13 @@ import {
         }
 
         // Close / Save / Reset
+        for (const [id, key] of [['hud-mute', 'muteAlerts'], ['hud-hide', 'hideOverlay']]) {
+            $(id).addEventListener('click', () => {
+                settings[key] = !settings[key];
+                saveSettings();
+                applySettings();
+            });
+        }
         if (DOM.closeBtn) DOM.closeBtn.addEventListener('click', () => toggleSettings(false));
         if (DOM.saveBtn) {
             DOM.saveBtn.addEventListener('click', () => {
@@ -2219,9 +2434,8 @@ import {
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' || e.keyCode === 27) {
-                if (editorActive) {
-                    setEditorMode(false);
-                } else if (DOM.settingsMenu.classList.contains('visible')) {
+                if (editorActive || DOM.settingsMenu.classList.contains('visible')) {
+                    e.preventDefault();
                     toggleSettings(false);
                 }
             }
@@ -2233,6 +2447,7 @@ import {
     // ==========================================
     onCef('hud:update', (h, a, hu, th, st, ox, sr) => updateStatus(h, a, hu, th, st, ox, sr));
     onCef('hud:updateInfo', (name, id, cash, bank) => updateInfo(name, id, cash, bank));
+    onCef('hud:telemetry', updateTelemetry);
     onCef('hud:updateMeta', (job, dir, zone, street, postal) => updateMeta(job, dir, zone, street, postal));
     onCef('hud:updateVehicle', (show, sp, fuel, eng, belt, engOn, lights, locked) => updateVehicle(show, sp, fuel, eng, belt, engOn, lights, locked));
     onCef('hud:toggle', (visible) => toggleHud(visible));
@@ -2256,6 +2471,11 @@ import {
             const radioEl = document.getElementById('kirp-voice-radio');
             if (!pill || !rangeEl || !radioEl || !st) return;
             pill.classList.remove('hidden');
+            sendPack('player', {fields:{Speaking:!!st.talking && !st.muted, Proximity:st.muted ? 0 : Number(st.range) + 1}});
+            const radio = $('pack-radio');
+            radio.hidden = !st.radioOn || !(Number(st.freq) > 0);
+            radio.textContent = radio.hidden ? '' : 'HT ' + Number(st.freq) + ' MHz';
+            pill.dataset.range = st.muted ? '0' : String(Math.min(3, Math.max(1, (Number(st.range) || 0) + 1)));
             pill.classList.toggle('is-muted', Boolean(st.muted));
             pill.classList.toggle('is-talking', Boolean(st.talking) && !st.muted);
             rangeEl.textContent = st.muted ? 'Mic Muted' : String(st.rangeLabel || 'Normal (15m)');
@@ -2299,13 +2519,14 @@ import {
         renderMinimapFrame();
     });
 
-    // ESC Handling (tutup Editor -> tutup Settings -> atau buka Pause Menu)
+    let lastSettingsClose = -Infinity;
     onCef('cef:escape_menu', () => {
-        if (editorActive) {
-            setEditorMode(false);
+        if (packOpen) {
+            sendPack('escape');
             return;
         }
-        if (DOM.settingsMenu.classList.contains('visible')) {
+        if (performance.now() - lastSettingsClose < 350) return;
+        if (editorActive || DOM.settingsMenu.classList.contains('visible')) {
             toggleSettings(false);
             return;
         }
@@ -2318,6 +2539,14 @@ import {
     // Init
     // ==========================================
     function init() {
+        DOM.vehicleGroup.addEventListener('animationend', (event) => {
+            if (event.animationName === 'evo-leave' && DOM.vehicleGroup.classList.contains('evo-leaving')) {
+                DOM.vehicleGroup.classList.add('hidden');
+                DOM.vehicleGroup.classList.remove('evo-leaving');
+            }
+        });
+        frame.src = './tuff/index.html';
+        DOM.hudContainer.append(frame);
         buildRpmSegments();
         buildMinimapLandmarks();
         loadSettings();
@@ -2327,11 +2556,10 @@ import {
 
         updateLocalClock();
         setInterval(updateLocalClock, 15000);
-        updateStatus(92, 50, 88, 76, 100, 100, 0);
-        updateInfo('Kota Impian Roleplay', '0', 5000, 25000);
-        updateMeta('Warga Sipil', 'N', 'Los Santos', 'Bandara Internasional LS', '10175');
-
         if (!isCefAvailable) {
+            updateStatus(92, 50, 88, 76, 100, 100, 0);
+            updateInfo('EVOSTATE ROLEPLAY', '0', 5000, 25000);
+            updateMeta('Warga Sipil', 'N', 'Los Santos', 'Bandara Internasional LS', '10175');
             let mockSpeed = 40;
             let mockDir = 1;
             let mockAngle = 0;

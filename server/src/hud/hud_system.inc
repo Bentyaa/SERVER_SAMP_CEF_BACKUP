@@ -3,7 +3,7 @@
 #endif
 #define _SRC_HUD_SYSTEM_INC
 
-// Integrasi HUD untuk ASYRAFI HUD (kredit UI: ASYRAFI STUDIOS)
+// EVOSTATE HUD
 // Hanya mengirim event ke CEF jika ada perubahan nilai (hemat FPS & bandwidth).
 
 forward Veh_GetFuelPct(vehicleid);
@@ -17,6 +17,29 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
     if (!gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pHudOpen])
     {
         return 0;
+    }
+
+    static lastMinute[MAX_PLAYERS], lastWeapon[MAX_PLAYERS], lastAmmo[MAX_PLAYERS], lastOnline[MAX_PLAYERS];
+    new hour, minute, second;
+    gettime(hour, minute, second);
+    new minuteKey = hour * 60 + minute;
+    new WEAPON:held = GetPlayerWeapon(playerid);
+    new ammo = GetPlayerAmmo(playerid);
+    if (force || lastMinute[playerid] != minuteKey || lastWeapon[playerid] != _:held
+        || lastAmmo[playerid] != ammo || lastOnline[playerid] != gConnectedCount)
+    {
+        new year, month, day, clockText[6], dateText[11], weaponText[40];
+        getdate(year, month, day);
+        format(clockText, sizeof clockText, "%02d:%02d", hour, minute);
+        format(dateText, sizeof dateText, "%02d/%02d/%04d", day, month, year);
+        if (_:held > 0) GetWeaponName(held, weaponText, sizeof weaponText);
+        CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:telemetry",
+            CEF_STR(clockText), CEF_STR(dateText), CEF_INT(gConnectedCount),
+            CEF_STR(weaponText), CEF_INT(ammo), CEF_INT(_:held));
+        lastMinute[playerid] = minuteKey;
+        lastWeapon[playerid] = _:held;
+        lastAmmo[playerid] = ammo;
+        lastOnline[playerid] = gConnectedCount;
     }
 
     new Float:fHp, Float:fAp;
@@ -54,7 +77,7 @@ stock Hud_SyncPlayer(playerid, bool:force = false)
         format(idStr, sizeof(idStr), "%d", playerid);
         // hud:updateInfo(name, id, cash, bank, discord)
         CEF_EmitEvent(playerid, BROWSER_ID_HUD, "hud:updateInfo",
-            CEF_STR(SERVER_DISPLAY_NAME),
+            CEF_STR("EVOSTATE ROLEPLAY"),
             CEF_STR(idStr),
             CEF_INT(gPlayer[playerid][pCash]),
             CEF_INT(gPlayer[playerid][pBank]),

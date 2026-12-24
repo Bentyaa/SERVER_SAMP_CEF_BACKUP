@@ -711,3 +711,24 @@ test("TUFF-10 — Dual-Channel Native GTA:SA GPS (Kuning Pekerjaan & Ungu Waypoi
     assert.ok(cpp.includes("m_nPedFlags.bInVehicle"), "native_gps.cpp wajib mengecek bInVehicle (anti-regresi)");
   }
 });
+
+test("Loading maps Pawn identity safely and ignores events after shutdown", () => {
+  const els = {};
+  const doc = { getElementById: id => els[id] ??= createMockElement() };
+  const win = { performance: { now: () => 0 }, setInterval: () => 1, clearInterval() {} };
+  const bridge = createBridgeMock();
+  initLoadingScreen({doc, win, bridge});
+  bridge.simulateServerEvent("loadingscreen:init", 0, 1, 1, "Bent", 7, 50, 16);
+  assert.equal(els.identity.textContent, "Bent");
+  assert.equal(els.online.textContent, "7 / 50");
+  assert.equal(els.ping.textContent, "16 ms");
+  assert.equal(els.progressBar.style.width, "100%");
+  els.bgAudio.paused = false;
+  bridge.simulateServerEvent("loadingscreen:stop");
+  bridge.simulateServerEvent("loadingscreen:init", 0, 1, 1, "Other", 9, 50, 2);
+  els.enterCity.dispatch("click");
+  assert.equal(els.identity.textContent, "Bent");
+  assert.equal(els.bgAudio.paused, true);
+  assert.ok(els.enterCity.disabled);
+  assert.deepEqual(bridge.emitted, [["loadingscreen:ui_ready"]]);
+});

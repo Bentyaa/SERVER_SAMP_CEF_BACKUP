@@ -1,49 +1,354 @@
-* { box-sizing: border-box; }
+:root {
+  --peach: #ff9e7d;
+  --coral: #ff6e6b;
+  --magenta: #d946ef;
+  --violet: #7c3aed;
+  --cyan: #22d3ee;
+}
 body {
-  margin: 0;
-  background: #110f22;
-  color: #fff;
-  font: clamp(13px, 1.1vw, 21px)/1.5 "Segoe UI", sans-serif;
   overflow: hidden;
+  background: #090914;
+  user-select: none;
+  color: #f8fafc;
 }
-body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; }
-body::before {
-  background: url("../skyline.svg") center/cover;
-  animation: drift 42s ease-in-out infinite alternate;
+[hidden] {
+  display: none !important;
 }
-body::after { background: linear-gradient(#080a18cf, transparent 30%, transparent 55%, #090819 100%); }
-@keyframes drift { to { transform: scale(1.12) translateX(-2%); } }
-@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
-header, footer, strong, nav, .player { display: flex; align-items: center; gap: 1em; }
-header, footer, strong { justify-content: space-between; }
-header, footer { position: fixed; left: 4vw; right: 4vw; }
-header { top: 4vh; }
-header strong { letter-spacing: .09em; }
-svg { width: 2.5em; color: #ff8768; }
-button { font: inherit; font-weight: 600; background: none; color: inherit; border: 0; cursor: pointer; padding: .55em; }
-button:hover, [aria-expanded="true"], b, #progressPct { color: #ffa083; }
-section {
-  position: fixed; top: 15vh; right: 4vw; padding: 1.4em;
-  width: min(28em, 66vw); background: #100f21e8; white-space: pre-line;
-  border-radius: .8em; max-height: 43vh; overflow: auto; line-height: 1.9;
+#stage {
+  transition: opacity 0.3s ease;
+  animation: arrive 0.5s ease-out;
 }
-footer { bottom: 6vh; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 4vw; }
-progress { width: 100%; height: 5px; appearance: none; }
-progress::-webkit-progress-bar { background: #ffffff38; }
-progress::-webkit-progress-value { background: #ff8768; }
-aside { text-align: center; }
-b { display: block; letter-spacing: .18em; font-size: .8em; }
-.player { justify-self: end; padding: .85em 1.35em; background: #ffffff10; border-radius: 1em; }
-#play { border-radius: 50%; width: 2.8em; height: 2.8em; background: #ffffff1a; }
-input { width: 13vw; accent-color: #ff8768; cursor: pointer; }
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+#stage.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+#scene {
+  background: #090914 url(../assets/poster.jpg) center/cover;
+}
+#cityVideo {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+#scene > div {
+  background:
+    radial-gradient(64.4% 114.49%, rgba(9, 9, 20, 0.43), #090914),
+    linear-gradient(115deg, #7c3aed26, transparent 45%, #ff6e6b15) !important;
+}
+#playerName {
+  letter-spacing: 0.025em;
+}
+#top img {
+  border: 1px solid #ff9e7d80;
+}
+#top > div:first-child > div:first-child > div:first-child > div > div {
+  background: var(--cyan) !important;
+}
+#progressBar {
+  transition: width 0.28s linear;
+  max-width: calc(100% - 4px);
+  background: linear-gradient(95deg, var(--peach), var(--coral), var(--magenta), var(--violet)) !important;
+  box-shadow: 0 0 30px #d946ef75 !important;
+}
+#progressPct {
+  color: var(--peach);
+}
+#progress .spin-360-infinite {
+  color: var(--peach);
+}
+#stage.cinema
+  :is(#progress, #side, #player, #top > div:first-child, #top > div:last-child > div, #enterCity, #scene > div) {
+  opacity: 0;
+  pointer-events: none;
+  scale: 0.985;
+  translate: 0 8px;
+}
+#stage.cinema #player {
+  translate: -50% 8px;
+}
+#player {
+  width: clamp(465px, 33vw, 635px);
+}
+#playlistToggle {
+  transition: rotate 0.3s;
+}
+.expanded #playlistToggle {
+  rotate: 180deg;
+}
+.expanded #playlist {
+  max-height: 25vh;
+  opacity: 1;
+  padding-bottom: 12px;
+}
+.expanded #player > div:first-of-type {
+  border-radius: 28px !important;
+}
+#play.playing svg,
+#track.playing svg {
+  display: none;
+}
+#play.playing:after,
+#track.playing > div:last-child > div:after {
+  content: "";
+  width: 9px;
+  height: 12px;
+  border-inline: 3px solid #090914;
+}
+#mute[aria-pressed="true"] {
+  color: var(--coral);
+  background: #ff6e6b40;
+  position: relative;
+}
+#mute[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  width: 70%;
+  height: 2px;
+  rotate: -45deg;
+  background: var(--coral);
+}
+#side {
+  width: 450px;
+  max-width: 42vw;
+}
+[data-pane] {
+  width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--peach) transparent;
+}
+[data-pane]:not([hidden]) {
+  animation: phaseLabelEnter 0.32s ease-out;
+}
+[data-gallery] {
+  position: relative;
+}
+[data-gallery] img {
+  width: 100%;
+  object-fit: cover;
+}
+.news-card,
+.events-card,
+[data-gallery] {
+  background-color: #13142699;
+  flex-shrink: 0;
+}
+.news-card img[src*="banner"],
+.events-card img[src*="banner"] {
+  height: auto;
+  width: 100%;
+}
+.news-card img[src*="emblem"] {
+  object-fit: contain;
+}
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: #090914dd;
+  animation: arrive 0.22s ease-out;
+}
+#overlay article {
+  position: relative;
+  border-radius: 14px;
+  background: #131426;
+  border: 1px solid #ffffff32;
+  padding: 26px;
+  max-width: 85vw;
+}
+#tabBody {
+  white-space: pre-line;
+  user-select: text;
+  line-height: 1.6;
+}
+#tabBody :is(img, video) {
+  max-height: 72vh;
+  max-width: 78vw;
+  border-radius: 8px;
+}
+#dismiss {
+  position: absolute;
+  right: -14px;
+  top: -14px;
+  background: #ff6e6b;
+  color: #090914;
+  font-size: 24px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+}
 #enterCity {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 26vh;
-  padding: 1em 2.4em; border-radius: .5em; letter-spacing: .12em;
-  background: #ff946c; color: #160e1f; font-weight: 800; box-shadow: 0 8px 32px #130e24aa;
+  position: absolute;
+  z-index: 12;
+  cursor: pointer;
+  transition: all 0.3s;
 }
-#enterCity:hover { background: #ffcd99; }
-@media (max-width: 850px) {
-  nav { gap: 0; }
-  footer { gap: 1vw; }
-  .player { padding: .5em; }
+#enterCity {
+  left: 50%;
+  bottom: calc(8vh + 130px);
+  transform: translateX(-50%);
+  border-radius: 100px;
+  padding: 15px 30px;
+  font-weight: 800;
+  color: #090914;
+  letter-spacing: 0.09em;
+  background: linear-gradient(110deg, #ff9e7d, #ff6e6b);
+  box-shadow: 0 6px 40px #ff6e6b44;
+  animation: arrive 0.4s ease-out;
+}
+#enterCity:hover {
+  box-shadow: 0 0 30px #ff9e7d88;
+}
+.expanded #enterCity {
+  bottom: calc(8vh + 214px);
+}
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+@media (max-width: 1450px) {
+  #side {
+    width: min(450px, 34vw);
+  }
+  #player {
+    left: 56%;
+  }
+  #enterCity {
+    left: 56%;
+  }
+  [data-tab] {
+    padding: 7px 9px !important;
+  }
+}
+@media (max-width: 1200px), (max-height: 680px) {
+  #side {
+    width: 450px;
+    max-width: none;
+    zoom: 0.8;
+  }
+  [data-pane] {
+    height: 65vh;
+  }
+  #player {
+    left: 59%;
+    width: 470px;
+    zoom: 0.8;
+  }
+  #enterCity {
+    left: 59%;
+  }
+  #progress,
+  #top {
+    zoom: 0.8;
+  }
+}
+@media (max-width: 960px) {
+  #player,
+  #enterCity {
+    left: 70%;
+  }
+  #side,
+  #top,
+  #player,
+  #progress {
+    zoom: 0.68;
+  }
+  #enterCity {
+    font-size: 12px;
+    bottom: 27vh;
+  }
+}
+@media (max-aspect-ratio: 5/4) {
+  #player {
+    bottom: 15vh;
+  }
+  #side {
+    zoom: 0.58;
+  }
+  #top {
+    zoom: 0.58;
+  }
+  #enterCity {
+    bottom: 34vh;
+  }
+}
+
+#player button,
+#play,
+#mute,
+#track {
+  flex-shrink: 0;
+}
+#seek {
+  min-width: 55px;
+}
+#player > div:last-child {
+  gap: clamp(6px, 0.65vw, 12px);
+}
+#side,
+#top,
+#progress,
+#player {
+  min-height: 0;
+}
+#player {
+  bottom: max(8vh, calc(2vw + 38px));
+}
+#enterCity {
+  bottom: max(calc(8vh + 130px), calc(2vw + 166px));
+}
+#top > div:first-child {
+  white-space: nowrap;
+}
+@media (max-width: 1200px) {
+  #side {
+    width: min(450px, 44vw);
+  }
+  #player {
+    width: 466px;
+    left: 64%;
+  }
+  #enterCity {
+    left: 64%;
+  }
+}
+@media (max-width: 960px) {
+  #player,
+  #enterCity {
+    left: 67%;
+  }
+  #player {
+    bottom: 16vh;
+  }
+  #enterCity {
+    bottom: 34vh;
+  }
+  #side {
+    width: 51vw;
+  }
+  #top > div:first-child {
+    gap: 10px;
+  }
+}
+@media (max-width: 840px) {
+  #player,
+  #enterCity {
+    left: 69%;
+  }
+  #player {
+    bottom: 19vh;
+  }
+  #enterCity {
+    bottom: 37vh;
+  }
+  #side {
+    width: 54vw;
+  }
 }

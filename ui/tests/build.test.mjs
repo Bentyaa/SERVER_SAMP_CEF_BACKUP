@@ -176,3 +176,27 @@ test("detectDynamicAssetRefs mendeteksi template string & penggabungan path di J
   assert.equal(warnings[2].line, 4);
   assert.equal(warnings[2].kind, "string-concat");
 });
+
+test("Loading VP9 survives conversion to an offline module in both outputs", async () => {
+  const source = "pages/loading/assets/city.webm";
+  const bytes = fs.readFileSync(new URL("../src/" + source, import.meta.url));
+  const fx = makeTempFixture({ [source]: bytes }, { loadingVideo: ["city"] });
+  try {
+    const resource = path.join(fx.root, "rp_ui");
+    const result = buildUi({ ...fx, serverCefRoot: null, serverResourceDir: resource, silent: true });
+    assert.ok(result.selectedFiles.includes(source + ".js"));
+    for (const dir of [resource, fx.distDir]) {
+      const module = fs.readFileSync(path.join(dir, source + ".js"), "utf8");
+      assert.ok(module.length < 20 * 1024 * 1024);
+      const encoded = JSON.parse(module.slice("export default ".length).trim().slice(0, -1));
+      assert.ok(Buffer.from(encoded, "base64").equals(bytes));
+    }
+  } finally { fx.cleanup(); }
+});
+
+test("Build rejects invalid video before replacing CEF output", () => {
+  const fx = makeTempFixture({ "pages/loading/assets/city.webm": "not a VP9 clip" }, { loadingVideo: ["city"] });
+  try {
+    assert.throws(() => buildUi({ ...fx, serverCefRoot: null, serverResourceDir: null, silent: true }), /VP9 WebM/);
+  } finally { fx.cleanup(); }
+});

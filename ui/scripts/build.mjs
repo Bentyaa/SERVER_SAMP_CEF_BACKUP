@@ -423,9 +423,30 @@ export function buildUi({
     }
   }
 
+  // The installed omp-cef packer only includes approved extensions. Embed
+  // VP9 bytes in lazy ES modules so media never blocks initial UI readiness.
+  const videos = fs.existsSync(keepListPath || "")
+    ? JSON.parse(fs.readFileSync(keepListPath, "utf8")).loadingVideo || [] : [];
+  const modules = videos.map(name => {
+    if (!/^[a-z0-9]+$/.test(name)) throw new Error("Invalid video name");
+    const rel = "pages/loading/assets/" + name + ".webm";
+    const bytes = fs.readFileSync(path.join(srcDir, rel));
+    if (bytes.readUInt32BE() !== 0x1a45dfa3 || !bytes.includes("V_VP9")) {
+      throw new Error("Expected VP9 WebM: " + rel);
+    }
+    if (Math.ceil(bytes.length / 3) * 4 + 32 > 20 * 1024 * 1024) {
+      throw new Error("Video module exceeds omp-cef 20 MiB limit: " + rel);
+    }
+    return [rel + ".js", 'export default "' + bytes.toString("base64") + '";\n'];
+  });
   const targetDirs = [distDir, serverResourceDir].filter(Boolean);
   for (const dir of targetDirs) {
     copyFilteredClean(selected, dir);
+    for (const [rel, data] of modules) {
+      const target = path.join(dir, rel);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, data);
+    }
     const missing = verifyBuildOutputs(dir, perFileRefs, keep, ignoreMissingVendorRefs);
     if (missing.length > 0) {
       const details = missing.map((m) => `  - ${m.source} -> ${m.target} (${m.reason})`).join("\n");
@@ -441,7 +462,7 @@ export function buildUi({
 
   if (!silent) {
     console.log(
-      `[UI BUILD] Menyalin ${selected.length} file terpakai (${skippedCount} file sumber/tak terpakai/WebP dilewati, ${keep.size} keep eksplisit) ke:`
+      `[UI BUILD] Menyalin ${selected.length + modules.length} file terpakai (${skippedCount} file sumber/tak terpakai/WebP dilewati, ${keep.size} keep eksplisit) ke:`
     );
     for (const dir of targetDirs) {
       console.log(`  - ${dir}`);
@@ -453,8 +474,8 @@ export function buildUi({
   }
 
   return {
-    selectedCount: selected.length,
-    selectedFiles: selected.map((s) => s.rel),
+    selectedCount: selected.length + modules.length,
+    selectedFiles: selected.map((s) => s.rel).concat(modules.map(([rel]) => rel)),
     skippedCount,
     warnings: dynamicWarnings,
   };

@@ -102,6 +102,33 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
   let activeCategory = "all";
   let selectedLandmark = null; // landmark currently highlighted / shown in Info Card
   let quitOpen = false;
+  let infoOpen = false;
+  let leaving = false;
+  const root = doc.getElementById("pauseRoot");
+  const cityInfo = doc.getElementById("cityInfo");
+  function hideInfo() {
+    infoOpen = false;
+    if (cityInfo) cityInfo.hidden = true;
+  }
+  for (const button of doc.querySelectorAll?.("[data-info]") || []) {
+    button.addEventListener("click", () => {
+      const key = button.dataset.info;
+      if (infoOpen && cityInfo.dataset.current === key) return hideInfo();
+      infoOpen = true;
+      cityInfo.dataset.current = key;
+      cityInfo.querySelector("span").textContent = key === "discord" ? "discord.gg/EFUMv5xtbk"
+        : key === "city" ? serverInfoEl.textContent : "EVOSTATE ROLEPLAY";
+      cityInfo.hidden = false;
+    });
+  }
+  function resume() {
+    if (leaving) return;
+    leaving = true;
+    const send = () => api.emitCef("pause:resume");
+    if (!doc.body) return send();
+    root.classList.add("leaving");
+    win.setTimeout(send, 260);
+  }
   let lastEscAt = 0;
   let toastTimer = null;
 
@@ -399,6 +426,8 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
   }
 
   function setPanel(name) {
+    hideInfo();
+    root?.classList.toggle("has-panel", name !== "none");
     activePanel = name;
     if (name !== "map" && mapFullscreen) {
       setMapFullscreen(false);
@@ -410,8 +439,13 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
   }
 
   function setQuitModal(open) {
+    hideInfo();
     quitOpen = Boolean(open);
+    if (doc.body) {
+      for (const layer of doc.querySelectorAll(".tuff-pause-left,.tuff-pause-right")) layer.inert = quitOpen;
+    }
     if (quitModal) quitModal.classList.toggle("hidden", !quitOpen);
+    (quitOpen ? btnCancelQuit : btnQuit)?.focus?.();
   }
 
   function handleEscapeAction() {
@@ -423,6 +457,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
       setQuitModal(false);
       return;
     }
+    if (infoOpen) return hideInfo();
     if (mapFullscreen) {
       setMapFullscreen(false);
       return;
@@ -431,7 +466,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
       setPanel("none");
       return;
     }
-    api.emitCef("pause:resume");
+    resume();
   }
 
   function renderCategoryTabs() {
@@ -563,7 +598,7 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
 
   // Navigasi Utama
   if (btnResume) {
-    btnResume.addEventListener("click", () => api.emitCef("pause:resume"));
+    btnResume.addEventListener("click", resume);
   }
   if (btnMap) {
     btnMap.addEventListener("click", () => {
@@ -830,7 +865,12 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
 
   if (typeof win.addEventListener === "function") {
     win.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") {
+      if (quitOpen && ev.key === "Tab") {
+        ev.preventDefault();
+        (doc.activeElement === btnCancelQuit ? btnConfirmQuit : btnCancelQuit)?.focus?.();
+        return;
+      }
+      if (ev.key === "Escape" && !ev.repeat) {
         ev.preventDefault();
         handleEscapeAction();
       }
@@ -861,6 +901,8 @@ export function initPauseMenu({ doc = document, win = window, bridge = null } = 
     if (pingEl && typeof data.ping !== "undefined") {
       pingEl.textContent = `${Math.max(0, parseInt(data.ping, 10) || 0)} ms`;
     }
+    const clock = doc.getElementById("serverTime");
+    if (clock && data.time) clock.textContent = data.time;
     if (serverInfoEl && data.serverAddress) {
       serverInfoEl.textContent = `EVOSTATE ROLEPLAY · ${String(data.serverAddress)}`;
     }
