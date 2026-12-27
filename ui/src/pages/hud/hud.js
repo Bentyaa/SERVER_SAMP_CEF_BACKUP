@@ -2,6 +2,7 @@
  * HUD EVOSTATE ROLEPLAY — Full Tuff HUD (Default) + GTA VI HUD Style (Utuh) + GF-UI Overlays
  * 100% Vanilla ES Module, 0 innerHTML, 0 backdrop-filter, bridge omp-cef.
  */
+import { presentDocument } from './ffd/card.js';
 import { showItemDelta } from '../../shared/item-delta.js';
 import { emitCef, isCefRuntime, onCef } from '../../bridge/cef-bridge.js';
 import {
@@ -1861,6 +1862,10 @@ import {
         }
         if (!d || typeof d !== 'object') return;
         const kind = ['ktp', 'sim', 'bpjs', 'hunt'].includes(String(d.kind || '').toLowerCase()) ? String(d.kind).toLowerCase() : 'ktp';
+        if (presentDocument(d)) {
+            cardEl.classList.remove('show');
+            return;
+        }
         cardEl.setAttribute('data-kind', kind);
         const holder = String(d.holder || 'Warga Kota Impian');
         const initials = holder.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'KI';

@@ -48,6 +48,18 @@ public bool:Radial_ToggleHotkey(playerid, openMode)
 stock Radial_SendState(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pRadialOpen]) return;
+    // Warm each library once before the first selection, without playing a pose.
+    if (gLifePlayer[playerid][lpRadialOpenMode] == 1 && !gLifePlayer[playerid][lpEmoteLibsLoaded])
+    {
+        for (new i = 0; i < LIFE_EMOTE_COUNT; i++)
+        {
+            if (gEmoteDefs[i][emSpecial]) continue;
+            new j = 0;
+            while (j < i && strcmp(gEmoteDefs[i][emLib], gEmoteDefs[j][emLib], true) != 0) j++;
+            if (j == i) ApplyAnimation(playerid, gEmoteDefs[i][emLib], " ", 0.0, false, false, false, false, 0, SYNC_NONE);
+        }
+        gLifePlayer[playerid][lpEmoteLibsLoaded] = true;
+    }
     new bool:inVeh = IsPlayerInAnyVehicle(playerid);
     new bool:isDriver = (GetPlayerState(playerid) == PLAYER_STATE_DRIVER);
     new bool:engineOn = false, bool:lightsOn = false, bool:seatbeltOn = false, bool:locked = false, bool:bootOpen = false;
@@ -167,6 +179,8 @@ stock bool:Radial_PlayEmote(playerid, idx)
     }
     else
     {
+        if (GetPlayerSpecialAction(playerid) == SPECIAL_ACTION_HANDSUP)
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
         ApplyAnimation(playerid, gEmoteDefs[idx][emLib], gEmoteDefs[idx][emName], 4.1,
             gEmoteDefs[idx][emLoop], false, false, gEmoteDefs[idx][emFreeze], 0, SYNC_ALL);
     }
@@ -291,6 +305,8 @@ public OnCefRadialAction(playerid, browserid, const act[])
 public OnCefRadialEmote(playerid, browserid, emoteIdx)
 {
     if (browserid != BROWSER_ID_RADIAL || !gPlayer[playerid][pLoggedIn]) return 1;
+    if (!gPlayer[playerid][pRadialOpen] || gLifePlayer[playerid][lpRadialOpenMode] != 1) return 1;
+    if (emoteIdx < 0 || emoteIdx >= LIFE_EMOTE_COUNT) return 1;
     CefBridge_CloseRadial(playerid);
     Radial_PlayEmote(playerid, emoteIdx);
     return 1;

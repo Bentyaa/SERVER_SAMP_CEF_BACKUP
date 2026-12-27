@@ -12,11 +12,20 @@
     <link href="../../shared/components.css" rel="stylesheet">
     <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="../../shared/item-delta.css">
+    <link rel="stylesheet" href="./ffd/card.css">
 </head>
 <body>
     <div id="deltas"></div>
     <!-- HUD Container -->
     <div id="hud-container">
+        <aside id="ffd" class="hidden" aria-hidden="true">
+            <section id="ffd-card" class="card">
+                <img id="ffd-cardBg" class="card-bg" alt="">
+                <img id="ffd-photo" class="photo hidden" alt="EVOSTATE">
+                <div id="ffd-fields" class="fields"></div>
+                <div id="ffd-info"></div>
+            </section>
+        </aside>
         <span id="pack-radio" hidden></span>
         <!-- Cinematic Letterbox Bars (Tuff General -> Enable Cinematics) -->
         <div id="tuff-cinematic-top" class="tuff-cinematic tuff-cinematic--top hidden" aria-hidden="true"></div>

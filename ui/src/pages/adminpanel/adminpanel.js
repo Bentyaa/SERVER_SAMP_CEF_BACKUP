@@ -1,5 +1,5 @@
 /**
- * Panel Admin /tx Controller — Kota Impian Roleplay (Vanilla ES Modules, Irisan 5)
+ * Panel Admin /tx Controller — EVOSTATE Roleplay (Vanilla ES Modules, Irisan 5)
  * - 100% XSS-safe: 0 innerHTML untuk seluruh data dinamis (hanya textContent & createElement).
  * - capabilities dari admin:init HANYA untuk tampilan UI; otorisasi ditegakkan di server Pawn.
  * - Fungsi murni diekspor untuk pengujian unit Node (ui/tests/adminpanel.test.mjs).
@@ -323,14 +323,14 @@ export function validateSetAdminAction(rawLevel, rawReason) {
 
 export const FACTION_OPTIONS = Object.freeze([
   { id: 0, tag: "WARGA", name: "Warga Sipil (Lepas Faksi)" },
-  { id: 1, tag: "SAPD", name: "Kepolisian Kota Impian" },
-  { id: 2, tag: "EMS", name: "Rumah Sakit & Medis Kota Impian" },
-  { id: 3, tag: "PEMDA", name: "Pemerintah Kota Impian" },
+  { id: 1, tag: "SAPD", name: "Kepolisian EVOSTATE" },
+  { id: 2, tag: "EMS", name: "Rumah Sakit & Medis EVOSTATE" },
+  { id: 3, tag: "PEMDA", name: "Pemerintah EVOSTATE" },
   { id: 4, tag: "BENGKEL", name: "Bengkel & Mekanik Kota" },
   { id: 5, tag: "PEDAGANG", name: "Pedagang & Restoran Kota" },
-  { id: 6, tag: "GOJEK", name: "Gojek Kota Impian" },
-  { id: 7, tag: "TRANS", name: "Trans Kota Impian" },
-  { id: 8, tag: "SINDIKAT", name: "Sindikat Kota Impian" },
+  { id: 6, tag: "GOJEK", name: "Gojek EVOSTATE" },
+  { id: 7, tag: "TRANS", name: "Trans EVOSTATE" },
+  { id: 8, tag: "SINDIKAT", name: "Sindikat EVOSTATE" },
 ]);
 
 export function formatFactionLabel(factionId, rank = 0) {
@@ -1460,6 +1460,13 @@ function initAdminPanelApp() {
     els.actBanSubmitBtn.disabled = !higher || !check.ok;
   }
 
+  const inspector = document.querySelector(".player-inspector");
+  const dismissInspector = document.getElementById("closeInspector");
+  dismissInspector.onclick = () => {
+    inspector.classList.remove("is-open");
+    els.playersList.querySelector(".is-selected")?.focus();
+  };
+
   function renderPlayersList() {
     const filtered = filterAndSortPlayers(state.players, {
       search: state.search,
@@ -1482,6 +1489,7 @@ function initAdminPanelApp() {
       const isSelected = p.id === state.selectedId && p.charId === state.selectedCharId;
       const row = renderPlayerRowElement(document, p, isSelected);
       row.addEventListener("click", () => {
+        inspector.classList.add("is-open");
         state.selectedId = p.id;
         state.selectedCharId = p.charId;
         state.playerInfo = null;
@@ -1495,6 +1503,7 @@ function initAdminPanelApp() {
         renderInspector();
         renderPlayerIds();
         renderPlayerHistory();
+        dismissInspector.focus();
         emitCef("admin:req_player_info", p.id, p.charId);
       });
       els.playersList.appendChild(row);
@@ -1504,6 +1513,7 @@ function initAdminPanelApp() {
   function renderInspector() {
     const target = getSelectedPlayer();
     if (!target) {
+      inspector.classList.remove("is-open");
       els.inspectorEmpty.classList.remove("hidden");
       els.inspectorContent.classList.add("hidden");
       return;
@@ -1983,6 +1993,7 @@ function initAdminPanelApp() {
   document.querySelectorAll(".tx-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const nav = btn.dataset.nav;
+      inspector.classList.remove("is-open");
       state.activeNav = nav;
       document.querySelectorAll(".tx-nav-btn").forEach((b) => {
         const active = b === btn;
@@ -2574,6 +2585,7 @@ function initAdminPanelApp() {
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!els.confirmOverlay.classList.contains("hidden")) closeConfirmDialog();
+      else if (inspector.classList.contains("is-open")) dismissInspector.click();
       else closePanel();
     }
   });

@@ -570,10 +570,88 @@ public OnCefFactionSubmitReport(playerid, browserid, const category[], const not
     return 1;
 }
 
+CMD:showbadge(playerid, const params[])
+{
+    #pragma unused params
+    new fid = gPlayer[playerid][pFactionId];
+    if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
+    if ((fid != FACTION_SAPD && fid != FACTION_EMS) || !gFactions[fid][fdActive] || !gFactionPlayer[playerid][fpDuty])
+    {
+        Hud_SendToast(playerid, "error", "Identitas dinas", "Khusus SAPD dan EMS saat bertugas.", 3000);
+        return 1;
+    }
+    if (!FactionCef_RateLimitOk(playerid)) return 1;
+    new holder[MAX_PLAYER_NAME + 1], rank[40], safeName[52], safeRank[82], dob[32], payload[480];
+    Player_GetRpName(playerid, holder, sizeof holder);
+    Faction_GetRankName(fid, gPlayer[playerid][pFactionRank], rank, sizeof rank);
+    FactionCef_EscapeJson(holder, safeName, sizeof safeName);
+    FactionCef_EscapeJson(rank, safeRank, sizeof safeRank);
+    FactionCef_EscapeJson(gPlayer[playerid][pBirthdate], dob, sizeof dob);
+    format(payload, sizeof payload, "{\"kind\":\"%s\",\"holder\":\"%s\",\"dob\":\"%s\",\"rank\":\"%s\",\"badgeNo\":\"%06d\",\"faction\":\"%s\",\"status\":\"ON DUTY\"}",
+        fid == FACTION_SAPD ? "police" : "ambulance", safeName, dob, safeRank, gPlayer[playerid][pCharId],
+        fid == FACTION_SAPD ? "SAPD" : "EMS");
+    Inv_ShowNearbyCard(playerid, payload);
+    return 1;
+}
+
+static stock bool:Mdt_CanRead(playerid, fid, section)
+{
+    if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pLoggedIn]
+        || !gPlayer[playerid][pFactionUiOpen] || gPlayer[playerid][pKnockedDown]
+        || strcmp(gFactionUiMode[playerid], "faction", true)
+        || !gFactionPlayer[playerid][fpDuty] || gPlayer[playerid][pFactionId] != fid) return false;
+    if (fid != FACTION_SAPD && fid != FACTION_EMS) return false;
+    if (!gFactions[fid][fdActive]) return false;
+    if (section == 0) return true;
+    if (fid == FACTION_SAPD) return section == 1 || section == 2;
+    return section == 3;
+}
+
+forward OnMdtRows(playerid, session, cid, fid, section, request);
+public OnMdtRows(playerid, session, cid, fid, section, request)
+{
+    if (!Mdt_CanRead(playerid, fid, section) || gFactionPlayer[playerid][fpSessionSeq] != session
+        || gPlayer[playerid][pCharId] != cid) return 1;
+    new count = cache_num_rows(), title[65], detail[192];
+    for (new i = 0; i < count && i < 15; i++)
+    {
+        cache_get_value_name(i, "title", title, sizeof title);
+        cache_get_value_name(i, "detail", detail, sizeof detail);
+        CEF_EmitEvent(playerid, BROWSER_ID_FACTION, "mdt:row", CEF_INT(request), CEF_INT(section), CEF_STR(title), CEF_STR(detail));
+    }
+    CEF_EmitEvent(playerid, BROWSER_ID_FACTION, "mdt:done", CEF_INT(request), CEF_INT(section), CEF_INT(count));
+    return 1;
+}
+
+static stock Mdt_Search(playerid, section, request, const term[])
+{
+    new fid = gPlayer[playerid][pFactionId];
+    if (!Mdt_CanRead(playerid, fid, section) || strlen(term) > 32) return 1;
+    new query[512];
+    switch (section)
+    {
+        case 0: mysql_format(gDbHandle, query, sizeof query,
+            "SELECT name AS title, CONCAT('ID #',id) AS detail FROM characters WHERE LOCATE('%e',name)>0 ORDER BY name LIMIT 15", term);
+        case 1: mysql_format(gDbHandle, query, sizeof query,
+            "SELECT v.plate AS title, CONCAT(v.name,' - ',c.name) AS detail FROM vehicles v JOIN characters c ON c.id=v.owner_char_id WHERE LOCATE('%e',v.plate)>0 OR LOCATE('%e',c.name)>0 ORDER BY v.id DESC LIMIT 15", term, term);
+        case 2: mysql_format(gDbHandle, query, sizeof query,
+            "SELECT char_name AS title, CONCAT(created_at,' - ',offense) AS detail FROM criminal_records WHERE LOCATE('%e',char_name)>0 ORDER BY id DESC LIMIT 15", term);
+        case 3: mysql_format(gDbHandle, query, sizeof query,
+            "SELECT c.name AS title, CONCAT(d.created_at,' - Cedera ',ROUND(d.damage_amount,1),' / bagian tubuh ',d.body_part) AS detail FROM damage_logs d JOIN characters c ON c.id=d.victim_char_id WHERE LOCATE('%e',c.name)>0 ORDER BY d.id DESC LIMIT 15", term);
+        default: return 1;
+    }
+    mysql_tquery(gDbHandle, query, "OnMdtRows", "iiiiii", playerid, gFactionPlayer[playerid][fpSessionSeq],
+        gPlayer[playerid][pCharId], fid, section, request);
+    return 1;
+}
+
+
 public OnCefFactionAction(playerid, browserid, const actionStr[], targetParam, numParam, const textParam[])
 {
     if (browserid != BROWSER_ID_FACTION || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pFactionUiOpen]) return 1;
     if (!FactionCef_RateLimitOk(playerid)) return 1;
+
+    if (!strcmp(actionStr, "mdt_search", true)) return Mdt_Search(playerid, targetParam, numParam, textParam);
 
     // 0. Aksi Fase 2C (Families, MDC Lanjutan, Damage Logs, Blacklist, 18 Resep Lounge, Surat Resmi)
     if (FacP2C_HandleCefAction(playerid, gFactionUiMode[playerid], actionStr, targetParam, numParam, textParam)) return 1;

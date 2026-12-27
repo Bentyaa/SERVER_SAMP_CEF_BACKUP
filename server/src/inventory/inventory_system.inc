@@ -47,6 +47,33 @@ static stock Inv_GetCardFactionLabel(fid, dest[], len)
     }
 }
 
+stock Inv_ShowNearbyCard(playerid, const json[])
+{
+    // Tampilkan kartu fisik ke diri sendiri + semua pemain sekitar dalam radius 5.5m
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new pInt = GetPlayerInterior(playerid), pVw = GetPlayerVirtualWorld(playerid);
+    new shownCount = 0;
+    for (new idx = 0; idx < gConnectedCount; idx++)
+    {
+        new other = gConnectedPlayers[idx];
+        if (!IsPlayerConnected(other) || !gPlayer[other][pLoggedIn]) continue;
+        if (other == playerid)
+        {
+            Hud_ShowIdCard(playerid, json);
+            continue;
+        }
+        if (GetPlayerInterior(other) != pInt || GetPlayerVirtualWorld(other) != pVw) continue;
+        if (IsPlayerInRangeOfPoint(other, 5.5, px, py, pz))
+        {
+            Hud_ShowIdCard(other, json);
+            shownCount++;
+        }
+    }
+
+    return shownCount;
+}
+
 static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
 {
     new kind[12], title[48], issuer[48], statusTxt[32], meAction[96], badgeNo[32];
@@ -118,28 +145,7 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
     }
     CallLocalFunction("RpChat_ShowBubblePublic", "iss", playerid, "me", meAction);
 
-    // Tampilkan kartu fisik ke diri sendiri + semua pemain sekitar dalam radius 5.5m
-    new Float:px, Float:py, Float:pz;
-    GetPlayerPos(playerid, px, py, pz);
-    new pInt = GetPlayerInterior(playerid), pVw = GetPlayerVirtualWorld(playerid);
-    new shownCount = 0;
-    for (new idx = 0; idx < gConnectedCount; idx++)
-    {
-        new other = gConnectedPlayers[idx];
-        if (!IsPlayerConnected(other) || !gPlayer[other][pLoggedIn]) continue;
-        if (other == playerid)
-        {
-            Hud_ShowIdCard(playerid, json);
-            continue;
-        }
-        if (GetPlayerInterior(other) != pInt || GetPlayerVirtualWorld(other) != pVw) continue;
-        if (IsPlayerInRangeOfPoint(other, 5.5, px, py, pz))
-        {
-            Hud_ShowIdCard(other, json);
-            shownCount++;
-        }
-    }
-
+    new shownCount = Inv_ShowNearbyCard(playerid, json);
     new fb[112];
     if (shownCount > 0)
     {

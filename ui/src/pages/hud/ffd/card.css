@@ -1,0 +1,122 @@
+#ffd {pointer-events:none;font-family:Inter,Arial,sans-serif}
+#ffd .card {max-width:92vw}
+#ffd-info {position:absolute;top:103%;right:0;background:#131426f5;color:white;border-right:3px solid #ff9e7d;padding:9px 13px;border-radius:7px;font-size:12px}
+#ffd {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 18vh 2.8vw 0 0;
+    background: transparent !important;
+    z-index: 9999;
+}
+
+#ffd .card {
+    position: relative;
+    width: clamp(460px, 30vw, 560px);
+    aspect-ratio: var(--ratio, 1.777);
+    filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.55));
+    transform-origin: right center;
+    animation: cardIn 180ms ease-out both;
+    overflow: visible;
+}
+
+@media (max-width: 1366px) {
+    #ffd {
+        padding: 10vh 2vw 0 0;
+    }
+
+    #ffd .card {
+        width: clamp(400px, 34vw, 500px);
+    }
+}
+
+#ffd .card-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+@keyframes cardIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+#ffd .photo {
+    position: absolute;
+    left: var(--photo-left);
+    top: var(--photo-top);
+    width: var(--photo-width);
+    height: var(--photo-height);
+    border-radius: var(--photo-radius, 12px);
+
+    object-fit: cover;
+    object-position: center center;
+
+    z-index: 8;
+    pointer-events: none;
+    display: block;
+}
+
+#ffd .photo.hidden {
+    display: none !important;
+}
+
+#ffd-fields,
+#ffd .fields {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+#ffd .field-value {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w, auto);
+    height: var(--h, auto);
+    color: var(--color, #f5f7fb);
+    font-size: 9px;
+    font-weight: var(--weight, 700);
+    line-height: 1.1;
+    letter-spacing: var(--spacing, 0.035em);
+    text-transform: var(--transform, uppercase);
+    white-space: nowrap;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0);
+    overflow: visible;
+    text-overflow: clip;
+}
+
+#ffd .field-value.small {
+    font-size: 8px;
+    font-weight: 600;
+}
+
+#ffd .field-value.signature {
+    font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive;
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--color, rgba(255, 255, 255, 0.9));
+}
+
+#ffd .field-value.gold {
+    color: #e7bd63;
+}
+
+#ffd .field-value.dark {
+    color: #111827;
+    text-shadow: none;
+}

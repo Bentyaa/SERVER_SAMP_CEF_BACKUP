@@ -1176,7 +1176,7 @@ public OnCefAdminReady(playerid, browserid)
 
 public OnCefAdminClose(playerid, browserid)
 {
-    if (browserid != BROWSER_ID_ADMIN)
+    if (!AdminPanel_ValidateCefGate(playerid, browserid, ACT_OPEN_PANEL, "cef:admin_close"))
     {
         return 1;
     }

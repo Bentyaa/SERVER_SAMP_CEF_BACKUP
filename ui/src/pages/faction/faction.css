@@ -667,3 +667,30 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
+/* Xeno terminal frame */
+#mdt { width:min(92vw,1920px); height:min(90vh,1080px); padding:clamp(12px,1.6vw,28px);
+  background:#090914; color:#e9eaf4; border:12px solid #1d1e25; border-radius:2.5rem;
+  box-shadow:0 30px 100px #0009,0 0 0 1px #ffffff27; font:14px Inter,sans-serif; }
+#mdt[open] { display:flex; flex-direction:column; gap:14px; animation:terminal-in .2s ease-out; }
+#mdt::backdrop { background:#05061387; }
+@keyframes terminal-in { from { opacity:0; transform:translateY(14px) scale(.985); } }
+#mdt header,#mdt form,#mdt nav { display:flex; align-items:center; gap:10px; }
+#mdt header img { width:44px; height:44px; border-radius:12px; }
+#mdt header b { letter-spacing:.06em; font-weight:850; font-size:clamp(14px,1.35vw,22px); }
+#mdt small { display:block; margin-top:4px; color:#ff9e7d; letter-spacing:.18em; }
+#mdt button,#mdt input { border:1px solid #ffffff12; background:#131426; border-radius:7px; color:#e6e7f3; padding:11px 18px; font:inherit; }
+#mdt button { cursor:pointer; transition:background .16s; }
+#mdt button:hover,#mdt button[aria-pressed=true] { background:#ff9e7d21; color:#ff9e7d; }
+#mdt button[hidden] { display:none; }
+#mdt nav { border-bottom:1px solid #ffffff14; gap:4px; }
+#mdt nav button { border-radius:8px 8px 0 0; border-bottom:2px solid transparent; }
+#mdt nav button[aria-pressed=true] { border-bottom-color:currentColor; }
+#mdtExit { margin-left:auto; }
+#mdt input { flex:1; outline-color:#ff9e7d; }
+#mdt main { display:grid; grid-template-columns:1.4fr 1fr; gap:14px; flex:1; min-height:0; }
+#mdt main>* { min-height:0; overflow:auto; border:1px solid #ffffff12; border-radius:14px; background:#10111e; padding:18px; overflow-wrap:anywhere; }
+#mdt h2 { color:#9298b4; margin:0 0 16px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+#mdtRows { display:grid; gap:5px; }
+#mdtRows button { text-align:left; }
+#mdtDetail { color:#c4c9df; line-height:1.55; }
+.fac-logo-wrap img { object-fit:cover; border-radius:12px; }

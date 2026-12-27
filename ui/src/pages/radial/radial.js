@@ -1,43 +1,43 @@
 /**
- * Radial Menu (F1) & Panel Emote (F3) — Kota Impian Roleplay
+ * Radial Menu (F1) & Panel Emote (F3) — EVOSTATE Roleplay
  * 0 innerHTML (100% DOM + SVG createElementNS), 0 backdrop-filter.
  */
 import { emitCef, onCef } from "../../bridge/cef-bridge.js";
 const createCefBridge = () => ({ emit: emitCef, on: onCef });
 
 export const EMOTE_CATALOG = [
-  { idx: 0, cmd: "wave", label: "Lambaikan Tangan" },
-  { idx: 1, cmd: "handsup", label: "Angkat Tangan" },
-  { idx: 2, cmd: "sit", label: "Duduk Santai" },
-  { idx: 3, cmd: "sit2", label: "Duduk Lantai" },
-  { idx: 4, cmd: "crossarms", label: "Lipat Tangan" },
-  { idx: 5, cmd: "lean", label: "Bersandar" },
-  { idx: 6, cmd: "smoke", label: "Merokok" },
-  { idx: 7, cmd: "dance1", label: "Menari 1" },
-  { idx: 8, cmd: "dance2", label: "Menari 2" },
-  { idx: 9, cmd: "dance3", label: "Menari 3" },
-  { idx: 10, cmd: "dance4", label: "Menari 4" },
-  { idx: 11, cmd: "salute", label: "Hormat" },
-  { idx: 12, cmd: "clap", label: "Tepuk Tangan" },
-  { idx: 13, cmd: "cheer", label: "Sorak" },
-  { idx: 14, cmd: "laugh", label: "Tertawa" },
-  { idx: 15, cmd: "facepalm", label: "Tepok Jidat" },
-  { idx: 16, cmd: "think", label: "Berpikir" },
-  { idx: 17, cmd: "cry", label: "Menangis" },
-  { idx: 18, cmd: "tired", label: "Lelah" },
-  { idx: 19, cmd: "sleep", label: "Tidur" },
-  { idx: 20, cmd: "lay", label: "Berbaring" },
-  { idx: 21, cmd: "pushup", label: "Push Up" },
-  { idx: 22, cmd: "situp", label: "Sit Up" },
-  { idx: 23, cmd: "stretch", label: "Peregangan" },
-  { idx: 24, cmd: "bow", label: "Membungkuk" },
-  { idx: 25, cmd: "point", label: "Menunjuk" },
-  { idx: 26, cmd: "talk", label: "Berbicara" },
-  { idx: 27, cmd: "phone", label: "Telepon" },
-  { idx: 28, cmd: "drink", label: "Minum" },
-  { idx: 29, cmd: "eat", label: "Makan" },
-  { idx: 30, cmd: "fix", label: "Memperbaiki" },
-  { idx: 31, cmd: "medic", label: "Periksa Medis" }
+  { idx: 0, cmd: "lambai", label: "Lambai Tangan" },
+  { idx: 1, cmd: "hormat", label: "Hormat Tegas" },
+  { idx: 2, cmd: "angguk", label: "Mengangguk" },
+  { idx: 3, cmd: "tawa", label: "Tertawa Lepas" },
+  { idx: 4, cmd: "salam", label: "Sapaan Hangat" },
+  { idx: 5, cmd: "chat", label: "Ngobrol Santai" },
+  { idx: 6, cmd: "nangis", label: "Menangis" },
+  { idx: 7, cmd: "sorak", label: "Sorak Gembira" },
+  { idx: 8, cmd: "duduk", label: "Duduk Santai" },
+  { idx: 9, cmd: "duduk2", label: "Duduk Ngobrol" },
+  { idx: 10, cmd: "santai", label: "Rebahan Pantai" },
+  { idx: 11, cmd: "santai2", label: "Duduk Taman" },
+  { idx: 12, cmd: "turu", label: "Tidur Pulas" },
+  { idx: 13, cmd: "lelah", label: "Kelelahan" },
+  { idx: 14, cmd: "pikir", label: "Berpikir Keras" },
+  { idx: 15, cmd: "tunggu", label: "Menunggu" },
+  { idx: 16, cmd: "liptang", label: "Lipat Tangan" },
+  { idx: 17, cmd: "liptang2", label: "Berdiri Santai" },
+  { idx: 18, cmd: "rokok", label: "Merokok Santai" },
+  { idx: 19, cmd: "jam", label: "Lihat Jam Tangan" },
+  { idx: 20, cmd: "garuk", label: "Menggaruk" },
+  { idx: 21, cmd: "mabok", label: "Jalan Sempoyongan" },
+  { idx: 22, cmd: "muntah", label: "Mual / Muntah" },
+  { idx: 23, cmd: "yoga", label: "Tai Chi / Yoga" },
+  { idx: 24, cmd: "olahraga", label: "Shadow Boxing" },
+  { idx: 25, cmd: "rap", label: "Gaya Rap 1" },
+  { idx: 26, cmd: "rap2", label: "Gaya Rap 2" },
+  { idx: 27, cmd: "dansa", label: "Dansa Pesta 1" },
+  { idx: 28, cmd: "dansa2", label: "Dansa Pesta 2" },
+  { idx: 29, cmd: "handsup", label: "Angkat Tangan" },
+  { idx: 30, cmd: "periksa", label: "Jongkok Periksa" },
+  { idx: 31, cmd: "tulis", label: "Mencatat Dokumen" }
 ];
 
 export const RADIAL_EMOTES = EMOTE_CATALOG;
@@ -71,7 +71,7 @@ export function renderEmoteButtonElement(doc, em, onClick) {
 }
 
 /**
- * Membangun daftar node Radial Menu (F1) sesuai referensi HTML FiveM + Panel Duty Fraksi:
+ * Membangun daftar node Radial Menu (F1) sesuai referensi HTML + Panel Duty Fraksi:
  * - On Foot: Docs, Reload Skin, Billing, Toggle Property Blips (+ Panel Duty Fraksi jika anggota faksi)
  * - In Vehicle: Billing, Vehicle (Kelola Kendaraan), Toggle Property Blips (+ Panel Duty Fraksi jika anggota faksi)
  */
@@ -201,29 +201,97 @@ if (typeof document !== "undefined") {
     setCenter("Radial", "Esc to close");
   }
 
+  const categories = {
+    Semua: EMOTE_CATALOG.map(item => item.idx),
+    Sosial: [0,1,2,4,5,7,29],
+    Santai: [8,9,10,11,12,15,16,17,18],
+    Tarian: [25,26,27,28],
+    Ekspresi: [3,6,13,14,19,20],
+    Aktivitas: [21,22,23,24,30,31],
+  };
+  const favorites = new Set();
+  const favoriteKey = "evostate.emotes.favorites";
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoriteKey));
+    if (Array.isArray(saved)) for (const index of saved) {
+      if (categories.Semua.includes(index)) favorites.add(index);
+    }
+  } catch {}
+  let category = "Semua";
+  const tabs = document.getElementById("emCategories");
+  for (const name of Object.keys(categories)) {
+    const tab = document.createElement("button");
+    tab.textContent = name;
+    tab.onclick = () => { category = name; renderEmotes(); };
+    tabs.appendChild(tab);
+  }
+
+  // Coordinates for left hand, right hand, left and right foot in the preview.
+  const poses = [
+    [9,10,45,43],[26,10,42,47],[22,36,38,36],[23,33,37,33],
+    [9,10,45,43],[10,27,49,32],[26,12,34,12],[3,4,57,4],
+    [20,41,40,41,12,63,47,63],[18,52,42,52,40,62,20,62],[16,46,44,46],[18,52,42,52,40,62,20,62],
+    [35,15,36,14],[17,36,43,36],[29,18,22,33],[17,45,41,37,24,74,49,72],
+    [39,30,21,30],[17,45,41,37,24,74,49,72],[25,14,43,45],[29,18,22,33],
+    [29,10,42,45],[4,21,56,21,10,72,49,72],[17,36,43,36],[30,1,30,1],
+    [30,24,30,24],[5,8,54,29,9,70,43,65],[14,43,48,3,22,62,50,74],[4,21,56,21,10,72,49,72],
+    [12,4,48,4,22,74,45,57],[7,6,53,6],[20,48,45,43,12,65,45,61],[12,40,18,44,22,60,47,73],
+  ];
+  function poseIcon(index) {
+    const [x,y,u,v,l=21,b=74,r=39,h=74] = poses[index];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 -5 60 86");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", "M30 9v2 M30 21V43 M30 43L"+l+" "+b+" M30 43L"+r+" "+h+
+      " M"+x+" "+y+"L20 23H40L"+u+" "+v);
+    const head = document.createElementNS(svg.namespaceURI, "circle");
+    head.setAttribute("cx", "30");
+    head.setAttribute("cy", "10");
+    head.setAttribute("r", "4");
+    const body = document.createElementNS(svg.namespaceURI, "path");
+    body.setAttribute("d", "M20 21 Q30 17 40 21 L36 39 Q30 44 24 39Z");
+    body.setAttribute("fill", "currentColor");
+    body.setAttribute("stroke-width", "2");
+    svg.append(path, body, head);
+    return svg;
+  }
   function renderEmotes() {
-    if (!emoteGrid) return;
-    emoteGrid.textContent = "";
-    const list = filterEmotes(EMOTE_CATALOG, emoteSearch ? emoteSearch.value : "");
+    emoteGrid.replaceChildren();
+    for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab.textContent === category));
+    const list = filterEmotes(EMOTE_CATALOG, emoteSearch.value).filter(em => categories[category].includes(em.idx));
+    if (!list.length) emoteGrid.textContent = "Emote tidak ditemukan";
+    const saved = document.getElementById("emFavorites");
+    saved.replaceChildren();
+    const play = em => cef.emit("radial:emote", em.idx);
+    for (const em of EMOTE_CATALOG.filter(item => favorites.has(item.idx))) {
+      const shortcut = document.createElement("button");
+      shortcut.textContent = em.label;
+      shortcut.onclick = () => play(em);
+      saved.appendChild(shortcut);
+    }
     for (const em of list) {
+      const tile = document.createElement("article");
       const btn = document.createElement("button");
-      btn.type = "button";
       btn.className = "em-btn";
-
-      const nameEl = document.createElement("span");
-      nameEl.className = "em-btn-name";
-      nameEl.textContent = em.label;
-
-      const cmdEl = document.createElement("span");
-      cmdEl.className = "em-btn-cmd";
-      cmdEl.textContent = `/e ${em.cmd}`;
-
-      btn.appendChild(nameEl);
-      btn.appendChild(cmdEl);
-      btn.addEventListener("click", () => {
-        cef.emit("radial:emote", em.idx);
-      });
-      emoteGrid.appendChild(btn);
+      btn.textContent = em.label;
+      const cmd = document.createElement("small");
+      cmd.textContent = "/e " + em.cmd;
+      btn.append(cmd, poseIcon(em.idx));
+      btn.onclick = () => play(em);
+      const star = document.createElement("button");
+      star.className = "em-star";
+      star.textContent = favorites.has(em.idx) ? "★" : "☆";
+      star.setAttribute("aria-label", "Favorit " + em.label);
+      star.setAttribute("aria-pressed", String(favorites.has(em.idx)));
+      star.onclick = () => {
+        if (favorites.has(em.idx)) favorites.delete(em.idx);
+        else favorites.add(em.idx);
+        try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch {}
+        renderEmotes();
+      };
+      tile.append(btn, star);
+      emoteGrid.appendChild(tile);
     }
   }
 

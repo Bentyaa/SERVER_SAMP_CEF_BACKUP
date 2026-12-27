@@ -178,6 +178,7 @@ enum E_LIFE_PLAYER
     lpEditToySlot,
     bool:lpHelmetOn,
     lpRadialOpenMode,
+    bool:lpEmoteLibsLoaded,
     // Pending async buy (skin / toy / iklan)
     lpPendInt1,
     lpPendInt2,

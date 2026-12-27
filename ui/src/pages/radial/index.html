@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Radial Menu &amp; Emotes — Kota Impian Roleplay</title>
+  <title>Radial Menu &amp; Emotes — EVOSTATE Roleplay</title>
   <link rel="stylesheet" href="./radial.css" />
 </head>
 <body>
@@ -21,18 +21,20 @@
     <section class="glass-card emotes-card">
       <header class="em-head">
         <div>
-          <span class="em-kicker">KOTA IMPIAN · ANIMASI RP</span>
-          <h1 class="em-title">Daftar Emote (F3)</h1>
+          <span class="em-kicker">EVOSTATE</span>
+          <h1 class="em-title">EMOTE MENU</h1>
         </div>
         <div class="em-head-actions">
           <button type="button" class="em-stop-btn" id="btnStopAnim">Hentikan Animasi</button>
           <button type="button" class="em-close-btn" id="btnCloseEmotes" title="Tutup (ESC)">×</button>
         </div>
       </header>
+      <nav id="emCategories" aria-label="Kategori emote"></nav>
       <div class="em-search-wrap">
         <input type="text" id="emoteSearch" class="em-search" placeholder="Cari emote (/e duduk, lambaikan, menari...)" autocomplete="off" />
       </div>
       <div class="em-grid" id="emoteGrid"></div>
+      <footer><strong>★ Favorit</strong><div id="emFavorites"></div></footer>
     </section>
   </div>
 

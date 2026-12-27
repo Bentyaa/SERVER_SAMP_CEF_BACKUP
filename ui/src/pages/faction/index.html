@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Duty Faksi — Kota Impian Roleplay</title>
+  <title>Panel Duty Faksi — EVOSTATE Roleplay</title>
   <link rel="stylesheet" href="../../shared/theme.css" />
   <link rel="stylesheet" href="../../shared/components.css" />
   <link rel="stylesheet" href="./faction.css" />
@@ -16,12 +16,12 @@
         <header class="fac-header">
           <div class="fac-brand">
             <div class="fac-logo-wrap">
-              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+              <img src="../hud/assets/emblem.jpg" alt="EVOSTATE Roleplay" />
             </div>
             <div>
               <div class="fac-title-row">
                 <span id="facEmblemBadge" class="fac-emblem">PANEL DUTY</span>
-                <h1 id="facTitle" class="ki-heading">PANEL FAKSI KOTA IMPIAN</h1>
+                <h1 id="facTitle" class="ki-heading">PANEL FAKSI EVOSTATE</h1>
               </div>
               <p id="facSubtitle" class="fac-subtitle">Memuat identitas faksi...</p>
             </div>
@@ -30,6 +30,7 @@
           <div class="fac-header-right">
             <div class="fac-pill ki-well">Kas: <strong id="facVaultVal" class="val-gold">$0</strong></div>
             <div id="facDutyPill" class="status-badge is-warn">OFF DUTY</div>
+            <button id="openMdt" class="ki-btn hidden" type="button">MDT</button>
             <button id="refreshBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Muat Ulang</button>
             <button id="closeBtn" type="button" class="ki-btn ki-btn--ghost ki-btn--sm">Tutup (ESC)</button>
           </div>
@@ -153,5 +154,16 @@
   </main>
 
   <script type="module" src="./faction.js"></script>
+  <dialog id="mdt" aria-labelledby="mdtTitle">
+    <header><img src="../hud/assets/emblem.jpg" alt=""><div><b id="mdtTitle"></b><small>EVOSTATE ROLEPLAY</small></div>
+      <button id="mdtExit" type="button" aria-label="Tutup MDT">×</button></header>
+    <nav aria-label="Data MDT">
+      <button data-section="0">Warga</button><button data-section="1">Kendaraan</button>
+      <button data-section="2">Catatan kriminal</button><button data-section="3">Riwayat cedera</button>
+    </nav>
+    <form id="mdtSearch"><input maxlength="32" placeholder="Cari nama warga" aria-label="Kata pencarian"><button>Cari</button></form>
+    <main><section><h2 id="mdtSummary" aria-live="polite"></h2><div id="mdtRows"></div></section>
+    <article><h2>Detail</h2><strong id="mdtName"></strong><p id="mdtDetail"></p></article></main>
+  </dialog>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /**
- * Panel Duty & Operasional Per-Faksi — Kota Impian Roleplay (BROWSER_ID_FACTION = 1012)
+ * Panel Duty & Operasional Per-Faksi — EVOSTATE Roleplay (BROWSER_ID_FACTION = 1012)
  * - 7 Panel Resmi Goodside yang berbeda total (SAPD, EMS, Pemerintah, Bengkel, Pedagang, Gojek, Trans) + Panel Sindikat.
  * - Setiap faksi memiliki tema, tab, mekanik lapangan, kategori laporan, & buku log duty persisten (`faction_duty_logs`).
  * - 100% Vanilla ES Modules, 0 innerHTML (murni createElement + textContent), 0 <select> native.
@@ -266,7 +266,7 @@ export function parseFactionStatePayload(rawJson) {
     return {
       panelMode: String(p.panelMode || (Number(p.factionId) >= 1 && Number(p.factionId) <= 8 ? "faction" : "family")),
       factionId: Number(p.factionId) || 0,
-      name: String(p.name || "Faksi Kota Impian"),
+      name: String(p.name || "Faksi EVOSTATE"),
       tag: String(p.tag || "FAKSI"),
       color: String(p.color || "#38BDF8"),
       vault: Number(p.vault) || 0,
@@ -540,7 +540,100 @@ function initFactionApp() {
     feedbackTimer = setTimeout(() => els.feedback.classList.add("hidden"), 4800);
   }
 
+  const terminal = document.getElementById("mdt");
+  const openMdt = document.getElementById("openMdt");
+  const searchForm = document.getElementById("mdtSearch");
+  const query = searchForm.querySelector("input");
+  const results = document.getElementById("mdtRows");
+  const summary = document.getElementById("mdtSummary");
+  const recordName = document.getElementById("mdtName");
+  const recordDetail = document.getElementById("mdtDetail");
+  let section = 0;
+  let request = 0;
+  let deadline;
+  let pendingSearch;
+  let lastSearch = -Infinity;
+  function clearRecords() {
+    clearTimeout(pendingSearch);
+    clearTimeout(deadline);
+    request++;
+    results.replaceChildren();
+    recordName.textContent = "";
+    recordDetail.textContent = "";
+  }
+  function allowedSections() {
+    if (!state?.duty || state.panelMode !== "faction") return [];
+    return state.factionId === 1 ? [0,1,2] : state.factionId === 2 ? [0,3] : [];
+  }
+  function searchMdt() {
+    if (!terminal.open || !allowedSections().includes(section)) return;
+    clearRecords();
+    summary.textContent = "Mencari…";
+    const send = () => {
+      if (!terminal.open || !allowedSections().includes(section)) return;
+      lastSearch = performance.now();
+      deadline = setTimeout(() => {
+        summary.textContent = "Permintaan belum dijawab. Coba lagi.";
+      }, 5000);
+      emitAction("mdt_search", section, request, query.value.trim());
+    };
+    const delay = 700 - (performance.now() - lastSearch);
+    if (delay > 0) pendingSearch = setTimeout(send, delay);
+    else send();
+  }
+  function selectSection(next) {
+    if (!allowedSections().includes(next)) return;
+    section = next;
+    for (const button of terminal.querySelectorAll("[data-section]")) {
+      const key = Number(button.dataset.section);
+      button.hidden = !allowedSections().includes(key);
+      button.setAttribute("aria-pressed", String(key === section));
+    }
+    query.placeholder = section === 1 ? "Nama pemilik atau pelat" : "Cari nama warga";
+    searchMdt();
+  }
+  terminal.querySelectorAll("[data-section]").forEach(button => {
+    button.onclick = () => selectSection(Number(button.dataset.section));
+  });
+  openMdt.onclick = () => {
+    if (!allowedSections().length) return;
+    document.getElementById("mdtTitle").textContent =
+      state.factionId === 1 ? "POLICE MOBILE DATA TERMINAL" : "EMS MOBILE DATA TERMINAL";
+    terminal.showModal();
+    query.value = "";
+    selectSection(0);
+    query.focus();
+  };
+  searchForm.onsubmit = event => { event.preventDefault(); searchMdt(); };
+  document.getElementById("mdtExit").onclick = () => terminal.close();
+  terminal.onclose = clearRecords;
+  function acceptResult(id, key) {
+    return terminal.open && id === request && key === section && allowedSections().includes(key);
+  }
+  onCef("mdt:row", (id, key, title, detail) => {
+    if (!acceptResult(id, key)) return;
+    const row = document.createElement("button");
+    row.textContent = title || "—";
+    row.onclick = () => {
+      results.querySelector("[aria-pressed=true]")?.removeAttribute("aria-pressed");
+      row.setAttribute("aria-pressed", "true");
+      recordName.textContent = row.textContent;
+      recordDetail.textContent = detail || "—";
+    };
+    results.appendChild(row);
+    if (results.children.length === 1) row.click();
+  });
+  onCef("mdt:done", (id, key, count) => {
+    if (!acceptResult(id, key)) return;
+    clearTimeout(deadline);
+    summary.textContent = count ? String(count) + " hasil · Maksimal 15" : "Data tidak ditemukan";
+  });
+
   function requestClose() {
+    if (terminal.open) {
+      terminal.close();
+      return;
+    }
     emitCef("faction:close");
   }
 
@@ -984,7 +1077,7 @@ function initFactionApp() {
       docCard.appendChild(docGrid);
       leftCol.append(docCard, buildGpsCard(profile));
 
-      const annCard = buildCard("SIARAN PENGUMUMAN RESMI BALAI KOTA (RANK 5+)", "Kirim pengumuman banner resmi Pemerintah ke seluruh warga online Kota Impian.");
+      const annCard = buildCard("SIARAN PENGUMUMAN RESMI BALAI KOTA (RANK 5+)", "Kirim pengumuman banner resmi Pemerintah ke seluruh warga online EVOSTATE.");
       const annInput = document.createElement("input");
       annInput.type = "text";
       annInput.className = "ki-input";
@@ -1858,7 +1951,7 @@ function initFactionApp() {
       left.appendChild(noCard);
     }
 
-    const dirCard = buildCard(`DIREKTORI GANG / FAMILIES AKTIF (${fs.directory.length})`, "Daftar organisasi resmi yang terdaftar di Kota Impian.");
+    const dirCard = buildCard(`DIREKTORI GANG / FAMILIES AKTIF (${fs.directory.length})`, "Daftar organisasi resmi yang terdaftar di EVOSTATE.");
     const dirList = document.createElement("div");
     dirList.className = "scroll-list";
     if (!fs.directory.length) {
@@ -2033,7 +2126,9 @@ function initFactionApp() {
   onCef("faction:state", (rawJson) => {
     const parsed = parseFactionStatePayload(rawJson);
     if (!parsed) return;
+    if (terminal.open && (state?.factionId !== parsed.factionId || !parsed.duty || parsed.panelMode !== "faction")) terminal.close();
     state = parsed;
+    openMdt.classList.toggle("hidden", !allowedSections().length);
     liveDutySec = parsed.dutySec;
     renderAll();
   });
@@ -2097,7 +2192,7 @@ function initFactionApp() {
       "faction:state",
       JSON.stringify({
         factionId: 1,
-        name: "Kepolisian Kota Impian",
+        name: "Kepolisian EVOSTATE",
         tag: "SAPD",
         color: "#38BDF8",
         vault: 500000,

@@ -1,5 +1,5 @@
 <!--
-  Panel Admin /tx — Kota Impian Roleplay (Tema 3D Glass Opsi A — Revisi 10 Poin)
+  Panel Admin /tx — EVOSTATE Roleplay (Tema 3D Glass Opsi A — Revisi 10 Poin)
   Halaman in-game (BROWSER_ID_ADMIN = 1008):
     - html & body transparan penuh
     - maksimal 1 backdrop-filter (.tx-panel.glass-card--strong)
@@ -12,7 +12,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kota Impian · Panel Admin /tx</title>
+  <title>EVOSTATE · Panel Admin /tx</title>
   <link rel="stylesheet" href="../../shared/theme.css" />
   <link rel="stylesheet" href="../../shared/components.css" />
   <link rel="stylesheet" href="./adminpanel.css" />
@@ -23,15 +23,15 @@
   <main id="adminPanelApp" class="tx-backdrop">
     <div id="txShell" class="tx-shell">
       <!-- Backdrop-Filter Layer #1 (satu-satunya blur aktif di layar ini) -->
-      <section class="tx-panel glass-card glass-card--strong" aria-label="Panel Admin Kota Impian">
+      <section class="tx-panel glass-card glass-card--strong" aria-label="Panel Admin EVOSTATE">
         <!-- Header Bar (Drag Handle) -->
         <header id="txDragHandle" class="tx-header" title="Seret bagian atas ini untuk memindahkan panel">
           <div class="tx-brand">
             <div class="tx-logo-wrap">
-              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+              <img src="../hud/assets/emblem.jpg" alt="EVOSTATE Roleplay" />
             </div>
             <div class="tx-brand-text">
-              <h1 class="ki-heading ki-heading--gold">KOTA IMPIAN · /tx ADMIN PANEL</h1>
+              <h1 class="ki-heading ki-heading--gold">EVOSTATE · Control Panel</h1>
               <p id="selfIdentity" class="tx-subtitle">Memuat identitas staf...</p>
             </div>
           </div>
@@ -60,34 +60,34 @@
         <!-- Body: Navigasi Kiri + Area Kerja Kanan -->
         <div class="tx-body">
           <aside class="tx-sidebar ki-well" aria-label="Navigasi Panel Admin">
-            <div class="tx-nav-label">NAVIGASI</div>
+            <div class="tx-nav-label">ADMIN MENU</div>
             <nav class="tx-nav-list" role="tablist">
               <button class="tx-nav-btn" data-nav="main" role="tab" aria-selected="false" type="button">
-                <span>Main</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v7H3zM3 14h18v7H3zM7 6h1M7 17h1"/></svg><span data-description="Kontrol server">Server</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
               <button class="tx-nav-btn is-active" data-nav="players" role="tab" aria-selected="true" type="button">
-                <span>Players</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2q0-5 6-5t6 5v2M16 5q6 3 0 6M17 15q5 0 5 6"/></svg><span data-description="Kelola pemain">Players</span>
                 <span id="navPlayersCount" class="tx-nav-badge">0</span>
               </button>
               <button class="tx-nav-btn" data-nav="dashboard" role="tab" aria-selected="false" type="button">
-                <span>Dashboard</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-description="Ringkasan server">Dashboard</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
               <button class="tx-nav-btn" data-nav="bans" role="tab" aria-selected="false" type="button">
-                <span>Daftar Ban</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M6 6l12 12"/></svg><span data-description="Sanksi pemain">Bans</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
               <button class="tx-nav-btn" data-nav="logs" role="tab" aria-selected="false" type="button">
-                <span>Log Aksi</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span data-description="Aktivitas staf">Logs</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
               <button class="tx-nav-btn" data-nav="announce" role="tab" aria-selected="false" type="button">
-                <span>Pengumuman</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v5h5l12 5V4L8 10zM8 15l3 6"/></svg><span data-description="Kirim informasi">Pengumuman</span>
                 <span class="tx-nav-tag">Live</span>
               </button>
               <button class="tx-nav-btn" data-nav="reports" role="tab" aria-selected="false" type="button">
-                <span>Tiket</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V3h16l-4 5 4 6H4"/></svg><span data-description="Laporan pemain">Reports</span>
                 <span id="navReportsCount" class="tx-nav-badge">0</span>
               </button>
             </nav>
@@ -136,8 +136,9 @@
                   <div id="playersList" class="players-list" role="listbox" aria-label="Daftar pemain online"></div>
                 </div>
 
-                <!-- Kolom Kanan: Inspektor Pemain (5 Sub-Tab ala txAdmin) -->
-                <div class="player-inspector ki-well">
+                <!-- Kolom Kanan: Inspektor Pemain (5 Sub-Tab) -->
+                <div class="player-inspector ki-well" role="dialog" aria-labelledby="targetNameTitle">
+                  <button type="button" id="closeInspector" aria-label="Tutup detail pemain">×</button>
                   <div id="inspectorEmpty" class="inspector-empty">
                     <h3 class="ki-heading">PILIH PEMAIN</h3>
                     <p class="ki-text-muted">Pilih salah satu pemain di sebelah kiri untuk membuka aksi moderasi, catatan staf, identifiers (Lv 5), riwayat warn/ban, atau formulir ban.</p>
@@ -152,7 +153,7 @@
                       <span id="targetStatusPills" class="target-status-pills"></span>
                     </div>
 
-                    <!-- 5 Sub-Tab ala txAdmin -->
+                    <!-- 5 Sub-Tab -->
                     <nav class="ki-tabs sub-tabs" role="tablist" aria-label="Sub-tab Pemain">
                       <button class="ki-tab is-active" data-subtab="actions" role="tab" aria-selected="true" type="button">Actions</button>
                       <button class="ki-tab" data-subtab="info" role="tab" aria-selected="false" type="button">Info</button>
@@ -513,7 +514,7 @@
               </article>
             </section>
 
-            <!-- VIEW 5: MAIN (Kontrol Utama ala txAdmin) -->
+            <!-- VIEW 5: MAIN (Kontrol Utama) -->
             <section id="view-main" class="tx-view" role="tabpanel">
               <div class="main-grid">
                 <!-- Player Mode -->

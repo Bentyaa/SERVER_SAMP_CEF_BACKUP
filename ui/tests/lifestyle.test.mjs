@@ -161,3 +161,11 @@ test("M7-04 — verifikasi statis Pawn modul lifestyle: 0 %s SQL, 0 mysql_query,
     }
   }
 });
+
+test("Pilihan emote F3 sama dengan indeks, perintah dan label Pawn", () => {
+  const source = fs.readFileSync(path.join(REPO_ROOT, "server/src/lifestyle/lifestyle_config.inc"), "utf8");
+  const defs = source.split("gEmoteDefs")[1].split("};")[0];
+  const expected = [...defs.matchAll(/\{\s*"([^"]+)",\s*"([^"]+)"/g)]
+    .map(([, cmd, label], idx) => ({ idx, cmd, label }));
+  assert.deepEqual(RADIAL_EMOTES, expected);
+});

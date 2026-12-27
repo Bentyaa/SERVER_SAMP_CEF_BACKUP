@@ -21,6 +21,7 @@ stock Lifestyle_ResetPlayer(playerid)
     gLifePlayer[playerid][lpEditToySlot] = -1;
     gLifePlayer[playerid][lpHelmetOn] = false;
     gLifePlayer[playerid][lpRadialOpenMode] = 0;
+    gLifePlayer[playerid][lpEmoteLibsLoaded] = false;
     gLifePlayer[playerid][lpPendInt1] = 0;
     gLifePlayer[playerid][lpPendInt2] = 0;
     gLifePlayer[playerid][lpPendStr][0] = '\0';

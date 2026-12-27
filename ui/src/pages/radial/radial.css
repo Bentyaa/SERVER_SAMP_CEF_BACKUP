@@ -1,6 +1,6 @@
 /*
- * Radial Menu (F1) & Emotes Panel (F3) — Kota Impian Roleplay
- * Adaptasi dari referensi FiveM Radial Menu NUI:
+ * Radial Menu (F1) & Emotes Panel (F3) — EVOSTATE Roleplay
+ * Adaptasi dari referensi Radial Menu NUI:
  *   - 0 backdrop-filter (ramah FPS SA-MP CEF)
  *   - html/body 100% transparan
  *   - 0 <select>
@@ -281,4 +281,29 @@ body {
 .em-btn-cmd {
   font-size: 10px;
   color: #8a8688;
+}
+#emotesView { position:fixed; left:2.3vw; top:5vh; width:clamp(330px,27vw,510px); max-width:94vw; padding:0; }
+#emotesView .emotes-card { height:90vh; max-height:none; padding:1.65vh; background:#0e0e13f7; border:1px solid #ffffff17; border-radius:10px; gap:1.4vh; animation:em-open .2s ease-out; }
+@keyframes em-open { from {opacity:0;transform:translateX(-24px)} }
+#emotesView .em-title { font:900 clamp(16px,2vh,23px) "Arial Narrow",sans-serif; letter-spacing:-.05em; color:white; }
+.em-kicker { color:#ff9e7d; }
+#emCategories { display:flex; gap:4px; flex-wrap:wrap; }
+#emCategories button,#emFavorites button { padding:7px 9px; font-size:11px; color:#c5c5cf; background:#222229; border:1px solid #ffffff0d; border-radius:4px; cursor:pointer; }
+#emCategories [aria-pressed=true],#emFavorites button:hover { background:#38272a; color:#ff9e7d; border-color:#ff9e7d80; }
+#emoteGrid { display:grid; grid-template-columns:1fr 1fr; flex:1; min-height:0; max-height:none; overflow:auto; align-content:start; gap:7px; }
+#emoteGrid article { position:relative; min-width:0; }
+#emoteGrid .em-btn { display:flex; align-items:stretch; text-align:left; flex-direction:column; width:100%; padding:9px; gap:4px; font-size:12px; color:white; background:#1b1b21; border:1px solid #ffffff15; border-radius:6px; font-weight:600; }
+#emoteGrid small { color:#a8a7b1; }
+#emoteGrid svg { background:linear-gradient(#303035,#232329); height:14vh; width:100%; padding:1.2vh; stroke:#dedee4; stroke-width:7; fill:none; stroke-linecap:round; stroke-linejoin:round; border-radius:4px; transition:background-color .2s; }
+#emoteGrid .em-btn:hover { border-color:#ff9e7d; }
+#emoteGrid .em-btn:hover svg { stroke:#ff9e7d; }
+.em-star { position:absolute; right:3px; top:3px; padding:4px; background:none; color:#a8a7b1; border:none; cursor:pointer; font-size:17px; }
+.em-star[aria-pressed=true],#emotesView footer strong {color:#ffbf7d}
+#emotesView footer { border-top:1px solid #ffffff18; padding-top:1vh; font-size:12px; }
+#emFavorites { margin-top:6px; display:grid; grid-template-columns:1fr 1fr; gap:5px; max-height:11vh; overflow:auto; }
+#emoteGrid .em-btn svg { color:#b7bdc9; }
+#emoteGrid .em-btn:hover svg { color:#ff9e7d; }
+@media(prefers-reduced-motion:no-preference) {
+  #emoteGrid .em-btn:hover svg path, #emoteGrid .em-btn:hover svg circle { transform-origin:30px 70px; animation:em-pose .7s ease-in-out 2 alternate; }
+  @keyframes em-pose { from { transform:rotate(-4deg) } to { transform:rotate(5deg) } }
 }
