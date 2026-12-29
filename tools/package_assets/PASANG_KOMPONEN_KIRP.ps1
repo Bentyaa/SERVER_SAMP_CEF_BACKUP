@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Pemasang & Pemulih Cerdas Kota Impian Roleplay (SA-MP 0.3.DL-R1 + CEF)
+    Pemasang & Pemulih Cerdas EVOSTATE Roleplay (SA-MP 0.3.DL-R1 + CEF)
     Mempertahankan ENBSeries, ReShade, Modloader, CLEO, dan .asi aman 100%,
     sambil mengkarantina plugin khusus 0.3.7 secara non-destruktif.
 #>
@@ -113,7 +113,7 @@ function Move-ItemSafely {
 function Invoke-RestoreMode {
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Cyan
-    Write-Host "  KOTA IMPIAN RP - PULIHKAN MOD & FILE ASLI" -ForegroundColor Cyan
+    Write-Host "  EVOSTATE ROLEPLAY - PULIHKAN MOD & FILE ASLI" -ForegroundColor Cyan
     Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host ""
 
@@ -235,7 +235,7 @@ function Invoke-RestoreMode {
 function Invoke-InstallMode {
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Cyan
-    Write-Host "  KOTA IMPIAN RP - PASANG KOMPONEN KIRP (v2 ENB/ReShade)" -ForegroundColor Cyan
+    Write-Host "  EVOSTATE ROLEPLAY - PASANG KOMPONEN KIRP (v2 ENB/ReShade)" -ForegroundColor Cyan
     Write-Host "  SA-MP 0.3.DL-R1 + Custom CEF (Port 7022 -> 8022)" -ForegroundColor Cyan
     Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host ""
@@ -676,7 +676,7 @@ function Invoke-InstallMode {
     Write-Host "  Pemulihan 1-klik : jalankan PULIHKAN_MOD_ASLI.bat kapan saja."
     Write-Host ""
     Write-Host "  LANGKAH BERIKUTNYA:" -ForegroundColor Cyan
-    Write-Host "    1. Buka Launcher Kota Impian RP (atau samp.exe 0.3.DL-R1)."
+    Write-Host "    1. Buka Launcher EVOSTATE Roleplay (atau samp.exe 0.3.DL-R1)."
     Write-Host "    2. Arahkan folder GTA ke: $GtaDir"
     Write-Host "    3. Klik MAIN SEKARANG."
     Write-Host ""

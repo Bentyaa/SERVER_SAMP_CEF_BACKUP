@@ -26,10 +26,10 @@ export async function processLogQueueOnce(client, repo, logConfig) {
       }
 
       const embed = new EmbedBuilder()
-        .setTitle(String(row.title || 'Kota Impian Log').slice(0, 256))
+        .setTitle(String(row.title || 'EVOSTATE Log').slice(0, 256))
         .setDescription(String(row.body || '-').slice(0, 4096))
         .setColor(parseColorInt(row.color_hex))
-        .setFooter({ text: `Kota Impian RP • ${row.channel_key}` })
+        .setFooter({ text: `EVOSTATE Roleplay • ${row.channel_key}` })
         .setTimestamp(row.created_at ? new Date(row.created_at) : new Date());
 
       await channel.send({ embeds: [embed] });

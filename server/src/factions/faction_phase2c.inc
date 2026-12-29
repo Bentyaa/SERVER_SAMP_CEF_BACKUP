@@ -1349,7 +1349,7 @@ public OnFac2CDocFeePaid(charId, targetid, ok, officerPid)
             gPlayer[targetid][pHasSks] = true;
             mysql_format(gDbHandle, q, sizeof(q), "UPDATE characters SET has_sks = 1, sks_expires_at = DATE_ADD(NOW(), INTERVAL 14 DAY) WHERE id = %d", charId);
             mysql_tquery(gDbHandle, q);
-            format(body, sizeof(body), "Surat Keterangan Sehat Jasmani & Rohani atas nama %s oleh RS Kota Impian. Berlaku 14 hari.", targetName);
+            format(body, sizeof(body), "Surat Keterangan Sehat Jasmani & Rohani atas nama %s oleh RS EVOSTATE. Berlaku 14 hari.", targetName);
             Docs_IssueOfficial(charId, targetid, "sks", "SKS — Surat Keterangan Sehat (EMS)", officerName, "EMS", body, "[]", officerName, 14);
             format(msg, sizeof(msg), "Surat Keterangan Sehat untuk %s berhasil diterbitkan (Biaya $%d).", targetName, FAC2C_FEE_SKS);
             Hud_Notify(targetid, "success", "SKS Diterbitkan", "Surat Keterangan Sehat Anda aktif (14 hari) dan tersimpan di /docs.", 5000);
@@ -1357,7 +1357,7 @@ public OnFac2CDocFeePaid(charId, targetid, ok, officerPid)
         case 4: // KTA (Pemerintah + Item #109)
         {
             Inv_GrantCardItem(targetid, FAC2C_ITEM_CARD_KTA);
-            format(body, sizeof(body), "Kartu Tanda Anggota resmi instansi/pemerintahan Kota Impian atas nama %s.", targetName);
+            format(body, sizeof(body), "Kartu Tanda Anggota resmi instansi/pemerintahan EVOSTATE atas nama %s.", targetName);
             Docs_IssueOfficial(charId, targetid, "kta", "KTA — Kartu Tanda Anggota Resmi", officerName, "PEMDA", body, "[]", officerName, 60);
             format(msg, sizeof(msg), "KTA resmi & kartu fisik (#109) berhasil diterbitkan untuk %s (Biaya $%d).", targetName, FAC2C_FEE_KTA);
             Hud_Notify(targetid, "success", "KTA Diterbitkan", "Kartu Tanda Anggota resmi telah masuk Tas & Arsip Dokumen (/docs).", 5000);
@@ -2181,7 +2181,7 @@ public OnFac2CRenameCheckDone(officerid, seq, targetid, targetCharId, const newN
         Hud_Notify(targetid, "warning", "Ubah Nama KTP", "Dibutuhkan uang tunai $1.500 untuk perubahan nama KTP.", 4200);
         return 1;
     }
-    if (!Econ_Charge(targetid, ECON_WALLET_CASH, FAC2C_FEE_RENAME_KTP, "ktp_rename", "Pemerintah Kota Impian", "Biaya Ubah Nama KTP", "OnFac2CRenameFeePaid", officerid))
+    if (!Econ_Charge(targetid, ECON_WALLET_CASH, FAC2C_FEE_RENAME_KTP, "ktp_rename", "Pemerintah EVOSTATE", "Biaya Ubah Nama KTP", "OnFac2CRenameFeePaid", officerid))
     {
         Hud_Notify(officerid, "error", "Ubah Nama KTP", "Target sedang menjalankan transaksi keuangan lain.", 3800);
     }

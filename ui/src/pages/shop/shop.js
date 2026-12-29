@@ -1,5 +1,5 @@
 /**
- * Warung & Toko CEF Controller — Kota Impian Roleplay (Irisan 2 / M2b)
+ * Warung & Toko CEF Controller — EVOSTATE Roleplay (Irisan 2 / M2b)
  * - 100% Vanilla ES Modules, 0 innerHTML (murni createElement + textContent)
  * - Pembelian dikirim ke Pawn (`shop:buy`) -> 1 transaksi atomik `Econ_ChargeWithGrant`.
  */

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capability for Kota Impian RP Launcher",
+  "description": "Default capability for EVOSTATE Roleplay Launcher",
   "windows": ["main"],
   "permissions": [
     "core:default",

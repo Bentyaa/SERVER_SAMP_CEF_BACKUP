@@ -91,16 +91,16 @@ VALUES
     ( 97, 'handgun_magazine',  'Magasin Pistol',        10,  0.0, 0.0,  0.0,  0.0,  0.0, 'illegal',     250, '',                    2061, 'Magasin amunisi pistol hasil crafting.', 1, 1),
     ( 98, 'shotgun_magazine',  'Magasin Shotgun',       10,  0.0, 0.0,  0.0,  0.0,  0.0, 'illegal',     350, '',                    2061, 'Kotak amunisi shotgun hasil crafting.', 1, 1),
     ( 99, 'rifle_magazine',    'Magasin Rifle',         10,  0.0, 0.0,  0.0,  0.0,  0.0, 'illegal',     400, '',                    2061, 'Magasin amunisi senapan serbu hasil crafting.', 1, 1),
-    (100, 'smartphone_item',   'Smartphone',             2,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',        200, 'phone.png',          18870, 'Ponsel pintar Kota Impian untuk telepon, pesan & GPS.', 1, 1),
+    (100, 'smartphone_item',   'Smartphone',             2,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',        200, 'phone.png',          18870, 'Ponsel pintar EVOSTATE untuk telepon, pesan & GPS.', 1, 1),
     (101, 'radio_ht',          'Radio HT',               2,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',        300, 'radio.png',          19942, 'Walkie-talkie frekuensi untuk komunikasi tim.', 1, 1),
     (102, 'boombox_item',      'Boombox Portabel',       1,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',       1500, '',                    2103, 'Pemutar musik portabel untuk diletakkan di lokasi sekitar.', 1, 1),
     (103, 'senter',            'Senter Taktis',          2,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',        250, '',                   18641, 'Lampu senter portabel untuk area gelap.', 1, 1),
     (104, 'masker',            'Masker Wajah',           5,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',        100, '',                   19036, 'Penutup wajah untuk menyamarkan identitas di kota.', 1, 1),
     (105, 'backpack_extra',    'Tas Ransel Ekstra',      1,  0.0, 0.0,  0.0,  0.0,  0.0, 'tool',        500, '',                    3026, 'Ransel tambahan kapasitas angkut barang.', 1, 1),
     (106, 'petasan',           'Petasan Perayaan',      10,  0.0, 0.0,  0.0,  0.0,  5.0, 'consumable',  150, '',                    1654, 'Kembang api & petasan untuk acara kota.', 1, 1),
-    (107, 'chip_kasino',       'Chip Kasino',          500,  0.0, 0.0,  0.0,  0.0,  0.0, 'misc',         10, 'money.png',           1915, 'Koin taruhan resmi Dragon Casino Kota Impian.', 1, 1),
+    (107, 'chip_kasino',       'Chip Kasino',          500,  0.0, 0.0,  0.0,  0.0,  0.0, 'misc',         10, 'money.png',           1915, 'Koin taruhan resmi Dragon Casino EVOSTATE.', 1, 1),
     (108, 'gacha_coin',        'Koin Gacha',           100,  0.0, 0.0,  0.0,  0.0,  0.0, 'misc',         10, 'money.png',           1930, 'Koin khusus penukaran hadiah Gacha & Coin Shop.', 0, 1),
-    (109, 'card_kta',          'Kartu Tanda Anggota',    1,  0.0, 0.0,  0.0,  0.0,  0.0, 'document',     10, 'card_id.png',         1581, 'Kartu Tanda Anggota resmi instansi/faksi Kota Impian.', 0, 1)
+    (109, 'card_kta',          'Kartu Tanda Anggota',    1,  0.0, 0.0,  0.0,  0.0,  0.0, 'document',     10, 'card_id.png',         1581, 'Kartu Tanda Anggota resmi instansi/faksi EVOSTATE.', 0, 1)
 ON DUPLICATE KEY UPDATE
     code = VALUES(code),
     display_name = VALUES(display_name),

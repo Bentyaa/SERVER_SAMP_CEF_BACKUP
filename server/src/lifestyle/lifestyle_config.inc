@@ -4,7 +4,7 @@
 #define _SRC_LIFESTYLE_CONFIG_INC
 
 // Konfigurasi Terpusat Fase M7 — Smartphone CEF, Wardrobe/0.3.DL Skin, Toys/Aksesoris,
-// Senjata di Badan & Radial Menu/Emotes (Kota Impian Roleplay).
+// Senjata di Badan & Radial Menu/Emotes (EVOSTATE Roleplay).
 // Invarian: 0 SendClientMessage, 0 %s SQL, 0 mysql_query sinkron, 0 gettime() DB, uang via Econ_*.
 
 #define LIFE_SKIN_PRICE             150

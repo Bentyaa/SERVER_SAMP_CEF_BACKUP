@@ -1,7 +1,7 @@
 import { blipAssetUrl } from "./blip-mapping.js";
 
 /**
- * Data Lokasi Kota Impian Roleplay & Ikon Blip Vektor Gaya GTA V (0 innerHTML, 100% lokal)
+ * Data Lokasi EVOSTATE Roleplay & Ikon Blip Vektor Gaya GTA V (0 innerHTML, 100% lokal)
  * Seluruh koordinat (x, y) diaudit 1:1 terhadap modul Pawn & migrasi SQL server.
  * Kalibrasi peta: 12x12 tile radar San Andreas (-3000..+3000) -> 1536x1536 (0 offset).
  */
@@ -208,7 +208,7 @@ export const BLIP_TYPES = Object.freeze({
 });
 
 /**
- * Seluruh lokasi penting Kota Impian Roleplay (koordinat 1:1 dari Pawn & SQL server).
+ * Seluruh lokasi penting EVOSTATE Roleplay (koordinat 1:1 dari Pawn & SQL server).
  * subCluster: true menandakan ikon sekunder berdekatan (< 45m) dari hub utama;
  * selalu tampil di Legend & muncul di peta saat zoom >= 1.9 agar area padat tidak menumpuk.
  */
@@ -229,7 +229,7 @@ export const CITY_LANDMARKS = Object.freeze([
     type: "sapd",
     name: "Kantor Polisi SAPD",
     area: "Verona / Marina, LS",
-    desc: "Markas Kepolisian Kota Impian: layanan laporan warga, pembuatan SIM, & patroli keamanan.",
+    desc: "Markas Kepolisian EVOSTATE: layanan laporan warga, pembuatan SIM, & patroli keamanan.",
     x: 674.71,
     y: -1501.01,
     major: true,
@@ -250,7 +250,7 @@ export const CITY_LANDMARKS = Object.freeze([
     type: "ems",
     name: "Rumah Sakit EMS",
     area: "Rodeo / Market, LS",
-    desc: "Rumah Sakit Kota Impian: layanan Dokter RS ($150), pengobatan luka, & Apotek Medis.",
+    desc: "Rumah Sakit EVOSTATE: layanan Dokter RS ($150), pengobatan luka, & Apotek Medis.",
     x: 325.70,
     y: -1515.11,
     major: true,
@@ -260,7 +260,7 @@ export const CITY_LANDMARKS = Object.freeze([
     type: "airport",
     name: "Bandara Internasional LS",
     area: "Los Santos Airport",
-    desc: "Gerbang kedatangan warga baru Kota Impian; dekat Rental Kendaraan, Toko Baju, & Warung.",
+    desc: "Gerbang kedatangan warga baru EVOSTATE; dekat Rental Kendaraan, Toko Baju, & Warung.",
     x: 1698.49,
     y: -2329.69,
     major: true,
@@ -270,7 +270,7 @@ export const CITY_LANDMARKS = Object.freeze([
   {
     id: "bank_utama",
     type: "bank",
-    name: "Kantor Bank Kota Impian",
+    name: "Kantor Bank EVOSTATE",
     area: "Las Venturas Selatan",
     desc: "Kantor cabang utama perbankan: Setor Tunai, Tarik Tunai, Transfer rekening, & mutasi.",
     x: 2185.46,
@@ -284,7 +284,7 @@ export const CITY_LANDMARKS = Object.freeze([
     type: "showroom",
     name: "Showroom Kendaraan",
     area: "Market / Rodeo, LS",
-    desc: "Dealer resmi jual-beli mobil, motor, SUV, & truk di Kota Impian.",
+    desc: "Dealer resmi jual-beli mobil, motor, SUV, & truk di EVOSTATE.",
     x: 397.75,
     y: -1329.15,
     major: true,
@@ -292,7 +292,7 @@ export const CITY_LANDMARKS = Object.freeze([
   {
     id: "bengkel_kota",
     type: "bengkel",
-    name: "Bengkel Kota Impian",
+    name: "Bengkel EVOSTATE",
     area: "Fort Carson",
     desc: "Bengkel mekanik resmi untuk servis mesin, bodi, modifikasi kendaraan (/modif), & Meja Crafting.",
     x: -63.41,
@@ -471,7 +471,7 @@ export const CITY_LANDMARKS = Object.freeze([
     type: "garage",
     name: "Garasi Bank LV",
     area: "Las Venturas",
-    desc: "Garasi umum dekat Kantor Bank Kota Impian LV.",
+    desc: "Garasi umum dekat Kantor Bank EVOSTATE LV.",
     x: 2174.51,
     y: 1001.31,
     major: false,

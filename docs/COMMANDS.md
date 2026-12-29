@@ -1,4 +1,4 @@
-# Daftar Lengkap Command — Kota Impian Roleplay & Audit Server Lama (`GM-HOPE-3.0`)
+# Daftar Lengkap Command — EVOSTATE Roleplay & Audit Server Lama (`GM-HOPE-3.0`)
 
 > Dokumen ini dihasilkan langsung dari pemindaian kode sumber repositori baru (`main` @ `fe2e530` dan catatan branch `port-inventory`) serta pembacaan *read-only* kode gamemode lama `GM-HOPE-3.0`. **Tidak ada tebakan** dan **tidak ada nilai rahasia** di dalam dokumen ini.
 
@@ -90,7 +90,7 @@
 
 ---
 
-## 2. Bagian A — Daftar Command Server Baru (Kota Impian Roleplay)
+## 2. Bagian A — Daftar Command Server Baru (EVOSTATE Roleplay)
 
 ### 2.1 Command Aktif di Branch `main` (29 Command, 3 Alias)
 

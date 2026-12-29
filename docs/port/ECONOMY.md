@@ -88,7 +88,7 @@ Hasil pembacaan langsung terhadap [001_init.sql](file:///d:/SERVER_SAMP_CEF/serv
 | Kolom | Tipe | Null | Default | Keterangan |
 | :--- | :--- | :-: | :--- | :--- |
 | `id` | `INT UNSIGNED` | NO | `AUTO_INCREMENT` | Primary Key |
-| `label` | `VARCHAR(48)` | NO | `'ATM Kota Impian'` | Nama lokasi ATM |
+| `label` | `VARCHAR(48)` | NO | `'ATM EVOSTATE'` | Nama lokasi ATM |
 | `pos_x`, `pos_y`, `pos_z`, `rot_z` | `FLOAT` | NO | `0.0` (untuk `rot_z`) | Koordinat & rotasi objek ATM (`2942`) *(bukan uang)* |
 | `interior`, `virtual_world` | `INT` | NO | `0` | Interior & Virtual World |
 | `created_by_user_id` | `INT UNSIGNED` | YES | `NULL` | FK ke `users(id)` `ON DELETE SET NULL` |
@@ -480,7 +480,7 @@ Saat `Econ_Charge` / `Econ_Credit` menyelesaikan transaksi di DB, modul ekonomi:
 
 ```text
   +==============================================================================+
-  |  [Logo 128]  BANK KOTA IMPIAN · ATM          No. Rek: 10000001   [Salin] [X] |
+  |  [Logo 128]  BANK EVOSTATE · ATM          No. Rek: 10000001   [Salin] [X] |
   |              Budi Santoso                                                    |
   +------------------------------------------------------------------------------+
   |  +--------------------------+  +--------------------------+  +------------+  |

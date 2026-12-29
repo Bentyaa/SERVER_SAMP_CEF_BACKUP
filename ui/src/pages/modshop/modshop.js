@@ -1003,7 +1003,7 @@ export function initModshopPage({ doc = document, win = window, bridge } = {}) {
   } else {
     els.mockBanner?.classList.remove("hidden");
     applyState({
-      vehDbId: 7, model: 560, name: "Sultan", plate: "KI 2026 RP",
+      vehDbId: 7, model: 560, name: "Sultan", plate: "EVO 2026 RP",
       cash: 12000, bank: 85000, isMech: true, discountPct: 30,
       color1: 79, color2: 1, paintjob: 3, supportsPaintjob: true,
       neonColor: 2, supportsNeon: true, engineUpgrade: 0, bodyUpgrade: 1, maxObjects: 6,
@@ -1019,7 +1019,7 @@ export function initModshopPage({ doc = document, win = window, bridge } = {}) {
       {
         id: 11, model: 18661, type: 2, visible: true, color: -1,
         x: 1.05, y: 0.0, z: 0.08, rx: 0, ry: 0, rz: 0,
-        text: "KOTA IMPIAN", font: "Impact", fontSize: 32, bold: true,
+        text: "EVOSTATE", font: "Impact", fontSize: 32, bold: true,
       },
     ]);
   }

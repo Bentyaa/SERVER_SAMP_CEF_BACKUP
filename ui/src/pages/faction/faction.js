@@ -108,7 +108,7 @@ export const FACTION_PANEL_PROFILES = Object.freeze({
     id: 6,
     theme: "theme-gojek",
     emblem: "DRIVER APP",
-    panelTitle: "APLIKASI DRIVER GOJEK KOTA IMPIAN",
+    panelTitle: "APLIKASI DRIVER GOJEK EVOSTATE",
     opsTabLabel: "Radar Order & Argo",
     dutyTabLabel: "Laporan Driver",
     rosterTabLabel: "Mitra & Kas",

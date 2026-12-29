@@ -11,10 +11,10 @@ test('Local first, DNS fallback only on failure, empty list counts as success', 
   const calls = [];
   const result = await queryLive('i', async (host, port) => {
     calls.push([host, port]);
-    return { online: host === 'play.novastate.my.id' && port === 7022 };
+    return { online: host === 'play.evostate.my.id' && port === 7022 };
   });
   assert.ok(result.online);
-  assert.deepEqual(calls, [['127.0.0.1', 7022], ['play.novastate.my.id', 7022]]);
+  assert.deepEqual(calls, [['127.0.0.1', 7022], ['play.evostate.my.id', 7022]]);
   assert.deepEqual(await queryLive('c', async host => { assert.equal(host, '127.0.0.1'); return []; }), []);
 });
 

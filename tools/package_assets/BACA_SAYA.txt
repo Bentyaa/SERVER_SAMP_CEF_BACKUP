@@ -1,6 +1,6 @@
 ============================================================
- BACA SAYA - KIRP CLIENT PATCH 0.3.DL-R1 + CEF (v2)
- Kota Impian Roleplay (SA-MP 0.3.DL-R1 + CEF produksi 8022)
+ BACA SAYA - EVOSTATECLIENT PATCH 0.3.DL-R1 + CEF (v2)
+ EVOSTATE Roleplay (SA-MP 0.3.DL-R1 + CEF produksi 8022)
  Kompatibel penuh dengan ENBSeries, ReShade, Modloader & CLEO
 ============================================================
 
@@ -46,7 +46,7 @@ LANGKAH 2 - JALANKAN PEMASANG CERDAS (SEKALI SAJA)
         memperbarui Registry HKCU:\Software\SAMP\gta_sa_exe.
 
 LANGKAH 3 - MASUK KE SERVER
-  1. Buka Launcher Kota Impian RP (atau samp.exe 0.3.DL-R1).
+  1. Buka Launcher EVOSTATE Roleplay (atau samp.exe 0.3.DL-R1).
   2. Arahkan folder GTA ke folder GTA Anda tadi.
   3. Klik MAIN SEKARANG.
 
@@ -54,7 +54,7 @@ LANGKAH 3 - MASUK KE SERVER
  CARA MENGEMBALIKAN MOD ASLI (1-KLIK)
 ============================================================
   Bila suatu saat ingin mengembalikan folder GTA ke kondisi persis
-  sebelum pemasangan patch KIRP (misal untuk bermain di server
+  sebelum pemasangan patch EVOSTATE (misal untuk bermain di server
   SA-MP 0.3.7 lain):
   -> Cukup klik dua kali PULIHKAN_MOD_ASLI.bat.
   Seluruh file inti, plugin, ReShade.ini, dan Registry akan
@@ -69,5 +69,5 @@ LANGKAH 3 - MASUK KE SERVER
     34AF7FDAC5D3A3C4899E75E4CDAAA170B9EB62A2D8B73593D305140249F86156
 
 ============================================================
- Selamat bermain di Kota Impian Roleplay!
+ Selamat bermain di EVOSTATE Roleplay!
 ============================================================

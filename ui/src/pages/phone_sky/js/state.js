@@ -8,7 +8,7 @@
   var Sky = (global.SkyPhone = global.SkyPhone || {});
   var STORAGE_KEY = 'sky_series_phone_prefs_v2';
 
-  // Aplikasi Terpadu Kota Impian (Dock 4 + Grid 8 Native)
+  // Aplikasi Terpadu EVOSTATE (Dock 4 + Grid 8 Native)
   var APP_CATALOG = [
     { id: 'phone', name: 'Telepon', category: 'Komunikasi', core: true, dock: true },
     { id: 'messages', name: 'Pesan', category: 'Komunikasi', core: true, dock: true },

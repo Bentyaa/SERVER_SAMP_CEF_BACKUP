@@ -1,5 +1,5 @@
 /**
- * Panel Kendaraan Terpadu CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Panel Kendaraan Terpadu CEF — EVOSTATE Roleplay (Tema 3D Glass Opsi A)
  * 0 innerHTML (seluruh elemen dinamis dibangun via createElement + textContent),
  * 0 <select> native, ESC menutup modal bersih melalui cef:escape_menu.
  */
@@ -182,7 +182,7 @@ function bootVehicleApp() {
 
   const state = {
     mode: "myv",
-    title: "KENDARAAN KOTA IMPIAN",
+    title: "KENDARAAN EVOSTATE",
     subtitle: "",
     cash: 0,
     bank: 0,
@@ -314,7 +314,7 @@ function bootVehicleApp() {
       }
       els.inspBadge.textContent = CATEGORY_LABELS[item.cat] || item.cat;
       els.inspName.textContent = item.name;
-      els.inspDesc.textContent = `Model #${item.model} · Sudah termasuk plat resmi KI & 3 slot asuransi.`;
+      els.inspDesc.textContent = `Model #${item.model} · Sudah termasuk plat resmi EVOSTATE & 3 slot asuransi.`;
       addStatRow("Kapasitas Bagasi", item.trunkSlots > 0 ? `${item.trunkSlots} slot (${item.trunkKg} kg)` : "Tidak ada");
       addStatRow("Metode Bayar", state.wallet === "bank" ? "Rekening Bank" : "Uang Tunai");
       addStatRow("Slot Dimiliki", `${state.ownedCount} / ${state.maxOwned}`);
@@ -576,7 +576,7 @@ function bootVehicleApp() {
         state.mode === "insurance"
           ? "Tidak ada kendaraan Anda yang sedang berada di Kantor Asuransi."
           : state.mode === "garage"
-            ? "Anda belum memiliki kendaraan pribadi. Kunjungi Showroom Kota Impian."
+            ? "Anda belum memiliki kendaraan pribadi. Kunjungi Showroom EVOSTATE."
             : "Belum ada kendaraan pribadi terdaftar. Kunjungi Showroom (/showroom) untuk membeli.";
       els.vehGrid.appendChild(empty);
     } else {
@@ -606,7 +606,7 @@ function bootVehicleApp() {
 
     const modeChanged = state.mode !== data.mode;
     state.mode = String(data.mode || "myv");
-    state.title = String(data.title || "KENDARAAN KOTA IMPIAN");
+    state.title = String(data.title || "KENDARAAN EVOSTATE");
     state.subtitle = String(data.subtitle || "");
     state.cash = Number(data.cash || 0);
     state.bank = Number(data.bank || 0);
@@ -715,7 +715,7 @@ function bootVehicleApp() {
     els.mockBanner.classList.remove("hidden");
     applyStatePayload({
       mode: "showroom",
-      title: "SHOWROOM KOTA IMPIAN",
+      title: "SHOWROOM EVOSTATE",
       subtitle: "Preview Mock Mode · 62 model kendaraan resmi",
       cash: 15000,
       bank: 45000,
@@ -723,7 +723,7 @@ function bootVehicleApp() {
       maxOwned: 5,
       nearShowroom: true,
       owned: [
-        { id: 1, model: 462, name: "Faggio", plate: "KI-0001", fuel: 88, hpPct: 96, locked: false, status: "active", location: "Aktif di Jalan", insSlots: 3, sellPrice: 350, trunkSlots: 6, trunkKg: 10, canStoreHere: true },
+        { id: 1, model: 462, name: "Faggio", plate: "EVO-0001", fuel: 88, hpPct: 96, locked: false, status: "active", location: "Aktif di Jalan", insSlots: 3, sellPrice: 350, trunkSlots: 6, trunkKg: 10, canStoreHere: true },
       ],
       catalog: [
         { id: 4, model: 462, name: "Faggio", cat: "motor", price: 700, trunkSlots: 6, trunkKg: 10 },

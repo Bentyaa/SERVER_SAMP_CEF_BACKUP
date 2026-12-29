@@ -1,5 +1,5 @@
 /**
- * Kota Impian Harmonized Apps for iPhone 14 Pro Max Default:
+ * EVOSTATE Harmonized Apps for iPhone 14 Pro Max Default:
  * - Kicau & Iklan (`social`): Real DB Kicau Kota (twit gratis) & Iklan Baris (ad $100)
  * - Layanan Kota (`services`): Real Dispatch 911 (SAPD & EMS), Gojek Kota, Taksi Trans
  * - Weather & Music Controller (untuk Widget & Control Center)
@@ -68,7 +68,7 @@
             '<button type="button" data-soc-tab="ad" style="flex:1;padding:8px;border-radius:10px;font-size:12.5px;font-weight:700;background:' + (socialTab === 'ad' ? '#d97706' : 'var(--surface-card)') + ';color:#fff">Iklan Baris ($' + adPrice + ')</button>' +
           '</div>' +
           '<div style="padding:0 14px 10px;display:flex;flex-direction:column;gap:8px">' +
-            '<textarea id="soc-input" maxlength="140" rows="2" placeholder="' + (socialTab === 'ad' ? 'Tulis iklan jual/beli (min 5 kar, biaya $' + adPrice + ' tunai)...' : 'Bagikan kabar terbaru di Kota Impian (min 5 kar)...') + '" style="width:100%;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;resize:none">' + Fmt.escapeHtml(socialDraft) + '</textarea>' +
+            '<textarea id="soc-input" maxlength="140" rows="2" placeholder="' + (socialTab === 'ad' ? 'Tulis iklan jual/beli (min 5 kar, biaya $' + adPrice + ' tunai)...' : 'Bagikan kabar terbaru di EVOSTATE (min 5 kar)...') + '" style="width:100%;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;resize:none">' + Fmt.escapeHtml(socialDraft) + '</textarea>' +
             '<button type="button" id="soc-send" class="primary-cta" style="padding:10px;font-size:13px">' + (socialTab === 'ad' ? 'Tayangkan Iklan ($' + adPrice + ')' : 'Kirim Kicauan Kota') + '</button>' +
           '</div>' +
           '<div class="scroll-y" style="flex:1"><div class="ios-card-group">' + postsHtml + '</div></div>' +
@@ -114,8 +114,8 @@
       var Icons = NS.Icons;
       var svcs = [
         { id: '911', name: 'Darurat 911 (SAPD & EMS)', desc: 'Kirim sinyal darurat polisi & ambulans ke lokasi Anda', color: '#ef4444' },
-        { id: 'gojek', name: 'Gojek Kota Impian', desc: 'Pesan ojek cepat ke driver Gojek yang sedang ON DUTY', color: '#22c55e' },
-        { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Pesan armada taksi resmi Kota Impian', color: '#f59e0b' }
+        { id: 'gojek', name: 'Gojek EVOSTATE', desc: 'Pesan ojek cepat ke driver Gojek yang sedang ON DUTY', color: '#22c55e' },
+        { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Pesan armada taksi resmi EVOSTATE', color: '#f59e0b' }
       ];
 
       container.innerHTML =
@@ -170,7 +170,7 @@
         '<section class="app-screen anim-app-open" style="background:var(--grad-weather)">' +
           '<div class="ios-nav"><button type="button" class="ios-nav-btn" style="color:#fff" id="wx-back">' + NS.Icons.chevronLeft(18) + ' Home</button><span></span><span></span></div>' +
           '<div style="text-align:center;padding:24px 18px">' +
-            '<div style="font-size:28px;font-weight:700">' + Fmt.escapeHtml(w.city || 'Kota Impian') + '</div>' +
+            '<div style="font-size:28px;font-weight:700">' + Fmt.escapeHtml(w.city || 'EVOSTATE') + '</div>' +
             '<div style="font-size:86px;font-weight:200;line-height:1.05">' + (w.temp || 27) + '°</div>' +
             '<div style="font-size:18px;font-weight:600">' + Fmt.escapeHtml(w.condition || 'Cerah') + '</div>' +
           '</div>' +

@@ -1867,12 +1867,12 @@ import {
             return;
         }
         cardEl.setAttribute('data-kind', kind);
-        const holder = String(d.holder || 'Warga Kota Impian');
-        const initials = holder.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'KI';
+        const holder = String(d.holder || 'Warga EVOSTATE');
+        const initials = holder.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'EVO';
         const setTxt = (id, val) => { const el = $(id); if (el) el.textContent = String(val || '-'); };
-        setTxt('ki-idcard-issuer', d.issuer || 'PEMERINTAH KOTA IMPIAN');
+        setTxt('ki-idcard-issuer', d.issuer || 'PEMERINTAH EVOSTATE');
         setTxt('ki-idcard-title', d.title || 'KARTU IDENTITAS');
-        setTxt('ki-idcard-badge', d.badgeNo || 'KI-000001');
+        setTxt('ki-idcard-badge', d.badgeNo || 'EVO-000001');
         setTxt('ki-idcard-avatar', initials);
         setTxt('ki-idcard-holder', holder);
         setTxt('ki-idcard-dob', `${d.gender || 'Laki-laki'} · ${d.dob || '-'}`);

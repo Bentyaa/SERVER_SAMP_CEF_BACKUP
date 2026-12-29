@@ -3,7 +3,7 @@
 #endif
 #define _SRC_PROPERTIES_CONFIG_INC
 
-// Konfigurasi Terpusat Sistem Properti Terpadu (Fase 2A — Kota Impian Roleplay)
+// Konfigurasi Terpusat Sistem Properti Terpadu (Fase 2A — EVOSTATE Roleplay)
 // Mencakup: Rumah (houses + house_keys), Rusun (rusuns), Gudang (gudangs), & Garasi Pribadi (private_garages).
 // Invarian Wajib:
 //   - Namespace VW terisolasi: Rusun 2000+id, Rumah 3000+id, Gudang 5000+id (0 bentrok world_doors & EMS VW=5).

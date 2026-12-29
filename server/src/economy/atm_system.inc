@@ -29,15 +29,15 @@ enum E_ATM_DATA
 new gAtms[ECON_MAX_ATMS][E_ATM_DATA];
 new gAtmCount = 0;
 
-// Kantor Bank Kota Impian (Hanya di 2 loket teller: Setor Tunai, Tarik Tunai, Transfer)
+// Kantor Bank EVOSTATE (Hanya di 2 loket teller: Setor Tunai, Tarik Tunai, Transfer)
 #define ECON_BANK_BRANCH_COUNT 2
 static const Float:gBankBranches[ECON_BANK_BRANCH_COUNT][3] = {
-    { 2185.4600, 920.4300, 11.5100 }, // Teller 1 Kantor Bank Kota Impian
-    { 2185.4700, 922.6800, 11.5100 }  // Teller 2 Kantor Bank Kota Impian
+    { 2185.4600, 920.4300, 11.5100 }, // Teller 1 Kantor Bank EVOSTATE
+    { 2185.4700, 922.6800, 11.5100 }  // Teller 2 Kantor Bank EVOSTATE
 };
 static const gBankBranchNames[ECON_BANK_BRANCH_COUNT][40] = {
-    "Kantor Bank Kota Impian (Teller 1)",
-    "Kantor Bank Kota Impian (Teller 2)"
+    "Kantor Bank EVOSTATE (Teller 1)",
+    "Kantor Bank EVOSTATE (Teller 2)"
 };
 static STREAMER_TAG_3D_TEXT_LABEL:gBankBranchLabels[ECON_BANK_BRANCH_COUNT] = { STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID, ... };
 
@@ -405,7 +405,7 @@ CMD:addatm(playerid, const params[])
     }
     if (strlen(cleanLabel) < 2)
     {
-        format(cleanLabel, sizeof(cleanLabel), "ATM Kota Impian");
+        format(cleanLabel, sizeof(cleanLabel), "ATM EVOSTATE");
     }
 
     new Float:px, Float:py, Float:pz, Float:pa;

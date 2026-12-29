@@ -244,7 +244,7 @@ CMD:admins(playerid, const params[])
 
     new viewerLvl = Admin_GetLevel(playerid);
     new count = 0;
-    SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Staff Online — Kota Impian ===");
+    SendClientMessage(playerid, COLOR_ADMIN, "=== Daftar Staff Online — EVOSTATE ===");
 
     for (new idx = 0; idx < gConnectedCount; idx++)
     {

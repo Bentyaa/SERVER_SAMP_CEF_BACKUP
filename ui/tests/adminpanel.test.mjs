@@ -286,7 +286,7 @@ test("A-03, A-04, A-14 — hierarki ketat & aksi item (Give Item Lv 2+, Clear In
   assert.equal(validateSetFactionAction(9, 1, "Penugasan tidak valid melebihi 8").ok, false);
   assert.equal(validateSetFactionAction(1, 7, "Penugasan pangkat melebihi rank 6").ok, false);
   assert.equal(validateSetFactionAction(1, 6, "pendek").ok, false);
-  const sfOk = validateSetFactionAction(1, 6, "Penunjukan Kapolres resmi Kota Impian");
+  const sfOk = validateSetFactionAction(1, 6, "Penunjukan Kapolres resmi EVOSTATE");
   assert.equal(sfOk.ok, true);
   assert.equal(sfOk.encodedParam, 16);
   const sfClear = validateSetFactionAction(0, 5, "Pelepasan anggota faksi atas permintaan");

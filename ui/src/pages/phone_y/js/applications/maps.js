@@ -1,5 +1,5 @@
 /**
- * Maps GPS Application — Y-Series Titanium Style (8 Destinasi Resmi Kota Impian `phone:gps` 1..8)
+ * Maps GPS Application — Y-Series Titanium Style (8 Destinasi Resmi EVOSTATE `phone:gps` 1..8)
  */
 (function (global) {
     'use strict';
@@ -67,7 +67,7 @@
                 '<div class="app-topbar"><div style="width:34px;"></div><div class="app-nav-title">Maps GPS</div><div style="width:34px;"></div></div>' +
                 '<div class="ios-search-wrap" style="margin-top:4px;margin-bottom:8px;">' +
                     Icons.UI.search +
-                    '<input type="text" id="y-map-search" class="ios-search-input" placeholder="Cari 8 lokasi Kota Impian..." value="' + State.escapeHtml(searchQuery) + '" autocomplete="off" />' +
+                    '<input type="text" id="y-map-search" class="ios-search-input" placeholder="Cari 8 lokasi EVOSTATE..." value="' + State.escapeHtml(searchQuery) + '" autocomplete="off" />' +
                 '</div>' +
             '</div>' +
             '<div class="ios-scroll" style="flex:1;padding-bottom:24px;">' +
@@ -117,7 +117,7 @@
                 }, 'maps');
                 Bridge.emit('phone:setWaypoint', { code: found.code, id: found.id, name: found.name, x: found.x, y: found.y });
                 if (global.SDPhoneUI) {
-                    global.SDPhoneUI.pushNotification({ app: 'maps', title: 'GPS Kota Impian', message: 'Arah GPS diatur ke ' + found.name });
+                    global.SDPhoneUI.pushNotification({ app: 'maps', title: 'GPS EVOSTATE', message: 'Arah GPS diatur ke ' + found.name });
                 }
                 render(root, State.get());
             });

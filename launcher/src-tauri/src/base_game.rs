@@ -30,7 +30,7 @@ pub const STAGING_DIR_NAME: &str = ".ki_base_staging";
 pub const TMP_DIR_NAME: &str = ".ki_base_tmp";
 
 const CHUNK_SIZE: usize = 512 * 1024;
-const USER_AGENT: &str = "KotaImpianRP-Launcher/0.1 (+https://github.com/Bent009/server-samp-cef)";
+const USER_AGENT: &str = "EVOSTATE-Launcher/0.1 (+https://github.com/Bent009/server-samp-cef)";
 
 // ---------------------------------------------------------------------------
 // Struktur konfigurasi paket GTA dasar

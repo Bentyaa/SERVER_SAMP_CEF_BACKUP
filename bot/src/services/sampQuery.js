@@ -58,7 +58,7 @@ export function parseSampInfoPacket(msg) {
 }
 
 
-export const publicHost = 'play.novastate.my.id';
+export const publicHost = 'play.evostate.my.id';
 export const publicPort = 7022;
 
 export function parsePlayers(msg) {

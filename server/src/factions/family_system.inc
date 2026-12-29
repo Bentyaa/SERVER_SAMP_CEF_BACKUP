@@ -3,7 +3,7 @@
 #endif
 #define _SRC_FACTIONS_FAMILY_SYSTEM_INC
 
-// Sistem Multi-Gang / Families Dinamis + Pencucian RedMoney (Fase 2C — Kota Impian Roleplay)
+// Sistem Multi-Gang / Families Dinamis + Pencucian RedMoney (Fase 2C — EVOSTATE Roleplay)
 // - Namespace VW markas terisolasi: int_vw = 4000 + family_id (4001..4999)
 // - Garasi Gang terintegrasi Garage CEF (parked_garage_id = 20000 + family_garages.id)
 // - Brankas Gang terintegrasi `storages` (owner_type = 'family', owner_id = family_id)

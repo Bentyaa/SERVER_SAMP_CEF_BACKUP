@@ -103,7 +103,7 @@ pub fn validate_gta_folder(path_str: &str) -> GtaValidationResult {
             return GtaValidationResult {
                 valid: false,
                 message: format!(
-                    "samp.dll bukan versi SA-MP 0.3.DL-R1 (PE timestamp 0x{ts:08X}, wajib 0x{SAMP_03DL_R1_PE_TIMESTAMP:08X}). Pasang KIRP Client Patch 0.3.DL-R1 terlebih dahulu."
+                    "samp.dll bukan versi SA-MP 0.3.DL-R1 (PE timestamp 0x{ts:08X}, wajib 0x{SAMP_03DL_R1_PE_TIMESTAMP:08X}). Pasang EVOSTATEClient Patch 0.3.DL-R1 terlebih dahulu."
                 ),
                 has_samp: false,
                 samp_dll_sha256: samp_hash,
@@ -115,7 +115,7 @@ pub fn validate_gta_folder(path_str: &str) -> GtaValidationResult {
         if meta.len() == SAMP_037_R1_EXE_SIZE {
             return GtaValidationResult {
                 valid: false,
-                message: "samp.exe adalah versi SA-MP 0.3.7-R1 yang tidak kompatibel dengan samp.dll 0.3.DL-R1. Pasang KIRP Client Patch 0.3.DL-R1 terlebih dahulu.".to_string(),
+                message: "samp.exe adalah versi SA-MP 0.3.7-R1 yang tidak kompatibel dengan samp.dll 0.3.DL-R1. Pasang EVOSTATEClient Patch 0.3.DL-R1 terlebih dahulu.".to_string(),
                 has_samp: false,
                 samp_dll_sha256: samp_hash,
             };
@@ -125,7 +125,7 @@ pub fn validate_gta_folder(path_str: &str) -> GtaValidationResult {
     if samp_dll_requires_sampar(&samp_dll) && !dir.join("sampar.dll").is_file() {
         return GtaValidationResult {
             valid: false,
-            message: "sampar.dll tidak ditemukan di folder GTA (wajib ada bersama samp.dll 0.3.DL-R1 agar tidak crash samp.dll_unloaded + 0x000fff7d). Pasang ulang KIRP Client Patch 0.3.DL-R1.".to_string(),
+            message: "sampar.dll tidak ditemukan di folder GTA (wajib ada bersama samp.dll 0.3.DL-R1 agar tidak crash samp.dll_unloaded + 0x000fff7d). Pasang ulang EVOSTATEClient Patch 0.3.DL-R1.".to_string(),
             has_samp: false,
             samp_dll_sha256: samp_hash,
         };

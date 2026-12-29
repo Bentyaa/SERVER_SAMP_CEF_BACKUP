@@ -1,7 +1,7 @@
 -- Migrasi 007 — Sistem Faksi Inti (8 Faksi + Brankas Terpadu `storages` + MDC) & Kriminal (Fase M6)
 -- Sumber koordinat: GM-HOPE-3.0 (`sapd_functions.inc`, `ems.inc`, `pemerintah_functions.inc`,
 -- `bengkel_functions.inc`, `lounges_vars.inc`, `gojek_functions.inc`, `trans_functions.inc`,
--- serta tabel `robbery`, `ladang`, `uranium`, `hunting` di `hope3.0.sql`), direbrand 100% ke Kota Impian Roleplay.
+-- serta tabel `robbery`, `ladang`, `uranium`, `hunting` di `hope3.0.sql`), direbrand 100% ke EVOSTATE Roleplay.
 -- Idempotent untuk MariaDB 10.4.32 (samp_cef_rp, InnoDB, utf8mb4_unicode_ci).
 -- PENTING:
 --   1. Lakukan backup database terlebih dahulu (`mysqldump --result-file=...`).
@@ -53,14 +53,14 @@ CREATE TABLE IF NOT EXISTS factions (
 INSERT INTO factions
     (id, code, name, short_tag, color_hex, vault_balance, duty_x, duty_y, duty_z, brankas_x, brankas_y, brankas_z, garage_x, garage_y, garage_z, spawn_x, spawn_y, spawn_z, spawn_a, duty_skin, veh_model, veh_color1, veh_color2, active)
 VALUES
-    (1, 'sapd',       'Kepolisian Kota Impian',   'SAPD',     '#38BDF8', 500000,   674.7140, -1501.0100, 17.4980,   658.8980, -1516.0830, 20.9640,   659.1280, -1542.2590, 15.4390,   659.1280, -1542.2590, 15.4390,  92.4000, 280, 596,  0,  1, 1),
-    (2, 'ems',        'Medis Kota Impian',        'EMS',      '#F43F5E', 350000,   300.0843, -1522.0842, 36.4325,   309.1397, -1537.8535, 36.4325,  2033.4890, -1433.9210, 17.2040,  2033.4890, -1433.9210, 17.2040, 179.4130, 274, 416,  1,  3, 1),
-    (3, 'pemerintah', 'Pemerintah Kota Impian',   'PEMDA',    '#F5C842', 750000,  1483.5918, -1804.9786, 13.6628,  1508.7029, -1812.6453, 13.7228,  1423.3306, -1777.9012, 13.5669,  1434.4729, -1766.1222, 13.5669, 181.0115, 147, 409,  0,  0, 1),
-    (4, 'bengkel',    'Bengkel Kota Impian',      'MEKANIK',  '#F59E0B', 400000,   -63.4093,   998.6364, 20.2014,   -55.8465,  1011.4169, 20.2014,   -84.8240,  1043.5159, 19.7411,   -84.8240,  1043.5159, 19.7411,  90.0000,  50, 525,  1,  3, 1),
+    (1, 'sapd',       'Kepolisian EVOSTATE',   'SAPD',     '#38BDF8', 500000,   674.7140, -1501.0100, 17.4980,   658.8980, -1516.0830, 20.9640,   659.1280, -1542.2590, 15.4390,   659.1280, -1542.2590, 15.4390,  92.4000, 280, 596,  0,  1, 1),
+    (2, 'ems',        'Medis EVOSTATE',        'EMS',      '#F43F5E', 350000,   300.0843, -1522.0842, 36.4325,   309.1397, -1537.8535, 36.4325,  2033.4890, -1433.9210, 17.2040,  2033.4890, -1433.9210, 17.2040, 179.4130, 274, 416,  1,  3, 1),
+    (3, 'pemerintah', 'Pemerintah EVOSTATE',   'PEMDA',    '#F5C842', 750000,  1483.5918, -1804.9786, 13.6628,  1508.7029, -1812.6453, 13.7228,  1423.3306, -1777.9012, 13.5669,  1434.4729, -1766.1222, 13.5669, 181.0115, 147, 409,  0,  0, 1),
+    (4, 'bengkel',    'Bengkel EVOSTATE',      'MEKANIK',  '#F59E0B', 400000,   -63.4093,   998.6364, 20.2014,   -55.8465,  1011.4169, 20.2014,   -84.8240,  1043.5159, 19.7411,   -84.8240,  1043.5159, 19.7411,  90.0000,  50, 525,  1,  3, 1),
     (5, 'pedagang',   'Pedagang & Lounge Kota',   'PEDAGANG', '#22C55E', 250000,   578.3531, -1811.1190,  6.9772,   583.6188, -1809.5251,  6.9772,   544.8780, -1814.8928,  6.0625,   542.0328, -1812.4612,  5.7672, 178.5000, 171, 482,  1,  1, 1),
     (6, 'gojek',      'Ojek Online Kota',         'GOJEK',    '#10B981', 150000,  1526.4541, -2162.7046, 13.5798,  1491.5472, -2176.1311, 13.5788,  1501.3788, -2182.6367, 13.5669,  1501.3788, -2182.6367, 13.5669,   0.0000,  23, 461, 86,  1, 1),
     (7, 'trans',      'Transportasi Kota',        'TRANS',    '#A855F7', 200000,  1547.8783, -2163.1912, 13.7381,  1557.0094, -2170.8276, 13.7381,  1501.7401, -2160.7627, 13.5650,  1501.7401, -2160.7627, 13.5650,   0.0000, 255, 420,  6,  6, 1),
-    (8, 'families',   'Sindikat Kota Impian',     'FAMILIES', '#EF4444', 150000,  2495.2000, -1690.5000, 14.7656,  2498.5000, -1686.2000, 14.7656,  2506.0000, -1675.0000, 13.3800,  2506.0000, -1675.0000, 13.3800,   0.0000, 106, 560,  0,  0, 1)
+    (8, 'families',   'Sindikat EVOSTATE',     'FAMILIES', '#EF4444', 150000,  2495.2000, -1690.5000, 14.7656,  2498.5000, -1686.2000, 14.7656,  2506.0000, -1675.0000, 13.3800,  2506.0000, -1675.0000, 13.3800,   0.0000, 106, 560,  0,  0, 1)
 ON DUPLICATE KEY UPDATE
     name       = VALUES(name),
     short_tag  = VALUES(short_tag),

@@ -323,7 +323,7 @@ test("P2C-04 — Full parity 3 tema Smartphone native (phone_default, phone_sky,
   api.handleBankHistory(JSON.stringify({ bank: 44000, gopay: 2200, acc: "10008899", items: [{ type: "gopay_topup", amount: -1000, bal: 44000 }] }));
   assert.equal(api.getState().bankHistory.length, 1);
 
-  api.handleGarageList(JSON.stringify({ vehicles: [{ id: 12, name: "Sultan", plate: "KI-7788", fuel: 88, status: "garage", loc: "Garasi Kota", ins: 2 }] }));
+  api.handleGarageList(JSON.stringify({ vehicles: [{ id: 12, name: "Sultan", plate: "EVO-7788", fuel: 88, status: "garage", loc: "Garasi Kota", ins: 2 }] }));
   assert.equal(api.getState().vehicles.length, 1);
 
   api.handleRideState(JSON.stringify({ gopay: 2200, cash: 800, isDriver: true, driverRole: "gojek", gojekOnline: 2, transOnline: 1, orders: [{ id: 5, caller: "Rina", note: "Ke Bandara", dist: 120, pay: "gopay", fare: 250, claimed: false, mine: false }] }));

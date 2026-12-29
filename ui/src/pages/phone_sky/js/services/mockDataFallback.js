@@ -10,20 +10,20 @@
     meta: {
       version: '1.0.0',
       mode: 'live',
-      serverName: 'Kota Impian Roleplay'
+      serverName: 'EVOSTATE Roleplay'
     },
     device: {
-      ownerName: 'Warga Kota Impian',
+      ownerName: 'Warga EVOSTATE',
       phoneNumber: '-',
-      carrier: 'Kota Impian 5G',
+      carrier: 'EVOSTATE 5G',
       simSerial: '-',
       imei: '-',
       model: 'Sky Series Pro',
-      osVersion: 'SkyOS 18 (Kota Impian CEF)',
+      osVersion: 'SkyOS 18 (EVOSTATE CEF)',
       battery: 92,
       charging: false,
       signal: 4,
-      time: { hour: 12, minute: 0, day: 'Senin', date: 'Kota Impian' }
+      time: { hour: 12, minute: 0, day: 'Senin', date: 'EVOSTATE' }
     },
     settings: {
       theme: 'dark',
@@ -54,12 +54,12 @@
       accountNumber: '-',
       balance: 0,
       cash: 0,
-      cardHolder: 'Warga Kota Impian',
+      cardHolder: 'Warga EVOSTATE',
       weeklyStats: [],
       transactions: []
     },
     gps: {
-      player: { x: 1481.2, y: -1772.0, z: 18.7, zone: 'Kota Impian', street: 'Balai Kota' },
+      player: { x: 1481.2, y: -1772.0, z: 18.7, zone: 'EVOSTATE', street: 'Balai Kota' },
       activeWaypoint: null,
       mapStyle: 'default',
       pois: [],
@@ -67,10 +67,10 @@
     },
     gallery: [],
     weather: {
-      currentRegion: 'Kota Impian',
+      currentRegion: 'EVOSTATE',
       regions: [
         {
-          name: 'Kota Impian', temp: 27, high: 31, low: 22, condition: 'clear', label: 'Cerah',
+          name: 'EVOSTATE', temp: 27, high: 31, low: 22, condition: 'clear', label: 'Cerah',
           feelsLike: 28, wind: '10 km/h', humidity: '60%', rain: '5%',
           hourly: []
         }

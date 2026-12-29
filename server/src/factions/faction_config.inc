@@ -3,7 +3,7 @@
 #endif
 #define _SRC_FACTIONS_CONFIG_INC
 
-// Konfigurasi terpusat Sistem Faksi Inti (8 Faksi) & Kriminal (Fase M6 — Kota Impian Roleplay)
+// Konfigurasi terpusat Sistem Faksi Inti (8 Faksi) & Kriminal (Fase M6 — EVOSTATE Roleplay)
 // Invarian: 0 SendClientMessage, 0 %s di mysql_format, 0 mysql_query sinkron, 0 gettime() DB, uang via Econ_*.
 
 #define FACTION_NONE                0

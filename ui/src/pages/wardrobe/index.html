@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wardrobe &amp; Fashion — Kota Impian Roleplay</title>
+  <title>Wardrobe &amp; Fashion — EVOSTATE ROLEPLAY</title>
   <link rel="stylesheet" href="../../shared/theme.css" />
   <link rel="stylesheet" href="../../shared/components.css" />
   <link rel="stylesheet" href="./wardrobe.css" />
@@ -15,7 +15,7 @@
         <header class="wd-header">
           <div class="wd-brand">
             <div class="wd-logo-wrap">
-              <img src="../../assets/brand/logo-128.png" alt="Kota Impian Roleplay" />
+              <img src="../../assets/brand/logo-128.png" alt="EVOSTATE Roleplay" />
             </div>
             <div>
               <h1 class="ki-heading ki-heading--gold">WARDROBE, SKIN 0.3.DL &amp; FASHION</h1>
@@ -23,7 +23,7 @@
             </div>
           </div>
 
-          <div class="wd-header-right">
+          <div class="wd-header-right"><button id="openStudio">Studio</button>
             <div class="wd-pill ki-well">Skin: <strong id="curSkinVal" class="val-gold">#299</strong></div>
             <div class="wd-pill ki-well">Tunai: <strong id="cashVal" class="val-green">$0</strong></div>
             <span id="nearShopBadge" class="status-badge is-warn">Mode Lemari</span>
@@ -77,6 +77,14 @@
       </div>
     </section>
   </main>
+  <section id="studio" hidden>
+    <aside><small>EVOSTATE</small><h2>Studio</h2><nav id="sections"></nav></aside>
+    <div id="camera"></div>
+    <aside><b id="heading"></b><p id="hint"></p><input id="search" maxlength="48" />
+      <div id="filters"></div><div id="choices"></div>
+      </aside>
+    <footer><div id="presets"></div><span role="status" id="notice"></span><div id="actions"></div></footer>
+  </section>
   <script type="module" src="./wardrobe.js"></script>
 </body>
 </html>

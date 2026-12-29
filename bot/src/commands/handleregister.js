@@ -10,20 +10,20 @@ import { isStaffMember } from '../utils/permissions.js';
 export const handleregisterCommand = {
   data: new SlashCommandBuilder()
     .setName('handleregister')
-    .setDescription('[Staff] Kirim Panel Registrasi & Pengelolaan UCP Kota Impian RP'),
+    .setDescription('[Staff] Kirim Panel Registrasi & Pengelolaan UCP EVOSTATE Roleplay'),
 
   async execute(interaction, { config }) {
     if (!isStaffMember(interaction.member, config.discord.staffRoleIds)) {
-      await interaction.reply({ content: 'Perintah ini khusus Staff Kota Impian RP.', ephemeral: true });
+      await interaction.reply({ content: 'Perintah ini khusus Staff EVOSTATE Roleplay.', ephemeral: true });
       return;
     }
 
     const embed = new EmbedBuilder()
-      .setTitle('Panel UCP — Kota Impian Roleplay')
+      .setTitle('Panel UCP — EVOSTATE Roleplay')
       .setColor(0xf0c850)
       .setDescription(
         [
-          'Selamat datang di **Kota Impian Roleplay** (`SA-MP 0.3.DL-R1 + CEF`).',
+          'Selamat datang di **EVOSTATE Roleplay** (`SA-MP 0.3.DL-R1 + CEF`).',
           'Gunakan tombol di bawah ini untuk mendaftar atau mengelola akun UCP Anda:',
           '',
           '• **Daftar UCP** — Daftarkan akun UCP baru dan dapatkan kode verifikasi 6 digit via DM.',

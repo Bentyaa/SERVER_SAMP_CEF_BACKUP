@@ -11,7 +11,7 @@ function Test-EvostateReady([string]$Origin) {
     } catch { return $false }
 }
 $local = 'http://127.0.0.1:3791'
-$stage = 'https://auth-stage.novastate.my.id'
+$stage = 'https://auth-stage.evostate.my.id'
 if (!(Test-Path -LiteralPath $launcher)) { throw 'Launcher lokal tidak ditemukan.' }
 if (!(Get-NetTCPConnection -State Listen -LocalPort 3306 -ErrorAction SilentlyContinue)) { throw 'Jalankan MySQL XAMPP dahulu.' }
 $server = Get-Process omp-server -ErrorAction SilentlyContinue | Where-Object Path -eq (Join-Path $root 'server/omp-server.exe')

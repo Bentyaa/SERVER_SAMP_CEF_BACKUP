@@ -34,7 +34,7 @@
       '<path d="M48 145 L185 150 L195 295 L55 295 Z" fill="#28323d"/>' +
       '<path d="M60 48 L475 55 L465 245 L215 245 L190 130 L60 120 Z" fill="#3a3423"/>' +
       '<path d="M375 395 L375 155 L118 155 L118 395 L375 395" fill="none" stroke="#ff9f0a" stroke-width="3" opacity="0.75"/>' +
-      '<text x="372" y="400" fill="rgba(255,255,255,0.68)" font-size="13" font-weight="700" text-anchor="middle">KOTA IMPIAN</text>' +
+      '<text x="372" y="400" fill="rgba(255,255,255,0.68)" font-size="13" font-weight="700" text-anchor="middle">EVOSTATE</text>' +
     '</svg>';
   }
 
@@ -64,7 +64,7 @@
         '<div class="app-header">' +
           '<div>' +
             '<h1 class="app-header__title" style="font-size:24px;">Maps GPS</h1>' +
-            '<div style="font-size:11px;color:var(--sky-muted);">8 Lokasi Resmi Kota Impian</div>' +
+            '<div style="font-size:11px;color:var(--sky-muted);">8 Lokasi Resmi EVOSTATE</div>' +
           '</div>' +
         '</div>' +
         '<div class="app-content scroll-y">' +
@@ -80,7 +80,7 @@
                 '<strong style="font-size:13px;">' + Sky.State.escapeHtml(gps.activeWaypoint.label) + '</strong>' +
               '</div>'
             : '') +
-          '<input class="sky-input" id="map-search" placeholder="Cari lokasi Kota Impian..." value="' + Sky.State.escapeHtml(searchQuery) + '" style="margin-bottom:10px;" />' +
+          '<input class="sky-input" id="map-search" placeholder="Cari lokasi EVOSTATE..." value="' + Sky.State.escapeHtml(searchQuery) + '" style="margin-bottom:10px;" />' +
           '<div class="sky-card">' +
             filtered.map(function (loc) {
               return '<div class="sky-list-row sky-list-row--clickable" data-gps-code="' + loc.code + '">' +

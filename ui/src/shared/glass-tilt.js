@@ -1,5 +1,5 @@
 /**
- * Kota Impian Roleplay — Anti-Jitter 3D Glass Tilt & Cursor Specular Helper
+ * EVOSTATE Roleplay — Anti-Jitter 3D Glass Tilt & Cursor Specular Helper
  * Memperbarui CSS variables --mx, --my, --rx, --ry pada .glass-card[data-tilt].
  * Teknik kinerja:
  *   - Satu delegated listener pointermove { passive: true } + requestAnimationFrame.

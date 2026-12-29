@@ -9,7 +9,7 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), 'utf8');
 
-test('P5-01: Radio HT CEF page obeys KIRP UI rules (0 innerHTML, 0 backdrop-filter, 0 infinite)', () => {
+test('P5-01: Radio HT CEF page obeys EVOSTATE UI rules (0 innerHTML, 0 backdrop-filter, 0 infinite)', () => {
   const html = read('ui/src/pages/radio/index.html');
   const css = read('ui/src/pages/radio/radio.css');
   const js = read('ui/src/pages/radio/radio.js');

@@ -423,7 +423,7 @@ static stock Modshop_SyncLiveEditSlot(playerid, vid, idx)
         if (argb == 0) argb = 0xFFFFFFFF;
         new stickerTxt[65], stickerFont[33];
         if (gVehAttachObj[vid][idx][voText][0] != '\0') format(stickerTxt, sizeof(stickerTxt), "%s", gVehAttachObj[vid][idx][voText]);
-        else format(stickerTxt, sizeof(stickerTxt), "KOTA IMPIAN");
+        else format(stickerTxt, sizeof(stickerTxt), "EVOSTATE");
         Modshop_SanitizeFontName(gVehAttachObj[vid][idx][voFont], stickerFont, sizeof(stickerFont));
 
         SetPlayerObjectMaterialText(playerid, pobj,
@@ -571,7 +571,7 @@ stock VehMod_AttachObjectSlot(vid, idx, bool:updateStreamer = true)
         if (argb == 0) argb = 0xFFFFFFFF;
         new stickerTxt[65], stickerFont[33];
         if (gVehAttachObj[vid][idx][voText][0] != '\0') format(stickerTxt, sizeof(stickerTxt), "%s", gVehAttachObj[vid][idx][voText]);
-        else format(stickerTxt, sizeof(stickerTxt), "KOTA IMPIAN");
+        else format(stickerTxt, sizeof(stickerTxt), "EVOSTATE");
         Modshop_SanitizeFontName(gVehAttachObj[vid][idx][voFont], stickerFont, sizeof(stickerFont));
         SetDynamicObjectMaterialText(obj, 0,
             stickerTxt,

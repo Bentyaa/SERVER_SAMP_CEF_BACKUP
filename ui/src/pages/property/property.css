@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Panel Manajemen Properti Terpadu (BROWSER_ID_PROPERTY = 1024)
- * Gaya: 3D Glass Navy–Emas–Perak (Kota Impian Roleplay)
+ * Gaya: 3D Glass Navy–Emas–Perak (EVOSTATE Roleplay)
  * Kinerja CEF Ketat: 0 backdrop-filter, 0 CSS infinite animation, html/body transparan.
  * ========================================================================== */
 
@@ -17,7 +17,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 35%, rgba(5, 16, 45, 0.42), rgba(2, 8, 24, 0.72));
+  background: radial-gradient(circle at 50% 35%, rgba(9, 9, 20, 0.42), rgba(2, 8, 24, 0.72));
 }
 
 .prop-panel {
@@ -291,7 +291,7 @@ body {
 
 .prop-section-card--danger {
   border-color: rgba(var(--ki-status-danger-rgb), 0.36);
-  background: linear-gradient(180deg, rgba(127, 29, 29, 0.22), rgba(5, 16, 45, 0.78));
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.22), rgba(9, 9, 20, 0.78));
 }
 
 .prop-section-head {

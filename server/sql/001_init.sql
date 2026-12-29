@@ -1,4 +1,4 @@
--- Skema Database Awal — Kota Impian Roleplay (open.mp + omp-cef)
+-- Skema Database Awal — EVOSTATE Roleplay (open.mp + omp-cef)
 -- Jalankan file ini pada MySQL 8.x atau MariaDB 10.x/11.x Anda:
 --   CREATE DATABASE IF NOT EXISTS samp_cef_rp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 --   USE samp_cef_rp;

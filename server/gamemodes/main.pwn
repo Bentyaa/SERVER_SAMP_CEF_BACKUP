@@ -32,6 +32,7 @@
 #include "inventory/storage_system.inc"
 #include "inventory/shop_system.inc"
 #include "inventory/inventory_system.inc"
+#include "character/ped_registry.inc"
 #include "character/char_system.inc"
 #include "auth/auth_system.inc"
 #include "commands/rp_chat.inc"
@@ -179,6 +180,9 @@ public OnGameModeExit()
 
 public OnPlayerConnect(playerid)
 {
+    gArtReady[playerid] = false;
+    new blankStudio[E_STUDIO];
+    Studio[playerid] = blankStudio;
     Player_AddConnected(playerid);
     Player_ResetData(playerid);
     Evo_DefaultKeys(playerid);
@@ -304,7 +308,7 @@ public OnPlayerSpawn(playerid)
 
     gPlayer[playerid][pSpawned] = true;
     printf("[CORE] Spawn playerid=%d state=%d knocked=%d", playerid, _:GetPlayerState(playerid), gPlayer[playerid][pKnockedDown] ? 1 : 0);
-    SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+    SetPlayerSkin(playerid, Ped_Resolve(playerid, gPlayer[playerid][pSkin]));
 
     if (gPlayer[playerid][pKnockedDown] && gPlayer[playerid][pHasKnockPos])
     {
@@ -363,6 +367,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
     CefBridge_CloseCrafting(playerid);
     CarSteal_CancelMission(playerid, "Anda pingsan saat menjalankan kontrak Car Steal.");
     OxTargetMgr_OnDeath(playerid);
+    Studio_End(playerid);
     OxTarget_OnPlayerDeath(playerid);
     if (gPlayer[playerid][pLoggedIn])
     {
@@ -400,7 +405,7 @@ public OnPlayerDeath(playerid, killerid, WEAPON:reason)
         SetSpawnInfo(
             playerid,
             team,
-            gPlayer[playerid][pSkin],
+            Ped_Resolve(playerid, gPlayer[playerid][pSkin]),
             gPlayer[playerid][pKnockX],
             gPlayer[playerid][pKnockY],
             gPlayer[playerid][pKnockZ] + 0.15,
@@ -453,6 +458,7 @@ public OnPlayerUpdate(playerid)
 
 public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 {
+    if (newstate != PLAYER_STATE_ONFOOT) Studio_End(playerid);
     Veh_OnPlayerStateChange(playerid, newstate, oldstate);
     Job_OnPlayerStateChange(playerid, newstate, oldstate);
     Admin_OnTargetStateChange(playerid);
@@ -568,5 +574,18 @@ public OnAutoSaveTick()
             Player_Save(i);
         }
     }
+    return 1;
+}
+public OnPlayerFinishedDownloading(playerid, virtualworld)
+{
+    if (!IsPlayerConnected(playerid) || virtualworld != GetPlayerVirtualWorld(playerid)) return 1;
+    gArtReady[playerid] = true;
+    if (Studio[playerid][stOpen])
+    {
+        Studio_Show(playerid);
+        return 1;
+    }
+    if (gPlayer[playerid][pSpawned] && !gFactionPlayer[playerid][fpDuty] && gPlayer[playerid][pSkin] >= 20000)
+        SetPlayerSkin(playerid, Ped_Resolve(playerid, gPlayer[playerid][pSkin]));
     return 1;
 }

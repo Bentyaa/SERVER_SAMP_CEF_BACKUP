@@ -173,6 +173,7 @@ stock CefBridge_Init()
     CEF_RegisterEvent("wardrobe:ui_ready", "OnCefWardrobeUiReady");
     CEF_RegisterEvent("wardrobe:close", "OnCefWardrobeClose");
     CEF_RegisterEvent("wardrobe:buy_skin", "OnCefWardrobeBuySkin", Argument_Integer, Argument_String);
+    CEF_RegisterEvent("studio:action", "OnCefStudio", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("wardrobe:wear_skin", "OnCefWardrobeWearSkin", Argument_Integer);
     CEF_RegisterEvent("wardrobe:buy_toy", "OnCefWardrobeBuyToy", Argument_Integer, Argument_Integer);
     CEF_RegisterEvent("wardrobe:toggle_toy", "OnCefWardrobeToggleToy", Argument_Integer);
@@ -1035,6 +1036,7 @@ public CefBridge_CloseWardrobe(playerid)
 {
     if (!gPlayer[playerid][pWardrobeOpen]) return 0;
     CEF_FocusBrowser(playerid, BROWSER_ID_WARDROBE, false);
+    Studio_End(playerid);
     CEF_DestroyBrowser(playerid, BROWSER_ID_WARDROBE);
     gPlayer[playerid][pWardrobeOpen] = false;
     CefBridge_SyncEscapeCapture(playerid);

@@ -1,5 +1,5 @@
 # =============================================================================
-# Script perakitan Paket Deployment Linux — Kota Impian Roleplay
+# Script perakitan Paket Deployment Linux — EVOSTATE Roleplay
 # Menghasilkan folder D:\SERVER_SAMP_CEF\deploy_linux\ siap unggah ke Pterodactyl.
 # =============================================================================
 $ErrorActionPreference = "Stop"

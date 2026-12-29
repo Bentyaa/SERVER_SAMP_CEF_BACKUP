@@ -63,7 +63,7 @@ public OnCefChatUiReady(playerid, browserid)
     CEF_ClearChat(playerid);
     CEF_ToggleChatInput(playerid, false);
     CefBridge_SyncEscapeCapture(playerid);
-    ChatUi_Push(playerid, "all", "blue", "Kota Impian", "SISTEM", "Chatlog aktif. Tekan T untuk mengetik pesan atau perintah.");
+    ChatUi_Push(playerid, "all", "blue", "EVOSTATE", "SISTEM", "Chatlog aktif. Tekan T untuk mengetik pesan atau perintah.");
     return 1;
 }
 
@@ -167,17 +167,17 @@ public ChatUi_ExecuteQuit(playerid, const params[])
     else
     {
         format(areaMsg, sizeof(areaMsg), "%s (ID:%d) meninggalkan kota.", quitName, playerid);
-        format(selfMsg, sizeof(selfMsg), "Sampai jumpa lagi di Kota Impian Roleplay!");
+        format(selfMsg, sizeof(selfMsg), "Sampai jumpa lagi di EVOSTATE Roleplay!");
         printf("[QUIT] %s (ID:%d) keluar via /quit", quitName, playerid);
     }
 
     if (gPlayer[playerid][pLoggedIn] && gPlayer[playerid][pSpawned])
     {
-        ChatUi_PushRange(playerid, 25.0, "local", "amber", "Kota Impian", "KELUAR", areaMsg);
+        ChatUi_PushRange(playerid, 25.0, "local", "amber", "EVOSTATE", "KELUAR", areaMsg);
     }
     else
     {
-        ChatUi_Push(playerid, "all", "amber", "Kota Impian", "KELUAR", selfMsg);
+        ChatUi_Push(playerid, "all", "amber", "EVOSTATE", "KELUAR", selfMsg);
     }
     Hud_Notify(playerid, "info", "Keluar Kota", selfMsg, 2200);
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
- * Kota Impian Roleplay — Shared 3D Glass Component Library (Craft 3D Glass Opsi A)
+ * EVOSTATE Roleplay — Shared 3D Glass Component Library (Craft 3D Glass Opsi A)
  * Bergantung pada token di ./theme.css (tanpa duplikasi nilai warna/radius).
  * Aturan kinerja:
  *   - Maksimal 2 lapisan backdrop-filter aktif per layar CEF (hanya .glass-card & .ki-modal).
@@ -243,7 +243,7 @@
   font-size: var(--ki-text-lg);
 }
 
-/* Primary: Emas 3D Kota Impian dengan bevel atas terang & tekan 95ms */
+/* Primary: Sunset 3D EVOSTATE dengan bevel atas terang & tekan 95ms */
 .ki-btn--primary {
   background: var(--ki-gold-gradient);
   border-color: rgba(var(--ki-gold-bright-rgb), 0.56);
@@ -852,7 +852,7 @@
 
 .ki-stat-bar--health .ki-stat-bar__fill { background: linear-gradient(90deg, #dc2626, var(--ki-need-health)); }
 .ki-stat-bar--armour .ki-stat-bar__fill { background: linear-gradient(90deg, #2563eb, var(--ki-need-armour)); }
-.ki-stat-bar--hunger .ki-stat-bar__fill { background: linear-gradient(90deg, #987446, var(--ki-need-hunger)); }
+.ki-stat-bar--hunger .ki-stat-bar__fill { background: linear-gradient(90deg, #d946ef, var(--ki-need-hunger)); }
 .ki-stat-bar--thirst .ki-stat-bar__fill { background: linear-gradient(90deg, #0284c7, var(--ki-need-thirst)); }
 .ki-stat-bar--stress .ki-stat-bar__fill { background: linear-gradient(90deg, #7e22ce, var(--ki-need-stress)); }
 

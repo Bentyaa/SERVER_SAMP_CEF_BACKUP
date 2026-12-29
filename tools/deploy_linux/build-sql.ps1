@@ -17,7 +17,7 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $sb = New-Object System.Text.StringBuilder
 
 $null = $sb.AppendLine("-- =============================================================================")
-$null = $sb.AppendLine("-- KOTA IMPIAN ROLEPLAY (open.mp + omp-cef)")
+$null = $sb.AppendLine("-- EVOSTATE ROLEPLAY (open.mp + omp-cef)")
 $null = $sb.AppendLine("-- Ekspor Database Lengkap -samp_cef_rp_full.sql")
 $null = $sb.AppendLine("-- Engine  : InnoDB | Charset: utf8mb4 | Collation: utf8mb4_unicode_ci")
 $null = $sb.AppendLine("-- Sumber  : server/sql/001_init.sql .. 019_redmoney_item.sql")

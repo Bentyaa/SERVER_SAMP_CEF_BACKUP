@@ -11,7 +11,7 @@ Siapkan GTA San Andreas PC bersih, SA-MP 0.3.DL-R1, [Microsoft Visual C++ Redist
 1. Tutup GTA dan launcher lama. Pasang launcher v0.1.1.
 2. Pilih folder yang berisi `gta_sa.exe` dan `samp.exe`.
 3. Tunggu Auto-Update CEF aktif dan sinkronisasi CEF 1.4.1.0 selesai.
-4. Klik **Play**. Launcher memeriksa dan memasang SampVoice Plus 1.8.0 sebelum game terbuka. Server tujuan `play.novastate.my.id:7022`. IP cadangan `70.153.25.19:7022`.
+4. Klik **Play**. Launcher memeriksa dan memasang SampVoice Plus 1.8.0 sebelum game terbuka. Server tujuan `play.evostate.my.id:7022`. IP cadangan `70.153.25.19:7022`.
 
 **Suara**
 Tekan **F11** untuk memilih dan menguji mikrofon. Tahan **B** atau **Z** untuk bicara jarak dekat. Untuk HT, buka **/radio**, nyalakan radio, samakan frekuensi, lalu tahan **N**.

@@ -1,7 +1,7 @@
 -- Migrasi 006 — Sistem Pekerjaan (Disnaker + 4 Job Inti) & 8 Titik Pasar Kota (Fase M4)
 -- Sumber koordinat: GM-HOPE-3.0 (`hope3.0.sql` tabel `pasar`, `disnaker_functions.inc`,
 -- `minerv2_functions.inc`, `lumber_functions.inc`, `bus_funcs.inc`, `deliveryside_functions.inc`),
--- direbrand 100% ke Kota Impian Roleplay.
+-- direbrand 100% ke EVOSTATE Roleplay.
 -- Idempotent untuk MariaDB 10.4.32 (samp_cef_rp, InnoDB, utf8mb4_unicode_ci).
 -- PENTING:
 --   1. Lakukan backup database terlebih dahulu (`mysqldump --result-file=...`).

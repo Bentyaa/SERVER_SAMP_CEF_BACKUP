@@ -1,5 +1,5 @@
 /**
- * Disnaker & Pasar Kota UI Controller — Kota Impian Roleplay (Fase M4 / BROWSER_ID_JOB = 1011)
+ * Disnaker & Pasar Kota UI Controller — EVOSTATE Roleplay (Fase M4 / BROWSER_ID_JOB = 1011)
  * - 100% Vanilla ES Modules, 0 innerHTML (murni createElement + textContent), 0 <select> native.
  * - Mendukung 2 mode dalam 1 panel ringan: "disnaker" & "pasar".
  */
@@ -50,7 +50,7 @@ export const JOB_CATALOG = Object.freeze([
     key: "bus",
     name: "Supir Bus",
     tag: "Pekerjaan Inti · Transportasi",
-    summary: "Kemudikan armada Bus Kota Impian di 3 rute resmi Terminal Desa (Bandara, Kantor Polisi, Rumah Sakit).",
+    summary: "Kemudikan armada Bus EVOSTATE di 3 rute resmi Terminal Desa (Bandara, Kantor Polisi, Rumah Sakit).",
     payHint: "$650 – $900 / Rute",
     selectable: true,
     steps: [
@@ -128,7 +128,7 @@ export function parseJobStatePayload(rawJson) {
     if (!parsed || typeof parsed !== "object") return null;
     return {
       mode: parsed.mode === "pasar" ? "pasar" : "disnaker",
-      title: String(parsed.title || "DISNAKER KOTA IMPIAN"),
+      title: String(parsed.title || "DISNAKER EVOSTATE"),
       subtitle: String(parsed.subtitle || ""),
       cash: Number(parsed.cash) || 0,
       bank: Number(parsed.bank) || 0,
@@ -324,11 +324,11 @@ function initJobApp() {
 
     ktpPriceTagEl.textContent = formatUsd(state.ktpPrice);
     if (state.hasKtp) {
-      ktpDescEl.textContent = "KTP resmi warga Kota Impian Anda sudah terdaftar dan aktif.";
+      ktpDescEl.textContent = "KTP resmi warga EVOSTATE Anda sudah terdaftar dan aktif.";
       buyKtpBtn.textContent = "KTP Sudah Aktif";
       buyKtpBtn.disabled = true;
     } else {
-      ktpDescEl.textContent = "Dokumen identitas resmi warga Kota Impian. Pembayaran diproses secara atomik melalui kas kota.";
+      ktpDescEl.textContent = "Dokumen identitas resmi warga EVOSTATE. Pembayaran diproses secara atomik melalui kas kota.";
       buyKtpBtn.textContent = `Buat KTP (${formatUsd(state.ktpPrice)})`;
       buyKtpBtn.disabled = false;
     }
@@ -596,7 +596,7 @@ function initJobApp() {
     const mockMode = params.get("mode") === "pasar" ? "pasar" : "disnaker";
     simulateServerEvent("job:state", JSON.stringify({
       mode: mockMode,
-      title: mockMode === "pasar" ? "PASAR KOTA · Pasar Hasil Tambang" : "DISNAKER KOTA IMPIAN",
+      title: mockMode === "pasar" ? "PASAR KOTA · Pasar Hasil Tambang" : "DISNAKER EVOSTATE",
       subtitle: mockMode === "pasar" ? "Kios #3 · Jual hasil kerja langsung masuk Tunai atau Bank" : "Pendaftaran Pekerjaan Resmi, GPS Lokasi & Pembuatan KTP",
       cash: 5200,
       bank: 25000,

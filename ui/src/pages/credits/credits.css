@@ -1,5 +1,5 @@
 /*
- * Credits Styling — Kota Impian Roleplay (Tema 3D Glass)
+ * Credits Styling — EVOSTATE Roleplay (Tema 3D Glass)
  * Halaman in-game: html, body, dan .credits-backdrop transparan penuh (tanpa latar gambar/overlay)
  * agar dunia game GTA:SA tetap terlihat di belakang kartu kaca.
  * Batas kinerja: 1 lapisan backdrop-filter (.credits-card).
@@ -48,7 +48,7 @@ body {
   height: 40px;
   padding: 4px 6px;
   border-radius: var(--ki-radius-sm);
-  background: rgba(5, 16, 45, 0.8);
+  background: rgba(9, 9, 20, 0.8);
   border: 1px solid var(--ki-glass-border-gold);
   display: flex;
   align-items: center;
@@ -79,7 +79,7 @@ body {
 .credits-list li {
   padding: 12px 14px;
   border-radius: var(--ki-radius-sm);
-  background: rgba(5, 16, 45, 0.76);
+  background: rgba(9, 9, 20, 0.76);
   border: 1px solid var(--ki-glass-border-subtle);
   display: flex;
   flex-direction: column;

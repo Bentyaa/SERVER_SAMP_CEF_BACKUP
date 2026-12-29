@@ -1,6 +1,6 @@
 // ============================================================================
 // Fondasi Minigame CEF (BROWSER_ID_MINIGAME = 1028) — Fase 3A & Fase 3C
-// Kota Impian Roleplay — Vanilla ES Module, 0 dependensi npm.
+// EVOSTATE Roleplay — Vanilla ES Module, 0 dependensi npm.
 //
 // Mode yang didukung (angka HARUS sama dengan SIDEJOB_MINIGAME_MODE_*):
 //   0 = timing_bar        (Fase 3A — Forklift lowering palet)

@@ -37,7 +37,9 @@ public OnCefAuthUiReady(playerid, browserid)
     #if defined EVO_LOCAL_TEST
         new ip[46];
         GetPlayerIp(playerid, ip, sizeof(ip));
-        if (!strcmp(ip, "127.0.0.1") && GetConsoleVarAsInt("port") == 7777)
+        new bindAddress[46];
+        GetConsoleVarAsString("network.bind", bindAddress, sizeof(bindAddress));
+        if (!strcmp(ip, "127.0.0.1") && !strcmp(bindAddress, "127.0.0.1") && GetConsoleVarAsInt("network.port") == 7777)
             return Auth_Account(playerid, gSessionEpoch[playerid], "u.username='Evo_Local_Test' AND u.role=0 AND u.discord_id IS NULL");
     #endif
     mysql_tquery(gDbHandle, "SELECT SHA2(CONCAT(UUID(),UUID(),RAND(),NOW(6)),256) AS nonce", "OnEvoNonce", "ii", playerid, gSessionEpoch[playerid]);

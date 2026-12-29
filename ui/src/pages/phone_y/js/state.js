@@ -20,8 +20,8 @@
         modal: null,
         call: null, // { callId, name, number, direction, state: 'incoming'|'ringing'|'connected', startedAt, muted, speaker, minimized }
         timer: { running: false, remainingSec: 0, totalSec: 0 },
-        nowPlaying: { playing: false, title: 'Radio Kota Impian', artist: 'Kota Impian FM', duration: 0, progress: 0 },
-        player: { id: 0, name: 'Warga Kota Impian', phoneNumber: '-', carrier: 'Kota Impian 5G', simSlot: 'Warga', coords: { x: 1481, y: -1772, z: 18.7, zone: 'Kota Impian' } },
+        nowPlaying: { playing: false, title: 'Radio EVOSTATE', artist: 'EVOSTATE FM', duration: 0, progress: 0 },
+        player: { id: 0, name: 'Warga EVOSTATE', phoneNumber: '-', carrier: 'EVOSTATE 5G', simSlot: 'Warga', coords: { x: 1481, y: -1772, z: 18.7, zone: 'EVOSTATE' } },
         settings: {
             theme: 'dark',
             darkTheme: 'default',

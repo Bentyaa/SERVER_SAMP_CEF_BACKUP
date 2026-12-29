@@ -1,7 +1,8 @@
 /**
- * Wardrobe, 14 Custom Skin 0.3.DL & Aksesoris/Toys Controller — Kota Impian Roleplay (BROWSER_ID_WARDROBE = 1014)
+ * Wardrobe, 14 Custom Skin 0.3.DL & Aksesoris/Toys Controller — EVOSTATE Roleplay (BROWSER_ID_WARDROBE = 1014)
  * - 100% Vanilla ES Modules, 0 innerHTML, 0 <select> native.
  */
+import { mountStudio } from "./studio.js";
 import { emitCef, isCefRuntime, onCef, simulateServerEvent } from "../../bridge/cef-bridge.js";
 
 export const SKIN_CATALOG = Object.freeze([
@@ -135,7 +136,9 @@ function initWardrobeApp() {
   let targetSlot = 0;
   let fbTimer = null;
 
+  const studio = mountStudio(() => state, SKIN_CATALOG);
   function showFeedback(ok, text) {
+    studio.feedback(ok, text);
     if (fbTimer) clearTimeout(fbTimer);
     const msg = String(text || "").trim();
     els.feedback.textContent = msg;
@@ -173,7 +176,7 @@ function initWardrobeApp() {
 
     // Catalog grid
     els.skinCatalogGrid.replaceChildren();
-    for (const s of SKIN_CATALOG.filter((x) => x.cat === activeCat)) {
+    for (const s of SKIN_CATALOG.filter((x) => x.cat === activeCat && x.id !== 20001)) {
       els.skinCatalogGrid.appendChild(renderSkinCardElement(document, s, {
         currentSkin: state.currentSkin,
         nearShop: state.nearShop,
@@ -260,6 +263,7 @@ function initWardrobeApp() {
     // Toy catalog
     els.toyCatalogGrid.replaceChildren();
     for (const item of TOY_CATALOG) {
+      if (item.id === 4) continue;
       const card = document.createElement("div");
       card.className = "skin-card";
       card.setAttribute("role", "listitem");
@@ -287,7 +291,10 @@ function initWardrobeApp() {
     });
   });
 
-  const closeWd = () => emitCef("wardrobe:close");
+  const closeWd = () => {
+    studio.close();
+    emitCef("wardrobe:close");
+  };
   els.closeBtn.addEventListener("click", closeWd);
   els.toggleWeapBtn.addEventListener("click", () => emitCef("wardrobe:toggle_weapons"));
   els.buyCustomSkinBtn.addEventListener("click", () => {
@@ -309,6 +316,7 @@ function initWardrobeApp() {
         toys: Array.isArray(d.toys) ? d.toys : [],
       };
       renderAll();
+      studio.refresh();
     } catch {}
   });
   onCef("wardrobe:feedback", (ok, msg) => showFeedback(Boolean(ok), String(msg || "")));

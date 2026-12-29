@@ -139,7 +139,7 @@ stock FactionCore_LoadFromDb()
     gCompStorePickup = CreateDynamicPickup(1239, 1, FACTION_COMP_STORE_X, FACTION_COMP_STORE_Y, FACTION_COMP_STORE_Z, 0, 0);
 
     gFederalJailLbl = CreateDynamic3DTextLabel(
-        "{38BDF8}[PENJARA FEDERAL KOTA IMPIAN]\n{FFFFFF}Area Tugas SAPD",
+        "{38BDF8}[PENJARA FEDERAL EVOSTATE]\n{FFFFFF}Area Tugas SAPD",
         0xFFFFFFFF, FACTION_FEDERAL_RELEASE_X, FACTION_FEDERAL_RELEASE_Y, FACTION_FEDERAL_RELEASE_Z + 0.6, 15.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -413,6 +413,7 @@ stock bool:FactionCore_ToggleDuty(playerid, bool:requireLocation = true)
 
     if (!gFactionPlayer[playerid][fpDuty])
     {
+        Studio_End(playerid);
         gFactionPlayer[playerid][fpSavedSkin] = GetPlayerSkin(playerid);
         gFactionPlayer[playerid][fpDuty] = true;
         gFactionPlayer[playerid][fpDutyStartTick] = GetTickCount();
@@ -438,7 +439,7 @@ stock bool:FactionCore_ToggleDuty(playerid, bool:requireLocation = true)
         gFactionPlayer[playerid][fpDuty] = false;
         gFactionPlayer[playerid][fpDutyStartTick] = 0;
         gFactionPlayer[playerid][fpShiftActionCount] = 0;
-        SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+        SetPlayerSkin(playerid, Ped_Resolve(playerid, gPlayer[playerid][pSkin]));
 
         new logSum[144], msg[144];
         format(logSum, sizeof(logSum), "Menyelesaikan shift OFF DUTY — durasi %d mnt %d dtk · %d kegiatan",
@@ -677,7 +678,7 @@ stock bool:FactionCore_SetMemberFaction(targetid, newFactionId, newRank)
     if (gFactionPlayer[targetid][fpDuty])
     {
         gFactionPlayer[targetid][fpDuty] = false;
-        SetPlayerSkin(targetid, gPlayer[targetid][pSkin]);
+        SetPlayerSkin(targetid, Ped_Resolve(targetid, gPlayer[targetid][pSkin]));
     }
     gPlayer[targetid][pFactionId] = newFactionId;
     gPlayer[targetid][pFactionRank] = newRank;

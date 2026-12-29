@@ -1,5 +1,5 @@
 -- ============================================================================
--- Kota Impian Roleplay — Migrasi 009: Upgrade UI Smartphone, HUD GTA VI & GF-UI
+-- EVOSTATE Roleplay — Migrasi 009: Upgrade UI Smartphone, HUD GTA VI & GF-UI
 -- Idempoten (aman dijalankan berulang, hanya ALTER TABLE ADD COLUMN IF NOT EXISTS).
 -- Jalankan pada database aktif `samp_cef_rp` sebagai user `root` MariaDB.
 -- ============================================================================

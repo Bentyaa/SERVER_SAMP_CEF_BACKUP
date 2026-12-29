@@ -98,7 +98,7 @@ test("M6-03 — parser, validasi kas faksi, dan renderer anggota bebas XSS", () 
   assert.deepEqual(validateVaultAmount("2500", 10000), { ok: true, amount: 2500, error: "" });
 
   const parsed = parseFactionStatePayload(JSON.stringify({
-    factionId: 1, name: "Kepolisian Kota Impian", tag: "SAPD", vault: 500000,
+    factionId: 1, name: "Kepolisian EVOSTATE", tag: "SAPD", vault: 500000,
     selfPid: 0, rank: 6, rankName: "Kapolres", duty: true, canManage: true,
     cash: 5000, bank: 20000, onlineTotal: 1, onlineDuty: 1,
     members: [{ pid: 0, name: "Bent Cassano", rank: 6, rankName: "Kapolres", duty: true }],

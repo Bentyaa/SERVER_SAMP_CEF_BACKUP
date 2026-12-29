@@ -1,5 +1,5 @@
 /* ==========================================================================
- * Custom HUD — Kota Impian Roleplay (Tema 3D Glass Ringan + GF-UI + GTA VI)
+ * Custom HUD — EVOSTATE Roleplay (Tema 3D Glass Ringan + GF-UI + GTA VI)
  * Aturan kinerja ketat:
  *   - 0 backdrop-filter (HUD selalu tampil di atas gameplay GTA:SA).
  *   - 0 animasi CSS terus-menerus (tanpa @keyframes infinite).
@@ -1263,7 +1263,7 @@ body.tuff-editor-active .tuff-drag-group:active {
 }
 
 .hud-banner {
-    --c: 231, 196, 139;
+    --c: 255, 158, 125;
     position: relative;
     padding: 12px 16px 14px;
     border-radius: 12px;
@@ -1285,7 +1285,7 @@ body.tuff-editor-active .tuff-drag-group:active {
     transform: translateY(0);
 }
 
-.hud-banner--gold { --c: 231, 196, 139; }
+.hud-banner--gold { --c: 255, 158, 125; }
 .hud-banner--warning { --c: 240, 164, 58; }
 .hud-banner--danger { --c: 240, 96, 95; }
 .hud-banner--dm { --c: 59, 130, 246; }
@@ -1349,7 +1349,7 @@ body.tuff-editor-active .tuff-drag-group:active {
 }
 
 .hud-toast--success { --c: 63, 212, 127; }
-.hud-toast--gold { --c: 231, 196, 139; }
+.hud-toast--gold { --c: 255, 158, 125; }
 .hud-toast--warning { --c: 240, 164, 58; }
 .hud-toast--error,
 .hud-toast--danger { --c: 240, 96, 95; }
@@ -1417,7 +1417,7 @@ body.tuff-editor-active .tuff-drag-group:active {
    GF-UI PROGRESS BAR (Bottom-Center di atas Status Icons)
 ======================== */
 .gf-progress {
-    --gf-accent: 231, 196, 139;
+    --gf-accent: 255, 158, 125;
     position: fixed;
     z-index: 360;
     left: 50%;
@@ -1632,12 +1632,12 @@ body.tuff-editor-active .tuff-drag-group:active {
 }
 
 .hud-model-btn:hover {
-    border-color: rgba(231, 196, 139, 0.5);
+    border-color: rgba(255, 158, 125, 0.5);
 }
 
 .hud-model-btn.active {
     border-color: var(--ki-gold-bright);
-    background: rgba(231, 196, 139, 0.16);
+    background: rgba(255, 158, 125, 0.16);
 }
 
 /* ========================
@@ -2401,7 +2401,7 @@ body.hud-style-gta6 #tuff-hud-root {
 .ki-idcard-note {
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: rgba(231, 196, 139, 0.85);
+    color: rgba(255, 158, 125, 0.85);
 }
 
 /* Hotbar Slot 1-5 Overlay (TAB Toggle — 0 backdrop-filter, 0 infinite) */
@@ -2441,7 +2441,7 @@ body.hud-style-gta6 #tuff-hud-root {
 }
 
 .ki-hotbar-slot.has-item {
-    border-color: rgba(231, 196, 139, 0.45);
+    border-color: rgba(255, 158, 125, 0.45);
     background: rgba(18, 22, 32, 0.95);
 }
 
@@ -2476,8 +2476,8 @@ body.hud-style-gta6 #tuff-hud-root {
     height: 17px;
     padding: 0 4px;
     border-radius: 4px;
-    background: rgba(231, 196, 139, 0.18);
-    border: 1px solid rgba(231, 196, 139, 0.45);
+    background: rgba(255, 158, 125, 0.18);
+    border: 1px solid rgba(255, 158, 125, 0.45);
     color: #f3d7a3;
     font-size: 10px;
     font-weight: 800;

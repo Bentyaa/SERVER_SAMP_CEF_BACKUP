@@ -3,7 +3,7 @@
 #endif
 #define _SRC_PROPERTIES_SYSTEM_INC
 
-// Koordinator Sistem Properti Terpadu (Fase 2A — Kota Impian Roleplay):
+// Koordinator Sistem Properti Terpadu (Fase 2A — EVOSTATE Roleplay):
 //   - Rumah (`houses` + `house_keys`, VW 3000+id)
 //   - Rusun (`rusuns`, 7 unit seeded East LS, VW 2000+id)
 //   - Gudang (`gudangs`, 2 unit seeded Willowfield & Fort Carson, VW 5000+id)

@@ -1,5 +1,5 @@
 /**
- * Panel Tiket Bantuan Controller — Kota Impian Roleplay (Vanilla ES Modules)
+ * Panel Tiket Bantuan Controller — EVOSTATE Roleplay (Vanilla ES Modules)
  * - 100% XSS-safe: 0 innerHTML untuk data server (hanya textContent & createElement).
  * - Hanya admin yang dapat menutup sesi; player hanya dapat menyembunyikan panel (ESC).
  * - Fungsi murni diekspor untuk unit test Node.

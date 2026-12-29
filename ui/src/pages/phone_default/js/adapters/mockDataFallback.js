@@ -1,14 +1,14 @@
-/* Clean empty default state for iPhone 14 Pro Max UI (Kota Impian Roleplay — zero dummy data) */
+/* Clean empty default state for iPhone 14 Pro Max UI (EVOSTATE Roleplay — zero dummy data) */
 (function (global) {
   'use strict';
   var NS = (global.SAMPPhone = global.SAMPPhone || {});
 
   NS.MockDataFallback = {
     device: {
-      ownerName: 'Warga Kota Impian',
-      appleId: 'Warga · Kota Impian ID',
+      ownerName: 'Warga EVOSTATE',
+      appleId: 'Warga · EVOSTATE ID',
       phoneNumber: '-',
-      carrier: 'KI 5G',
+      carrier: 'EVO 5G',
       battery: 92,
       charging: false,
       caseColor: 'purple',
@@ -28,7 +28,7 @@
       avatar: 'assets/images/gallery/photo-07.jpg'
     },
     weather: {
-      city: 'Kota Impian',
+      city: 'EVOSTATE',
       temp: 27,
       condition: 'Cerah',
       high: 31,
@@ -44,7 +44,7 @@
       accountNumber: '-',
       bankBalance: 0,
       cashBalance: 0,
-      cardHolder: 'Warga Kota Impian',
+      cardHolder: 'Warga EVOSTATE',
       transactions: []
     },
     maps: {

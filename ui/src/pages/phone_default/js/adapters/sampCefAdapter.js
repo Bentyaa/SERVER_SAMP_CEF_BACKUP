@@ -1,5 +1,5 @@
 /**
- * Kota Impian Roleplay — SA-MP / open.mp CEF Bridge Adapter (iPhone 14 Pro Max Default)
+ * EVOSTATE Roleplay — SA-MP / open.mp CEF Bridge Adapter (iPhone 14 Pro Max Default)
  * Menghubungkan UI Smartphone Default ke backend MariaDB `lifestyle_phone.inc` via `window.cef`.
  */
 (function (global) {
@@ -104,10 +104,10 @@
         var cur = NS.State ? NS.State.get() : null;
         var curDev = (cur && cur.device) || base.device || {};
         base.device = Object.assign({}, curDev, {
-          ownerName: st.name || curDev.ownerName || 'Warga Kota Impian',
+          ownerName: st.name || curDev.ownerName || 'Warga EVOSTATE',
           phoneNumber: st.phone || '555-0000',
-          appleId: (st.factionTag || 'Warga') + ' · Kota Impian ID',
-          carrier: 'KI 5G',
+          appleId: (st.factionTag || 'Warga') + ' · EVOSTATE ID',
+          carrier: 'EVO 5G',
           uiStyle: typeof st.uiStyle === 'number' ? st.uiStyle : 0
         });
         base.citizen = {
@@ -133,7 +133,7 @@
           balance: Number(st.bank) || 0,
           cashBalance: Number(st.cash) || 0,
           cash: Number(st.cash) || 0,
-          cardHolder: st.name || 'Warga Kota Impian',
+          cardHolder: st.name || 'Warga EVOSTATE',
           accountNumber: st.bankAcc || '10000000',
           cardNumber: st.bankAcc || '10000000',
           transactions: []

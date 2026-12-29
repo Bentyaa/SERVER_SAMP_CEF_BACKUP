@@ -3,7 +3,7 @@
 #endif
 #define _SRC_LIFESTYLE_PHONE_INC
 
-// Sistem Smartphone CEF Kota Impian (/hp, /phone — BROWSER_ID_PHONE = 1013):
+// Sistem Smartphone CEF EVOSTATE (/hp, /phone — BROWSER_ID_PHONE = 1013):
 //   - Profil Warga & Nomor HP (555-XXXX), Kontak, SMS/WA Persisten, Telepon Antar-Warga (/call, /angkat, /tutup, /p),
 //   - Layanan 911 / Gojek / Trans langsung dari HP, Kicau Kota (Twit) & Iklan Baris ($100 atomik), M-Banking & GPS Kota.
 
@@ -684,7 +684,7 @@ public OnCefPhoneCreatePost(playerid, browserid, const postType[], const content
         }
         gLifePlayer[playerid][lpTxBusy] = true;
         format(gLifePlayer[playerid][lpPendStr], 160, "%s", cleanContent);
-        if (!Econ_Charge(playerid, ECON_WALLET_CASH, LIFE_AD_PRICE, "phone_ad", "Iklan Kota Impian", "Biaya Pasang Iklan Baris", "OnPhoneAdPaid", gLifePlayer[playerid][lpSessionSeq]))
+        if (!Econ_Charge(playerid, ECON_WALLET_CASH, LIFE_AD_PRICE, "phone_ad", "Iklan EVOSTATE", "Biaya Pasang Iklan Baris", "OnPhoneAdPaid", gLifePlayer[playerid][lpSessionSeq]))
         {
             gLifePlayer[playerid][lpTxBusy] = false;
             Phone_SendFeedback(playerid, false, "Gagal memulai transaksi iklan.");

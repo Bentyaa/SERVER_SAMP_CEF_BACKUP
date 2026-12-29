@@ -1,5 +1,5 @@
 /*
- * Wardrobe, Custom Skin 0.3.DL & Aksesoris/Toys CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Wardrobe, Custom Skin 0.3.DL & Aksesoris/Toys CEF — EVOSTATE Roleplay (Tema 3D Glass Opsi A)
  * - Transparan penuh di luar panel; tepat 1 backdrop-filter (.wd-panel.glass-card--strong);
  * - 0 backdrop-filter di wardrobe.css.
  */
@@ -334,3 +334,22 @@ body {
   color: var(--ki-silver-mid);
   font-size: 12px;
 }
+#openStudio,#studio button,#studio input{font:inherit;color:#f5ead8;border:1px solid #ffffff24;background:#ffffff09;border-radius:8px;padding:.68em .9em}
+#openStudio,#studio button{cursor:pointer}
+#studio button:hover,#studio button.active,#openStudio{background:#eac383;color:#151419}
+#studio[hidden],.wd-backdrop[hidden]{display:none!important}
+#studio{position:fixed;inset:0;display:grid;grid-template-columns:19% 1fr 29%;grid-template-rows:minmax(0,1fr) auto;gap:2vh;padding:4vh 3vw;color:#f7efe2;font:clamp(11px,1vw,17px)/1.4 system-ui;background:linear-gradient(90deg,#101218bb,transparent 35%,transparent 62%,#101218aa)}
+#studio aside,#studio footer,#camera{background:#14171df5;border:1px solid #ebc18d40;border-radius:16px;padding:1.3vw;box-shadow:0 10px 32px #0004}
+#studio aside{display:flex;flex-direction:column;gap:1vh;overflow:auto}
+#studio b,#studio small{color:#eac383;letter-spacing:.14em}
+#studio h2{margin:.3em 0}
+#sections,#choices{display:grid;gap:.6vh}
+#sections button,#choices button{text-align:left}
+#choices{overflow:auto;min-height:12vh;overflow-wrap:anywhere}
+#hint{margin:0;color:#c0c4cb}
+#studio footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1vw}
+#camera,#actions,#filters,#presets{display:flex;gap:.4em;flex-wrap:wrap}
+#camera{align-self:end;justify-self:center;padding:.5em;font-size:1.25em}
+#notice{overflow-wrap:anywhere;max-width:24vw}
+#studio [hidden]{display:none!important}
+@media(max-width:900px){#studio{grid-template-columns:21% 1fr 34%;padding:2vh 1vw}#studio button{padding:.42em}#studio footer{flex-wrap:wrap}}

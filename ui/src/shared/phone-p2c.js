@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kota Impian Roleplay — Smartphone Fase 2C Native App Engine (All 3 Series)
+   EVOSTATE Roleplay — Smartphone Fase 2C Native App Engine (All 3 Series)
    Tanpa floating bar generik — merender aplikasi 100% native di dalam router
    dan layar masing-masing tema (phone_default iOS, phone_sky SkyOS, phone_y Titanium).
    Pure DOM (no HTML string injection), no native select, no native browser dialogs.
@@ -96,7 +96,7 @@
   var state = {
     feedback: { visible: false, ok: true, text: '' },
     server: {
-      name: 'Warga Kota Impian',
+      name: 'Warga EVOSTATE',
       phone: '-',
       cash: 0,
       bank: 0,
@@ -202,14 +202,14 @@
 
   function renderBankBody(container, themeName) {
     var brandMap = {
-      ios: 'BANK KOTA IMPIAN · iOS WALLET',
-      sky: 'BANK KOTA IMPIAN · SKY PAY',
-      y: 'BANK KOTA IMPIAN · TITANIUM'
+      ios: 'BANK EVOSTATE · iOS WALLET',
+      sky: 'BANK EVOSTATE · SKY PAY',
+      y: 'BANK EVOSTATE · TITANIUM'
     };
 
     var hero = el('div', 'p2c-hero-card');
     var kRow = el('div', 'p2c-hero-kicker');
-    kRow.appendChild(el('span', '', brandMap[themeName] || 'BANK KOTA IMPIAN'));
+    kRow.appendChild(el('span', '', brandMap[themeName] || 'BANK EVOSTATE'));
     kRow.appendChild(el('span', '', 'Rek: ' + (state.server.bankAcc || '-')));
     hero.appendChild(kRow);
     hero.appendChild(el('div', 'p2c-hero-balance', formatMoney(state.server.bank)));
@@ -367,7 +367,7 @@
     var docCard = el('div', 'p2c-card');
     var docs = [
       { label: 'Instansi', text: state.server.factionTag || 'Warga', cls: 'is-blue' },
-      { label: 'KTP Kota Impian', ok: state.server.ktp },
+      { label: 'KTP EVOSTATE', ok: state.server.ktp },
       { label: 'SIM Kendaraan', ok: state.server.sim },
       { label: 'Kartu BPJS', ok: state.server.bpjs },
       { label: 'Lisensi Berburu', ok: state.server.hunt },
@@ -705,7 +705,7 @@
       if (typeof o.onBack === 'function') o.onBack();
     });
 
-    var navTitle = el('span', 'p2c-nav-title', o.title || titles[appKey] || 'Kota Impian');
+    var navTitle = el('span', 'p2c-nav-title', o.title || titles[appKey] || 'EVOSTATE');
 
     var syncBtn = el('button', 'p2c-nav-action', 'Sync');
     syncBtn.type = 'button';

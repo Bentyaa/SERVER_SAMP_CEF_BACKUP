@@ -229,7 +229,7 @@ static stock OxTarget_AddWorldActor(skin, Float:x, Float:y, Float:z, Float:a, vw
 {
     if (gOxWorldActorCount >= OXTARGET_MAX_WORLD_ACTORS) return 0;
     gOxWorldActors[gOxWorldActorCount] = CreateDynamicActor(
-        skin, x, y, z, a, true, 100.0, vw, interior, -1, 50.0
+        Ped_Actor(skin), x, y, z, a, true, 100.0, vw, interior, -1, 50.0
     );
     gOxWorldActorCount++;
     return 1;
@@ -2438,7 +2438,7 @@ static stock OxTarget_EmitTargetResult(
         gTargetState[playerid][ptEntityType] = TARGET_TYPE_ZONE;
         switch (zoneCode)
         {
-            case 1: { format(title, sizeof(title), "KANTOR BANK KOTA IMPIAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_bank", "Buka Teller Kantor Bank", "bank", 0, 5.0); }
+            case 1: { format(title, sizeof(title), "KANTOR BANK EVOSTATE"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_bank", "Buka Teller Kantor Bank", "bank", 0, 5.0); }
             case 2: { format(title, sizeof(title), "LOKET PAYDAY BALAI KOTA"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_payday", "Buka Loket Klaim Payday", "cash", 0, 5.0); }
             case 3:
             {
@@ -2452,7 +2452,7 @@ static stock OxTarget_EmitTargetResult(
             case 5: { format(title, sizeof(title), "GARASI UMUM"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_garage", "Buka Garasi Umum", "car", 0, 6.5); }
             case 6: { format(title, sizeof(title), "TOKO / WARUNG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_shop", "Open Shop", "shop", 0, 4.5); }
             case 7: { format(title, sizeof(title), "PANEL DUTY FAKSI"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_faction", "Buka Panel Duty", "badge", 0, 5.0); }
-            case 8: { format(title, sizeof(title), "DISNAKER KOTA IMPIAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_disnaker", "Buka Panel Disnaker & KTP", "docs", 0, 5.0); }
+            case 8: { format(title, sizeof(title), "DISNAKER EVOSTATE"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "open_disnaker", "Buka Panel Disnaker & KTP", "docs", 0, 5.0); }
             case 9: { format(title, sizeof(title), "BATU TAMBANG"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_mine", "Gali Batu Tambang", "wrench", 0, 3.8); }
             case 11: { format(title, sizeof(title), "TUNGKU PELEBURAN"); OxTarget_AddOption(playerid, optsJson, sizeof(optsJson), "miner_lebur", "Lebur 2x Batu Bersih", "wrench", 0, 4.0); }
             case 12:

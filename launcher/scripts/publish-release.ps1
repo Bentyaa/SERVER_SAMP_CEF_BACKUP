@@ -16,7 +16,7 @@ try {
         $Version = if ($PublishStaged) { $current } else { [version]::new($current.Major,$current.Minor,$current.Build+1) }
     }
     if ($Version -lt $current -or ($PublishStaged -and $Version -ne $current)) { throw "Invalid release version" }
-    $env:EVO_AUTH_ORIGIN = "https://auth.novastate.my.id"
+    $env:EVO_AUTH_ORIGIN = "https://auth.evostate.my.id"
     $env:CI = "true"
     $gcc = Get-ChildItem "$env:LOCALAPPDATA/Microsoft/WinGet/Packages/BrechtSanders.WinLibs*/mingw64/bin/gcc.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($gcc) { $env:PATH = "$($gcc.DirectoryName);$env:PATH" }

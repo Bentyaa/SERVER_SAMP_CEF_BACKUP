@@ -1,5 +1,5 @@
 /**
- * Kota Impian Documents — 0 innerHTML, 100% XSS-safe
+ * EVOSTATE Documents — 0 innerHTML, 100% XSS-safe
  */
 import { emitCef, onCef } from "../../bridge/cef-bridge.js";
 const createCefBridge = () => ({ emit: emitCef, on: onCef });
@@ -16,7 +16,7 @@ if (typeof document !== "undefined") {
   function fullName() {
     const fn = state.player.firstname && state.player.firstname !== "-" ? state.player.firstname : "";
     const ln = state.player.lastname && state.player.lastname !== "-" ? state.player.lastname : "";
-    return `${fn} ${ln}`.trim() || "Warga Kota Impian";
+    return `${fn} ${ln}`.trim() || "Warga EVOSTATE";
   }
 
   function renderProfile() {

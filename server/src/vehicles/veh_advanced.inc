@@ -838,7 +838,7 @@ CMD:giveplate(playerid, const params[])
     }
     else
     {
-        format(newPlate, sizeof(newPlate), "KI %04d %c%c", 1000 + random(9000), 'A' + random(26), 'A' + random(26));
+        format(newPlate, sizeof(newPlate), "EVO %04d %c%c", 1000 + random(9000), 'A' + random(26), 'A' + random(26));
     }
 
     new dbId = gVehRuntime[vid][vrDbId];
@@ -1016,7 +1016,7 @@ public OnAdminCreatePvInserted(adminid, targetPid, targetCharId, model, c1, c2, 
     }
 
     new plate[17];
-    format(plate, sizeof(plate), "KI-%04d", dbId % 10000);
+    format(plate, sizeof(plate), "EVO-%04d", dbId % 10000);
     new q[192];
     mysql_format(gDbHandle, q, sizeof(q), "UPDATE vehicles SET plate='%e' WHERE id=%d", plate, dbId);
     mysql_tquery(gDbHandle, q);

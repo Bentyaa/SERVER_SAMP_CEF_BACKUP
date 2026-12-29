@@ -3,7 +3,7 @@
 #endif
 #define _SRC_VEHICLES_CONFIG_INC
 
-// Konfigurasi terpusat Sistem Kendaraan Lengkap (Fase M3 — Kota Impian Roleplay)
+// Konfigurasi terpusat Sistem Kendaraan Lengkap (Fase M3 — EVOSTATE Roleplay)
 // Seluruh mutasi uang wajib melalui Econ_Charge / Econ_Credit; 0 SendClientMessage; 0 %s di SQL.
 
 #define VEH_MAX_OWNED_PER_CHAR      5

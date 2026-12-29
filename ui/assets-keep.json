@@ -2,6 +2,10 @@
   "$note": "Daftar aset eksplisit yang wajib disertakan ke hasil build & rp_ui.pak (seluruh 8 ikon item 001 + 003b terverifikasi ada di ui/src/pages/inventory/images/).",
   "loadingVideo": ["city", "intro0", "intro1"],
   "keep": [
+    "assets/brand/logo-128.png",
+    "assets/brand/logo-512.png",
+    "assets/brand/bg-splash.jpg",
+    "pages/hud/assets/logo.png",
     "pages/hud/ffd/police_card.png",
     "pages/hud/ffd/ambulance_card.png",
     "pages/hud/ffd/card.css",

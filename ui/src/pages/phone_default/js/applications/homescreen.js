@@ -6,7 +6,7 @@
 
   var NS = (global.SAMPPhone = global.SAMPPhone || {});
 
-  // Aplikasi Terpadu Kota Impian (Baris 1: 4 Inti + Baris 2: 4 Native Fase 2C)
+  // Aplikasi Terpadu EVOSTATE (Baris 1: 4 Inti + Baris 2: 4 Native Fase 2C)
   var HOME_APPS = [
     { id: 'social', label: 'Kicau & Iklan', icon: 'assets/images/apps/instagram.png' },
     { id: 'services', label: 'Layanan Kota', icon: 'assets/images/apps/appstore.png' },
@@ -276,7 +276,7 @@
     el.classList.remove('hidden');
     el.innerHTML =
       '<div class="cc-top-status">' +
-        '<span>' + Fmt.escapeHtml(d.carrier || 'KI 5G') + ' ' + (d.wifi ? Icons.wifi(14) : '') + '</span>' +
+        '<span>' + Fmt.escapeHtml(d.carrier || 'EVO 5G') + ' ' + (d.wifi ? Icons.wifi(14) : '') + '</span>' +
         '<span>' + (d.battery || 83) + '%</span>' +
       '</div>' +
       '<div class="cc-grid">' +

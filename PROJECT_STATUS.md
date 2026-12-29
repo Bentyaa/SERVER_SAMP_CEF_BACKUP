@@ -1,5 +1,8 @@
 # PROJECT_STATUS.md — Laporan Audit Progres Proyek
 
+2026-12-29 21:47 WIB · CHARACTER 3D ENGINE CANCELLED. Source dan staging engine dipensiunkan. Studio ped/outfit dan schema 029 dipertahankan. Backup D:/KIRP-Rollback-20261229-175425. Status terperinci di tests/CHARACTER_ENGINE_ROLLBACK_FINAL_REPORT.md.
+
+
 **Workspace:** `d:\SERVER_SAMP_CEF`  
 **Tanggal Audit Terakhir:** 2026-11-27 (Sistem Admin `/tx` `admin-verified` + Inventory Lanjutan, Storage & Warung `inventory-verified` + Mapping Bangunan, Kincir Ria, 11 ATM & 15 Warung/Toko/Apotek Exact GM-HOPE-3.0 `mapping-verified` **terverifikasi in-game**)  
 **Aturan Status:** Hanya item yang terbukti melalui eksekusi/log nyata atau uji in-game pemilik yang dinaikkan statusnya.
@@ -8,7 +11,7 @@
 
 ### Ringkasan Eksekutif
 
-- **Tujuan Proyek:** Membangun ekosistem monorepo server GTA San Andreas Multiplayer **Roleplay berbahasa Indonesia** (`Kota Impian Roleplay`) berbasis **`open.mp v1.6.7.3218`** (target klien **SA-MP `0.3.DL-R1`**), antarmuka modern **`omp-cef v1.4.1`** (Vanilla HTML/CSS/ES Modules, 0 paket `npm`, tema 3D Glass Navy-Emas-Perak), database **MariaDB 10.4 / MySQL** (`samp-bcrypt` + MySQL R41-4), serta **Desktop Launcher Windows Tauri v2** dengan auto-updater runtime CEF berverifikasi SHA-256.
+- **Tujuan Proyek:** Membangun ekosistem monorepo server GTA San Andreas Multiplayer **Roleplay berbahasa Indonesia** (`EVOSTATE Roleplay`) berbasis **`open.mp v1.6.7.3218`** (target klien **SA-MP `0.3.DL-R1`**), antarmuka modern **`omp-cef v1.4.1`** (Vanilla HTML/CSS/ES Modules, 0 paket `npm`, tema 3D Glass Navy-Emas-Perak), database **MariaDB 10.4 / MySQL** (`samp-bcrypt` + MySQL R41-4), serta **Desktop Launcher Windows Tauri v2** dengan auto-updater runtime CEF berverifikasi SHA-256.
 - **Fase Saat Ini:** **M1 + Tema 3D Glass (`theme-verified`) + Ekonomi M2a (`economy-verified`) + Sistem Admin `/tx` 5 Irisan (`admin-verified`) + Inventory/Storage/Warung M2b (`inventory-verified`) + Mapping Bangunan, Kincir Ria, & Koordinat ATM/Warung GM-HOPE-3.0 (`mapping-verified`) Terverifikasi In-Game.**
 - **Aturan Wajib Arsitektur & Build:**
   - **Keuangan:** Semua perubahan uang (`cash` dan `bank`) di seluruh modul server **WAJIB** melalui API ekonomi atomik (`Econ_Charge`, `Econ_Credit`, `Econ_ChargeWithGrant`, `Econ_AdminSetCash`, `Econ_AdminGiveCash`, `Econ_AdminSetBank`) pada `gEconDbHandle` (`MULTI_STATEMENTS=true, POOL_SIZE=1`).
@@ -19,7 +22,7 @@
 **Dasar Perhitungan Progres (Berbobot):**
 | Area | Bobot | Capaian | Kontribusi | Alasan Perhitungan |
 | :--- | :-: | :-: | :-: | :--- |
-| 1. Fondasi Server `open.mp`, Plugin, Build & Mapping Kota | 15% | 100% | 15,0% | 11 arsip resmi terverifikasi SHA-256, `main.amx` + `mapping.amx` (43.048 objek dinamis, 802 `RemoveBuilding` unik, 175/175 papan rebrand `KOTA IMPIAN`) + `ferris_wheels.amx` (12 objek) compile `-O1` 0 error/0 warning, startup bersih (`errors.log` & `warnings.log` = 0 B). |
+| 1. Fondasi Server `open.mp`, Plugin, Build & Mapping Kota | 15% | 100% | 15,0% | 11 arsip resmi terverifikasi SHA-256, `main.amx` + `mapping.amx` (43.048 objek dinamis, 802 `RemoveBuilding` unik, 175/175 papan rebrand `EVOSTATE`) + `ferris_wheels.amx` (12 objek) compile `-O1` 0 error/0 warning, startup bersih (`errors.log` & `warnings.log` = 0 B). |
 | 2. Integrasi CEF & UI Inti (Tema 3D Glass + 10 Halaman CEF) | 15% | 96% | 14,4% | Browser `1000–1009` terverifikasi in-game (Loading, Login, CharSelect, HUD 3-zona, Inventory 2-kolom + Hotbar `1`–`5`, Bank, Shop, Admin `/tx`, Ticket `/tiket`, Credits), `ui/scripts/build.mjs` menyaring aset terpakai ke `rp_ui.pak` AES-256; tersisa persistensi `hud:saveSettings` ke DB. |
 | 3. Launcher Tauri v2 + Manifest Auto-Updater SHA-256 | 15% | 90% | 13,5% | Tema 3D Glass Opsi A + Rust backend Fase 3 (`open_folder`, `open_url`, `query_online_players`, `sync:progress`) lulus `cargo test` & uji lokal; tersisa build release installer (`bundle.active`) & koneksi `news_url`. |
 | 4. Database, Fase M1 & Sistem Admin `/tx` | 20% | 100% | 20,0% | **Terverifikasi in-game**: MariaDB `10.4.32`, `sampuser` minimal tanpa DDL, skema `001`–`003d` (dijalankan pemilik sebagai `root`), auth bcrypt, multi-karakter (batas 1 slot + `/setcharslot`), needs/knockdown, chat RP, admin 6 rank + `/tx` + `/tiket`. |
@@ -48,7 +51,7 @@
 | :--- | :-: | :--- | :--- |
 | Repositori Git & Pengamanan Kredensial | ✅ Selesai | `.gitignore`, `.gitattributes`, tag `baseline-pre-m2` | `db.ini`, `config.json`, `.env`, `server/log.txt`, binary & `vendor/*` ter-ignore; pindai secret bersih. |
 | Server Dasar `open.mp` + Komponen & Plugin | ✅ Selesai | `server/gamemodes/main.pwn`, `server/scripts/build.ps1` (`-O1`), `server/gamemodes/main.amx` | 25 components + 4 plugins termuat tanpa warning/error (`errors.log` & `warnings.log` = 0 B); join klien `0.3.DL-R1` terverifikasi. |
-| Mapping Bangunan Kota & Kincir Ria (`mapping-verified`) | ✅ Selesai *(terverifikasi in-game)* | `server/filterscripts/mapping.pwn`, `server/filterscripts/ferris_wheels.pwn`, `server/config.example.json`, `server/sql/003d_hope_atm_shop_locations.sql` | **Terverifikasi in-game**: 43.048 objek dinamis aktif, 802 `RemoveBuildingForPlayer` unik, 175/175 papan teks direbrand ke `KOTA IMPIAN`, 12 objek kincir ria Santa Maria Beach, plus 11 ATM & 15 Warung/Toko/Apotek exact GM-HOPE-3.0 lengkap dengan map icon & pickup. |
+| Mapping Bangunan Kota & Kincir Ria (`mapping-verified`) | ✅ Selesai *(terverifikasi in-game)* | `server/filterscripts/mapping.pwn`, `server/filterscripts/ferris_wheels.pwn`, `server/config.example.json`, `server/sql/003d_hope_atm_shop_locations.sql` | **Terverifikasi in-game**: 43.048 objek dinamis aktif, 802 `RemoveBuildingForPlayer` unik, 175/175 papan teks direbrand ke `EVOSTATE`, 12 objek kincir ria Santa Maria Beach, plus 11 ATM & 15 Warung/Toko/Apotek exact GM-HOPE-3.0 lengkap dengan map icon & pickup. |
 | Bridge CEF (`omp-cef v1.4.1`) & Resource Packing | ✅ Selesai | `server/src/cef/cef_bridge.inc`, `ui/src/bridge/cef-bridge.js`, `ui/scripts/build.mjs` | Browser `1000–1009`, ESC global (`CEF_ESCAPE_MENU_CUSTOM/GTA`), dan Hotbar `1`–`5` (`OnCefPressKey` + guard chat input) terverifikasi in-game. |
 | Loading Screen & Credits UI | ✅ Selesai | `ui/src/pages/loading/loading.js`, `ui/src/pages/credits/credits.js` | Terverifikasi (`browserid=1000`, `1004`). |
 | MariaDB, Akun `sampuser` & Skema (`001`–`003d`) | ✅ Selesai | `server/sql/001_init.sql` s.d. `003d_hope_atm_shop_locations.sql`, `server/src/core/database.inc` | Seluruh migrasi dijalankan 2× idempoten oleh pemilik sebagai `root`; 0 error query. |

@@ -84,16 +84,16 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
         {
             format(kind, sizeof(kind), "ktp");
             format(title, sizeof(title), "KARTU TANDA PENDUDUK");
-            format(issuer, sizeof(issuer), "PEMERINTAH KOTA IMPIAN");
+            format(issuer, sizeof(issuer), "PEMERINTAH EVOSTATE");
             format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasKtp] ? "RESMI · AKTIF" : "TERDATA");
-            format(badgeNo, sizeof(badgeNo), "3271-%06d-KI", charId);
+            format(badgeNo, sizeof(badgeNo), "3271-%06d-EVO", charId);
             format(meAction, sizeof(meAction), "memperlihatkan Kartu Tanda Penduduk (KTP) kepada sekitar");
         }
         case INV_ITEM_CARD_SIM:
         {
             format(kind, sizeof(kind), "sim");
             format(title, sizeof(title), "SURAT IZIN MENGEMUDI");
-            format(issuer, sizeof(issuer), "KEPOLISIAN SAPD KOTA IMPIAN");
+            format(issuer, sizeof(issuer), "KEPOLISIAN SAPD EVOSTATE");
             format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasSim] ? "GOLONGAN A & C · AKTIF" : "TERDATA");
             format(badgeNo, sizeof(badgeNo), "SIM-%06d-PD", charId);
             format(meAction, sizeof(meAction), "memperlihatkan Surat Izin Mengemudi (SIM) kepada sekitar");
@@ -102,7 +102,7 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
         {
             format(kind, sizeof(kind), "bpjs");
             format(title, sizeof(title), "KARTU KESEHATAN BPJS");
-            format(issuer, sizeof(issuer), "RUMAH SAKIT EMS KOTA IMPIAN");
+            format(issuer, sizeof(issuer), "RUMAH SAKIT EMS EVOSTATE");
             format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasBpjs] ? "JAMINAN AKTIF" : "TERDATA");
             format(badgeNo, sizeof(badgeNo), "BPJS-%06d-RS", charId);
             format(meAction, sizeof(meAction), "memperlihatkan Kartu Kesehatan (BPJS) kepada sekitar");
@@ -111,7 +111,7 @@ static stock bool:Inv_ShowIdentityCard(playerid, itemId, bool:fromHotbar)
         {
             format(kind, sizeof(kind), "hunt");
             format(title, sizeof(title), "KARTU LISENSI BERBURU");
-            format(issuer, sizeof(issuer), "BALAI KOTA IMPIAN");
+            format(issuer, sizeof(issuer), "BALAI EVOSTATE");
             format(statusTxt, sizeof(statusTxt), gPlayer[playerid][pHasHuntLicense] ? "IZIN LEGAL · AKTIF" : "TERDATA");
             format(badgeNo, sizeof(badgeNo), "HUNT-%06d-GV", charId);
             format(meAction, sizeof(meAction), "memperlihatkan Kartu Lisensi Berburu kepada sekitar");

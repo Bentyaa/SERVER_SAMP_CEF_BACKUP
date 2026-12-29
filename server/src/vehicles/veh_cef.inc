@@ -482,7 +482,7 @@ public Veh_SendUiState(playerid)
         case VEH_UI_SHOWROOM:
         {
             format(modeStr, sizeof(modeStr), "showroom");
-            format(title, sizeof(title), "SHOWROOM KOTA IMPIAN");
+            format(title, sizeof(title), "SHOWROOM EVOSTATE");
             format(subtitle, sizeof(subtitle), "Dealer resmi kendaraan · Pembayaran tunai/bank atomik");
         }
         case VEH_UI_GARAGE:

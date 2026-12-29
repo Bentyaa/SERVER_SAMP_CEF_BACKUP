@@ -1,5 +1,5 @@
 /**
- * Vehicle Control Menu — Kota Impian Roleplay (0 innerHTML, 100% XSS-safe)
+ * Vehicle Control Menu — EVOSTATE Roleplay (0 innerHTML, 100% XSS-safe)
  */
 import { emitCef, onCef } from "../../bridge/cef-bridge.js";
 const createCefBridge = () => ({ emit: emitCef, on: onCef });

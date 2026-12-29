@@ -336,16 +336,16 @@ mod tests {
     fn open_url_allows_strict_https_and_rejects_unsafe_inputs() {
         // Valid https URLs
         assert_eq!(
-            validate_open_url("https://discord.gg/kotaimpian").unwrap(),
-            "https://discord.gg/kotaimpian"
+            validate_open_url("https://discord.gg/EFUMv5xtbk").unwrap(),
+            "https://discord.gg/EFUMv5xtbk"
         );
         assert_eq!(
-            validate_open_url("HTTPS://community.kotaimpian.id:8443/rules?tab=1#top").unwrap(),
-            "https://community.kotaimpian.id:8443/rules?tab=1#top"
+            validate_open_url("HTTPS://community.evostate.my.id:8443/rules?tab=1#top").unwrap(),
+            "https://community.evostate.my.id:8443/rules?tab=1#top"
         );
 
         // Skema non-https harus ditolak
-        assert!(validate_open_url("http://discord.gg/kotaimpian").is_err());
+        assert!(validate_open_url("http://discord.gg/EFUMv5xtbk").is_err());
         assert!(validate_open_url("file:///C:/Windows/System32/calc.exe").is_err());
         assert!(validate_open_url("file://server/share/a.exe").is_err());
         assert!(validate_open_url("javascript:alert(1)").is_err());

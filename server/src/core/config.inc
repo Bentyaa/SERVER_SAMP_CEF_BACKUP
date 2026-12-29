@@ -3,8 +3,8 @@
 #endif
 #define _SRC_CORE_CONFIG_INC
 
-#define SERVER_DISPLAY_NAME         "Kota Impian Roleplay"
-#define SERVER_GAMEMODE_TEXT        "Roleplay ID v0.1"
+#define SERVER_DISPLAY_NAME         "EVOSTATE Roleplay"
+#define SERVER_GAMEMODE_TEXT        "EVOSTATE Roleplay v0.1"
 #define SERVER_ADDRESS_DISPLAY      "127.0.0.1:7777"
 #define SERVER_DISCORD_TEXT         ""
 

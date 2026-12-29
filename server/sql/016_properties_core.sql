@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS house_keys (
 -- 3. Rusun / Flat Sewa (`rusuns`) — 7 unit dari `hope3.0.sql` dengan int_vw terisolasi (2001..2007)
 CREATE TABLE IF NOT EXISTS rusuns (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(64) NOT NULL DEFAULT 'Rusun Kota Impian',
+    name VARCHAR(64) NOT NULL DEFAULT 'Rusun EVOSTATE',
     owner_char_id INT UNSIGNED NULL DEFAULT NULL,
     rent_price INT UNSIGNED NOT NULL DEFAULT 10000,
     rent_expires_at DATETIME NULL DEFAULT NULL,

@@ -142,7 +142,7 @@ CMD:disnaker(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!JobWorld_IsNearDisnaker(playerid, 5.5))
     {
-        Hud_Notify(playerid, "warning", "Disnaker", "Datangi Kantor Disnaker Kota Impian (ikon balai kota) untuk mendaftar pekerjaan / KTP.", 4500);
+        Hud_Notify(playerid, "warning", "Disnaker", "Datangi Kantor Disnaker EVOSTATE (ikon balai kota) untuk mendaftar pekerjaan / KTP.", 4500);
         return 1;
     }
     JobCef_OpenMode(playerid, JOB_UI_DISNAKER, -1);
@@ -291,7 +291,7 @@ CMD:gotodisnaker(playerid, const params[])
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
     SetPlayerPos(playerid, JOB_DISNAKER_X, JOB_DISNAKER_Y + 2.0, JOB_DISNAKER_Z + 0.5);
-    Hud_Notify(playerid, "success", "Teleport", "Berpindah ke Kantor Disnaker Kota Impian.", 3500);
+    Hud_Notify(playerid, "success", "Teleport", "Berpindah ke Kantor Disnaker EVOSTATE.", 3500);
     return 1;
 }
 

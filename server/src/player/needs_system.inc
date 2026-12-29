@@ -60,11 +60,8 @@ stock Needs_ClearKnockPos(playerid)
 
 stock Needs_CaptureKnockLoadout(playerid)
 {
-    new activeSkin = GetPlayerSkin(playerid);
-    if (activeSkin >= 0)
-    {
-        gPlayer[playerid][pSkin] = activeSkin;
-    }
+    // Keep the persistent skin. The visible ped may be a uniform, preview or DL fallback.
+    Studio_End(playerid);
 
     for (new s = 0; s < 13; s++)
     {

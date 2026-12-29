@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Vanilla HTML/CSS/ES Modules CEF UI untuk Kota Impian Roleplay (tanpa dependensi npm)",
+  "description": "Vanilla HTML/CSS/ES Modules CEF UI untuk EVOSTATE Roleplay (tanpa dependensi npm)",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/bridge.test.mjs tests/build.test.mjs tests/bank.test.mjs tests/login.test.mjs tests/oxtarget.test.mjs tests/inventory.test.mjs tests/shop.test.mjs tests/admin_irisan1.test.mjs tests/adminpanel.test.mjs tests/world.test.mjs tests/vehicles.test.mjs tests/jobs.test.mjs tests/factions.test.mjs tests/lifestyle.test.mjs tests/ui_upgrade.test.mjs tests/tuff_ui_pack.test.mjs tests/property.test.mjs tests/modshop.test.mjs tests/crafting.test.mjs tests/phase2c.test.mjs tests/minigame.test.mjs tests/phase3c_jobs.test.mjs tests/phase5_voice_radio.test.mjs"
+    "test": "node --test tests/studio.test.mjs tests/bridge.test.mjs tests/build.test.mjs tests/bank.test.mjs tests/login.test.mjs tests/oxtarget.test.mjs tests/inventory.test.mjs tests/shop.test.mjs tests/admin_irisan1.test.mjs tests/adminpanel.test.mjs tests/world.test.mjs tests/vehicles.test.mjs tests/jobs.test.mjs tests/factions.test.mjs tests/lifestyle.test.mjs tests/ui_upgrade.test.mjs tests/tuff_ui_pack.test.mjs tests/property.test.mjs tests/modshop.test.mjs tests/crafting.test.mjs tests/phase2c.test.mjs tests/minigame.test.mjs tests/phase3c_jobs.test.mjs tests/phase5_voice_radio.test.mjs"
   }
 }

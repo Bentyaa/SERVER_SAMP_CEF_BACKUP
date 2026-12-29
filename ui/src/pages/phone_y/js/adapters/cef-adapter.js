@@ -1,5 +1,5 @@
 /**
- * Kota Impian Roleplay — SA-MP / open.mp CEF Adapter (Y-Series Titanium UI)
+ * EVOSTATE Roleplay — SA-MP / open.mp CEF Adapter (Y-Series Titanium UI)
  * Menghubungkan Y-Series Titanium ke backend MariaDB `lifestyle_phone.inc` via `window.cef`.
  */
 (function (global) {
@@ -86,12 +86,12 @@
                     locked: false,
                     player: {
                         id: 0,
-                        name: st.name || 'Warga Kota Impian',
+                        name: st.name || 'Warga EVOSTATE',
                         phoneNumber: String(st.phone || '555-0000'),
-                        carrier: 'Kota Impian 5G',
+                        carrier: 'EVOSTATE 5G',
                         simSlot: st.factionTag || 'Warga',
                         uiStyle: typeof st.uiStyle === 'number' ? st.uiStyle : 2,
-                        coords: { x: 1481, y: -1772, z: 18.7, zone: 'Kota Impian' }
+                        coords: { x: 1481, y: -1772, z: 18.7, zone: 'EVOSTATE' }
                     },
                     citizen: {
                         ktp: Boolean(st.ktp),
@@ -107,8 +107,8 @@
                         cash: Number(st.cash) || 0,
                         accounts: [{
                             id: 'acc-main',
-                            label: 'Bank Kota Impian',
-                            holder: st.name || 'Warga Kota Impian',
+                            label: 'Bank EVOSTATE',
+                            holder: st.name || 'Warga EVOSTATE',
                             iban: accNum,
                             last4: last4,
                             balance: Number(st.bank) || 0,
@@ -120,7 +120,7 @@
                     maps: { activeWaypoint: null, pois: KOTA_POIS, friends: [] },
                     services: [
                         { id: '911', name: 'Darurat 911 (SAPD & EMS)', desc: 'Polisi & Ambulans darurat', color: '#ef4444' },
-                        { id: 'gojek', name: 'Gojek Kota Impian', desc: 'Ojek cepat driver ON DUTY', color: '#22c55e' },
+                        { id: 'gojek', name: 'Gojek EVOSTATE', desc: 'Ojek cepat driver ON DUTY', color: '#22c55e' },
                         { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Armada taksi resmi kota', color: '#f59e0b' }
                     ]
                 });

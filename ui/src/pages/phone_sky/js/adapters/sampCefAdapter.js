@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kota Impian Roleplay — SA-MP CEF Bridge Adapter (Sky Series UI)
+   EVOSTATE Roleplay — SA-MP CEF Bridge Adapter (Sky Series UI)
    Menghubungkan Sky Series ke backend MariaDB `lifestyle_phone.inc` via `window.cef`.
    ========================================================================== */
 (function (global) {
@@ -69,9 +69,9 @@
 
         dispatch('phone:init', {
           device: {
-            ownerName: st.name || 'Warga Kota Impian',
+            ownerName: st.name || 'Warga EVOSTATE',
             phoneNumber: st.phone || '555-0000',
-            carrier: 'Kota Impian 5G',
+            carrier: 'EVOSTATE 5G',
             model: 'Sky Series Pro',
             uiStyle: typeof st.uiStyle === 'number' ? st.uiStyle : 1
           },
@@ -81,7 +81,7 @@
             cash: Number(st.cash) || 0,
             accountNumber: st.bankAcc || '10000000',
             iban: st.bankAcc || '10000000',
-            owner: st.name || 'Warga Kota Impian'
+            owner: st.name || 'Warga EVOSTATE'
           }
         });
 

@@ -48,7 +48,7 @@ public Bank_Open(playerid)
     }
     else
     {
-        Hud_Notify(playerid, "warning", "Perbankan", "Anda harus berada di dekat mesin ATM atau Kantor Bank Kota Impian.", 4000);
+        Hud_Notify(playerid, "warning", "Perbankan", "Anda harus berada di dekat mesin ATM atau Kantor Bank EVOSTATE.", 4000);
         return 0;
     }
 
@@ -278,7 +278,7 @@ public OnCefBankDeposit(playerid, browserid, const amountStr[])
     }
     if (gBankAccessMode[playerid] != 2)
     {
-        Bank_SendResult(playerid, false, "deposit", "Setor tunai hanya dapat dilakukan di Kantor Bank Kota Impian (ATM hanya untuk penarikan tunai).");
+        Bank_SendResult(playerid, false, "deposit", "Setor tunai hanya dapat dilakukan di Kantor Bank EVOSTATE (ATM hanya untuk penarikan tunai).");
         return 1;
     }
 

@@ -30,7 +30,7 @@
         "group_player_objects": false,
         "lag_compensation_mode": 1,
         "map": "San Andreas",
-        "mode": "Roleplay v0.1",
+        "mode": "EVOSTATE Roleplay v0.1",
         "nametag_draw_radius": 70.0,
         "player_marker_draw_radius": 250.0,
         "player_marker_mode": 1,
@@ -69,7 +69,7 @@
     "logo": "",
     "max_bots": 0,
     "max_players": 50,
-    "name": "Kota Impian Roleplay",
+    "name": "EVOSTATE Roleplay",
     "network": {
         "acks_limit": 10000,
         "aiming_sync_rate": 30,

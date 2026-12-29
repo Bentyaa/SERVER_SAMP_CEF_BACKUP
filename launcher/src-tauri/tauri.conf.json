@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kota Impian RP Launcher",
+  "productName": "EVOSTATE Roleplay Launcher",
   "version": "0.1.4",
   "identifier": "id.kotaimpianrp.launcher",
   "build": {
@@ -40,9 +40,9 @@
       "icons/icon.ico"
     ],
     "publisher": "Bent009",
-    "shortDescription": "Launcher Kota Impian Roleplay",
-    "longDescription": "Launcher resmi Kota Impian Roleplay (SA-MP 0.3.DL-R1 / open.mp + omp-cef). Terhubung otomatis ke play.novastate.my.id:7022 dengan verifikasi integritas SHA-256 untuk runtime CEF.",
-    "copyright": "Copyright (c) 2026 Kota Impian Roleplay",
+    "shortDescription": "Launcher EVOSTATE Roleplay",
+    "longDescription": "Launcher resmi EVOSTATE Roleplay (SA-MP 0.3.DL-R1 / open.mp + omp-cef). Terhubung otomatis ke play.evostate.my.id:7022 dengan verifikasi integritas SHA-256 untuk runtime CEF.",
+    "copyright": "Copyright (c) 2026 EVOSTATE Roleplay",
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
@@ -52,7 +52,7 @@
           "Indonesian"
         ],
         "displayLanguageSelector": false,
-        "startMenuFolder": "Kota Impian Roleplay"
+        "startMenuFolder": "EVOSTATE Roleplay"
       }
     },
     "createUpdaterArtifacts": true

@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Meja Kerja Crafting CEF (BROWSER_ID_CRAFTING = 1026)
- * Gaya: 3D Glass Navy–Emas–Perak (Kota Impian Roleplay)
+ * Gaya: 3D Glass Navy–Emas–Perak (EVOSTATE Roleplay)
  * Standar Kinerja CEF OSR: 0 backdrop-filter, 0 CSS infinite, transform: none pada modal scroll.
  * ========================================================================== */
 
@@ -19,7 +19,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 35%, rgba(5, 16, 45, 0.42), rgba(2, 8, 24, 0.72));
+  background: radial-gradient(circle at 50% 35%, rgba(9, 9, 20, 0.42), rgba(2, 8, 24, 0.72));
 }
 
 .cr-panel {

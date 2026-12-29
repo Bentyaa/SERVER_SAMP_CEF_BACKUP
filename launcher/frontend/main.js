@@ -15,7 +15,7 @@ const getCurrentWindow = window.__TAURI__?.window?.getCurrentWindow;
 const DISCORD_STORAGE_KEY = "ki_launcher_discord_url";
 
 // Server produksi EVOSTATE ROLEPLAY (Azure Indonesia Central).
-const DEFAULT_SERVER_HOST = "play.novastate.my.id";
+const DEFAULT_SERVER_HOST = "play.evostate.my.id";
 const DEFAULT_SERVER_PORT = 7022;
 
 // Mode sumber GTA: "local" (Mode A) atau "server" (Mode B).

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Sky Series Harmonized Kota Impian Apps:
+   Sky Series Harmonized EVOSTATE Apps:
    - Kicau & Iklan (`social`): Real DB Kicau Kota (twit gratis) & Iklan Baris (ad $100)
    - Layanan Kota (`services`): Real Dispatch 911 (SAPD & EMS), Gojek Kota, Taksi Trans
    ========================================================================== */
@@ -45,7 +45,7 @@
             '<button class="sky-segment__btn ' + (socialTab === 'ad' ? 'is-active' : '') + '" data-soc-tab="ad">Iklan ($' + adPrice + ')</button>' +
           '</div>' +
           '<div class="sky-card" style="padding:10px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;">' +
-            '<textarea class="sky-input" id="sky-soc-input" rows="2" maxlength="140" placeholder="' + (socialTab === 'ad' ? 'Tulis iklan baris (min 5 kar, biaya $' + adPrice + ' tunai)...' : 'Tulis kicauan untuk warga Kota Impian (min 5 kar)...') + '">' + Sky.State.escapeHtml(socialDraft) + '</textarea>' +
+            '<textarea class="sky-input" id="sky-soc-input" rows="2" maxlength="140" placeholder="' + (socialTab === 'ad' ? 'Tulis iklan baris (min 5 kar, biaya $' + adPrice + ' tunai)...' : 'Tulis kicauan untuk warga EVOSTATE (min 5 kar)...') + '">' + Sky.State.escapeHtml(socialDraft) + '</textarea>' +
             '<button class="sky-btn sky-btn--primary sky-btn--full" data-soc-send="1">' + (socialTab === 'ad' ? 'Tayangkan Iklan ($' + adPrice + ')' : 'Kirim Kicauan Kota') + '</button>' +
           '</div>' +
           listHtml +
@@ -90,8 +90,8 @@
   function renderServices(container) {
     var svcs = [
       { id: '911', name: 'Darurat 911 (SAPD & EMS)', desc: 'Panggil Polisi & Ambulans darurat ke lokasi', color: '#ff453a' },
-      { id: 'gojek', name: 'Gojek Kota Impian', desc: 'Pesan ojek online ke driver ON DUTY', color: '#30d158' },
-      { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Pesan armada taksi resmi Kota Impian', color: '#ff9f0a' }
+      { id: 'gojek', name: 'Gojek EVOSTATE', desc: 'Pesan ojek online ke driver ON DUTY', color: '#30d158' },
+      { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Pesan armada taksi resmi EVOSTATE', color: '#ff9f0a' }
     ];
 
     container.innerHTML =

@@ -1,5 +1,5 @@
 /*
- * Panel Kendaraan Terpadu CEF — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Panel Kendaraan Terpadu CEF — EVOSTATE Roleplay (Tema 3D Glass Opsi A)
  * Halaman in-game: html, body, dan .veh-backdrop transparan penuh.
  * Batas kinerja: tepat 1 lapisan backdrop-filter pada .veh-panel (.glass-card--strong);
  * seluruh kartu, .ki-well, chip warna, & inspektor = 0 backdrop-filter.
@@ -135,7 +135,7 @@ body {
   padding: 6px 11px;
   border-radius: var(--ki-radius-xs);
   border: 1px solid var(--ki-glass-border-subtle);
-  background: rgba(5, 16, 45, 0.78);
+  background: rgba(9, 9, 20, 0.78);
   color: var(--ki-silver-mid);
   font-size: 11px;
   font-weight: 600;
@@ -204,7 +204,7 @@ body {
   padding: 12px;
   border-radius: var(--ki-radius-sm);
   border: 1px solid var(--ki-glass-border-subtle);
-  background: rgba(5, 16, 45, 0.82);
+  background: rgba(9, 9, 20, 0.82);
   color: var(--ki-silver-light);
   display: flex;
   flex-direction: column;
@@ -216,14 +216,14 @@ body {
 
 .veh-card:hover {
   border-color: var(--ki-glass-border-gold);
-  background: rgba(21, 28, 55, 0.94);
+  background: rgba(25, 26, 50, 0.94);
   transform: translateY(-2px);
 }
 
 .veh-card.is-selected {
   border-color: var(--ki-gold-bright);
-  box-shadow: 0 0 0 1px rgba(231, 196, 139, 0.52);
-  background: rgba(30, 36, 70, 0.95);
+  box-shadow: 0 0 0 1px rgba(255, 158, 125, 0.52);
+  background: rgba(38, 35, 66, 0.95);
 }
 
 .veh-card-top {
@@ -251,7 +251,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   border: 1px solid var(--ki-glass-border-subtle);
-  background: rgba(21, 28, 55, 0.85);
+  background: rgba(25, 26, 50, 0.85);
   color: var(--ki-silver-light);
   white-space: nowrap;
 }
@@ -385,7 +385,7 @@ body {
 
 .color-swatch.is-active {
   border-color: var(--ki-gold-bright);
-  box-shadow: 0 0 0 1px rgba(231, 196, 139, 0.7);
+  box-shadow: 0 0 0 1px rgba(255, 158, 125, 0.7);
 }
 
 .insp-price-box {
@@ -394,7 +394,7 @@ body {
   align-items: baseline;
   padding: 8px 10px;
   border-radius: var(--ki-radius-xs);
-  background: rgba(5, 16, 45, 0.84);
+  background: rgba(9, 9, 20, 0.84);
   border: 1px solid var(--ki-glass-border-gold);
 }
 

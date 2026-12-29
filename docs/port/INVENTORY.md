@@ -1,6 +1,6 @@
 # Desain Irisan 2 (M2b) — Inventory Lanjutan, Drop/Pickup, Storage Terpadu & Warung/Toko CEF
 
-- **Branch:** `port-inventory` (berbasis `main` `8d44bcc`, mencakup `economy-verified` + branding `Kota Impian`)
+- **Branch:** `port-inventory` (berbasis `main` `8d44bcc`, mencakup `economy-verified` + branding `EVOSTATE`)
 - **Status:** **TAHAP B — Pra-Migrasi (Smoke Test Runtime 24/24 LULUS, Menunggu Eksekusi Manual `003b_inventory_storage_shop.sql` oleh Pemilik sebagai `root`)**
 - **Referensi Arsitektur:** [HOPE-AUDIT.md](file:///d:/SERVER_SAMP_CEF/docs/HOPE-AUDIT.md), [ECONOMY.md](file:///d:/SERVER_SAMP_CEF/docs/port/ECONOMY.md), [001_init.sql](file:///d:/SERVER_SAMP_CEF/server/sql/001_init.sql), [002_m1_core_rp.sql](file:///d:/SERVER_SAMP_CEF/server/sql/002_m1_core_rp.sql), [003a_economy.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003a_economy.sql), [003b_inventory_storage_shop.sql](file:///d:/SERVER_SAMP_CEF/server/sql/003b_inventory_storage_shop.sql), [inventory_system.inc](file:///d:/SERVER_SAMP_CEF/server/src/inventory/inventory_system.inc), [economy_api.inc](file:///d:/SERVER_SAMP_CEF/server/src/economy/economy_api.inc), [economy_db.inc](file:///d:/SERVER_SAMP_CEF/server/src/economy/economy_db.inc), [assets-keep.json](file:///d:/SERVER_SAMP_CEF/ui/assets-keep.json)
 - **Prinsip Wajib:**
@@ -844,7 +844,7 @@ Seluruh transaksi kritis Ekonomi (ATM, Transfer, Payday, Admin Money, `Econ_Char
 - **Risiko nyata bila dipecah menjadi 2 handle (`gEconDbHandle` + `gInvDbHandle`):**
   1. **Tabel yang saling beririsan:** `Econ_ChargeWithGrant` (di `gEconDbHandle`) mengunci `shop_items` -> `characters` -> `character_inventory`, sedangkan `storage_deposit` / `pickup` (di `gInvDbHandle`) mengunci `storages` -> `characters` -> `character_inventory` -> `storage_items` dan `transfer` mengunci 2 baris `characters`.
   2. **Siklus kunci & gap-lock InnoDB:** perbedaan urutan kunci di satu jalur saja — atau benturan next-key/gap lock InnoDB pada `character_inventory(character_id, slot)` / indeks sekunder `audit_logs` saat 2 koneksi melakukan `FOR UPDATE` + `INSERT` bersamaan — dapat memicu **`ERROR 1213 (40001): Deadlock found when trying to get lock`** maupun **`ERROR 1205: Lock wait timeout exceeded`**.
-  3. **Biaya rekayasa tambahan:** memakai 2 handle mewajibkan disiplin urutan kunci global lintas seluruh modul (`storages -> shops/shop_items -> characters (ASC id) -> dropped_items -> character_inventory -> storage_items`), implementasi **bounded retry otomatis untuk error `1213`** di Pawn, serta verifikasi ulang seluruh kombinasi konflik silang. Karena itu, **1 handle terukur dengan instrumentasi latensi** adalah pilihan paling andal dan bersih untuk skala awal Kota Impian.
+  3. **Biaya rekayasa tambahan:** memakai 2 handle mewajibkan disiplin urutan kunci global lintas seluruh modul (`storages -> shops/shop_items -> characters (ASC id) -> dropped_items -> character_inventory -> storage_items`), implementasi **bounded retry otomatis untuk error `1213`** di Pawn, serta verifikasi ulang seluruh kombinasi konflik silang. Karena itu, **1 handle terukur dengan instrumentasi latensi** adalah pilihan paling andal dan bersih untuk skala awal EVOSTATE.
 
 ---
 
@@ -912,7 +912,7 @@ Seluruh transaksi kritis Ekonomi (ATM, Transfer, Payday, Admin Money, `Econ_Char
 ### 8.1 Perluasan Halaman Inventory (`ui/src/pages/inventory/`) — Mode Tas + Sekitar / Storage
 ```text
   +==================================================================================+
-  | [Logo]  TAS KARAKTER · KOTA IMPIAN        Berat: 3,75 / 20,00 kg   [Tutup (ESC)] |
+  | [Logo]  TAS KARAKTER · EVOSTATE        Berat: 3,75 / 20,00 kg   [Tutup (ESC)] |
   |         [ Tas & Sekitar ]  [ Loker / Storage (jika terbuka) ]                    |
   +----------------------------------------------------------------------------------+
   |  TAS ANDA (20 Slot — 0 blur)          |  PANEL KANAN (Detail / Sekitar / Loker)  |

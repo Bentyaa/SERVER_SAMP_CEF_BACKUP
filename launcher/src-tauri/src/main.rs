@@ -221,7 +221,7 @@ async fn fetch_update_document(url: &str) -> Result<serde_json::Value, String> {
 
     tauri::async_runtime::spawn_blocking(move || {
         let client = reqwest::blocking::Client::builder()
-            .user_agent("KotaImpianRP-Launcher/0.1 (+https://kotaimpianrp.id)")
+            .user_agent("EVOSTATE-Launcher/0.1 (+https://evostate.my.id)")
             .timeout(std::time::Duration::from_secs(30))
             .connect_timeout(std::time::Duration::from_secs(15))
             .build()
@@ -422,5 +422,5 @@ fn main() {
             open_log_folders
         ])
         .run(tauri::generate_context!())
-        .expect("Gagal menjalankan Kota Impian RP Launcher");
+        .expect("Gagal menjalankan EVOSTATE Roleplay Launcher");
 }

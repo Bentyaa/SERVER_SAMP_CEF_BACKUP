@@ -1,5 +1,5 @@
 /**
- * Manajemen Properti Terpadu (BROWSER_ID_PROPERTY = 1024) — Kota Impian Roleplay
+ * Manajemen Properti Terpadu (BROWSER_ID_PROPERTY = 1024) — EVOSTATE Roleplay
  * Mendukung Rumah, Rusun, & Garasi Pribadi (Mode Detail & Properti Saya).
  * Invarian: 0 innerHTML / insertAdjacentHTML, 0 <select>, 0 window.confirm, 100% XSS-safe.
  */
@@ -592,7 +592,7 @@ export function initPropertyPage({ doc = document, win = window, bridge = null }
     if (el.setStorageTitle && el.setStorageDesc && el.btnSettingsOpenStorage) {
       if (meta.isGarage) {
         el.setStorageTitle.textContent = "PENYIMPANAN KENDARAAN PRIBADI";
-        el.setStorageDesc.textContent = `Kapasitas ${det.garageMax} kendaraan terhubung langsung dengan UI Garasi Kota Impian.`;
+        el.setStorageDesc.textContent = `Kapasitas ${det.garageMax} kendaraan terhubung langsung dengan UI Garasi EVOSTATE.`;
         el.btnSettingsOpenStorage.textContent = "Buka Garasi";
         el.btnSettingsOpenStorage.disabled = !(det.owned && det.isNear && (det.isOwner || !det.locked));
       } else {

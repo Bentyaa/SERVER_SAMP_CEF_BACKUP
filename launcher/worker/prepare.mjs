@@ -43,7 +43,7 @@ if (mode === "bump") {
 } else {
   assert.equal(mode,"package");
   assert.equal(read("src-tauri/tauri.conf.json").version,version);
-  const file = "src-tauri/target/release/bundle/nsis/Kota Impian RP Launcher_"+version+"_x64-setup.exe";
+  const file = "src-tauri/target/release/bundle/nsis/EVOSTATE Roleplay Launcher_"+version+"_x64-setup.exe";
   for (const ext of ["",".sig"]) copyFileSync(file+ext,"release/"+setup+ext);
   const bytes = readFileSync(file);
   info.launcher_update = manifest.launcher_update = {version,url:"https://launcher-update.bentyaa.workers.dev/download/"+setup,size_bytes:bytes.length,sha256:digest(bytes)};

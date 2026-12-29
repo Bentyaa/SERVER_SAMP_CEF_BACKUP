@@ -1,5 +1,5 @@
 /**
- * Maps GPS Kota Impian — iPhone 14 Pro Max Default Style (8 Destinasi Resmi `phone:gps` 1..8)
+ * Maps GPS EVOSTATE — iPhone 14 Pro Max Default Style (8 Destinasi Resmi `phone:gps` 1..8)
  */
 (function (global) {
   'use strict';
@@ -10,7 +10,7 @@
   var KOTA_DESTINATIONS = [
     { code: 1, name: 'Bandara Internasional LS', cat: 'Transportasi', desc: 'Titik kedatangan & Rental kendaraan', x: 78, y: 89 },
     { code: 2, name: 'Balai Kota & Disnaker', cat: 'Pemerintah', desc: 'Ambil pekerjaan, buat KTP & lisensi', x: 74, y: 79 },
-    { code: 3, name: 'Showroom Kendaraan Kota', cat: 'Dealer', desc: 'Beli kendaraan baru resmi Kota Impian', x: 56, y: 72 },
+    { code: 3, name: 'Showroom Kendaraan Kota', cat: 'Dealer', desc: 'Beli kendaraan baru resmi EVOSTATE', x: 56, y: 72 },
     { code: 4, name: 'Kantor Polda SAPD', cat: 'Kepolisian', desc: 'Layanan SIM, laporan & markas SAPD', x: 76, y: 78 },
     { code: 5, name: 'Rumah Sakit EMS', cat: 'Medis', desc: 'Perawatan kesehatan & kartu BPJS', x: 69, y: 72 },
     { code: 6, name: 'Bengkel Kota', cat: 'Mekanik', desc: 'Perbaikan mesin, bodi & repaint', x: 67, y: 67 },
@@ -31,7 +31,7 @@
           '<span style="font-size:11px;color:var(--accent-blue);font-weight:700">8 Lokasi</span>' +
         '</div>' +
         '<div style="position:relative;height:150px;margin:0 14px 10px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.12)">' +
-          '<img src="assets/images/maps/atlas.jpg" style="width:100%;height:100%;object-fit:cover;opacity:.85" alt="Peta Kota Impian">' +
+          '<img src="assets/images/maps/atlas.jpg" style="width:100%;height:100%;object-fit:cover;opacity:.85" alt="Peta EVOSTATE">' +
           '<div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,0.82) 100%)"></div>' +
           '<div style="position:absolute;left:12px;right:12px;bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
             '<div>' +

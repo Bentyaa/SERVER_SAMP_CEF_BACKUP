@@ -218,7 +218,7 @@ public bool:AdminNoClip_HandleRestoreSpawn(playerid)
 
     gAdminState[playerid][pAdminNoClipRestoring] = false;
 
-    SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+    SetPlayerSkin(playerid, Ped_Resolve(playerid, gPlayer[playerid][pSkin]));
     SetPlayerInterior(playerid, gAdminState[playerid][pAdminNoClipOrigInt]);
     SetPlayerVirtualWorld(playerid, gAdminState[playerid][pAdminNoClipOrigVw]);
     SetPlayerPos(playerid,

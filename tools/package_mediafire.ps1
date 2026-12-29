@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Siapkan satu paket siap unggah ke MediaFire untuk Mode B "Kota Impian RP Launcher".
+    Siapkan satu paket siap unggah ke MediaFire untuk Mode B "EVOSTATE Roleplay Launcher".
 
 .DESCRIPTION
     Skrip ini melakukan 4 langkah:
@@ -21,7 +21,7 @@
       3. Menghitung ukuran byte + SHA-256 tiap file hasil.
 
       4. Menyalin installer Launcher
-         (`Kota Impian RP Launcher_0.1.0_x64-setup.exe`) ke folder
+         (`EVOSTATE Roleplay Launcher_0.1.0_x64-setup.exe`) ke folder
          `dist_mediafire\` yang sama, lalu mencetak ringkasan JSON siap tempel
          ke manifest/config Launcher (`base_game`).
 

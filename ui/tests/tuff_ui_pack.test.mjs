@@ -440,7 +440,7 @@ test("TUFF-08 — Blip GTA V Ter-Audit, Info Card 1-Klik, GPS 2-Klik, & Fullscre
     "Seluruh lokasi ikon ATM wajib dihapus dari CITY_LANDMARKS");
   assert.equal(fs.existsSync(path.join(REPO_ROOT, "server/src/economy/atm_system.inc")), true,
     "Sistem mesin ATM fisik & ox_target di server Pawn wajib tetap utuh");
-  assert.ok(CITY_LANDMARKS.length >= 55, "CITY_LANDMARKS wajib memuat seluruh lokasi penting Kota Impian ter-audit");
+  assert.ok(CITY_LANDMARKS.length >= 55, "CITY_LANDMARKS wajib memuat seluruh lokasi penting EVOSTATE ter-audit");
   assert.equal(CITY_LANDMARKS.some((lm) => lm.id === "ems_all_saints"), false, "Lokasi fiktif ems_all_saints wajib dihapus");
   const rsBaru = CITY_LANDMARKS.find((lm) => lm.id === "ems_rs_baru");
   assert.ok(rsBaru && Math.abs(rsBaru.x - 325.70) < 0.05 && Math.abs(rsBaru.y - (-1515.11)) < 0.05,

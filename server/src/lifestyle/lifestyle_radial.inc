@@ -258,7 +258,7 @@ public OnCefRadialAction(playerid, browserid, const act[])
         {
             ClearAnimations(playerid, SYNC_ALL);
             SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
-            SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+            SetPlayerSkin(playerid, Ped_Resolve(playerid, gPlayer[playerid][pSkin]));
             Wardrobe_ApplyPlayerToys(playerid);
             Wardrobe_SyncWeaponAttachments(playerid, true);
             Hud_SendToast(playerid, "success", "Reload Skin", "Skin, animasi, dan aksesoris karakter berhasil dimuat ulang.", 3000);

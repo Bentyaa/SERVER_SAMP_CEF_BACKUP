@@ -7,7 +7,7 @@ use tokio::{
     time::timeout,
 };
 
-const LIVE_AUTH_ORIGIN: &str = "https://auth.novastate.my.id";
+const LIVE_AUTH_ORIGIN: &str = "https://auth.evostate.my.id";
 
 fn auth_origin() -> Result<&'static str, String> {
     let origin =

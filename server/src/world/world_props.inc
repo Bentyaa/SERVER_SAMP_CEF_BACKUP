@@ -4,7 +4,7 @@
 #define _SRC_WORLD_PROPS_INC
 
 // Sistem Elemen Dunia Statis dari DB:
-//   - `world_actors`    (7 NPC exact GM-HOPE-3.0, direbrand Kota Impian)
+//   - `world_actors`    (7 NPC exact GM-HOPE-3.0, direbrand EVOSTATE)
 //   - `world_labels`    (23 papan teks 3D bergaya FiveM)
 //   - `world_map_icons` (15 ikon radar peta kota)
 //   - 0 %s di SQL, 0 mysql_query sinkron, 0 SendClientMessage notifikasi (100% Hud_Notify).
@@ -188,7 +188,7 @@ public OnWorldActorsLoaded()
         cache_get_value_name_int(r, "virtual_world", gWorldActors[loaded][waVw]);
 
         gWorldActors[loaded][waActorObj] = CreateDynamicActor(
-            gWorldActors[loaded][waSkin],
+            Ped_Actor(gWorldActors[loaded][waSkin]),
             gWorldActors[loaded][waPosX], gWorldActors[loaded][waPosY], gWorldActors[loaded][waPosZ],
             gWorldActors[loaded][waPosA],
             true, 100.0,

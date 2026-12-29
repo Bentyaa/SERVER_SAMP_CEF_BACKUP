@@ -88,8 +88,8 @@
             '<div class="settings-profile-row">' +
               '<img class="settings-avatar" src="' + Fmt.escapeHtml(d.avatar || 'assets/images/gallery/photo-07.jpg') + '" alt="">' +
               '<div>' +
-                '<div class="settings-nick">' + Fmt.escapeHtml(d.ownerName || 'Warga Kota Impian') + '</div>' +
-                '<div class="settings-sub">' + Fmt.escapeHtml(d.appleId || 'Kota Impian ID') + '</div>' +
+                '<div class="settings-nick">' + Fmt.escapeHtml(d.ownerName || 'Warga EVOSTATE') + '</div>' +
+                '<div class="settings-sub">' + Fmt.escapeHtml(d.appleId || 'EVOSTATE ID') + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="ios-row full-sep">' +

@@ -1,5 +1,5 @@
 /**
- * Smartphone CEF Controller — Kota Impian Roleplay (BROWSER_ID_PHONE = 1013)
+ * Smartphone CEF Controller — EVOSTATE Roleplay (BROWSER_ID_PHONE = 1013)
  * - 100% Vanilla ES Modules, 0 innerHTML, 0 <select> native.
  */
 import { emitCef, isCefRuntime, onCef, simulateServerEvent } from "../../bridge/cef-bridge.js";

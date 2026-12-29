@@ -1,6 +1,6 @@
--- Migrasi 005 — Sistem Kendaraan Lengkap (Kota Impian Roleplay — Fase M3)
+-- Migrasi 005 — Sistem Kendaraan Lengkap (EVOSTATE Roleplay — Fase M3)
 -- Sumber koordinat & katalog: GM-HOPE-3.0 (`hope3.0.sql`, `showroom_functions.inc`,
--- `fuel_functions.inc`, `dyn_rental.inc`, `player_asuransi.inc`), direbrand 100% ke Kota Impian.
+-- `fuel_functions.inc`, `dyn_rental.inc`, `player_asuransi.inc`), direbrand 100% ke EVOSTATE.
 -- Idempotent untuk MariaDB 10.4.32 (samp_cef_rp, InnoDB, utf8mb4_unicode_ci).
 -- PENTING:
 --   1. Lakukan backup database terlebih dahulu (`mysqldump --result-file=...`).
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
     owner_char_id INT UNSIGNED NOT NULL,
     model SMALLINT UNSIGNED NOT NULL,
     name VARCHAR(48) NOT NULL,
-    plate VARCHAR(16) NOT NULL DEFAULT 'KI-0000',
+    plate VARCHAR(16) NOT NULL DEFAULT 'EVO-0000',
     color1 SMALLINT NOT NULL DEFAULT 1,
     color2 SMALLINT NOT NULL DEFAULT 1,
     fuel TINYINT UNSIGNED NOT NULL DEFAULT 100,

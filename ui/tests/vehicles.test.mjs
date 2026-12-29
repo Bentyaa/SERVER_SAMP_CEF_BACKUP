@@ -190,6 +190,6 @@ test("Langkah 2 — UI Kendaraan CEF: 0 innerHTML, 0 <select>, 1 .glass-card, 0 
   const xss = '<img src=x onerror="alert(1)">';
   const catCard = renderCatalogCardElement(fakeDoc, { id: 1, model: 560, name: xss, cat: "luxury", price: 27500, trunkSlots: 20, trunkKg: 40 }, true);
   assert.equal(catCard.children[0].children[0].children[0].textContent, xss);
-  const ownedCard = renderOwnedCardElement(fakeDoc, { id: 9, name: xss, plate: "KI-0009", location: xss, status: "active", fuel: 80, hpPct: 95, locked: true }, false);
+  const ownedCard = renderOwnedCardElement(fakeDoc, { id: 9, name: xss, plate: "EVO-0009", location: xss, status: "active", fuel: 80, hpPct: 95, locked: true }, false);
   assert.equal(ownedCard.children[0].children[0].children[0].textContent, xss);
 });

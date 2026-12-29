@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Migrasi 008: Fase M7 — Smartphone CEF, Wardrobe/Toko Baju & Aksesoris (Toys),
---              Custom Skin 0.3.DL & Senjata di Badan (Kota Impian Roleplay)
+--              Custom Skin 0.3.DL & Senjata di Badan (EVOSTATE Roleplay)
 -- 100% Idempoten, InnoDB utf8mb4, tanpa penghapusan data, 0 nama server lama.
 -- Jalankan sebagai user `root` MariaDB.
 -- ============================================================================

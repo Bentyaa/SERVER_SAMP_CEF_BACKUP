@@ -5,7 +5,7 @@ Dokumen ini mencatat seluruh item yang masih berupa asumsi/placeholder, TODO tek
 ---
 
 ## 1. Isian Identitas Server yang Masih Menggunakan Default
-- **Nama Server:** Identitas tampilan sudah dimigrasikan ke `"Kota Impian Roleplay"` pada `server/config.example.json`, `server/src/core/config.inc`, UI CEF, dan Launcher (catatan: nama crate/identifier Tauri/folder `%LOCALAPPDATA%` masih dipertahankan sementara agar tidak memutus konfigurasi lokal pengguna).
+- **Nama Server:** Identitas tampilan sudah dimigrasikan ke `"EVOSTATE Roleplay"` pada `server/config.example.json`, `server/src/core/config.inc`, UI CEF, dan Launcher (catatan: nama crate/identifier Tauri/folder `%LOCALAPPDATA%` masih dipertahankan sementara agar tidak memutus konfigurasi lokal pengguna).
 
 ---
 

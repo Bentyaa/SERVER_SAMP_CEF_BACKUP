@@ -119,14 +119,14 @@ public Job_SendUiState(playerid)
         }
         else
         {
-            format(title, sizeof(title), "PASAR KOTA IMPIAN");
+            format(title, sizeof(title), "PASAR EVOSTATE");
             format(subtitle, sizeof(subtitle), "Penjualan komoditas hasil pekerjaan warga");
         }
     }
     else
     {
         format(modeStr, sizeof(modeStr), "disnaker");
-        format(title, sizeof(title), "DISNAKER KOTA IMPIAN");
+        format(title, sizeof(title), "DISNAKER EVOSTATE");
         format(subtitle, sizeof(subtitle), "Pendaftaran Pekerjaan Resmi, GPS Lokasi & Pembuatan KTP");
     }
 

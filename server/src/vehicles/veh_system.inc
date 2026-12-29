@@ -179,7 +179,7 @@ CMD:showroom(playerid, const params[])
     if (!gPlayer[playerid][pLoggedIn] || gPlayer[playerid][pKnockedDown]) return 1;
     if (!VehWorld_IsNearShowroom(playerid, 6.0))
     {
-        Hud_Notify(playerid, "warning", "Showroom", "Datangi meja Showroom Kota Impian (ikon mobil di selatan Temple) untuk membeli kendaraan.", 4200);
+        Hud_Notify(playerid, "warning", "Showroom", "Datangi meja Showroom EVOSTATE (ikon mobil di selatan Temple) untuk membeli kendaraan.", 4200);
         return 1;
     }
     VehCef_OpenMode(playerid, VEH_UI_SHOWROOM, -1);
@@ -299,7 +299,7 @@ CMD:gotoshowroom(playerid, const params[])
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
     SetPlayerPos(playerid, VEH_SHOWROOM_X, VEH_SHOWROOM_Y + 2.0, VEH_SHOWROOM_Z + 0.5);
-    Hud_Notify(playerid, "success", "Teleport", "Berpindah ke Showroom Kota Impian.", 3500);
+    Hud_Notify(playerid, "success", "Teleport", "Berpindah ke Showroom EVOSTATE.", 3500);
     return 1;
 }
 

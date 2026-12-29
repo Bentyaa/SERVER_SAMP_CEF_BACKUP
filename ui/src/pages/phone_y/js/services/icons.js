@@ -5,7 +5,7 @@
 (function (global) {
     'use strict';
 
-    // 12 Aplikasi Terpadu Kota Impian (8 dasar + 4 native Fase 2C — paritas iPhone Default & Sky Series)
+    // 12 Aplikasi Terpadu EVOSTATE (8 dasar + 4 native Fase 2C — paritas iPhone Default & Sky Series)
     const APP_META = {
         phone:         { id: 'phone',         label: 'Telepon',       bg: 'linear-gradient(180deg, #5ef27a 0%, #24b848 100%)', color: '#ffffff', base: true, dock: true },
         messages:      { id: 'messages',      label: 'Pesan',         bg: 'linear-gradient(180deg, #62f47f 0%, #27bd4b 100%)', color: '#ffffff', base: true, dock: true },

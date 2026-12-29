@@ -382,7 +382,7 @@ mod tests {
         pkt.push(0); // passworded = false
         pkt.extend_from_slice(&12u16.to_le_bytes()); // players
         pkt.extend_from_slice(&50u16.to_le_bytes()); // max_players
-        for s in ["Kota Impian Roleplay", "Roleplay ID v0.1", "Indonesia"] {
+        for s in ["EVOSTATE Roleplay", "Roleplay ID v0.1", "Indonesia"] {
             pkt.extend_from_slice(&(s.len() as u32).to_le_bytes());
             pkt.extend_from_slice(s.as_bytes());
         }
@@ -390,7 +390,7 @@ mod tests {
         assert!(parsed.online);
         assert_eq!(parsed.players, 12);
         assert_eq!(parsed.max_players, 50);
-        assert_eq!(parsed.hostname, "Kota Impian Roleplay");
+        assert_eq!(parsed.hostname, "EVOSTATE Roleplay");
         assert_eq!(parsed.gamemode, "Roleplay ID v0.1");
         assert_eq!(parsed.language, "Indonesia");
         assert_eq!(parsed.ping_ms, 15);

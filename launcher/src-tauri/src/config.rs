@@ -20,7 +20,7 @@ pub const DEFAULT_SERVER_INSTALL_DIR: &str = r"D:\Games\KotaImpianRP";
 
 /// Server produksi EVOSTATE ROLEPLAY (Azure Indonesia Central).
 /// Port SA-MP = 7022, port jaringan CEF = 8022 (Extra / helper `cef_port`).
-pub const DEFAULT_SERVER_HOST: &str = "play.novastate.my.id";
+pub const DEFAULT_SERVER_HOST: &str = "play.evostate.my.id";
 pub const DEFAULT_SERVER_PORT: u16 = 7022;
 
 // Cache lama dan metadata Worker sebelum migrasi Azure.
@@ -162,7 +162,7 @@ impl Default for BaseGameConfig {
 ///     "launcher_update_url": "https://.../launcher-update.json",
 ///     "news_feed_url": "https://.../news.json",
 ///     "discord_url": "https://discord.gg/...",
-///     "server": { "host": "play.novastate.my.id", "port": 7022 }
+///     "server": { "host": "play.evostate.my.id", "port": 7022 }
 ///   }
 /// }
 /// ```
@@ -497,7 +497,7 @@ mod tests {
                 ..Default::default()
             };
             apply_remote_config(&mut cfg, &remote);
-            assert_eq!(cfg.server_host, "play.novastate.my.id");
+            assert_eq!(cfg.server_host, "play.evostate.my.id");
             assert_eq!(cfg.server_port, 7022);
         }
         assert!(!is_legacy_server("localhost", 17721));
@@ -508,7 +508,7 @@ mod tests {
         let cfg = LauncherConfig::default();
 
         // Server produksi tertanam.
-        assert_eq!(cfg.server_host, "play.novastate.my.id");
+        assert_eq!(cfg.server_host, "play.evostate.my.id");
         assert_eq!(cfg.server_port, 7022);
 
         // Mode B tertanam (folder tujuan + paket GTA dasar).
@@ -736,8 +736,8 @@ mod tests {
                 "manifest_url": "https://example.invalid/manifest.json",
                 "launcher_update_url": "https://example.invalid/launcher-update.json",
                 "news_feed_url": "https://example.invalid/news.json",
-                "discord_url": "https://discord.gg/kotaimpian",
-                "server": { "host": "play.novastate.my.id", "port": 7022 }
+                "discord_url": "https://discord.gg/EFUMv5xtbk",
+                "server": { "host": "play.evostate.my.id", "port": 7022 }
               }
             }"#,
         )
@@ -758,9 +758,9 @@ mod tests {
             "https://example.invalid/launcher-update.json"
         );
         assert_eq!(remote.news_feed_url, "https://example.invalid/news.json");
-        assert_eq!(remote.discord_url, "https://discord.gg/kotaimpian");
+        assert_eq!(remote.discord_url, "https://discord.gg/EFUMv5xtbk");
         let server = remote.server.expect("blok server harus terbaca");
-        assert_eq!(server.host, "play.novastate.my.id");
+        assert_eq!(server.host, "play.evostate.my.id");
         assert_eq!(server.port, 7022);
     }
 
@@ -821,8 +821,8 @@ mod tests {
                 "manifest_url": "https://cdn.invalid/manifest.json",
                 "launcher_update_url": "https://cdn.invalid/launcher-update.json",
                 "news_feed_url": "https://cdn.invalid/news.json",
-                "discord_url": "https://discord.gg/kotaimpian",
-                "server": { "host": "play.novastate.my.id", "port": 7022 }
+                "discord_url": "https://discord.gg/EFUMv5xtbk",
+                "server": { "host": "play.evostate.my.id", "port": 7022 }
               }
             }"#,
         )
@@ -831,11 +831,11 @@ mod tests {
         let remote = parse_remote_config(&doc).unwrap();
         assert!(apply_remote_config(&mut cfg, &remote), "Perubahan harus terdeteksi");
 
-        assert_eq!(cfg.server_host, "play.novastate.my.id");
+        assert_eq!(cfg.server_host, "play.evostate.my.id");
         assert_eq!(cfg.server_port, 7022);
         assert_eq!(cfg.manifest_url, "https://cdn.invalid/manifest.json");
         assert_eq!(cfg.news_url, "https://cdn.invalid/news.json");
-        assert_eq!(cfg.discord_url, "https://discord.gg/kotaimpian");
+        assert_eq!(cfg.discord_url, "https://discord.gg/EFUMv5xtbk");
         assert_eq!(cfg.launcher_update_url, "https://cdn.invalid/launcher-update.json");
         assert_eq!(cfg.base_game.filename, "KotaImpian_GTA_Base.zip");
         assert_eq!(cfg.base_game.size_bytes, 1_241_969_325);
@@ -865,7 +865,7 @@ mod tests {
     #[test]
     fn apply_remote_config_rejects_non_https_discord_url() {
         let mut cfg = LauncherConfig {
-            discord_url: "https://discord.gg/kotaimpian".to_string(),
+            discord_url: "https://discord.gg/EFUMv5xtbk".to_string(),
             ..LauncherConfig::default()
         };
         let before = cfg.clone();
@@ -913,7 +913,7 @@ mod tests {
 
         cfg.apply_defaults();
 
-        assert_eq!(cfg.server_host, "play.novastate.my.id");
+        assert_eq!(cfg.server_host, "play.evostate.my.id");
         assert_eq!(cfg.server_port, 7022);
         assert_eq!(cfg.base_game.filename, "KotaImpian_GTA_Base.zip");
         assert_eq!(

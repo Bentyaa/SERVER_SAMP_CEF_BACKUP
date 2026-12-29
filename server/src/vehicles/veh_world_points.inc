@@ -4,7 +4,7 @@
 #define _SRC_VEHICLES_WORLD_POINTS_INC
 
 // Titik Dunia Kendaraan (DB-Driven dari 005_vehicles.sql):
-//   - Showroom Kota Impian (397.752, -1329.153, 14.817) + 62 katalog kendaraan + Jual 50% (soft-sell)
+//   - Showroom EVOSTATE (397.752, -1329.153, 14.817) + 62 katalog kendaraan + Jual 50% (soft-sell)
 //   - 36 Garasi Umum Kota (`public_garages`) — simpan & keluarkan kendaraan
 //   - 17 Stasiun SPBU (`fuel_stations`) + konsumsi BBM otomatis + isi BBM atomik via Econ_Charge
 //   - Rental Kendaraan Bandara LS (`vehicle_rentals`) + timer hitung mundur (tanpa gettime())
@@ -136,7 +136,7 @@ stock VehWorld_LoadAllFromDb()
     // Titik Showroom Utama (exact GM-HOPE-3.0: 397.752, -1329.153, 14.817)
     gShowroomPickup = CreateDynamicPickup(1274, 1, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 0, 0, -1, 35.0);
     gShowroomLabel = CreateDynamic3DTextLabel(
-        "{E7C48B}[SHOWROOM KOTA IMPIAN]\n{F8FAFC}Dealer Resmi Kendaraan",
+        "{E7C48B}[SHOWROOM EVOSTATE]\n{F8FAFC}Dealer Resmi Kendaraan",
         0xE7C48BFF, VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z + 0.45, 14.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
     gShowroomIcon = CreateDynamicMapIcon(VEH_SHOWROOM_X, VEH_SHOWROOM_Y, VEH_SHOWROOM_Z, 55, 0, 0, 0, -1, 450.0, MAPICON_LOCAL);
@@ -433,7 +433,7 @@ stock bool:VehWorld_BuyFromShowroom(playerid, catalogId, color1, color2, E_ECON_
 {
     if (!VehWorld_IsNearShowroom(playerid, 6.0))
     {
-        Veh_SendUiFeedback(playerid, false, "Anda harus berada di area Showroom Kota Impian.");
+        Veh_SendUiFeedback(playerid, false, "Anda harus berada di area Showroom EVOSTATE.");
         return false;
     }
     if (gVehPlayer[playerid][vpTxBusy])
@@ -498,7 +498,7 @@ stock bool:VehWorld_BuyFromShowroom(playerid, catalogId, color1, color2, E_ECON_
     format(note, sizeof(note), "Beli %s di Showroom", gVehCatalog[catIdx][vcName]);
     gVehPlayer[playerid][vpTxBusy] = true;
 
-    if (!Econ_Charge(playerid, wallet, price, "veh_buy", "Showroom Kota Impian", note, "OnVehShowroomBuyPaid", pIdx))
+    if (!Econ_Charge(playerid, wallet, price, "veh_buy", "Showroom EVOSTATE", note, "OnVehShowroomBuyPaid", pIdx))
     {
         gVehPendingBuy[pIdx][pbUsed] = false;
         gVehPlayer[playerid][vpTxBusy] = false;
@@ -543,7 +543,7 @@ public OnVehShowroomBuyPaid(charId, playerid, bool:ok, pendingIdx)
     {
         mysql_format(gDbHandle, q, sizeof(q),
             "INSERT INTO vehicles (owner_char_id, model, name, plate, color1, color2, fuel, health, pos_x, pos_y, pos_z, pos_a, interior, virtual_world, locked, parked_garage_id, in_insurance, insurance_slots, purchase_price, trunk_slots, trunk_weight_gram) " \
-            "VALUES (%d, %d, '%e', 'KI-NEW', %d, %d, 100, 1000.0, %f, %f, %f, %f, 0, 0, 0, NULL, 0, 3, %d, %d, %d)",
+            "VALUES (%d, %d, '%e', 'EVO-NEW', %d, %d, 100, 1000.0, %f, %f, %f, %f, 0, 0, 0, NULL, 0, 3, %d, %d, %d)",
             charId, model, vName, color1, color2,
             VEH_SHOWROOM_SPAWN_X, VEH_SHOWROOM_SPAWN_Y, VEH_SHOWROOM_SPAWN_Z, VEH_SHOWROOM_SPAWN_A,
             price, tSlots, tWeight
@@ -554,7 +554,7 @@ public OnVehShowroomBuyPaid(charId, playerid, bool:ok, pendingIdx)
         // Bila pemain sempat putus sesudah bayar, simpan aman di Garasi Dealer (#34) agar tidak hilang
         mysql_format(gDbHandle, q, sizeof(q),
             "INSERT INTO vehicles (owner_char_id, model, name, plate, color1, color2, fuel, health, pos_x, pos_y, pos_z, pos_a, interior, virtual_world, locked, parked_garage_id, in_insurance, insurance_slots, purchase_price, trunk_slots, trunk_weight_gram) " \
-            "VALUES (%d, %d, '%e', 'KI-NEW', %d, %d, 100, 1000.0, %f, %f, %f, %f, 0, 0, 0, 34, 0, 3, %d, %d, %d)",
+            "VALUES (%d, %d, '%e', 'EVO-NEW', %d, %d, 100, 1000.0, %f, %f, %f, %f, 0, 0, 0, 34, 0, 3, %d, %d, %d)",
             charId, model, vName, color1, color2,
             VEH_SHOWROOM_SPAWN_X, VEH_SHOWROOM_SPAWN_Y, VEH_SHOWROOM_SPAWN_Z, VEH_SHOWROOM_SPAWN_A,
             price, tSlots, tWeight
@@ -579,7 +579,7 @@ public OnVehInsertedToDb(charId, model, color1, color2, price, trunkSlots, trunk
     }
 
     new plate[17];
-    format(plate, sizeof(plate), "KI-%04d", dbId % 10000);
+    format(plate, sizeof(plate), "EVO-%04d", dbId % 10000);
     new q[192];
     mysql_format(gDbHandle, q, sizeof(q), "UPDATE vehicles SET plate='%e' WHERE id=%d", plate, dbId);
     mysql_tquery(gDbHandle, q);
@@ -638,7 +638,7 @@ public OnVehInsertedToDb(charId, model, color1, color2, price, trunkSlots, trunk
 
     new msg[160];
     format(msg, sizeof(msg), "Selamat! Anda membeli %s (Plat %s) seharga $%d. Tekan CTRL Kiri atau /en untuk menyalakan mesin.", name, plate, price);
-    Hud_Notify(livePid, "success", "Showroom Kota Impian", msg, 6000);
+    Hud_Notify(livePid, "success", "Showroom EVOSTATE", msg, 6000);
     return 1;
 }
 
@@ -713,7 +713,7 @@ public OnVehSellDbMarked(playerid, seq, dbId, refund, const vehName[])
 
     new note[64];
     format(note, sizeof(note), "Jual %s (#%d) ke Showroom", vehName, dbId);
-    if (!Econ_Credit(playerid, ECON_WALLET_BANK, refund, "veh_sell", "Showroom Kota Impian", note, "OnVehSellCredited", refund))
+    if (!Econ_Credit(playerid, ECON_WALLET_BANK, refund, "veh_sell", "Showroom EVOSTATE", note, "OnVehSellCredited", refund))
     {
         gVehPlayer[playerid][vpTxBusy] = false;
         Hud_Notify(playerid, "warning", "Penjualan Kendaraan", "Kendaraan dijual; silakan lapor staf jika dana bank belum masuk.", 5000);
@@ -1477,7 +1477,7 @@ public OnVehJerrycanPaid(charId, playerid, bool:ok, emptySlot)
     {
         Inv_JobGrantItem(playerid, INV_ITEM_JERIGEN_BENSIN, 1, "Isi Jerigen Bensin di SPBU");
         PlayerPlaySound(playerid, 1085, 0.0, 0.0, 0.0);
-        Hud_Notify(playerid, "success", "SPBU Kota Impian", "Jerigen Bensin penuh (+40% BBM) berhasil masuk ke Tas Anda!", 4200);
+        Hud_Notify(playerid, "success", "SPBU EVOSTATE", "Jerigen Bensin penuh (+40% BBM) berhasil masuk ke Tas Anda!", 4200);
     }
     return 1;
 }
@@ -1494,7 +1494,7 @@ public OnVehJerrycanEmptyConsumed(charId, playerid, ok, extraArg)
     }
     Inv_JobGrantItem(playerid, INV_ITEM_JERIGEN_BENSIN, 1, "Isi Ulang Jerigen Bensin di SPBU");
     PlayerPlaySound(playerid, 1085, 0.0, 0.0, 0.0);
-    Hud_Notify(playerid, "success", "SPBU Kota Impian", "Jerigen Kosong berhasil diisi penuh (+40% BBM)!", 4200);
+    Hud_Notify(playerid, "success", "SPBU EVOSTATE", "Jerigen Kosong berhasil diisi penuh (+40% BBM)!", 4200);
     return 1;
 }
 
@@ -1567,7 +1567,7 @@ public OnVehFuelPaid(charId, playerid, bool:ok, targetFuel)
         PlayerPlaySound(playerid, 1085, 0.0, 0.0, 0.0);
         new msg[112];
         format(msg, sizeof(msg), "Pengisian BBM selesai! Tangki kendaraan kini %d%%.", targetFuel);
-        Hud_Notify(playerid, "success", "SPBU Kota Impian", msg, 4200);
+        Hud_Notify(playerid, "success", "SPBU EVOSTATE", msg, 4200);
         Hud_SyncPlayer(playerid, true);
     }
     return 1;

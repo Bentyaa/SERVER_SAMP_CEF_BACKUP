@@ -17,7 +17,7 @@
     "news_feed_url": "",
     "discord_url": "",
     "server": {
-      "host": "play.novastate.my.id",
+      "host": "play.evostate.my.id",
       "port": 7022
     },
     "fallback_server": {

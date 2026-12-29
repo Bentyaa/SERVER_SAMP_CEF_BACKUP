@@ -93,7 +93,7 @@ stock VehCtrl_SendState(playerid)
     }
     else
     {
-        format(plate, sizeof(plate), "KI-%04d", vid);
+        format(plate, sizeof(plate), "EVO-%04d", vid);
     }
     Lifestyle_EscapeJson(plate, escPlate, sizeof(escPlate));
 

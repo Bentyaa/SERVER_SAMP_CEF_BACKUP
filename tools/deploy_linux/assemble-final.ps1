@@ -1,5 +1,5 @@
 # =============================================================================
-# Perakitan FINAL Paket Deployment Linux — Kota Impian Roleplay
+# Perakitan FINAL Paket Deployment Linux — EVOSTATE Roleplay
 #
 # Pemisahan biner (dibuktikan lewat uji empiris omp-server v1.6.7.3218):
 #   components/ -> dimuat OTOMATIS (punya symbol ComponentEntryPoint)

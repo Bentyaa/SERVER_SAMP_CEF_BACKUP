@@ -63,7 +63,7 @@ try {
     $env:DISCORD_GUILD_ID = '1564110460700069888'
     $env:VERIFY_ROLE_ID = '1583338431466184745'
     $env:DISCORD_OWNER_ROLE_ID = '1564133160013267024'
-    $env:EVO_AUTH_ORIGIN = 'https://auth-stage.novastate.my.id'
+    $env:EVO_AUTH_ORIGIN = 'https://auth-stage.evostate.my.id'
     $env:EVO_AUTH_MAINTENANCE = '0'
     $env:DB_HOST = $db.hostname
     $env:DB_PORT = if ($db.server_port) { $db.server_port } else { '3306' }

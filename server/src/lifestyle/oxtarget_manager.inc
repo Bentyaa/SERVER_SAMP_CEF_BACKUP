@@ -477,7 +477,7 @@ static stock OxTargetMgr_SpawnRuleActor(slot)
     new skin = gOxRules[slot][orHasNpcRef] ? gOxRules[slot][orNpcRef] : gOxRules[slot][orModelId];
     if (skin < 0 || skin > 311) skin = 171;
     gOxRules[slot][orActorHandle] = CreateDynamicActor(
-        skin,
+        Ped_Actor(skin),
         gOxRules[slot][orX] + gOxRules[slot][orOffX],
         gOxRules[slot][orY] + gOxRules[slot][orOffY],
         gOxRules[slot][orZ] + gOxRules[slot][orOffZ],
@@ -2452,12 +2452,13 @@ CMD:oxaddnpc(playerid, const params[])
     new skinId, skinRaw[16], actKey[33], Float:rad, rawLbl[65];
     if (sscanf(params, "s[16]s[33]fS()[65]", skinRaw, actKey, rad, rawLbl))
     {
-        Hud_Notify(playerid, "info", "Penggunaan", "/oxaddnpc <skin_id> <action_key> <radius> <label>", 4000);
+        Hud_Notify(playerid, "info", "Penggunaan", "/oxaddnpc <skin_id/role> <action_key> <radius> <label>", 4000);
         return 1;
     }
-    if (!OxTargetMgr_ParseUInt(skinRaw, 311, skinId))
+    skinId = Ped_NpcPreset(skinRaw);
+    if ((skinId == -1 && !OxTargetMgr_ParseUInt(skinRaw, 311, skinId)) || Ped_Actor(skinId) != skinId)
     {
-        Hud_Notify(playerid, "error", "Skin ID", "Skin NPC harus antara 0..311.", 3500);
+        Hud_Notify(playerid, "error", "Skin ID", "NPC: civilian, police, medical, business, event atau 0..311 kecuali 74.", 3500);
         return 1;
     }
     new aIdx = OxTargetMgr_FindActionIdx(actKey);

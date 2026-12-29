@@ -1,5 +1,5 @@
 /**
- * Meja Kerja Crafting CEF (BROWSER_ID_CRAFTING = 1026) — Kota Impian Roleplay
+ * Meja Kerja Crafting CEF (BROWSER_ID_CRAFTING = 1026) — EVOSTATE Roleplay
  * - Mendukung pemisahan ketat Meja Bengkel Legal ("mechanic") vs Meja Rakitan Ilegal ("illegal").
  * - 0 innerHTML / insertAdjacentHTML, 0 window.confirm, 0 <select>, pure DOM.
  */

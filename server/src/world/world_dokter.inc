@@ -3,7 +3,7 @@
 #endif
 #define _SRC_WORLD_DOKTER_INC
 
-// Sistem Layanan Medis Lokal (Kota Impian Roleplay):
+// Sistem Layanan Medis Lokal (EVOSTATE Roleplay):
 //   1. /dokterlokal (/dokterloc, /panggildokter): Paramedis darurat saat pemain pingsan (biaya $500 via Econ_Charge).
 //      Bekerja aman di outdoor maupun interior (memakai CreateDynamicActor di Int/VW pemain).
 //   2. /berobat (/healrs): Meja layanan dokter di Lobby Rumah Sakit Baru & Interior RS (biaya $150 via Econ_Charge).
@@ -310,7 +310,7 @@ CMD:berobat(playerid, const params[])
         return 1;
     }
 
-    if (!Econ_Charge(playerid, ECON_WALLET_CASH, WORLD_DOKTER_HEAL_FEE, "rs_treatment", "Rumah Sakit Kota Impian", "Biaya rawat jalan dokter RS", "OnDokterDeskHealCharged", 0))
+    if (!Econ_Charge(playerid, ECON_WALLET_CASH, WORLD_DOKTER_HEAL_FEE, "rs_treatment", "Rumah Sakit EVOSTATE", "Biaya rawat jalan dokter RS", "OnDokterDeskHealCharged", 0))
     {
         Hud_Notify(playerid, "error", "Rumah Sakit", "Gagal memproses biaya berobat (transaksi lain sedang aktif).", 3800);
     }

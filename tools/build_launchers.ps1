@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-    Build dua varian Launcher Kota Impian RP (Player & Developer) + verifikasi.
+    Build dua varian Launcher EVOSTATE Roleplay (Player & Developer) + verifikasi.
 
 .DESCRIPTION
     Varian **Player**   -> build TANPA feature Cargo `dev-tools`.
-                            Installer: dist_mediafire\Kota Impian RP Launcher_0.1.1_x64-setup.exe
+                            Installer: dist_mediafire\EVOSTATE Roleplay Launcher_0.1.1_x64-setup.exe
                             Build Player TIDAK PERNAH menampilkan bagian konfigurasi
                             infrastruktur (URL / alamat server) ke pemain.
 
     Varian **Developer** -> build DENGAN feature Cargo `dev-tools`.
-                            Installer: dist_developer\Kota Impian RP Launcher Dev_0.1.1_x64-setup.exe
+                            Installer: dist_developer\EVOSTATE Roleplay Launcher Dev_0.1.1_x64-setup.exe
                             Menampilkan seluruh 6 bagian konfigurasi infrastruktur +
                             tombol "Salin JSON launcher-update.json".
                             TIDAK boleh masuk ke dist_mediafire\.
@@ -52,8 +52,8 @@ $playerOutDir = Join-Path $repoRoot "dist_mediafire"
 $devOutDir = Join-Path $repoRoot "dist_developer"
 
 $version = "0.1.1"
-$playerInstallerName = "Kota Impian RP Launcher_${version}_x64-setup.exe"
-$devInstallerName = "Kota Impian RP Launcher Dev_${version}_x64-setup.exe"
+$playerInstallerName = "EVOSTATE Roleplay Launcher_${version}_x64-setup.exe"
+$devInstallerName = "EVOSTATE Roleplay Launcher Dev_${version}_x64-setup.exe"
 
 # ---------------------------------------------------------------------------
 # 1. Toolchain: WAJIB pakai GCC asli WinLibs (bukan LLVM-MinGW/clang).

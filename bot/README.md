@@ -4,11 +4,11 @@ Mode status berjalan dengan Node.js 22 LTS dan discord.js v14. Dari folder bot, 
 
 Undang aplikasi dengan scope bot dan applications.commands. Sediakan satu kanal teks #server-status dengan izin View Channel, Read Message History, Send Messages dan Embed Links. STATUS_CHANNEL_ID opsional membatasi bot ke satu kanal dan guild. Tanpa ID, bot mencari nama kanal di setiap guild. Perintah /status, /ip, /players dan /ping didaftarkan otomatis per guild. Mode status tidak memerlukan database.
 
-Kueri UDP mencoba 127.0.0.1:7022 lalu play.novastate.my.id:7022 (Azure 70.153.25.19:7022). Setiap 30 detik bot mengedit pesan miliknya. Simpan file .status-<channel>.id di direktori bot. Jika hilang, bot mencari penanda pada riwayat. Gunakan satu proses per token.
+Kueri UDP mencoba 127.0.0.1:7022 lalu play.evostate.my.id:7022 (Azure 70.153.25.19:7022). Setiap 30 detik bot mengedit pesan miliknya. Simpan file .status-<channel>.id di direktori bot. Jika hilang, bot mencari penanda pada riwayat. Gunakan satu proses per token.
 
 Di Azure, DISCORD_GUILD_ID dan STATUS_CHANNEL_ID membatasi mode status ke guild dan kanal EVOSTATE. src/index.js menjalankan src/gateway.js dan mencoba kembali setelah 5 detik hingga 5 menit jika proses Gateway keluar. Setelah reboot, periksa unit dengan `systemctl status evostate-bot`. Jangan menjalankan deploy-commands untuk mode status karena skrip tersebut mengganti daftar perintah dengan perintah UCP.
 
-## Mode lama Kota Impian Roleplay — Bot Discord UCP v2
+## Mode lama EVOSTATE Roleplay — Bot Discord UCP v2
 
 Bot Discord berbasis **Node.js ESM (`discord.js` v14)** dan **`mysql2/promise`** dengan 100% *parameterized queries* (`?`), proteksi anti-*data race* (`characters.is_online = 0`), pencatatan `audit_logs` & `bank_transactions`, *live presence* via SA-MP UDP Query, serta *worker* asinkron `discord_log_queue`.
 

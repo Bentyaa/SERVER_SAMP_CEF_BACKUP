@@ -1,4 +1,4 @@
-// Kota Impian Roleplay — 14 Custom Skin 0.3.DL (Migrasi dari GM-HOPE-3.0)
+// EVOSTATE Roleplay — 14 Custom Skin 0.3.DL (Migrasi dari GM-HOPE-3.0)
 // Juga didaftarkan otomatis via modul lifestyle_wardrobe.inc saat OnGameModeInit.
 AddCharModel(280, 20001, "police.dff", "police.txd");
 AddCharModel(105, 20003, "gengster.dff", "gengster.txd");

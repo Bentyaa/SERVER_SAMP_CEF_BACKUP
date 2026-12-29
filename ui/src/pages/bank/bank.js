@@ -1,5 +1,5 @@
 /**
- * Kota Impian Bank & ATM UI Controller — Dual-Mode (Bank Branch vs ATM Withdraw-Only)
+ * EVOSTATE Bank & ATM UI Controller — Dual-Mode (Bank Branch vs ATM Withdraw-Only)
  * 0 innerHTML (100% DOM textContent), 0 backdrop-filter.
  * Mempertahankan seluruh pure helper export agar kompatibel penuh dengan ui/tests/bank.test.mjs.
  */

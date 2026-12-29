@@ -437,7 +437,7 @@ public OnCharSelectedLoaded(playerid, epoch)
     Player_GetRpName(playerid, rpName, sizeof(rpName));
     new welcome[144];
     format(welcome, sizeof(welcome), "Selamat datang kembali di kota, %s! Gunakan /tas, /myv, /garasi, /atm, /report.", rpName);
-    Hud_Notify(playerid, "success", "Kota Impian Roleplay", welcome, 5500);
+    Hud_Notify(playerid, "success", "EVOSTATE Roleplay", welcome, 5500);
     return 1;
 }
 

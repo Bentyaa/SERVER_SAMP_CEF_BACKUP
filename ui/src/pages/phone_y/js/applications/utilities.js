@@ -140,7 +140,7 @@
                 '</div>' +
                 '<div class="ios-scroll" style="flex:1;padding-bottom:24px;">' +
                     '<div class="ios-group" style="padding:12px;">' +
-                        '<textarea id="y-soc-input" rows="2" maxlength="140" placeholder="' + (activeTab === 'ad' ? 'Tulis iklan baris (min 5 kar, biaya $' + adPrice + ' tunai)...' : 'Bagikan kabar terbaru di Kota Impian (min 5 kar)...') + '" style="width:100%;padding:10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:rgb(var(--label));font-size:13.5px;resize:none;margin-bottom:8px;">' + State.escapeHtml(draft) + '</textarea>' +
+                        '<textarea id="y-soc-input" rows="2" maxlength="140" placeholder="' + (activeTab === 'ad' ? 'Tulis iklan baris (min 5 kar, biaya $' + adPrice + ' tunai)...' : 'Bagikan kabar terbaru di EVOSTATE (min 5 kar)...') + '" style="width:100%;padding:10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:rgb(var(--label));font-size:13.5px;resize:none;margin-bottom:8px;">' + State.escapeHtml(draft) + '</textarea>' +
                         '<button type="button" class="ios-btn primary" id="y-soc-send" style="width:100%;height:38px;font-size:13.5px;">' + (activeTab === 'ad' ? 'Tayangkan Iklan ($' + adPrice + ')' : 'Kirim Kicauan Kota') + '</button>' +
                     '</div>' +
                     (posts.length
@@ -217,8 +217,8 @@
         function render(root) {
             const svcs = [
                 { id: '911', name: 'Darurat 911 (SAPD & EMS)', desc: 'Panggil Polisi & Ambulans darurat ke lokasi Anda', color: '#ef4444' },
-                { id: 'gojek', name: 'Gojek Kota Impian', desc: 'Pesan ojek cepat ke driver ON DUTY', color: '#22c55e' },
-                { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Pesan armada taksi resmi Kota Impian', color: '#f59e0b' }
+                { id: 'gojek', name: 'Gojek EVOSTATE', desc: 'Pesan ojek cepat ke driver ON DUTY', color: '#22c55e' },
+                { id: 'taksi', name: 'Taksi Trans Kota', desc: 'Pesan armada taksi resmi EVOSTATE', color: '#f59e0b' }
             ];
 
             root.innerHTML =
@@ -272,7 +272,7 @@
        ====================================================================== */
     (function registerWeather() {
         function render(root, st) {
-            const w = st.weather || { city: 'Kota Impian', temp: 27, condition: 'Cerah', high: 30, low: 19 };
+            const w = st.weather || { city: 'EVOSTATE', temp: 27, condition: 'Cerah', high: 30, low: 19 };
             root.innerHTML =
                 '<div class="app-view weather-app">' +
                     '<div class="ios-scroll" style="flex:1;padding:calc(var(--safe-top) + 32px) 16px 36px;text-align:center;">' +

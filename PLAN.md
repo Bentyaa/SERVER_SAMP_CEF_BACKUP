@@ -14,7 +14,7 @@ Monorepo ekosistem server GTA San Andreas Multiplayer terdiri dari tiga komponen
 3. **`launcher/`** — Aplikasi desktop Windows **Tauri v2** (Rust + Vanilla frontend, 0 dependensi `npm`, 9 direct crates minimal dengan `Cargo.lock` di-commit) untuk deteksi/validasi folder GTA:SA legal pemain, auto-update **runtime klien CEF & ASI Loader** via `manifest.json` + SHA-256, UDP server query, berita (`news.json`), dan peluncuran game **Metode A** (`HKCU\Software\SAMP` + `samp.exe <ip>:<port>`, tanpa DLL injector).
 
 ### Keputusan Terkunci
-- **Nama Server:** `Kota Impian Roleplay` *(dikonfigurasi di `server/config.json` & `server/src/core/config.inc`)*
+- **Nama Server:** `EVOSTATE Roleplay` *(dikonfigurasi di `server/config.json` & `server/src/core/config.inc`)*
 - **Bahasa UI:** Indonesia
 - **Jenis Gamemode:** Roleplay
 - **OS Pengembangan:** Windows 11 Pro 64-bit (`10.0.26200`)

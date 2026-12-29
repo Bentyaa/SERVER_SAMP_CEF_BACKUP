@@ -14,14 +14,14 @@ export const verifikasiwargaCommand = {
 
   async execute(interaction, { config }) {
     if (!isStaffMember(interaction.member, config.discord.staffRoleIds)) {
-      await interaction.reply({ content: 'Perintah ini khusus Staff Kota Impian RP.', ephemeral: true });
+      await interaction.reply({ content: 'Perintah ini khusus Staff EVOSTATE Roleplay.', ephemeral: true });
       return;
     }
 
     const embed = new EmbedBuilder()
-      .setTitle('Verifikasi Warga — Kota Impian Roleplay')
+      .setTitle('Verifikasi Warga — EVOSTATE Roleplay')
       .setColor(0x22c55e)
-      .setDescription('Tekan tombol di bawah untuk mendapatkan role **Warga** dan mengakses kanal komunitas Kota Impian RP.');
+      .setDescription('Tekan tombol di bawah untuk mendapatkan role **Warga** dan mengakses kanal komunitas EVOSTATE Roleplay.');
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('verif_warga').setLabel('Verifikasi Warga').setStyle(ButtonStyle.Success)

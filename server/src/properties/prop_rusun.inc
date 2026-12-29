@@ -428,7 +428,7 @@ stock bool:PropRusun_AdminCreate(playerid, price, const rawName[])
 
     new cleanName[65];
     Prop_SanitizeText(rawName, cleanName, sizeof(cleanName));
-    if (strlen(cleanName) < 3) format(cleanName, sizeof(cleanName), "Rusun Kota Impian");
+    if (strlen(cleanName) < 3) format(cleanName, sizeof(cleanName), "Rusun EVOSTATE");
 
     new Float:x, Float:y, Float:z, Float:a;
     GetPlayerPos(playerid, x, y, z);

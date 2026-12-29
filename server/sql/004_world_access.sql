@@ -1,5 +1,5 @@
--- Migrasi 004 — Akses & Elemen Dunia Mapping (Kota Impian Roleplay)
--- Sumber data dunia: GM-HOPE-3.0 (`hope3.0.sql` + `toll_functions.inc`), direbrand ke Kota Impian.
+-- Migrasi 004 — Akses & Elemen Dunia Mapping (EVOSTATE Roleplay)
+-- Sumber data dunia: GM-HOPE-3.0 (`hope3.0.sql` + `toll_functions.inc`), direbrand ke EVOSTATE.
 -- Idempotent untuk MariaDB 10.4.32 (samp_cef_rp, InnoDB, utf8mb4_unicode_ci).
 -- PENTING:
 --   1. Lakukan backup database terlebih dahulu (`mysqldump --result-file=...`).
@@ -216,7 +216,7 @@ ON DUPLICATE KEY UPDATE
     pos_x = VALUES(pos_x), pos_y = VALUES(pos_y), pos_z = VALUES(pos_z), pos_a = VALUES(pos_a),
     label_x = VALUES(label_x), label_y = VALUES(label_y), label_z = VALUES(label_z);
 
--- 5. NPC Statis (`world_actors` — 7 NPC exact GM-HOPE-3.0, direbrand Kota Impian)
+-- 5. NPC Statis (`world_actors` — 7 NPC exact GM-HOPE-3.0, direbrand EVOSTATE)
 CREATE TABLE IF NOT EXISTS world_actors (
     id INT UNSIGNED NOT NULL,
     name VARCHAR(48) NOT NULL,
@@ -237,7 +237,7 @@ INSERT INTO world_actors (id, name, skin, anim_index, pos_x, pos_y, pos_z, pos_a
     (3, 'POLISI TOLL',           284,   7,   55.3915, -1528.5100,   5.0377, 353.4440, 0, 0),
     (4, 'GACHA COINS',           121,   8,  361.1770, -2044.0300,   7.8359, 272.2440, 0, 0),
     (5, 'PAYCHECK',                9,   7, 1472.3200, -1805.0200,  13.6728,   3.1071, 0, 0),
-    (6, 'PEMERINTAH KOTA IMPIAN',  9,  32, 1480.5100, -1804.7100,  13.6628,   1.4198, 0, 0),
+    (6, 'PEMERINTAH EVOSTATE',  9,  32, 1480.5100, -1804.7100,  13.6628,   1.4198, 0, 0),
     (7, 'STARTERPACK',           121,   0, 1674.8800, -2326.5200,  13.5469, 266.9150, 0, 0)
 ON DUPLICATE KEY UPDATE
     name = VALUES(name), skin = VALUES(skin), anim_index = VALUES(anim_index),

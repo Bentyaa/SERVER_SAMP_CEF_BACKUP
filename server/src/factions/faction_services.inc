@@ -143,7 +143,7 @@ stock bool:FactionSvc_SapdToggleCuff(playerid, targetid)
         format(msg, sizeof(msg), "Anda memborgol %s.", tName);
         format(logSum, sizeof(logSum), "Memborgol warga %s", tName);
         FactionSvc_Feedback(playerid, true, "SAPD · Borgol", msg);
-        Hud_Notify(targetid, "warning", "Diborgol SAPD", "Anda diborgol oleh petugas Kepolisian Kota Impian.", 4500);
+        Hud_Notify(targetid, "warning", "Diborgol SAPD", "Anda diborgol oleh petugas Kepolisian EVOSTATE.", 4500);
     }
     else
     {
@@ -237,7 +237,7 @@ stock bool:FactionSvc_SapdFine(playerid, targetid, fine, const reason[])
     gFactionPlayer[targetid][fpPendTargetPid] = playerid;
     FactionSvc_LogCriminalRecord(targetid, playerid, cleanReason, fine, 0);
 
-    if (!Econ_Charge(targetid, w, fine, "sapd_fine", "SAPD Kota Impian", cleanReason, "OnFactionTilangPaid", fine))
+    if (!Econ_Charge(targetid, w, fine, "sapd_fine", "SAPD EVOSTATE", cleanReason, "OnFactionTilangPaid", fine))
     {
         FactionSvc_Feedback(playerid, false, "SAPD", "Transaksi tilang gagal dimulai (target sedang bertransaksi).");
         return false;
@@ -347,8 +347,8 @@ stock bool:FactionSvc_SapdIssueSim(playerid, targetid)
     format(logSum, sizeof(logSum), "Menerbitkan SIM resmi untuk %s", tName);
     gFactionPlayer[playerid][fpShiftActionCount]++;
     FactionCore_LogDutyActivity(FACTION_SAPD, playerid, "service", logSum, 0);
-    FactionSvc_Feedback(playerid, true, "SAPD · SIM", "SIM resmi Kota Impian berhasil diterbitkan untuk warga tersebut.");
-    Hud_Notify(targetid, "success", "SIM Terbit", "Petugas SAPD telah menerbitkan SIM resmi Kota Impian untuk Anda!", 4800);
+    FactionSvc_Feedback(playerid, true, "SAPD · SIM", "SIM resmi EVOSTATE berhasil diterbitkan untuk warga tersebut.");
+    Hud_Notify(targetid, "success", "SIM Terbit", "Petugas SAPD telah menerbitkan SIM resmi EVOSTATE untuk Anda!", 4800);
     if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiState(playerid);
     return true;
 }
@@ -607,7 +607,7 @@ stock bool:FactionSvc_EmsRevive(playerid, targetid)
     FactionSvc_Feedback(playerid, true, "EMS · Resusitasi", msg);
     Hud_Notify(targetid, "success", "Pertolongan Medis", "Petugas EMS telah menyadarkan Anda kembali!", 4800);
 
-    Econ_Credit(playerid, ECON_WALLET_BANK, FACTION_EMS_REVIVE_BONUS, "ems_revive", "RS Kota Impian", "Insentif pertolongan darurat EMS", "OnFactionEmsBonusDone", gFactionPlayer[playerid][fpSessionSeq]);
+    Econ_Credit(playerid, ECON_WALLET_BANK, FACTION_EMS_REVIVE_BONUS, "ems_revive", "RS EVOSTATE", "Insentif pertolongan darurat EMS", "OnFactionEmsBonusDone", gFactionPlayer[playerid][fpSessionSeq]);
     if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiState(playerid);
     return true;
 }
@@ -954,11 +954,11 @@ stock bool:FactionSvc_GovIssueKtp(playerid, targetid)
     }
     new tName[MAX_PLAYER_NAME + 1], logSum[128];
     Player_GetRpName(targetid, tName, sizeof(tName));
-    format(logSum, sizeof(logSum), "Menerbitkan KTP resmi Kota Impian untuk %s", tName);
+    format(logSum, sizeof(logSum), "Menerbitkan KTP resmi EVOSTATE untuk %s", tName);
     gFactionPlayer[playerid][fpShiftActionCount]++;
     FactionCore_LogDutyActivity(FACTION_PEMERINTAH, playerid, "service", logSum, 0);
-    FactionSvc_Feedback(playerid, true, "Pemerintah · KTP", "KTP resmi Kota Impian berhasil diterbitkan untuk warga.");
-    Hud_Notify(targetid, "success", "KTP Resmi Aktif", "Aparatur Pemerintah Kota Impian telah menerbitkan KTP resmi Anda!", 4800);
+    FactionSvc_Feedback(playerid, true, "Pemerintah · KTP", "KTP resmi EVOSTATE berhasil diterbitkan untuk warga.");
+    Hud_Notify(targetid, "success", "KTP Resmi Aktif", "Aparatur Pemerintah EVOSTATE telah menerbitkan KTP resmi Anda!", 4800);
     if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiState(playerid);
     return true;
 }
@@ -994,7 +994,7 @@ stock bool:FactionSvc_GovIssueHunt(playerid, targetid)
     gFactionPlayer[playerid][fpShiftActionCount]++;
     FactionCore_LogDutyActivity(FACTION_PEMERINTAH, playerid, "service", logSum, 0);
     FactionSvc_Feedback(playerid, true, "Pemerintah", "Izin Berburu resmi berhasil diterbitkan untuk warga tersebut.");
-    Hud_Notify(targetid, "success", "Izin Berburu Aktif", "Pemerintah Kota Impian telah menerbitkan Izin Berburu resmi untuk Anda!", 4500);
+    Hud_Notify(targetid, "success", "Izin Berburu Aktif", "Pemerintah EVOSTATE telah menerbitkan Izin Berburu resmi untuk Anda!", 4500);
     if (gPlayer[playerid][pFactionUiOpen]) Faction_SendUiState(playerid);
     return true;
 }
@@ -1080,7 +1080,7 @@ CMD:buatizinburu(playerid, const params[])
         Hud_Notify(playerid, "warning", "Izin Berburu", "Uang tunai Anda kurang ($1.000 dibutuhkan).", 3800);
         return 1;
     }
-    Econ_Charge(playerid, ECON_WALLET_CASH, FACTION_HUNT_LIC_FEE, "hunt_lic", "Pemerintah Kota Impian", "Penerbitan Izin Berburu", "OnFactionHuntLicPaid", gFactionPlayer[playerid][fpSessionSeq]);
+    Econ_Charge(playerid, ECON_WALLET_CASH, FACTION_HUNT_LIC_FEE, "hunt_lic", "Pemerintah EVOSTATE", "Penerbitan Izin Berburu", "OnFactionHuntLicPaid", gFactionPlayer[playerid][fpSessionSeq]);
     return 1;
 }
 
@@ -1098,7 +1098,7 @@ public OnFactionHuntLicPaid(charId, playerid, ok, extraArg)
     {
         gPlayer[playerid][pHasHuntLicense] = true;
         Inv_GrantCardItem(playerid, INV_ITEM_CARD_HUNT);
-        Hud_Notify(playerid, "success", "Izin Berburu Aktif", "Izin Berburu resmi Kota Impian aktif & kartu masuk ke Tas Anda! Biaya $1.000 dipotong.", 4800);
+        Hud_Notify(playerid, "success", "Izin Berburu Aktif", "Izin Berburu resmi EVOSTATE aktif & kartu masuk ke Tas Anda! Biaya $1.000 dipotong.", 4800);
     }
     return 1;
 }

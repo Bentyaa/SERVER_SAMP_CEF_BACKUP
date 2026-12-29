@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Sinkronisasi otomatis non-destruktif dari workspace kerja (D:\SERVER_SAMP_CEF & D:\omp-cef-custom)
     ke folder hub terpusat D:\New-Project\PROJECT-SAMP-EVOSTATE\.

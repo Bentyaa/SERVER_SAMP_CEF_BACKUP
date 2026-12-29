@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Kemas Client Patch v2 Kota Impian RP (SA-MP 0.3.DL-R1 + CEF ENB/ReShade Ready)
+    Kemas Client Patch v2 EVOSTATE Roleplay (SA-MP 0.3.DL-R1 + CEF ENB/ReShade Ready)
     menjadi arsip .zip dengan struktur aman `_kirp_payload\`.
 
 .DESCRIPTION

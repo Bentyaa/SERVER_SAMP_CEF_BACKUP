@@ -1,4 +1,4 @@
-# Audit & Desain Sistem Admin + Admin Panel CEF — Kota Impian Roleplay
+# Audit & Desain Sistem Admin + Admin Panel CEF — EVOSTATE Roleplay
 
 > **Status Dokumen:** Tahap Audit & Desain Saja (Branch `port-admin` dari `main` @ `fe2e530`).
 > **Batasan Fase Ini:** Belum ada kode Pawn, UI, maupun file SQL migrasi yang diubah. Seluruh data server lama (`C:\Users\Pongo\Downloads\GM-HOPE-3.0`) dibaca secara *read-only* tanpa membaca baris `INSERT` dari `hope3.0.sql`, tanpa menyalin kode/file konfigurasi lama, dan tanpa menampilkan nilai rahasia.
@@ -175,7 +175,7 @@ Total teraudit: **309 command admin aktif** (termasuk 4 bug command tanpa cek le
 | `/onlinelist` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat daftar pemain online | Admin Panel CEF | Port dengan perubahan (Tab Players `/tx` dengan Search, Sort ID/Nama/Jarak/Playtime & filter) |
 | `/ostats` | Admin Lv 1+ (+Ex Start) | `[player name]` | Melihat data karakter pemain offline | Tabel `characters`, `users` (tabel legacy: `player_characters`) | Port dengan perubahan (query async 0 `%s`, tanpa IP/serial kecuali Lv 5) |
 | `/reports` | Admin Lv 1+ (+Ex Start) | `(tanpa argumen)` | Melihat antrean laporan pemain (`/report`) | Tabel `admin_reports` (003c) | Port dengan perubahan (tabel `admin_reports` persisten + trigger tolak DELETE + tab Tiket) |
-| `/sendto` *(alias: /st)* | Admin Lv 1+ (+Ex Start) | `[name/playerid] (ls, lv, sf, asuransi, carnaval, bandara, rs, balkot)` | Memindahkan pemain ke lokasi preset kota | Modul admin inti | Port dengan perubahan (preset lokasi Kota Impian, cek hierarki) |
+| `/sendto` *(alias: /st)* | Admin Lv 1+ (+Ex Start) | `[name/playerid] (ls, lv, sf, asuransi, carnaval, bandara, rs, balkot)` | Memindahkan pemain ke lokasi preset kota | Modul admin inti | Port dengan perubahan (preset lokasi EVOSTATE, cek hierarki) |
 | `/setint` | Admin Lv 1+ | `[name/playerid] [Int ID]` | Mengubah interior ID pemain target | Modul admin inti | Port dengan perubahan (cek hierarki & log) |
 | `/setvw` | Admin Lv 1+ | `[name/playerid] [VWID]` | Mengubah virtual world ID pemain target | Modul admin inti | Port dengan perubahan (cek hierarki & log) |
 | `/slap` | Admin Lv 1+ (+Ex Start) | `[name/playerid]` | Mengangkat posisi pemain sedikit ke atas (unstuck/peringatan) | Modul admin inti | Port dengan perubahan (cek hierarki & log `audit_logs`) |
@@ -920,7 +920,7 @@ Setiap aksi destruktif WAJIB memenuhi keempat pagar berikut (+ re-check DB async
 #### A. Tab `Main` (Irisan 4; NoClip di Irisan 5)
 ```text
 +---------------------------------------------------------------------------------------------------+
-|  [KOTA IMPIAN] /tx ADMIN PANEL         Rank: [Head Admin Lv 4]  [ON DUTY ●]  [Refresh]      [ X ] |
+|  [EVOSTATE] /tx ADMIN PANEL         Rank: [Head Admin Lv 4]  [ON DUTY ●]  [Refresh]      [ X ] |
 +--------------------+------------------------------------------------------------------------------+
 |  NAVIGASI          |  MAIN — KONTROL UTAMA                                                        |
 |  > Main            |  PLAYER MODE                                                                 |
@@ -1061,5 +1061,5 @@ Setiap aksi destruktif WAJIB memenuhi keempat pagar berikut (+ re-check DB async
 | Branch | Basis / Status | Konflik File dengan `port-admin` Saat Ini | Catatan Integrasi |
 |---|---|---|---|
 | **`main`** (`fe2e530`) | `port-admin` bercabang langsung dari `main` terbaru (`merge-base = fe2e530`) | **0 konflik** | Seluruh 5 irisan admin dikerjakan di `port-admin` sebelum uji inventory. |
-| **`rename-launcher`** (`a0bc7ac`) | **Sudah di-merge ke `main`** pada `2fe7a55` (`merge: rename launcher ke Kota Impian`) | **0 konflik** (sudah menjadi basis `port-admin`) | Tidak ada pekerjaan merge tersisa. |
+| **`rename-launcher`** (`a0bc7ac`) | **Sudah di-merge ke `main`** pada `2fe7a55` (`merge: rename launcher ke EVOSTATE`) | **0 konflik** (sudah menjadi basis `port-admin`) | Tidak ada pekerjaan merge tersisa. |
 | **`port-inventory`** (`00e07d7`) | Bercabang paralel dari `main` (`fe2e530`); **jangan di-merge ke `port-admin`** | **0 konflik file** pada Tahap 0 (`port-admin` hanya menyentuh `docs/` dan `server/sql/003c1_admin_core.sql`) | Pada Tahap B, `port-admin` tidak menyentuh kode inventory (`server/src/inventory/*`) dan memakai `BROWSER_ID_ADMIN = 1008` (bebas bentrok dari `BROWSER_ID_SHOP = 1007`). Bila perlu uji gabungan bersama inventory kelak, dibuat branch uji sekali pakai terpisah atas perintah pemilik. |

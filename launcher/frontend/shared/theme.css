@@ -4,9 +4,9 @@
  */
 
 /* ==========================================================================
- * Kota Impian Roleplay — Design Tokens ("3D Glass" Visual Identity — Opsi A)
+ * EVOSTATE Roleplay — Design Tokens ("3D Glass" Visual Identity — Opsi A)
  * Single source of truth untuk UI CEF (ui/) dan Desktop Launcher (launcher/).
- * Palet: Navy-Emas-Perak diekstrak dari logo-source.png & background-source.jpg.
+ * Palet EVOSTATE dari pages/loading/assets/palette.jpg.
  * Craft 3D Glass: bevel 4 sisi kiri-atas, shadow 3 lapis, recessed wells, tekan 95ms.
  * ========================================================================== */
 
@@ -41,28 +41,28 @@
    *    Disertai triplet *-rgb untuk transparansi kaca & glow yang konsisten.
    * ------------------------------------------------------------------------ */
   /* Navy dasar & permukaan (logo emblem & langit malam) */
-  --ki-navy-deep: #05102d;      --ki-navy-deep-rgb: 5, 16, 45;
-  --ki-navy-base: #11162e;      --ki-navy-base-rgb: 17, 22, 46;
-  --ki-navy-surface: #151c37;   --ki-navy-surface-rgb: 21, 28, 55;
-  --ki-navy-elevated: #1e2446;  --ki-navy-elevated-rgb: 30, 36, 70;
+  --ki-navy-deep: #090914;      --ki-navy-deep-rgb: 9, 9, 20;
+  --ki-navy-base: #131426;      --ki-navy-base-rgb: 19, 20, 38;
+  --ki-navy-surface: #191a32;   --ki-navy-surface-rgb: 25, 26, 50;
+  --ki-navy-elevated: #262342;  --ki-navy-elevated-rgb: 38, 35, 66;
 
   /* Emas 3D (gradien terang -> tengah -> gelap) */
-  --ki-gold-bright: #e7c48b;    --ki-gold-bright-rgb: 231, 196, 139; /* 11.32:1 vs navy-deep [AAA] */
-  --ki-gold-mid: #ba965f;       --ki-gold-mid-rgb: 186, 150, 95;     /* 6.81:1 vs navy-deep [AA] */
-  --ki-gold-flat: #b2893a;      --ki-gold-flat-rgb: 178, 137, 58;    /* 5.84:1 vs navy-deep [AA] */
-  --ki-gold-dark: #987446;      --ki-gold-dark-rgb: 152, 116, 70;
-  --ki-gold-deep: #6b4f26;      --ki-gold-deep-rgb: 107, 79, 38;
+  --ki-gold-bright: #ff9e7d;    --ki-gold-bright-rgb: 255, 158, 125;
+  --ki-gold-mid: #ff6e6b;       --ki-gold-mid-rgb: 255, 110, 107;
+  --ki-gold-flat: #ff6e6b;      --ki-gold-flat-rgb: 255, 110, 107;
+  --ki-gold-dark: #d946ef;      --ki-gold-dark-rgb: 217, 70, 239;
+  --ki-gold-deep: #7c3aed;      --ki-gold-deep-rgb: 124, 58, 237;
 
   /* Perak / putih kebiruan untuk tipografi */
-  --ki-silver-light: #dadfef;   --ki-silver-light-rgb: 218, 223, 239; /* 12.59:1 vs surface [AAA] */
-  --ki-silver-mid: #a9aebd;     --ki-silver-mid-rgb: 169, 174, 189;   /* 7.56:1 vs surface [AAA] */
-  --ki-silver-muted: #a0a5af;   --ki-silver-muted-rgb: 160, 165, 175; /* 6.78:1 vs surface [AA] */
+  --ki-silver-light: #f8fafc;   --ki-silver-light-rgb: 248, 250, 252;
+  --ki-silver-mid: #b8c5d9;     --ki-silver-mid-rgb: 184, 197, 217;
+  --ki-silver-muted: #94a3b8;   --ki-silver-muted-rgb: 148, 163, 184;
 
   /* Aksen sekunder atmosfer malam kota */
   --ki-indigo-night: #3b416b;   --ki-indigo-night-rgb: 59, 65, 107;
-  --ki-purple-night: #94728f;   --ki-purple-night-rgb: 148, 114, 143; /* HANYA dekorasi/glow/teks besar; JANGAN untuk teks kecil di atas navy-surface (< AA) */
-  --ki-orange-warm: #c88254;    --ki-orange-warm-rgb: 200, 130, 84;
-  --ki-orange-bright: #c98854;  --ki-orange-bright-rgb: 201, 136, 84; /* 5.67:1 vs surface [AA] */
+  --ki-purple-night: #d946ef;   --ki-purple-night-rgb: 217, 70, 239; /* HANYA dekorasi/glow/teks besar; JANGAN untuk teks kecil di atas navy-surface (< AA) */
+  --ki-orange-warm: #ff6e6b;    --ki-orange-warm-rgb: 255, 110, 107;
+  --ki-orange-bright: #ff9e7d;  --ki-orange-bright-rgb: 255, 158, 125;
 
   /* ------------------------------------------------------------------------
    * 2. Permukaan Kaca 3D (Diagonal Glass), Recessed Wells & Bevel 4 Sisi
@@ -122,8 +122,8 @@
   --ki-glass-border-gold-strong: rgba(var(--ki-gold-bright-rgb), 0.68);
   --ki-glass-top-highlight: rgba(var(--ki-gold-bright-rgb), 0.30);
 
-  --ki-gold-gradient: linear-gradient(180deg, #e7c48b 0%, #ba965f 55%, #987446 100%);
-  --ki-gold-gradient-hover: linear-gradient(180deg, #f2d7a7 0%, #caa46b 55%, #a78251 100%);
+  --ki-gold-gradient: linear-gradient(180deg, #ff9e7d 0%, #ff6e6b 55%, #d946ef 100%);
+  --ki-gold-gradient-hover: linear-gradient(180deg, #ffc2ac 0%, #ff917a 55%, #ed66d5 100%);
   --ki-gold-border-gradient: linear-gradient(
     135deg,
     rgba(var(--ki-gold-bright-rgb), 0.65) 0%,
@@ -140,13 +140,13 @@
    * 3. Warna Semantik & HUD Needs (Terverifikasi Kontras >= WCAG AA di atas Navy)
    * ------------------------------------------------------------------------ */
   --ki-status-success: #4ade80; --ki-status-success-rgb: 74, 222, 128;
-  --ki-status-warning: #e7c48b; --ki-status-warning-rgb: 231, 196, 139;
+  --ki-status-warning: #ff9e7d; --ki-status-warning-rgb: 255, 158, 125;
   --ki-status-danger: #f87171;  --ki-status-danger-rgb: 248, 113, 113;
   --ki-status-info: #93c5fd;    --ki-status-info-rgb: 147, 197, 253;
 
   --ki-need-health: #f87171;
   --ki-need-armour: #93c5fd;
-  --ki-need-hunger: #c98854;
+  --ki-need-hunger: #ff9e7d;
   --ki-need-thirst: #67e8f9;
   --ki-need-stress: #c084fc;
 
@@ -242,21 +242,21 @@
   --ki-shadow-gold-btn:
     inset 0 1px 0 rgba(255, 248, 231, 0.56),
     inset 0 -2px 4px rgba(var(--ki-gold-deep-rgb), 0.62),
-    0 3px 0 #6b4f26,
+    0 3px 0 #7c3aed,
     0 8px 20px -4px rgba(2, 8, 24, 0.54),
     0 10px 24px -6px rgba(var(--ki-gold-mid-rgb), 0.32);
 
   --ki-shadow-gold-btn-hover:
     inset 0 1px 0 rgba(255, 250, 238, 0.72),
     inset 0 -2px 3px rgba(var(--ki-gold-deep-rgb), 0.50),
-    0 4px 0 #6b4f26,
+    0 4px 0 #7c3aed,
     0 12px 26px -4px rgba(2, 8, 24, 0.56),
     0 12px 28px -4px rgba(var(--ki-gold-bright-rgb), 0.36);
 
   --ki-shadow-gold-btn-active:
     inset 0 3px 6px rgba(var(--ki-gold-deep-rgb), 0.56),
     inset 0 -1px 0 rgba(255, 248, 231, 0.24),
-    0 1px 0 #6b4f26,
+    0 1px 0 #7c3aed,
     0 2px 6px rgba(2, 8, 24, 0.46);
 
   --ki-shadow-gold-glow: 0 0 24px rgba(var(--ki-gold-bright-rgb), 0.32);
@@ -301,17 +301,17 @@
   /* ------------------------------------------------------------------------
    * 7. Legacy Aliases (dipertahankan untuk kompatibilitas mundur)
    * ------------------------------------------------------------------------ */
-  --bg-panel: rgba(17, 22, 46, 0.86);
-  --bg-card: rgba(21, 28, 55, 0.90);
-  --bg-input: rgba(5, 16, 45, 0.84);
-  --border-subtle: rgba(218, 223, 239, 0.14);
-  --border-accent: rgba(231, 196, 139, 0.65);
-  --text-primary: #dadfef;
-  --text-muted: #a0a5af;
-  --accent: #e7c48b;
-  --accent-hover: #ba965f;
+  --bg-panel: rgba(19, 20, 38, 0.86);
+  --bg-card: rgba(25, 26, 50, 0.90);
+  --bg-input: rgba(9, 9, 20, 0.84);
+  --border-subtle: rgba(248, 250, 252, 0.14);
+  --border-accent: rgba(255, 158, 125, 0.65);
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #ff9e7d;
+  --accent-hover: #ff6e6b;
   --success: #4ade80;
-  --warning: #e7c48b;
+  --warning: #ff9e7d;
   --danger: #f87171;
   --radius-md: 12px;
   --radius-lg: 16px;

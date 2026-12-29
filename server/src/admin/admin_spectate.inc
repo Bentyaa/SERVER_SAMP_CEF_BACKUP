@@ -198,7 +198,7 @@ public bool:Admin_HandleSpectateRestoreSpawn(playerid)
 
     gAdminState[playerid][pAdminSpecRestoring] = false;
 
-    SetPlayerSkin(playerid, gPlayer[playerid][pSkin]);
+    SetPlayerSkin(playerid, Ped_Resolve(playerid, gPlayer[playerid][pSkin]));
     SetPlayerInterior(playerid, gAdminState[playerid][pAdminSpecOrigInt]);
     SetPlayerVirtualWorld(playerid, gAdminState[playerid][pAdminSpecOrigVw]);
     SetPlayerPos(playerid, gAdminState[playerid][pAdminSpecOrigX], gAdminState[playerid][pAdminSpecOrigY], gAdminState[playerid][pAdminSpecOrigZ] + 0.10);

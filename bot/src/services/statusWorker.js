@@ -12,19 +12,19 @@ export function startStatusWorker(client, sampConfig) {
       if (!info.online) {
         client.user.setPresence({
           status: 'dnd',
-          activities: [{ name: 'Server Offline | Kota Impian RP', type: ActivityType.Watching }],
+          activities: [{ name: 'Server Offline | EVOSTATE Roleplay', type: ActivityType.Watching }],
         });
       } else if (info.passworded) {
         client.user.setPresence({
           status: 'idle',
-          activities: [{ name: 'Maintenance | Kota Impian RP', type: ActivityType.Watching }],
+          activities: [{ name: 'Maintenance | EVOSTATE Roleplay', type: ActivityType.Watching }],
         });
       } else {
         client.user.setPresence({
           status: info.players > 0 ? 'online' : 'idle',
           activities: [
             {
-              name: `${info.players}/${info.maxPlayers} Warga | Kota Impian RP`,
+              name: `${info.players}/${info.maxPlayers} Warga | EVOSTATE Roleplay`,
               type: ActivityType.Playing,
             },
           ],

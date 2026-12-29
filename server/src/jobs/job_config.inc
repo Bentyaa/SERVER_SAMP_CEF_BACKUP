@@ -4,7 +4,7 @@
 #define _SRC_JOBS_CONFIG_INC
 
 // Konfigurasi terpusat Sistem Pekerjaan (Disnaker + 4 Job Inti) & 8 Titik Pasar Kota (Fase M4)
-// Sumber koordinat: GM-HOPE-3.0 (direbrand 100% ke Kota Impian Roleplay).
+// Sumber koordinat: GM-HOPE-3.0 (direbrand 100% ke EVOSTATE Roleplay).
 // Invarian: 0 SendClientMessage, 0 %s di mysql_format, 0 mysql_query sinkron, seluruh uang via Econ_*.
 
 #define JOB_NONE                    0

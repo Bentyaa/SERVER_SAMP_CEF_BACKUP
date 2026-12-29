@@ -1,7 +1,7 @@
 @echo off
 rem ============================================================
 rem  PASANG_KOMPONEN_KIRP.bat
-rem  Kota Impian Roleplay - Client Patch SA-MP 0.3.DL-R1 + CEF v2
+rem  EVOSTATE Roleplay - Client Patch SA-MP 0.3.DL-R1 + CEF v2
 rem  Mempertahankan ENBSeries & ReShade aktif, mengkarantina
 rem  plugin khusus 0.3.7 secara aman & dapat dipulihkan 1-klik.
 rem ============================================================

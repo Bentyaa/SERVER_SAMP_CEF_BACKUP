@@ -1,6 +1,6 @@
 # Rencana Fase 3A — 4 Sidejob + Fondasi CEF `minigame` (1028)
 
-> Kota Impian Roleplay (SA-MP CEF) — `D:\SERVER_SAMP_CEF`
+> EVOSTATE Roleplay (SA-MP CEF) — `D:\SERVER_SAMP_CEF`
 > Branch: `feat-phase3a-sidejobs-minigame` (dari `main` @ `5f3d4bf`) · **TIDAK commit & push sebelum user uji in-game**
 > Revisi: 2026-12-08 · Status: PLAN (menunggu persetujuan)
 

@@ -3,7 +3,7 @@
 #endif
 #define _SRC_JOBS_WORKER_INC
 
-// Implementasi 4 Pekerjaan Inti Kota Impian Roleplay (Fase M4):
+// Implementasi 4 Pekerjaan Inti EVOSTATE Roleplay (Fase M4):
 //   1. Penambang (JOB_MINER): Tambang 23 batu Int 10 -> Cuci Sungai -> Lebur Besi/Emas
 //   2. Tukang Kayu (JOB_LUMBERJACK): Tebang 12 pohon -> Olah & Kemas Kayu
 //   3. Supir Bus (JOB_BUS): 3 Rute Terminal Desa (Bandara / Kanpol / RS) -> Upah Econ_Credit
@@ -656,7 +656,7 @@ stock bool:JobBus_Start(playerid, routeId)
     new vid = Veh_SpawnJobVehicle(
         playerid, 431,
         gBusDepotCoords[dIdx][0], gBusDepotCoords[dIdx][1], gBusDepotCoords[dIdx][2], gBusDepotCoords[dIdx][3],
-        c1, c2, "BUS-KI"
+        c1, c2, "BUS-EVO"
     );
     if (vid == INVALID_VEHICLE_ID)
     {
@@ -701,7 +701,7 @@ stock bool:JobBus_OnEnterRaceCP(playerid)
         new pay = (routeId == 1) ? JOB_BUS_PAY_AIRPORT : (routeId == 2 ? JOB_BUS_PAY_KANPOL : JOB_BUS_PAY_HOSPITAL);
         new seq = gJobPlayer[playerid][jpSessionSeq];
         JobBus_Cancel(playerid, "", true);
-        if (!Econ_Credit(playerid, ECON_WALLET_CASH, pay, "job_bus", "Terminal Bus Kota Impian", "Upah rute Supir Bus selesai", "OnJobBusPayDone", (seq << 12) | (pay & 0xFFF)))
+        if (!Econ_Credit(playerid, ECON_WALLET_CASH, pay, "job_bus", "Terminal Bus EVOSTATE", "Upah rute Supir Bus selesai", "OnJobBusPayDone", (seq << 12) | (pay & 0xFFF)))
         {
             Hud_Notify(playerid, "warning", "Supir Bus", "Rute selesai, namun pembayaran sedang tertunda (transaksi aktif).", 4500);
         }
@@ -816,7 +816,7 @@ stock bool:JobDelivery_Start(playerid)
     new vid = Veh_SpawnJobVehicle(
         playerid, 609,
         JOB_DELIVERY_VAN_X, JOB_DELIVERY_VAN_Y, JOB_DELIVERY_VAN_Z, JOB_DELIVERY_VAN_A,
-        1, 126, "KURIR-KI"
+        1, 126, "KURIR-EVO"
     );
     if (vid == INVALID_VEHICLE_ID)
     {
@@ -922,7 +922,7 @@ stock bool:JobDelivery_OnEnterRaceCP(playerid)
     // Cooldown nonaktif: nilai tetap 0 sehingga shift berikutnya bisa langsung mulai.
     gJobPlayer[playerid][jpDelivCooldownSec] = 0;
 
-    if (!Econ_Credit(playerid, ECON_WALLET_CASH, JOB_DELIVERY_REWARD, "job_delivery", "Kurir Paket Kota Impian", "Upah sidejob Kurir Paket selesai", "OnJobDeliveryPayDone", seq))
+    if (!Econ_Credit(playerid, ECON_WALLET_CASH, JOB_DELIVERY_REWARD, "job_delivery", "Kurir Paket EVOSTATE", "Upah sidejob Kurir Paket selesai", "OnJobDeliveryPayDone", seq))
     {
         Hud_Notify(playerid, "warning", "Kurir Paket", "Pengantaran selesai, namun pembayaran tertunda (transaksi aktif).", 4500);
     }

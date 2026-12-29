@@ -325,7 +325,7 @@ CMD:addrusun(playerid, const params[])
         return 1;
     }
     new price, rawName[65];
-    if (sscanf(params, "dS(Rusun Kota Impian)[65]", price, rawName))
+    if (sscanf(params, "dS(Rusun EVOSTATE)[65]", price, rawName))
     {
         Hud_Notify(playerid, "info", "Penggunaan /addrusun", "/addrusun [harga_30hari] [nama rusun]", 4200);
         return 1;

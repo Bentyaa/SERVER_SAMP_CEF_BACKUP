@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Fondasi Minigame CEF (BROWSER_ID_MINIGAME = 1028)
- * Gaya: 3D Glass Navy–Emas–Perak (Kota Impian Roleplay)
+ * Gaya: 3D Glass Navy–Emas–Perak (EVOSTATE Roleplay)
  * Standar anti-regresi: 0 backdrop-filter, 0 CSS animation infinite,
  * 0 <select>, 0 window.confirm, transform: none pada kontainer scroll.
  * Animasi indikator memakai requestAnimationFrame di minigame.js (bukan CSS).
@@ -21,7 +21,7 @@ body {
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: radial-gradient(circle at 50% 38%, rgba(5, 16, 45, 0.44), rgba(2, 8, 24, 0.76));
+    background: radial-gradient(circle at 50% 38%, rgba(9, 9, 20, 0.44), rgba(2, 8, 24, 0.76));
 }
 
 .mg-panel {
@@ -180,7 +180,7 @@ body {
 }
 
 .mg-zone--perfect {
-    background: linear-gradient(180deg, rgba(231, 196, 139, 0.5), rgba(152, 116, 70, 0.5));
+    background: linear-gradient(180deg, rgba(255, 158, 125, 0.5), rgba(217, 70, 239, 0.5));
 }
 
 .mg-needle {
@@ -320,7 +320,7 @@ body {
     position: absolute;
     inset: 0 auto 0 0;
     width: 0%;
-    background: linear-gradient(90deg, rgba(56, 189, 248, 0.72), rgba(231, 196, 139, 0.82));
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.72), rgba(255, 158, 125, 0.82));
     z-index: 1;
 }
 

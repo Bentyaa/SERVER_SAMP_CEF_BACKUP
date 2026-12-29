@@ -392,7 +392,7 @@ CMD:gotopenjara(playerid, const params[])
     SetPlayerInterior(playerid, 0);
     SetPlayerVirtualWorld(playerid, 0);
     SetPlayerPos(playerid, FACTION_FEDERAL_RELEASE_X, FACTION_FEDERAL_RELEASE_Y, FACTION_FEDERAL_RELEASE_Z + 0.5);
-    Hud_Notify(playerid, "success", "Teleport", "Berpindah ke Penjara Federal Kota Impian.", 3500);
+    Hud_Notify(playerid, "success", "Teleport", "Berpindah ke Penjara Federal EVOSTATE.", 3500);
     return 1;
 }
 

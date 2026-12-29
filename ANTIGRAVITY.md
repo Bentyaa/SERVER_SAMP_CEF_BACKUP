@@ -82,7 +82,7 @@
 
 ### Produksi Azure Utama
 - **VM / Host:** `evostate-relay-vm` (`Standard_B2ats_v2`, 1 GiB RAM) — IP `70.153.25.19`
-- **Domain Game & Auth:** `play.novastate.my.id:7022` | `https://auth.novastate.my.id` (`/health` → `{"ok":true,"ready":true}`)
+- **Domain Game & Auth:** `play.evostate.my.id:7022` | `https://auth.evostate.my.id` (`/health` → `{"ok":true,"ready":true}`)
 - **Direktori Live Server:** `/opt/evostate/samp` (`user: azureuser`)
 - **Database Produksi:** MariaDB `nova` (`127.0.0.1:3306`)
 - **Layanan Systemd Aktif:** `evostate-samp`, `evostate-auth`, `evostate-bot`, `evostate-tunnel`, `mariadb`

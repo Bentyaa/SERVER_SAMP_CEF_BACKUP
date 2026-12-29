@@ -168,12 +168,12 @@ stock Wardrobe_ResetPlayerToys(playerid)
     }
 }
 
-stock Wardrobe_ApplyPlayerToys(playerid)
+stock Wardrobe_ApplyPlayerToys(playerid, mask = -1)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pSpawned]) return;
     for (new s = 0; s < LIFE_MAX_TOY_SLOTS; s++)
     {
-        if (gPlayerToys[playerid][s][ptModel] > 0 && gPlayerToys[playerid][s][ptAttached])
+        if (gPlayerToys[playerid][s][ptModel] > 0 && (mask == -1 ? gPlayerToys[playerid][s][ptAttached] : ((mask & (1 << s)) != 0)))
         {
             SetPlayerAttachedObject(playerid, s,
                 gPlayerToys[playerid][s][ptModel], gPlayerToys[playerid][s][ptBone],
@@ -364,6 +364,8 @@ stock Wardrobe_SendFeedback(playerid, bool:ok, const msg[])
     }
 }
 
+#include "character/studio.inc"
+
 stock Wardrobe_SendUiState(playerid)
 {
     if (!IsPlayerConnected(playerid) || !gPlayer[playerid][pWardrobeOpen] || !Db_IsConnected() || gPlayer[playerid][pCharId] <= 0) return;
@@ -379,15 +381,17 @@ public OnWardrobeOwnedLoaded(playerid, seq)
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid)
         || gLifePlayer[playerid][lpSessionSeq] != seq || !gPlayer[playerid][pWardrobeOpen]) return 1;
 
-    static ownedJson[1024];
+    for (new i; i < 18; i++) Studio[playerid][stOwned][i] = 0;
+    static ownedJson[2304];
     ownedJson[0] = '\0';
     strcat(ownedJson, "[", sizeof(ownedJson));
     new rows = cache_num_rows();
-    new row[96], lbl[49], escLbl[64];
+    new row[144], lbl[49], escLbl[100];
     for (new r = 0; r < rows && r < 18; r++)
     {
         new sid = 0;
         cache_get_value_name_int(r, "skin_id", sid);
+        Studio[playerid][stOwned][r] = sid;
         cache_get_value_name(r, "label", lbl, sizeof(lbl));
         Lifestyle_EscapeJson(lbl, escLbl, sizeof(escLbl));
         format(row, sizeof(row), "%s{\"skinId\":%d,\"label\":\"%s\"}", r > 0 ? "," : "", sid, escLbl);
@@ -409,7 +413,7 @@ public OnWardrobeOwnedLoaded(playerid, seq)
     }
     strcat(toysJson, "]", sizeof(toysJson));
 
-    static payload[2400];
+    static payload[3600];
     format(payload, sizeof(payload),
         "{\"currentSkin\":%d,\"cash\":%d,\"nearShop\":%s,\"hideWeapons\":%s,\"helmetOn\":%s," \
         "\"skinPrice\":%d,\"toyPrice\":%d,\"ownedSkins\":%s,\"toys\":%s}",
@@ -439,8 +443,9 @@ public OnCefWardrobeClose(playerid, browserid)
 
 public OnCefWardrobeBuySkin(playerid, browserid, skinId, const label[])
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pWardrobeOpen]) return 1;
-    if (!Wardrobe_IsValidSkin(skinId))
+    if (!Wardrobe_IsValidSkin(skinId) || !Ped_Civilian(skinId) || Ped_Resolve(playerid, skinId) != skinId || Studio_Owns(playerid,skinId))
     {
         Wardrobe_SendFeedback(playerid, false, "ID Skin tidak valid (1..299 atau skin kustom aktif).");
         return 1;
@@ -463,10 +468,10 @@ public OnCefWardrobeBuySkin(playerid, browserid, skinId, const label[])
 
     gLifePlayer[playerid][lpTxBusy] = true;
     gLifePlayer[playerid][lpPendInt1] = skinId;
-    Econ_SanitizeText(label, gLifePlayer[playerid][lpPendStr], 48);
-    if (gLifePlayer[playerid][lpPendStr][0] == '\0') format(gLifePlayer[playerid][lpPendStr], 48, "Skin #%d", skinId);
+    #pragma unused label
+    format(gLifePlayer[playerid][lpPendStr], 48, "Skin #%d", skinId);
 
-    if (!Econ_Charge(playerid, ECON_WALLET_CASH, LIFE_SKIN_PRICE, "buy_skin", "Toko Baju Kota Impian", gLifePlayer[playerid][lpPendStr], "OnWardrobeSkinPaid", gLifePlayer[playerid][lpSessionSeq]))
+    if (!Econ_Charge(playerid, ECON_WALLET_CASH, LIFE_SKIN_PRICE, "buy_skin", "Toko Baju EVOSTATE", gLifePlayer[playerid][lpPendStr], "OnWardrobeSkinPaid", gLifePlayer[playerid][lpSessionSeq]))
     {
         gLifePlayer[playerid][lpTxBusy] = false;
         Wardrobe_SendFeedback(playerid, false, "Gagal memulai transaksi pembelian pakaian.");
@@ -488,7 +493,7 @@ public OnWardrobeSkinPaid(charId, playerid, ok, extraArg)
     gPlayer[playerid][pSkin] = skinId;
     if (!gFactionPlayer[playerid][fpDuty])
     {
-        SetPlayerSkin(playerid, skinId);
+        SetPlayerSkin(playerid, Ped_Resolve(playerid, skinId));
     }
     if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
     {
@@ -509,14 +514,18 @@ public OnWardrobeSkinPaid(charId, playerid, ok, extraArg)
 
 public OnCefWardrobeWearSkin(playerid, browserid, skinId)
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pWardrobeOpen]) return 1;
-    if (!Wardrobe_IsValidSkin(skinId))
+    new now = GetTickCount();
+    if (Studio[playerid][stLast] && now - Studio[playerid][stLast] < 350) return 1;
+    Studio[playerid][stLast] = now;
+    if (!Studio_Owns(playerid,skinId))
     {
         Wardrobe_SendFeedback(playerid, false, "ID Skin tidak valid.");
         return 1;
     }
     gPlayer[playerid][pSkin] = skinId;
-    if (!gFactionPlayer[playerid][fpDuty]) SetPlayerSkin(playerid, skinId);
+    if (!gFactionPlayer[playerid][fpDuty]) SetPlayerSkin(playerid, Ped_Resolve(playerid, skinId));
     if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)
     {
         new q[160];
@@ -532,7 +541,13 @@ public OnCefWardrobeWearSkin(playerid, browserid, skinId)
 
 public OnCefWardrobeBuyToy(playerid, browserid, presetId, slot)
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || !gPlayer[playerid][pWardrobeOpen]) return 1;
+    if (presetId == 4)
+    {
+        Wardrobe_SendFeedback(playerid,false,"Aksesori khusus petugas.");
+        return 1;
+    }
     if (slot < 0 || slot >= LIFE_MAX_TOY_SLOTS)
     {
         Wardrobe_SendFeedback(playerid, false, "Pilih slot aksesoris 1 hingga 4.");
@@ -609,6 +624,7 @@ public OnWardrobeToyPaid(charId, playerid, ok, extraArg)
 
 public OnCefWardrobeToggleToy(playerid, browserid, slot)
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || slot < 0 || slot >= LIFE_MAX_TOY_SLOTS) return 1;
     if (gPlayerToys[playerid][slot][ptModel] <= 0)
     {
@@ -625,6 +641,7 @@ public OnCefWardrobeToggleToy(playerid, browserid, slot)
 
 public OnCefWardrobeEditToy(playerid, browserid, slot)
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || slot < 0 || slot >= LIFE_MAX_TOY_SLOTS) return 1;
     if (gPlayerToys[playerid][slot][ptModel] <= 0)
     {
@@ -642,6 +659,7 @@ public OnCefWardrobeEditToy(playerid, browserid, slot)
 
 public OnCefWardrobeRemoveToy(playerid, browserid, slot)
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn] || slot < 0 || slot >= LIFE_MAX_TOY_SLOTS) return 1;
     gPlayerToys[playerid][slot][ptModel] = 0;
     gPlayerToys[playerid][slot][ptAttached] = false;
@@ -655,6 +673,7 @@ public OnCefWardrobeRemoveToy(playerid, browserid, slot)
 
 public OnCefWardrobeToggleWeapons(playerid, browserid)
 {
+    if (!gPlayer[playerid][pWardrobeOpen] || Studio[playerid][stOpen] || Studio[playerid][stPending]) return 1;
     if (browserid != BROWSER_ID_WARDROBE || !gPlayer[playerid][pLoggedIn]) return 1;
     gPlayer[playerid][pHideWeapons] = !gPlayer[playerid][pHideWeapons];
     if (Db_IsConnected() && gPlayer[playerid][pCharId] > 0)

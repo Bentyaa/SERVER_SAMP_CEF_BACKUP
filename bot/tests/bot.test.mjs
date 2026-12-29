@@ -149,7 +149,7 @@ test('BOT-07: sampQuery builds and parses SA-MP info packet accurately', () => {
   assert.equal(pkt.subarray(0, 4).toString('ascii'), 'SAMP');
   assert.equal(pkt[10], 0x69);
 
-  const hostBuf = Buffer.from('Kota Impian RP');
+  const hostBuf = Buffer.from('EVOSTATE Roleplay');
   const gmBuf = Buffer.from('Roleplay ID');
   const langBuf = Buffer.from('Indonesia');
   const reply = Buffer.alloc(11 + 1 + 2 + 2 + 4 + hostBuf.length + 4 + gmBuf.length + 4 + langBuf.length);
@@ -166,7 +166,7 @@ test('BOT-07: sampQuery builds and parses SA-MP info packet accurately', () => {
   assert.equal(parsed.online, true);
   assert.equal(parsed.players, 42);
   assert.equal(parsed.maxPlayers, 200);
-  assert.equal(parsed.hostname, 'Kota Impian RP');
+  assert.equal(parsed.hostname, 'EVOSTATE Roleplay');
   assert.equal(parsed.gamemode, 'Roleplay ID');
 });
 

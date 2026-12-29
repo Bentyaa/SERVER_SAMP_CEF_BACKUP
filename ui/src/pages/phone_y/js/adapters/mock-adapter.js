@@ -426,14 +426,14 @@
 
         function getEmergencyFallbackData() {
             return {
-                player: { id: 0, name: 'Warga Kota Impian', phoneNumber: '-', carrier: 'Kota Impian 5G', simSlot: 'Warga', coords: { x: 1481, y: -1772, z: 18.7, zone: 'Kota Impian' } },
+                player: { id: 0, name: 'Warga EVOSTATE', phoneNumber: '-', carrier: 'EVOSTATE 5G', simSlot: 'Warga', coords: { x: 1481, y: -1772, z: 18.7, zone: 'EVOSTATE' } },
                 settings: { theme: 'dark', darkTheme: 'default', frameColor: 'titanium', shellStyle: 'classic', wallpaper: 'assets/images/wallpapers/wp-homescreen.jpg', lockWallpaper: 'assets/images/wallpapers/wp-lockscreen.jpg', phoneScale: 85, phoneAlign: 'bottom-right', brightness: 100, volume: 75, silent: false, dnd: false, airplane: false, wifi: true, flashlight: false, passcodeEnabled: false, passcode: '1234', reducedMotion: false, hideBalances: false, installedApps: ['phone', 'messages', 'bank', 'settings', 'social', 'services', 'maps', 'calculator'] },
                 wallpapers: [{ id: 'wp-homescreen', name: 'Default', url: 'assets/images/wallpapers/wp-homescreen.jpg' }],
                 contacts: [], callHistory: [], voicemails: [], messages: [],
-                banking: { cash: 0, accounts: [{ id: 'acc-main', label: 'Bank Kota Impian', iban: '-', last4: '0000', balance: 0, holder: 'Warga Kota Impian', style: 'titanium' }], transactions: [], invoices: [] },
+                banking: { cash: 0, accounts: [{ id: 'acc-main', label: 'Bank EVOSTATE', iban: '-', last4: '0000', balance: 0, holder: 'Warga EVOSTATE', style: 'titanium' }], transactions: [], invoices: [] },
                 maps: { activeWaypoint: null, pois: [], friends: [] },
                 photos: [], notes: [], notifications: [],
-                weather: { city: 'Kota Impian', temp: 27, condition: 'Cerah', icon: 'sun', high: 31, low: 22, humidity: 55, wind: 10, uv: 5, hourly: [], daily: [] },
+                weather: { city: 'EVOSTATE', temp: 27, condition: 'Cerah', icon: 'sun', high: 31, low: 22, humidity: 55, wind: 10, uv: 5, hourly: [], daily: [] },
                 alarms: [], services: []
             };
         }

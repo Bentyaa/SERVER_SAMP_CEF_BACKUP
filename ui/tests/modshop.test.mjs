@@ -160,7 +160,7 @@ test("MOD-02 — Helper Modshop, Step Presisi (Halus/Sedang/Cepat), Font Stiker,
   assert.equal(validateStickerText("   ").ok, false);
   assert.equal(validateStickerText("A|B").ok, false);
   assert.equal(validateStickerText("x".repeat(33)).ok, false);
-  assert.equal(validateStickerText("KOTA IMPIAN").ok, true);
+  assert.equal(validateStickerText("EVOSTATE").ok, true);
 
   const comps = [
     { cat: "Spoiler", id: 1138, name: "Spoiler Alien" },
@@ -251,7 +251,7 @@ test("MOD-03 — Interaksi controller CEF Modshop (1025): 3 sub-tab Aksesoris, 6
   assert.deepEqual(bridge.emitted[0], ["modshop:ui_ready"]);
 
   bridge.simulateServerEvent("modshop:state", JSON.stringify({
-    vehDbId: 12, model: 560, name: "Sultan", plate: "KI 560 RP",
+    vehDbId: 12, model: 560, name: "Sultan", plate: "EVO 560 RP",
     cash: 5000, bank: 40000, isMech: true, discountPct: 30,
     color1: 79, color2: 1, paintjob: 3, supportsPaintjob: true,
     neonColor: 0, supportsNeon: true, engineUpgrade: 0, bodyUpgrade: 1, maxObjects: 6,
@@ -285,14 +285,14 @@ test("MOD-03 — Interaksi controller CEF Modshop (1025): 3 sub-tab Aksesoris, 6
   elMap.msStickerFonts.children[1].dispatch("click"); // Impact
   elMap.msStickerSizes.children[3].dispatch("click"); // 42px
   elMap.btnStickerBold.dispatch("click");             // toggle Bold -> OFF
-  elMap.inputStickerText.value = "KOTA IMPIAN";
+  elMap.inputStickerText.value = "EVOSTATE";
   elMap.btnBuySticker.dispatch("click");
-  assert.deepEqual(bridge.emitted.at(-1), ["modshop:obj_action", "add_sticker", 0, "KOTA IMPIAN|-1|42|bank|Impact|0"]);
+  assert.deepEqual(bridge.emitted.at(-1), ["modshop:obj_action", "add_sticker", 0, "EVOSTATE|-1|42|bank|Impact|0"]);
 
   // Server memasang objek baru #55 -> auto-switch ke Terpasang & Edit & langsung terseleksi
   bridge.simulateServerEvent("modshop:objects", JSON.stringify([
     { id: 44, model: 18661, type: 2, visible: true, color: -1, x: 1.05, y: 0.0, z: 0.08, rx: 0, ry: 0, rz: 0, text: "DRIFT KING", font: "Arial", fontSize: 32, bold: true },
-    { id: 55, model: 18661, type: 2, visible: true, color: -1, x: 1.05, y: 0.0, z: 0.08, rx: 0, ry: 0, rz: 0, text: "KOTA IMPIAN", font: "Impact", fontSize: 42, bold: false },
+    { id: 55, model: 18661, type: 2, visible: true, color: -1, x: 1.05, y: 0.0, z: 0.08, rx: 0, ry: 0, rz: 0, text: "EVOSTATE", font: "Impact", fontSize: 42, bold: false },
   ]));
   bridge.simulateServerEvent("modshop:select_obj", 55);
   assert.equal(elMap.msObjSubInstalled.classList.contains("hidden"), false, "Setelah pasang baru wajib auto-pindah ke sub-tab Terpasang & Edit");

@@ -191,7 +191,7 @@ Dokumen ini berisi checklist pengujian end-to-end **Fase M1** (Auth MySQL + `sam
 
 ---
 
-## 8. Uji Visual & Regresi Tema 3D Glass (`Kota Impian Roleplay` — CEF In-Game)
+## 8. Uji Visual & Regresi Tema 3D Glass (`EVOSTATE Roleplay` — CEF In-Game)
 
 > **Catatan sebelum uji:** Hapus cache klien CEF lama di `%USERPROFILE%\Documents\GTA San Andreas User Files\cef\cache\127.0.0.1_7777\` agar klien mengunduh paket `rp_ui.pak` terbaru secara bersih.
 

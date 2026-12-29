@@ -1,7 +1,7 @@
 @echo off
 rem ============================================================
 rem  PULIHKAN_MOD_ASLI.bat
-rem  Kota Impian Roleplay - Pemulih 1-Klik Mod & File Asli
+rem  EVOSTATE Roleplay - Pemulih 1-Klik Mod & File Asli
 rem  Mengembalikan seluruh file inti, mod, konfigurasi, dan
 rem  Registry dari _kirp_backup\ ke kondisi sebelum pemasangan.
 rem ============================================================

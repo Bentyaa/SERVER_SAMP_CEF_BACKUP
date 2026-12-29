@@ -205,7 +205,7 @@ mod tests {
         assert!(skip_runtime(true, "127.0.0.1"));
         assert!(skip_runtime(true, "localhost"));
         assert!(!skip_runtime(false, "127.0.0.1"));
-        assert!(!skip_runtime(true, "play.novastate.my.id"));
+        assert!(!skip_runtime(true, "play.evostate.my.id"));
     }
     #[test]
     fn invalid_signature_stops_update() {

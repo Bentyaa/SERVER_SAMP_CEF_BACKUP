@@ -370,7 +370,7 @@ stock Player_SpawnCharacter(playerid)
     SetSpawnInfo(
         playerid,
         NO_TEAM,
-        gPlayer[playerid][pSkin],
+        Ped_Resolve(playerid, gPlayer[playerid][pSkin]),
         gPlayer[playerid][pPosX],
         gPlayer[playerid][pPosY],
         gPlayer[playerid][pPosZ],
@@ -462,8 +462,8 @@ stock Player_Save(playerid)
     new query[640];
     mysql_format(
         gDbHandle, query, sizeof(query),
-        "UPDATE characters SET skin=%d, health=%f, armour=%f, hunger=%d, thirst=%d, stress=%d, knocked_down=%d, level=%d, playtime_sec=%d, payday_minutes=%d, pos_x=%f, pos_y=%f, pos_z=%f, pos_a=%f, interior=%d, virtual_world=%d WHERE id=%d",
-        gPlayer[playerid][pSkin],
+        "UPDATE characters SET skin=IF(%d,skin,%d), health=%f, armour=%f, hunger=%d, thirst=%d, stress=%d, knocked_down=%d, level=%d, playtime_sec=%d, payday_minutes=%d, pos_x=%f, pos_y=%f, pos_z=%f, pos_a=%f, interior=%d, virtual_world=%d WHERE id=%d",
+        Studio_Saving(playerid), gPlayer[playerid][pSkin],
         gPlayer[playerid][pHealth],
         gPlayer[playerid][pArmour],
         gPlayer[playerid][pHunger],

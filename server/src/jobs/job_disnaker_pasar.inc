@@ -156,9 +156,9 @@ stock JobWorld_DestroyAll()
 
 stock JobWorld_SpawnStaticJobPoints()
 {
-    // 1. Disnaker Kota Impian
+    // 1. Disnaker EVOSTATE
     gDisnakerLabel = CreateDynamic3DTextLabel(
-        "{F5C842}[DISNAKER KOTA IMPIAN]\n{FFFFFF}Ambil Pekerjaan & Buat KTP",
+        "{F5C842}[DISNAKER EVOSTATE]\n{FFFFFF}Ambil Pekerjaan & Buat KTP",
         0xFFFFFFFF, JOB_DISNAKER_X, JOB_DISNAKER_Y, JOB_DISNAKER_Z + 0.5, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -214,7 +214,7 @@ stock JobWorld_SpawnStaticJobPoints()
     }
     gLumberIcon = CreateDynamicMapIcon(JOB_LUMBER_HQ_X, JOB_LUMBER_HQ_Y, JOB_LUMBER_HQ_Z, 60, 0, 0, 0, -1, 250.0, MAPICON_LOCAL);
 
-    // 4. Supir Bus Terminal Desa + 15 Halte Kota Impian
+    // 4. Supir Bus Terminal Desa + 15 Halte EVOSTATE
     static const depotTitles[3][] =
     {
         "{F5C842}[TERMINAL BUS · RUTE BANDARA]\n{FFFFFF}5 Halte · Upah $750",
@@ -236,7 +236,7 @@ stock JobWorld_SpawnStaticJobPoints()
     for (new i = 0; i < 5; i++)
     {
         gBusHalteLbl[hIdx] = CreateDynamic3DTextLabel(
-            "{38BDF8}[HALTE KOTA IMPIAN]\n{FFFFFF}Rute Bus Bandara LS", 0xFFFFFFFF,
+            "{38BDF8}[HALTE EVOSTATE]\n{FFFFFF}Rute Bus Bandara LS", 0xFFFFFFFF,
             gBusRouteAirport[i][0], gBusRouteAirport[i][1], gBusRouteAirport[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -246,7 +246,7 @@ stock JobWorld_SpawnStaticJobPoints()
     for (new i = 0; i < 6; i++)
     {
         gBusHalteLbl[hIdx] = CreateDynamic3DTextLabel(
-            "{38BDF8}[HALTE KOTA IMPIAN]\n{FFFFFF}Rute Bus Kantor Polisi", 0xFFFFFFFF,
+            "{38BDF8}[HALTE EVOSTATE]\n{FFFFFF}Rute Bus Kantor Polisi", 0xFFFFFFFF,
             gBusRouteKanpol[i][0], gBusRouteKanpol[i][1], gBusRouteKanpol[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -256,7 +256,7 @@ stock JobWorld_SpawnStaticJobPoints()
     for (new i = 0; i < 4; i++)
     {
         gBusHalteLbl[hIdx] = CreateDynamic3DTextLabel(
-            "{38BDF8}[HALTE KOTA IMPIAN]\n{FFFFFF}Rute Bus Rumah Sakit", 0xFFFFFFFF,
+            "{38BDF8}[HALTE EVOSTATE]\n{FFFFFF}Rute Bus Rumah Sakit", 0xFFFFFFFF,
             gBusRouteHospital[i][0], gBusRouteHospital[i][1], gBusRouteHospital[i][2] + 1.0, 12.0,
             INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
         );
@@ -266,7 +266,7 @@ stock JobWorld_SpawnStaticJobPoints()
 
     // 5. Kurir Paket Sidejob (Bebas semua warga)
     gDeliveryDepotLbl = CreateDynamic3DTextLabel(
-        "{22C55E}[KURIR PAKET KOTA IMPIAN]\n{FFFFFF}Sidejob Bebas · 5 Rumah · Upah $1.000",
+        "{22C55E}[KURIR PAKET EVOSTATE]\n{FFFFFF}Sidejob Bebas · 5 Rumah · Upah $1.000",
         0xFFFFFFFF, JOB_DELIVERY_DEPOT_X, JOB_DELIVERY_DEPOT_Y, JOB_DELIVERY_DEPOT_Z + 0.6, 16.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0
     );
@@ -442,7 +442,7 @@ stock bool:Job_BuyKtp(playerid, E_ECON_WALLET:wallet)
 {
     if (gPlayer[playerid][pHasKtp])
     {
-        Job_SendUiFeedback(playerid, false, "Karakter Anda sudah memiliki KTP resmi Kota Impian.");
+        Job_SendUiFeedback(playerid, false, "Karakter Anda sudah memiliki KTP resmi EVOSTATE.");
         return false;
     }
     if (gJobPlayer[playerid][jpTxBusy] || Inv_IsTxBusy(playerid))
@@ -463,7 +463,7 @@ stock bool:Job_BuyKtp(playerid, E_ECON_WALLET:wallet)
 
     gJobPlayer[playerid][jpTxBusy] = true;
     new seq = gJobPlayer[playerid][jpSessionSeq];
-    if (!Econ_Charge(playerid, wallet, JOB_KTP_PRICE, "ktp_fee", "Disnaker Kota Impian", "Pembuatan KTP Warga", "OnJobBuyKtpDone", seq))
+    if (!Econ_Charge(playerid, wallet, JOB_KTP_PRICE, "ktp_fee", "Disnaker EVOSTATE", "Pembuatan KTP Warga", "OnJobBuyKtpDone", seq))
     {
         gJobPlayer[playerid][jpTxBusy] = false;
         Job_SendUiFeedback(playerid, false, "Gagal memulai transaksi KTP. Coba beberapa saat lagi.");
@@ -498,7 +498,7 @@ public OnJobBuyKtpDone(charId, playerid, ok, extraArg)
     {
         gPlayer[playerid][pHasKtp] = true;
         Inv_GrantCardItem(playerid, INV_ITEM_CARD_KTP);
-        Job_SendUiFeedback(playerid, true, "KTP resmi Kota Impian berhasil diterbitkan & masuk ke Tas Anda! Biaya $1.500 telah dipotong.");
+        Job_SendUiFeedback(playerid, true, "KTP resmi EVOSTATE berhasil diterbitkan & masuk ke Tas Anda! Biaya $1.500 telah dipotong.");
         Job_SendUiState(playerid);
     }
     return 1;
@@ -633,7 +633,7 @@ public OnJobPasarConsumeDone(charId, playerid, ok, extraArg)
         new note[96];
         format(note, sizeof(note), "Jual %dx %s di Pasar", qty, gItemCatalog[itemId][eItemName]);
 
-        if (!Econ_Credit(playerid, wallet, totalEarn, "pasar_sell", "Pasar Kota Impian", note, "OnJobPasarPayDone", extraArg))
+        if (!Econ_Credit(playerid, wallet, totalEarn, "pasar_sell", "Pasar EVOSTATE", note, "OnJobPasarPayDone", extraArg))
         {
             // Fallback aman bila koneksi sibuk: kreditkan ke bank via gEconDbHandle agar pemain tidak rugi
             if (Econ_DbIsConnected() && charId > 0)

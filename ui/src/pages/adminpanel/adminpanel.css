@@ -1,5 +1,5 @@
 /*
- * Panel Admin /tx Styling — Kota Impian Roleplay (Tema 3D Glass Opsi A)
+ * Panel Admin /tx Styling — EVOSTATE Roleplay (Tema 3D Glass Opsi A)
  * Halaman in-game: html, body, dan .tx-backdrop transparan penuh.
  * Batas kinerja: tepat 1 lapisan backdrop-filter pada .tx-panel (.glass-card--strong);
  * file CSS ini memiliki 0 aturan backdrop-filter agar seluruh sub-panel, daftar,
@@ -1343,7 +1343,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: var(--ki-space-4);
-  background: rgba(5, 16, 45, 0.84);
+  background: rgba(9, 9, 20, 0.84);
   border-radius: inherit;
 }
 
